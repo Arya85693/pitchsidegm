@@ -4,7 +4,7 @@ A long-term software, data, and analytics project for soccer player evaluation, 
 
 The working title is **Athlete Intelligence & Decision Engine**. “Athlete” names the broader analytical idea. The domain stays soccer, so the system can go deep instead of spreading thinly across every sport. A final product name can wait until branding and deployment matter.
 
-This repository currently holds the project direction. Application code has not started. The authoritative plan is [Athlete Intelligence and Decision Engine.pdf](Athlete%20Intelligence%20and%20Decision%20Engine.pdf).
+This repository currently holds the project direction. Application code has not started. The authoritative plan is [Athlete Intelligence and Decision Engine.pdf](Athlete%20Intelligence%20and%20Decision%20Engine.pdf). The datasets to bring in, and what each one is for, are in [Datasets](#datasets).
 
 ## Purpose
 
@@ -71,9 +71,9 @@ The same project grows. It is not rebuilt from scratch at each stage. Architectu
 
 ### Data
 
-Early versions need no external source. Hand-entered sample records are enough. Later versions can use static public files such as CSV, then automatically collected or API-sourced data when a source is legal, affordable, reliable, and useful. The system must remain usable with free data. It does not depend on a commercial soccer-data provider.
+Which files and feeds to load, and in what order, is specified in [Datasets](#datasets). Early versions use players typed by hand. External data starts only when the program can already read a file or call an API.
 
-Once real datasets arrive, processing is explicit: ingestion, validation, cleaning, transformation, feature calculation, and storage. Names, clubs, competitions, identifiers, units, and missing records are handled on purpose, and a pipeline can be rerun safely.
+Once a real source arrives, processing is explicit: ingestion, validation, cleaning, transformation, feature calculation, and storage. Names, clubs, competitions, identifiers, units, and missing records are handled on purpose, and a pipeline can be rerun safely. A missing statistic stays missing. It is not stored as zero.
 
 ### Engineering practices
 
@@ -104,7 +104,7 @@ These limits are part of the design.
 - Architecture stays small until scale requires more. A monolith can remain appropriate for a long time.
 - Claims about players, predictions, and valuations stay within what the data supports.
 - Private health, wearable, or other sensitive athlete data is outside the current scope.
-- The stack stays approximately zero-cost: Python, Git, SQLite or PostgreSQL, FastAPI, the scientific Python libraries, React, and Next.js are all available without a commercial data contract.
+- The software stack stays free: Python, Git, SQLite or PostgreSQL, FastAPI, the scientific Python libraries, React, and Next.js. The one planned paid input is API-Football Pro, about $19 a month, and only once the program can call an API.
 
 ## What success looks like
 
@@ -116,6 +116,104 @@ The project is in good shape when these are true together:
 - Another person can explore it through a usable interface.
 - Performance fits the actual scale.
 - The important parts can be implemented, debugged, modified, and defended in a technical conversation.
+
+## Datasets
+
+Nothing in this list is downloaded or subscribed yet. The repository should store derived tables and provenance, not a redistributed copy of a provider’s feed. An API key belongs in an environment variable and stays out of Git.
+
+Bring sources in in this order. Later sources do not replace earlier ones, and their numbers are not blended into one score.
+
+### 1. Hand-entered players
+
+The first program uses a few players written directly in Python: name, position, and a handful of stats that the formula actually uses. No download, no key, and no file.
+
+### 2. football.csv — first real file
+
+Use this once the program can read a CSV. It is a file-handling exercise, not the live scouting feed.
+
+| | |
+| --- | --- |
+| Source | [football.csv England](https://github.com/footballcsv/england), licensed CC0 |
+| File to load | [Premier League 2020/21, `eng.1.csv`](https://raw.githubusercontent.com/footballcsv/england/master/2020s/2020-21/eng.1.csv) |
+| Size | About 380 matches |
+| Columns | `Round`, `Date`, `Team 1`, `FT`, `Team 2` |
+| Grain | One row per match. Score is in `FT`. There are no players, shots, or expected goals. |
+
+Keep the file in the local project. Record that it came from football.csv and the date it was saved.
+
+### 3. API-Football Pro — current player data
+
+This is the feed for how players are playing now. Subscribe to the Pro plan only when a Python program can call an HTTP API, save JSON, and read it back. The plan is about $19 for a prepaid month, 7,500 requests a day, and 300 requests a minute. It does not auto-renew. Documentation and signup: [api-football.com](https://www.api-football.com/). Base URL: `https://v3.football.api-sports.io/`. Send the key in the `x-apisports-key` header.
+
+Load these seven competitions. Confirm each ID against `/leagues` before the first import. The IDs below are the ones API-Football publishes for these competitions.
+
+| Competition | League ID |
+| --- | --- |
+| Premier League | 39 |
+| La Liga | 140 |
+| Serie A | 135 |
+| Bundesliga | 78 |
+| Ligue 1 | 61 |
+| UEFA Champions League | 2 |
+| UEFA Europa League | 3 |
+
+A season is the starting year. The 2026/27 season is `2026`.
+
+What to pull for the current season, then store locally with the fetch time:
+
+- **Player identity and season totals**, from `/players?league={id}&season={year}`. Responses are 20 players per page. Read `paging.total` and request every page. A full import of these seven competitions is a few hundred calls, so do it on a schedule, about once a day, not on every page view.
+- **Fixtures and results**, from `/fixtures?league={id}&season={year}`.
+- **League table**, from `/standings?league={id}&season={year}`.
+- **Per-match player numbers**, from `/fixtures/players?fixture={id}`, when a profile needs a single match rather than a season total.
+- **Lineups and formation**, from `/fixtures/lineups?fixture={id}`, only around kickoff or after the match. Lineups are usually absent until shortly before the game.
+
+For each player, keep the fields the API actually returns:
+
+- Identity: name, age, birth date, birth place, nationality, height, weight, position, current club, photo URL, and the injured flag.
+- Season totals: appearances, starts, minutes, goals, assists, shots, passes, key passes, pass accuracy, tackles, dribbles, fouls, yellow cards, red cards, penalties, and the 0–10 rating.
+- A single match, when that endpoint is used: minutes, position, rating, shots, goals, assists, passes, tackles, interceptions, duels, dribbles, fouls, cards, and penalties.
+
+Team totals for a match, when needed, come from `/fixtures/statistics`: shots, possession, corners, fouls, offsides, passes, cards, and saves. A match timeline of goals, cards, and substitutions comes from `/fixtures/events`.
+
+A null field means that number was not supplied. Do not invent expected goals, progressive passes, carries, pressures, tracking coordinates, wages, or transfer fees from this feed. Those fields are not part of the plan. Transfer history and injury lists exist as separate endpoints and can be added later if a feature truly needs them.
+
+The provider does not grant a license to republish its database. The site may show rankings, profiles, and explanations built from a local copy. It should not offer the raw responses as a public download.
+
+### 4. Wyscout public events — one historical season
+
+Add this when the program is ready for JSON, validation, and a real load into storage. Keep it in its own tables. Do not average it with API-Football.
+
+| | |
+| --- | --- |
+| Source | Wyscout events released by Pappalardo et al. |
+| Download | [Figshare collection](https://doi.org/10.6084/m9.figshare.c.4415000) |
+| Paper to cite | [Scientific Data, 2019](https://www.nature.com/articles/s41597-019-0247-7) |
+| License | CC BY 4.0. Attribution is required for any public use. |
+| Coverage | 1,941 matches, 3,251,294 events, 4,299 players. Top five leagues in 2017/18, the 2018 World Cup, and Euro 2016. Frozen. It does not update. |
+| Files | Competitions, matches, teams, players, events, referees, and coaches, as JSON. |
+| Player fields | Name, birth date, preferred foot, height, weight, role, birth area, and passport area. |
+| Event types | Pass, foul, shot, duel, free kick, offside, and touch, each with time, player, team, and pitch coordinates. |
+
+Shots are in the file. Vendor expected goals are not. Progressive passes can be derived later from pass coordinates, with the rule written down. There is no carry event and no pressure event.
+
+### 5. StatsBomb Open Data — separate historical events
+
+Add this after Wyscout, in a second schema. It is the source for event-level expected goals, pressures, and carries, inside the competitions StatsBomb has released. It is not the live view of the current season.
+
+| | |
+| --- | --- |
+| Source | [StatsBomb Open Data](https://github.com/statsbomb/open-data) on GitHub |
+| Format | JSON. `data/competitions.json` lists competition-seasons. Match files, event files, and lineup files are named by ID. Some matches also have 360 freeze-frame files. |
+| Spec | Event definitions, including `shot.statsbomb_xg`, are in the `doc/` folder of that repository. |
+| Terms | Custom terms for research and genuine interest in football analytics. Published analysis must name StatsBomb and use the logo from their media pack. |
+| What to load | The loader reads from that GitHub repository. Do not commit the raw JSON into this repository. |
+| Coverage warning | The competitions file lists 80 competition-seasons. Many older entries are samples, not full seasons. Count matches before treating a season as complete. The open Premier League rows are 2003/04 and 2015/16. |
+
+Use StatsBomb for historical profiling, similarity, and tests on the seasons it actually contains. A StatsBomb pressure is not a Wyscout duel, and neither is an API-Football tackle. Each provider’s metrics stay labeled with the provider.
+
+### Sources that stay out
+
+Do not scrape or import FBref, Understat, Transfermarkt, Sofascore, WhoScored, SoFIFA, Capology, ClubElo’s website, or the Fantasy Premier League API. Their terms do not allow this project to store and serve those pages. The `soccerdata` package scrapes several of those sites. Do not use it as the loader. TheSports is also out: its personal pricing starts far above what this project pays.
 
 ## Status
 
