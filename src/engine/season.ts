@@ -20,7 +20,7 @@ import { developWorld } from "./development";
 import { playingTimeMorale } from "./morale";
 import { closeSeasonFinances, financeDay, initFinances } from "./finance";
 import { marketDay } from "./transfers/ai";
-import { expireContracts } from "./transfers/market";
+import { endLoans, expireContracts } from "./transfers/market";
 import { injuryNews, leagueMatchStory, postNews, tableFor, userMatchReport, weeklyRoundups } from "./news";
 import { advanceCompetitions, competitionsComplete, createSeasonCompetitions } from "./competitions";
 import { promoteAndRelegate, startPlayoffs } from "./pyramid";
@@ -568,6 +568,8 @@ export function endSeason(world: GameWorld): SeasonRecord {
     });
   }
 
+  // Loans end: everyone goes back to his own club before the summer decisions.
+  endLoans(world);
   // Summer: development, aging, retirements and the youth intake (Phase 7).
   developWorld(world, record);
   // Contracts ending this summer: computer clubs renew who they want, the rest leave (Phase 9).

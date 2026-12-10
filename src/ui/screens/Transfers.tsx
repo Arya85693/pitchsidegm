@@ -4,13 +4,13 @@
  */
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { formatDate } from "../../engine/calendar";
+import { formatDate, formatDay } from "../../engine/calendar";
 import { overall } from "../../engine/ratings";
 import { negotiationTerms, windowStatus } from "../../engine/transfers/market";
 import type { PositionGroup } from "../../engine/types";
 import { POSITION_GROUP } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
-import { ClubBadge, Empty, PageTitle, Panel, PlayerLink, PosTag, Rating } from "../components/bits";
+import { ClubBadge, Empty, PageTitle, Panel, PlayerLink, PosTag, Rating, StatusTag } from "../components/bits";
 import { money, wage } from "../lib/format";
 import { age } from "../lib/select";
 
@@ -66,7 +66,11 @@ export function TransfersScreen() {
                       <div className="flex items-center gap-3">
                         <ClubBadge club={buyer} size={28} />
                         <div className="min-w-0 flex-1 text-sm">
-                          <p><span className="font-semibold">{buyer.name}</span> offer <span className="num font-semibold">{money(o.fee)}</span> for <PlayerLink player={p} /></p>
+                          {o.loan ? (
+                            <p><span className="font-semibold">{buyer.name}</span> want <PlayerLink player={p} /> on loan, paying <span className="num font-semibold">{Math.round(o.loan.wageShare * 100)}%</span> of his wages</p>
+                          ) : (
+                            <p><span className="font-semibold">{buyer.name}</span> offer <span className="num font-semibold">{money(o.fee)}</span> for <PlayerLink player={p} /></p>
+                          )}
                           <p className="text-xs text-muted">Value {money(p.value)} · expires {o.expires ? formatDate(o.expires) : "soon"}</p>
                         </div>
                       </div>
@@ -91,7 +95,7 @@ export function TransfersScreen() {
                   {myBids.map((o) => (
                     <tr key={o.id}>
                       <td><PlayerLink player={world.players[o.playerId]} /></td>
-                      <td className="num text-right">{money(o.fee)}</td>
+                      <td className="num text-right">{o.loan ? `Loan (${Math.round(o.loan.wageShare * 100)}%)` : money(o.fee)}</td>
                       <td className="text-xs">
                         <span className={o.status === "completed" ? "text-pos" : o.status === "countered" ? "text-warn" : "text-muted"}>{STATUS_TEXT[o.status]}</span>
                         {o.reason && o.status !== "completed" ? <span className="block text-muted">{o.reason}</span> : null}
@@ -102,6 +106,7 @@ export function TransfersScreen() {
               </table>
             )}
           </Panel>
+          <Loans />
         </div>
       )}
 
@@ -111,15 +116,55 @@ export function TransfersScreen() {
   );
 }
 
+/** Players you have lent out and players you have borrowed. */
+function Loans() {
+  const world = useWorld();
+  const me = world.meta.userClubId;
+  const out = Object.values(world.players).filter((p) => p.loanFrom === me);
+  const inn = Object.values(world.players).filter((p) => p.clubId === me && p.loanFrom);
+  if (out.length + inn.length === 0) return null;
+  const row = (p: (typeof out)[number], clubId: string) => (
+    <tr key={p.id}>
+      <td><PlayerLink player={p} /></td>
+      <td><span className="flex items-center gap-2"><ClubBadge club={world.clubs[clubId]} size={18} />{world.clubs[clubId].shortName}</span></td>
+      <td className="num text-right">{Math.round((p.loan?.wageShare ?? 1) * 100)}%</td>
+      <td className="num text-right text-muted">{p.loan ? formatDay(p.loan.until) : "–"}</td>
+    </tr>
+  );
+  return (
+    <Panel title="Loans" className="lg:col-span-2">
+      <table className="table-broadcast text-sm">
+        <thead><tr><th>Player</th><th>Club</th><th className="text-right">Borrower pays</th><th className="text-right">Returns</th></tr></thead>
+        <tbody>
+          {out.length > 0 && <tr><td colSpan={4} className="label pt-2">Out on loan</td></tr>}
+          {out.map((p) => row(p, p.clubId!))}
+          {inn.length > 0 && <tr><td colSpan={4} className="label pt-2">On loan with you</td></tr>}
+          {inn.map((p) => row(p, p.loanFrom!))}
+        </tbody>
+      </table>
+    </Panel>
+  );
+}
+
+type Kind = "all" | "listed" | "loanListed" | "wants" | "free";
+
+function matchesKind(p: { clubId: string | null; transferStatus: string }, kind: Kind): boolean {
+  if (kind === "free") return !p.clubId;
+  if (kind === "all") return !p.clubId || p.transferStatus !== "none";
+  if (!p.clubId) return false;
+  if (kind === "wants") return p.transferStatus === "requested" || p.transferStatus === "unsettled";
+  return p.transferStatus === kind;
+}
+
 function Available() {
   const world = useWorld();
   const me = world.meta.userClubId;
-  const [kind, setKind] = useState<"all" | "listed" | "free">("all");
+  const [kind, setKind] = useState<Kind>("all");
   const [group, setGroup] = useState<PositionGroup | "">("");
   const rows = useMemo(() => {
     return Object.values(world.players)
-      .filter((p) => !p.retired && p.clubId !== me)
-      .filter((p) => (kind === "free" ? !p.clubId : kind === "listed" ? p.clubId && p.transferStatus !== "none" : !p.clubId || p.transferStatus === "listed" || p.transferStatus === "requested"))
+      .filter((p) => !p.retired && p.clubId !== me && !p.loanFrom)
+      .filter((p) => matchesKind(p, kind))
       .filter((p) => !group || POSITION_GROUP[p.positions[0]] === group)
       .map((p) => ({ p, ovr: overall(p) }))
       .sort((a, b) => b.ovr - a.ovr)
@@ -131,8 +176,10 @@ function Available() {
       action={
         <div className="flex flex-wrap justify-end gap-2 text-sm">
           <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className="max-w-[11rem] sm:max-w-none rounded-md bg-raised border border-line-strong px-2 py-1">
-            <option value="all">Listed, wanting out, or free</option>
-            <option value="listed">Listed or wanting out</option>
+            <option value="all">Everyone available</option>
+            <option value="listed">Transfer listed</option>
+            <option value="loanListed">Loan listed</option>
+            <option value="wants">Wants out</option>
             <option value="free">Free agents</option>
           </select>
           <select value={group} onChange={(e) => setGroup(e.target.value as PositionGroup | "")} className="rounded-md bg-raised border border-line-strong px-2 py-1">
@@ -165,7 +212,7 @@ function Available() {
                     <td className="text-right"><Rating value={ovr} /></td>
                     <td className="num text-right text-muted">{p.potential}</td>
                     <td>{club ? <Link to={`/club/${club.id}`} className="hover:text-accent">{club.shortName}</Link> : <span className="text-muted">Free agent</span>}</td>
-                    <td className="text-xs text-muted">{!club ? "Free" : p.transferStatus === "requested" ? "Wants out" : p.transferStatus === "listed" ? "Listed" : "Unsettled"}</td>
+                    <td>{!club ? <span className="text-xs text-muted">Free agent</span> : <StatusTag player={p} />}</td>
                     <td className="num text-right">{club ? money(t.asking) : "–"}</td>
                     <td className="num text-right">{wage(t.wage)}</td>
                   </tr>
@@ -227,7 +274,7 @@ function Deals() {
                     <td><PlayerLink player={p} /> <span className="text-muted text-xs">{p.positions[0]} · {overall(p)}</span></td>
                     <td>{from ? <span className="flex items-center gap-2"><ClubBadge club={from} size={18} />{from.shortName}</span> : <span className="text-muted">{t.kind === "abroad" ? "Abroad" : "Free agent"}</span>}</td>
                     <td><span className="flex items-center gap-2"><ClubBadge club={to} size={18} />{to.shortName}</span></td>
-                    <td className="num text-right">{t.fee > 0 ? money(t.fee) : "Free"}</td>
+                    <td className="num text-right">{t.kind === "loan" ? <span className="text-muted">Loan</span> : t.fee > 0 ? money(t.fee) : "Free"}</td>
                   </tr>
                 );
               })}

@@ -67,12 +67,13 @@ export function relegationExodus(world: GameWorld, clubId: string): ExodusReport
   const club = world.clubs[clubId];
   const rng = createRng(hashSeed(world.meta.seed, "exodus", clubId, world.meta.season));
   const date = world.meta.date;
-  const squad = Object.values(world.players).filter((p) => p.clubId === clubId && !p.retired);
+  const squad = Object.values(world.players).filter((p) => p.clubId === clubId && !p.retired && !p.loanFrom);
   const leaving: Player[] = [];
   const staying: Player[] = [];
   for (const p of squad) {
     if (next(rng) < leaveChance(p, date)) {
       p.transferStatus = "requested";
+      p.statusReason = "Wants to leave after relegation";
       p.morale = Math.min(p.morale, 35);
       leaving.push(p);
     } else {

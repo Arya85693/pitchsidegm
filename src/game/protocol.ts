@@ -31,7 +31,9 @@ export type Command =
   | { type: "respondOffer"; offerId: string; accept: boolean }
   | { type: "renew"; playerId: string; wage: number; years: number }
   | { type: "release"; playerId: string }
-  | { type: "setListed"; playerId: string; listed: boolean }
+  | { type: "setListed"; playerId: string; listed: boolean; kind?: "listed" | "loanListed" }
+  /** Ask to borrow a player, paying this share (0.25–1) of his wages. */
+  | { type: "loanBid"; playerId: string; wageShare: number }
   | { type: "save" }
   | { type: "close" }
   /** Close the open save and delete it from this browser. */

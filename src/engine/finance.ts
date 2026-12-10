@@ -219,6 +219,29 @@ export function operatingCosts(club: Club, revenue: number): number {
   return (club.finances.costShare ?? 0.3) * revenue;
 }
 
+/**
+ * What a club pays a player each week. A player on loan is paid partly by the club he is
+ * at (its share, agreed in the loan) and partly by the club that owns him.
+ */
+export function weeklyWageFor(p: Player, clubId: string): number {
+  if (p.loanFrom && p.loan) {
+    if (clubId === p.clubId) return Math.round(p.contract.wage * p.loan.wageShare);
+    if (clubId === p.loanFrom) return p.contract.wage - Math.round(p.contract.wage * p.loan.wageShare);
+    return 0;
+  }
+  return p.clubId === clubId ? p.contract.wage : 0;
+}
+
+/** Weekly wage bill of a club: its own players plus its share of loans in and out. */
+export function weeklyWageBill(world: GameWorld, clubId: string): number {
+  let sum = 0;
+  for (const p of Object.values(world.players)) {
+    if (p.retired || (p.clubId !== clubId && p.loanFrom !== clubId)) continue;
+    sum += weeklyWageFor(p, clubId);
+  }
+  return sum;
+}
+
 export function yearlyWages(players: Player[]): number {
   return players.reduce((sum, p) => sum + p.contract.wage, 0) * 52;
 }
@@ -331,7 +354,8 @@ function wageBills(world: GameWorld): Map<string, number> {
   const bills = new Map<string, number>();
   for (const p of Object.values(world.players)) {
     if (!p.clubId || p.retired) continue;
-    bills.set(p.clubId, (bills.get(p.clubId) ?? 0) + p.contract.wage * 52);
+    bills.set(p.clubId, (bills.get(p.clubId) ?? 0) + weeklyWageFor(p, p.clubId) * 52);
+    if (p.loanFrom) bills.set(p.loanFrom, (bills.get(p.loanFrom) ?? 0) + weeklyWageFor(p, p.loanFrom) * 52);
   }
   return bills;
 }

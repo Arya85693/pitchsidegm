@@ -2,11 +2,18 @@ import { describe, expect, it } from "vitest";
 import { overall } from "../ratings";
 import { newGame, playDay } from "../season";
 import { fakeSimulator, syntheticSnapshot } from "../testing/synthetic";
-import type { Player } from "../types";
+import { POSITION_GROUP, type Attributes, type Player } from "../types";
 import { marketDay, squadNeed, startersByGroup } from "./ai";
 import { leaveChance, relegationExodus } from "./exodus";
 import { expireContracts, negotiationTerms, releasePlayer, renewContract, respondToOffer, userBid, windowOpen } from "./market";
-import { askingPrice, contractYears, marketWage, notForSale, wageDemand } from "./pricing";
+import { weeklyWageFor } from "../finance";
+import { loanTerms, userLoanBid } from "./loans";
+import { endLoans } from "./market";
+import { POLICY_TUNING, sellerBlock, type MarketContext } from "./policy";
+import { askingPrice, contractYears, marketWage, wageDemand } from "./pricing";
+import { RIVALRIES } from "./rivals";
+import { signFromAbroad } from "./ai";
+import { createRng } from "../rng";
 
 function world(seed = 1, clubs = 6) {
   const snap = syntheticSnapshot(1, clubs, seed);
@@ -14,6 +21,8 @@ function world(seed = 1, clubs = 6) {
   return w;
 }
 const squad = (w: ReturnType<typeof world>, clubId: string) => Object.values(w.players).filter((p) => p.clubId === clubId && !p.retired);
+const summer: MarketContext = { date: "2026-07-15", window: "summer", european: new Set(), doomed: new Set() };
+const january: MarketContext = { date: "2027-01-15", window: "winter", european: new Set(), doomed: new Set() };
 
 describe("windows", () => {
   it("are open in summer and January only", () => {
@@ -53,12 +62,12 @@ describe("pricing", () => {
     const [a, b] = w.leagues[0].clubIds.map((id) => w.clubs[id]);
     const s = squad(w, b.id).sort((x, y) => overall(y) - overall(x));
     a.reputation = b.reputation;
-    expect(notForSale(s[0], s, b, a)).toMatch(/key player/);
+    expect(sellerBlock(w, s[0], s, b, a, summer)).toMatch(/key player/);
     a.reputation = b.reputation + 20;
-    expect(notForSale(s[0], s, b, a)).toBeNull();
+    expect(sellerBlock(w, s[0], s, b, a, summer)).toBeNull();
     s[0].transferStatus = "requested";
     a.reputation = b.reputation;
-    expect(notForSale(s[0], s, b, a)).toBeNull();
+    expect(sellerBlock(w, s[0], s, b, a, summer)).toBeNull();
   });
 
   it("gives young players long deals and veterans short ones", () => {
@@ -222,5 +231,129 @@ describe("a full day loop", () => {
     let days = 0;
     while (w.meta.date < "2026-09-01" && days++ < 40) playDay(w, fakeSimulator);
     expect((w.transfers ?? []).length).toBeGreaterThan(0);
+  });
+});
+
+describe("selling rules", () => {
+  const setup = () => {
+    const w = world();
+    const [a, b] = w.leagues[0].clubIds.map((id) => w.clubs[id]);
+    const s = squad(w, b.id).sort((x, y) => overall(y) - overall(x));
+    return { w, buyer: a, seller: b, s, star: s[0], fringe: s[s.length - 1] };
+  };
+
+  it("lets fringe players go anywhere, any time, rivals included", () => {
+    const { w, buyer, seller, s, fringe } = setup();
+    buyer.reputation = seller.reputation - 30;
+    RIVALRIES.push({ a: buyer.id, b: seller.id, tier: 1, names: "test", evidence: "test" });
+    try {
+      expect(sellerBlock(w, fringe, s, seller, buyer, january)).toBeNull();
+    } finally {
+      RIVALRIES.pop();
+    }
+  });
+
+  it("doesn't sell first-team players in January unless they asked to go", () => {
+    const { w, buyer, seller, s, star } = setup();
+    buyer.reputation = seller.reputation + 30;
+    expect(sellerBlock(w, star, s, seller, buyer, january)).toMatch(/January/);
+    star.transferStatus = "requested";
+    expect(sellerBlock(w, star, s, seller, buyer, january)).toBeNull();
+  });
+
+  it("asks a bigger buyer for the best players of a European side", () => {
+    const { w, buyer, seller, s, star } = setup();
+    buyer.reputation = seller.reputation + POLICY_TUNING.bestGap + 1;
+    expect(sellerBlock(w, star, s, seller, buyer, summer)).toBeNull();
+    const european = { ...summer, european: new Set([seller.id]) };
+    expect(sellerBlock(w, star, s, seller, buyer, european)).toMatch(/European side/);
+    buyer.reputation = seller.reputation + POLICY_TUNING.europeanBestGap;
+    expect(sellerBlock(w, star, s, seller, buyer, european)).toBeNull();
+  });
+
+  it("almost never sells a first-team player to a fierce rival", () => {
+    const { w, buyer, seller, s } = setup();
+    buyer.reputation = seller.reputation + 30;
+    RIVALRIES.push({ a: buyer.id, b: seller.id, tier: 1, names: "test", evidence: "test" });
+    try {
+      const firstTeam = s.slice(0, 11);
+      const open = firstTeam.filter((p) => sellerBlock(w, p, s, seller, buyer, summer) === null).length;
+      const blocked = firstTeam.filter((p) => /rivals/.test(sellerBlock(w, p, s, seller, buyer, summer) ?? "")).length;
+      expect(blocked).toBeGreaterThanOrEqual(9);
+      expect(open + blocked).toBe(firstTeam.length);
+    } finally {
+      RIVALRIES.pop();
+    }
+  });
+
+  it("keeps a new signing for a year unless he asks to leave", () => {
+    const { w, buyer, seller, s, star } = setup();
+    buyer.reputation = seller.reputation + 30;
+    star.joined = "2026-03-01";
+    expect(sellerBlock(w, star, s, seller, buyer, summer)).toMatch(/recently/);
+    star.transferStatus = "requested";
+    expect(sellerBlock(w, star, s, seller, buyer, summer)).toBeNull();
+  });
+});
+
+/** Every attribute set to one value. */
+const flat = (a: Attributes, v: number): Attributes => Object.fromEntries(Object.keys(a).map((k) => [k, v])) as unknown as Attributes;
+
+describe("loans", () => {
+  const setup = () => {
+    const w = world(3);
+    w.meta.date = "2026-08-10";
+    const me = w.clubs[w.meta.userClubId];
+    const other = w.clubs[w.leagues[0].clubIds[1]];
+    other.reputation = me.reputation + 10;
+    me.finances.wageBudget = 10_000_000;
+    // A young player at the other club who would start for the user.
+    const mine = squad(w, me.id);
+    const theirs = squad(w, other.id).sort((a, b) => overall(a) - overall(b));
+    const p = theirs[2];
+    p.birthDate = "2006-01-01";
+    for (const q of mine) if (POSITION_GROUP[q.positions[0]] === POSITION_GROUP[p.positions[0]]) q.attrs = flat(q.attrs, 20);
+    return { w, me, other, p };
+  };
+
+  it("takes a loan-listed youngster, splits his wage, and sends him back in summer", () => {
+    const { w, me, other, p } = setup();
+    p.transferStatus = "loanListed";
+    const offer = userLoanBid(w, p.id, 0.5);
+    expect(offer.status).toBe("completed");
+    expect(p.clubId).toBe(me.id);
+    expect(p.loanFrom).toBe(other.id);
+    expect(weeklyWageFor(p, me.id) + weeklyWageFor(p, other.id)).toBe(p.contract.wage);
+    expect(weeklyWageFor(p, me.id)).toBe(Math.round(p.contract.wage * 0.5));
+    expect(w.transfers!.at(-1)!.kind).toBe("loan");
+    endLoans(w);
+    expect(p.clubId).toBe(other.id);
+    expect(p.loanFrom).toBeNull();
+  });
+
+  it("wants a bigger wage share for a player who isn't loan-listed, and won't lend first-teamers", () => {
+    const { w, me, other, p } = setup();
+    expect(userLoanBid(w, p.id, 0.5).status).toBe("countered");
+    expect(userLoanBid(w, p.id, 0.75).status).toBe("completed");
+    const star = squad(w, other.id).sort((a, b) => overall(b) - overall(a))[0];
+    expect(loanTerms(w, star.id, me.id).blocked).toMatch(/first-team/);
+  });
+
+  it("is turned down by a player who wouldn't play", () => {
+    const { w, me, p } = setup();
+    p.transferStatus = "loanListed";
+    for (const q of squad(w, me.id)) if (POSITION_GROUP[q.positions[0]] === POSITION_GROUP[p.positions[0]]) q.attrs = flat(q.attrs, 95);
+    expect(userLoanBid(w, p.id, 1).status).toBe("refused");
+  });
+});
+
+describe("imports from abroad", () => {
+  it("doesn't bring in a keeper who wouldn't start", () => {
+    const w = world();
+    const club = w.clubs[w.leagues[0].clubIds[1]];
+    club.finances.transferBudget = 500_000_000;
+    const rng = createRng(1);
+    expect(signFromAbroad(w, club, { group: "GK", target: 90, score: 1, weakest: 88, thin: false }, rng, "2026-07-10")).toBe(false);
+    expect(signFromAbroad(w, club, { group: "GK", target: 70, score: 1, weakest: 68, thin: false }, rng, "2026-07-10")).toBe(true);
   });
 });

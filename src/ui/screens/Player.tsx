@@ -6,7 +6,7 @@ import { formatDay } from "../../engine/calendar";
 import { overallAt } from "../../engine/ratings";
 import { ATTRIBUTE_KEYS, type Attributes, type Player } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
-import { Bar, ClubBadge, Empty, Panel, PosTag, Rating } from "../components/bits";
+import { Bar, ClubBadge, Empty, Panel, PosTag, Rating, StatusTag } from "../components/bits";
 import { TransferPanel } from "../components/TransferPanel";
 import { money, wage } from "../lib/format";
 import { age, ovr, seasonTotals } from "../lib/select";
@@ -53,6 +53,14 @@ export function PlayerScreen() {
             {p.captain ? " · Captain" : ""}
             {p.academy ? " · Academy graduate" : ""}
           </p>
+          {(p.loanFrom || p.transferStatus !== "none") && !p.retired && (
+            <p className="mt-2"><StatusTag player={p} withReason /></p>
+          )}
+          {p.loanFrom && p.loan && (
+            <p className="mt-1 text-sm text-muted">
+              On loan from <Link to={`/club/${p.loanFrom}`} className="hover:text-accent">{world.clubs[p.loanFrom].name}</Link> until {formatDay(p.loan.until)}
+            </p>
+          )}
           {p.retired && (
             <p className="mt-1 text-sm font-semibold text-neg">
               {p.leftFor === "abroad" ? `Moved abroad in ${p.retired}` : `Retired in ${p.retired}`}

@@ -8,7 +8,7 @@ import { ratingInPosition } from "../../engine/ratings";
 import type { Formation, Player, Tactics } from "../../engine/types";
 import type { UserLineup } from "../../engine/world";
 import { useGame, useWorld } from "../../game/GameContext";
-import { Bar, Panel, PlayerLink, PosTag, Rating } from "../components/bits";
+import { Bar, Panel, PlayerLink, PosTag, Rating, StatusTag } from "../components/bits";
 import { money, shortName, wage } from "../lib/format";
 import { autoLineup, lineupProblems } from "../lib/lineup";
 import { age, available, ovr, squad, userClub } from "../lib/select";
@@ -152,6 +152,7 @@ export function SquadScreen() {
                         {p.captain && <span className="text-[10px] font-bold text-accent border border-accent rounded px-0.5">C</span>}
                         {p.injury && p.injury.until > world.meta.date && <span className="text-neg font-bold" title={p.injury.description}>+</span>}
                         {(p.suspendedMatches ?? 0) > 0 && <span className="inline-block h-3 w-2 bg-neg rounded-[1px]" title="Suspended" />}
+                        <StatusTag player={p} />
                       </span>
                     </td>
                     <td className="num text-right">{age(world, p)}</td>

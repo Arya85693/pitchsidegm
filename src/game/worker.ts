@@ -9,6 +9,7 @@ import {
   newGame, playDay, playUntil, seasonComplete, userMatchToday,
   type DayReport, type MatchSimulator, type SimulatedMatch,
 } from "../engine/season";
+import { userLoanBid } from "../engine/transfers/loans";
 import { releasePlayer, renewContract, respondToOffer, setListed, userBid } from "../engine/transfers/market";
 import { applyRealEvents, type EventFeed } from "../engine/realworld";
 import type { WorldSnapshot } from "../engine/types";
@@ -122,7 +123,11 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
       case "respondOffer": {
         const w = need();
         const offer = respondToOffer(w, command.offerId, command.accept);
-        if (offer) w.notice = { ok: offer.status === "completed", text: offer.status === "completed" ? `${w.players[offer.playerId].name} has been sold.` : offer.status === "rejected" ? "Offer rejected." : "The offer is no longer available.", playerId: offer.playerId };
+        if (offer) {
+          const name = w.players[offer.playerId].name;
+          const done = offer.loan ? `${name} has gone out on loan to ${w.clubs[offer.buyerId].shortName}.` : `${name} has been sold.`;
+          w.notice = { ok: offer.status === "completed", text: offer.status === "completed" ? done : offer.status === "rejected" ? "Offer rejected." : "The offer is no longer available.", playerId: offer.playerId };
+        }
         break;
       }
       case "renew": {
@@ -138,8 +143,14 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         break;
       }
       case "setListed":
-        setListed(need(), command.playerId, command.listed);
+        setListed(need(), command.playerId, command.listed, command.kind);
         break;
+      case "loanBid": {
+        const w = need();
+        const offer = userLoanBid(w, command.playerId, command.wageShare);
+        w.notice = { ok: offer.status === "completed", text: offer.reason ?? offer.status, playerId: offer.playerId };
+        break;
+      }
       case "save":
         break;
       case "close":

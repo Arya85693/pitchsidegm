@@ -127,10 +127,17 @@ export interface Player {
   captain: boolean;
   /** True for players created by the game (youth intake), false for real players. */
   generated: boolean;
-  /** On loan from another club, if any. */
+  /** On loan from another club, if any (clubId is then the club he is on loan at). */
   loanFrom: string | null;
-  /** Transfer-listed by their club, or asked to leave. */
-  transferStatus: "none" | "listed" | "requested" | "unsettled";
+  /** While on loan: when it ends and the share of his wage the borrowing club pays (0 to 1). */
+  loan?: { until: string; wageShare: number } | null;
+  /**
+   * listed: the club will sell · loanListed: the club wants him out on loan ·
+   * requested: he has asked to leave · unsettled: unhappy, may ask to leave.
+   */
+  transferStatus: "none" | "listed" | "loanListed" | "requested" | "unsettled";
+  /** Why he is listed or wants out, in plain words ("Surplus at centre-back"). */
+  statusReason?: string;
   stats: SeasonStats[];
   /** League matches still to sit out for cards. Filled in by the season loop. */
   suspendedMatches?: number;

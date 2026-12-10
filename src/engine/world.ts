@@ -69,6 +69,8 @@ export interface GameWorld {
   offers?: TransferOffer[];
   /** Every completed move, most recent last (Phase 9; the oldest are dropped after 3,000). */
   transfers?: TransferRecord[];
+  /** Start date of the last transfer window in which computer clubs reviewed their squads. */
+  lastSquadReview?: string;
   /** Outcome of the user's last market action (bid, renewal, release), for the screen to show. */
   notice?: { ok: boolean; text: string; playerId?: string };
 }

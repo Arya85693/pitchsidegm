@@ -142,3 +142,30 @@ export function PageTitle({ kicker, title, right }: { kicker?: string; title: Re
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="text-muted text-sm py-6 text-center">{children}</p>;
 }
+
+/** What a status means, in the words shown on screen. */
+export const STATUS_LABEL: Record<Player["transferStatus"], string> = {
+  none: "",
+  listed: "Transfer listed",
+  loanListed: "Loan listed",
+  requested: "Wants out",
+  unsettled: "Unsettled",
+};
+
+/** Small chip for a player's market status; "On loan" wins over everything else. */
+export function StatusTag({ player, withReason = false }: { player: Player; withReason?: boolean }) {
+  const onLoan = !!player.loanFrom;
+  const text = onLoan ? "On loan" : STATUS_LABEL[player.transferStatus];
+  if (!text) return null;
+  const tone =
+    onLoan ? "border-[#4c8bf0] text-[#8fb4f5]" :
+    player.transferStatus === "requested" ? "border-neg text-neg" :
+    player.transferStatus === "unsettled" ? "border-warn text-warn" :
+    "border-line-strong text-muted";
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className={`whitespace-nowrap rounded border px-1 text-[10px] font-bold uppercase tracking-wide ${tone}`} title={player.statusReason}>{text}</span>
+      {withReason && !onLoan && player.statusReason && <span className="text-xs text-muted">{player.statusReason}</span>}
+    </span>
+  );
+}

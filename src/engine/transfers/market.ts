@@ -7,12 +7,13 @@
  */
 import { postNews } from "../news";
 import { seasonStartYear } from "../calendar";
-import { bookTransfer } from "../finance";
+import { bookTransfer, weeklyWageBill } from "../finance";
 import { ageOn, overall } from "../ratings";
 import type { Club, NewsItem, Player } from "../types";
 import type { GameWorld } from "../world";
 import { newId } from "../world";
-import { askingPrice, contractYears, notForSale, refusesToJoin, roundWage, wageDemand } from "./pricing";
+import { marketContext, sellerBlock } from "./policy";
+import { askingPrice, contractYears, refusesToJoin, roundWage, wageDemand } from "./pricing";
 
 export interface TransferOffer {
   id: string;
@@ -33,6 +34,8 @@ export interface TransferOffer {
   reason?: string;
   date: string;
   expires?: string;
+  /** A loan rather than a transfer: the share of the wage the borrowing club pays. */
+  loan?: { wageShare: number };
 }
 
 export interface TransferRecord {
@@ -43,8 +46,8 @@ export interface TransferRecord {
   toClubId: string | null;
   fee: number;
   wage: number;
-  /** transfer: fee paid · free: free agent signed · release: contract ended or cancelled · abroad: arrived from outside the five leagues */
-  kind: "transfer" | "free" | "release" | "abroad";
+  /** transfer: fee paid · free: free agent signed · release: contract ended or cancelled · abroad: arrived from outside the five leagues · loan: season-long loan (wage = the borrower's share) */
+  kind: "transfer" | "free" | "release" | "abroad" | "loan";
 }
 
 export const MARKET_TUNING = {
@@ -110,9 +113,11 @@ export function completeTransfer(
   // A deal of N years runs to 30 June N seasons from now, counting the current season.
   p.contract = { wage, expires: seasonEndYear(world) + years - 1 };
   p.transferStatus = "none";
+  p.statusReason = undefined;
   p.academy = false;
   p.captain = false;
   p.loanFrom = null;
+  p.loan = null;
   p.morale = Math.min(100, Math.max(p.morale, 70));
   const used = new Set(squad.map((q) => q.shirtNumber));
   p.shirtNumber = [...Array(98).keys()].map((n) => n + 1).find((n) => n >= 2 && !used.has(n)) ?? null;
@@ -138,6 +143,18 @@ function transferNews(world: GameWorld, r: TransferRecord): void {
   const involvesUser = r.toClubId === user || r.fromClubId === user;
   const big = r.fee >= 30_000_000 || overall(p) >= 82;
   if (!to || (!involvesUser && !big)) return;
+  if (r.kind === "loan") {
+    pushNews(world, {
+      date: world.meta.date,
+      category: "transfers",
+      headline: `${p.name} joins ${to.shortName} on loan${from ? ` from ${from.shortName}` : ""}`,
+      body: `${p.name} (${ageOn(p.birthDate, world.meta.date)}, ${p.positions[0]}, rated ${overall(p)}) is on loan until the end of the season. ${to.shortName} pay ${Math.round((p.loan?.wageShare ?? 1) * 100)}% of his wages.`,
+      clubIds: [to.id, ...(from ? [from.id] : [])],
+      playerIds: [p.id],
+      importance: involvesUser ? 3 : 1,
+    });
+    return;
+  }
   const feeText = r.fee > 0 ? `€${(r.fee / 1e6).toFixed(r.fee >= 1e7 ? 0 : 1)}M` : "a free transfer";
   const headline =
     r.kind === "abroad"
@@ -154,6 +171,86 @@ function transferNews(world: GameWorld, r: TransferRecord): void {
     playerIds: [p.id],
     importance: involvesUser ? 3 : r.fee >= 60_000_000 ? 3 : 2,
   });
+}
+
+// ---------------------------------------------------------------------------
+// Loans
+// ---------------------------------------------------------------------------
+
+/** Loans run to the end of the current season (30 June). */
+export function loanEndDate(world: GameWorld): string {
+  return `${seasonEndYear(world)}-06-30`;
+}
+
+/** Send a player out on loan. His contract stays with his club; the borrower pays its share. */
+export function startLoan(world: GameWorld, p: Player, borrower: Club, wageShare: number): TransferRecord {
+  const parent = p.clubId!;
+  const share = Math.max(0, Math.min(1, wageShare));
+  const record: TransferRecord = {
+    date: world.meta.date, season: world.meta.season, playerId: p.id, fromClubId: parent, toClubId: borrower.id,
+    fee: 0, wage: Math.round(p.contract.wage * share), kind: "loan",
+  };
+  (world.transfers ??= []).push(record);
+  const used = new Set(squadOfClub(world, borrower.id).map((q) => q.shirtNumber));
+  p.loanFrom = parent;
+  p.loan = { until: loanEndDate(world), wageShare: share };
+  p.clubId = borrower.id;
+  p.transferStatus = "none";
+  p.statusReason = undefined;
+  p.captain = false;
+  p.morale = Math.min(100, Math.max(p.morale, 65));
+  p.shirtNumber = [...Array(98).keys()].map((n) => n + 1).find((n) => n >= 2 && !used.has(n)) ?? null;
+  for (const o of world.offers ?? []) if (o.playerId === p.id && o.status === "pending") o.status = "expired";
+  if (parent === world.meta.userClubId) dropFromUserLineup(world, p.id);
+  transferNews(world, record);
+  return record;
+}
+
+/** End of season: every loan player goes back to his club. Returns who came back. */
+export function endLoans(world: GameWorld): string[] {
+  const back: string[] = [];
+  const user = world.meta.userClubId;
+  const userBack: string[] = [];
+  const userReturned: string[] = [];
+  for (const p of Object.values(world.players)) {
+    if (!p.loanFrom) continue;
+    const parent = p.loanFrom;
+    if (p.clubId === user) userReturned.push(p.id);
+    if (parent === user) userBack.push(p.id);
+    if (p.clubId === user) dropFromUserLineup(world, p.id);
+    const used = new Set(squadOfClub(world, parent).map((q) => q.shirtNumber));
+    p.clubId = p.retired ? null : parent;
+    p.loanFrom = null;
+    p.loan = null;
+    p.transferStatus = "none";
+    p.statusReason = undefined;
+    p.shirtNumber = p.clubId ? [...Array(98).keys()].map((n) => n + 1).find((n) => n >= 2 && !used.has(n)) ?? null : null;
+    back.push(p.id);
+  }
+  if (userBack.length || userReturned.length) {
+    const names = (ids: string[]) => ids.map((id) => world.players[id].name).join(", ");
+    pushNews(world, {
+      date: world.meta.date,
+      category: "transfers",
+      headline: "Loans end for the summer",
+      body: [
+        userBack.length ? `Back from loan: ${names(userBack)}.` : "",
+        userReturned.length ? `Returned to their clubs: ${names(userReturned)}.` : "",
+      ].filter(Boolean).join(" "),
+      clubIds: [user],
+      playerIds: [...userBack, ...userReturned],
+      importance: 2,
+    });
+  }
+  return back;
+}
+
+function dropFromUserLineup(world: GameWorld, playerId: string): void {
+  if (!world.userLineup) return;
+  world.userLineup = {
+    starters: world.userLineup.starters.map((id) => (id === playerId ? "" : id)),
+    bench: world.userLineup.bench.filter((id) => id !== playerId),
+  };
 }
 
 export function pushNews(world: GameWorld, item: Omit<NewsItem, "id">): void {
@@ -180,7 +277,7 @@ export function negotiationTerms(world: GameWorld, playerId: string, buyerId: st
   const asking = seller ? askingPrice(p, squad, seasonEndYear(world), seller.finances.ownerWealth) : 0;
   const wage = wageDemand(p, buyer, world.meta.date, seller);
   const years = contractYears(ageOn(p.birthDate, world.meta.date));
-  const blocked = seller ? notForSale(p, squad, seller, buyer, world.meta.date) : null;
+  const blocked = seller ? sellerBlock(world, p, squad, seller, buyer, marketContext(world)) : null;
   const refuses = refusesToJoin(p, buyer, seller, world.meta.date);
   return { asking, wage, years, blocked, refuses };
 }
@@ -217,7 +314,7 @@ export function userBid(world: GameWorld, bid: BidInput): TransferOffer {
   if (buyer.transferBanUntil && buyer.transferBanUntil > world.meta.date) return finish("rejected", `You are under a transfer ban until ${buyer.transferBanUntil}.`);
   if (p.clubId && !windowOpen(world.meta.date)) return finish("rejected", "The transfer window is closed. Free agents can still be signed.");
   if (offer.fee > buyer.finances.transferBudget) return finish("rejected", "The board won't sanction a fee above your transfer budget.");
-  const bill = squadOfClub(world, buyer.id).reduce((n, q) => n + q.contract.wage, 0);
+  const bill = weeklyWageBill(world, buyer.id);
   if (bill + offer.wage > buyer.finances.wageBudget * 1.02) return finish("rejected", "The board won't let the wage bill go over budget. Sell or release players first.");
   if (t.blocked) return finish("rejected", t.blocked);
   if (p.clubId) {
@@ -253,20 +350,27 @@ export function respondToOffer(world: GameWorld, offerId: string, accept: boolea
   }
   const p = world.players[offer.playerId];
   const buyer = world.clubs[offer.buyerId];
-  if (p.clubId !== world.meta.userClubId || !windowOpen(world.meta.date)) {
+  if (p.clubId !== world.meta.userClubId || p.loanFrom || !windowOpen(world.meta.date)) {
     offer.status = "expired";
     return offer;
   }
-  completeTransfer(world, p, buyer, offer.fee, offer.wage, offer.years);
+  if (offer.loan) startLoan(world, p, buyer, offer.loan.wageShare);
+  else completeTransfer(world, p, buyer, offer.fee, offer.wage, offer.years);
   offer.status = "completed";
   return offer;
 }
 
-export function setListed(world: GameWorld, playerId: string, listed: boolean): void {
+/** The user puts a player on (or takes him off) the transfer list or the loan list. */
+export function setListed(world: GameWorld, playerId: string, listed: boolean, kind: "listed" | "loanListed" = "listed"): void {
   const p = world.players[playerId];
-  if (!p || p.clubId !== world.meta.userClubId) return;
-  if (listed) p.transferStatus = "listed";
-  else if (p.transferStatus === "listed") p.transferStatus = "none";
+  if (!p || p.clubId !== world.meta.userClubId || p.loanFrom) return;
+  if (listed) {
+    p.transferStatus = kind;
+    p.statusReason = kind === "listed" ? "Listed by the manager" : "The manager wants him playing elsewhere";
+  } else if (p.transferStatus === kind) {
+    p.transferStatus = "none";
+    p.statusReason = undefined;
+  }
 }
 
 /** Offer one of the user's players a new contract. Returns the outcome. */
@@ -276,7 +380,8 @@ export function renewContract(world: GameWorld, playerId: string, wage: number, 
   if (!p || p.clubId !== club.id) return { ok: false, reason: "Not your player." };
   const demand = wageDemand(p, club, world.meta.date, club);
   if (p.transferStatus === "requested") return { ok: false, reason: `${p.name} has asked to leave and won't sign.` };
-  const bill = squadOfClub(world, club.id).reduce((n, q) => n + q.contract.wage, 0);
+  if (p.loanFrom) return { ok: false, reason: `${p.name} is on loan: his contract is with ${world.clubs[p.loanFrom].shortName}.` };
+  const bill = weeklyWageBill(world, club.id);
   if (bill - p.contract.wage + wage > club.finances.wageBudget * 1.02) return { ok: false, reason: "That would take the wage bill over budget." };
   if (wage < demand) return { ok: false, reason: `${p.name} wants €${Math.round(demand / 1000)}K a week.`, asked: demand };
   p.contract = { wage: roundWage(wage), expires: seasonEndYear(world) + Math.max(1, Math.min(5, years)) };
@@ -295,6 +400,7 @@ export function releasePlayer(world: GameWorld, playerId: string): { ok: boolean
   const p = world.players[playerId];
   const club = world.clubs[world.meta.userClubId];
   if (!p || p.clubId !== club.id) return { ok: false, reason: "Not your player." };
+  if (p.loanFrom) return { ok: false, reason: `${p.name} is on loan: he goes back to ${world.clubs[p.loanFrom].shortName} at the end of the season.` };
   const cost = severance(world, p);
   const l = club.finances.ledger;
   if (l) l.expenses.transfers += cost;
@@ -313,6 +419,9 @@ export function release(world: GameWorld, p: Player, kind: TransferRecord["kind"
   p.shirtNumber = null;
   p.captain = false;
   p.transferStatus = "none";
+  p.statusReason = undefined;
+  p.loanFrom = null;
+  p.loan = null;
 }
 
 // ---------------------------------------------------------------------------

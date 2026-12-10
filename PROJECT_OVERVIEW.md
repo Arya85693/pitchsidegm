@@ -254,6 +254,7 @@ Each phase ends with a check that has to pass ("Done when"), a detailed report i
   - Transfer requests from loyalty and ambition.
   - The **relegation exodus**: stars and recent signings leave, while legends and academy products stay.
 - **Done when:** over a simulated season, AI transfers look plausible (fees in line with values, squads stay balanced), and relegation produces the Juventus-2006 pattern.
+- **Later update:** loans, selling rules (top clubs keep their stars, rivals rarely deal) and separate transfer/loan list statuses were added afterwards. See the transfer realism and loans report.
 
 #### Phase 10: News centre
 - **Build:**
@@ -347,3 +348,4 @@ python -m pytest pipeline/tests
 | 12 | ✅ Done | [Phase 12 report](docs/Phase%2012%20-%20Lower%20Divisions%2C%20Cups%20and%20Europe%20Report.md) |
 | 13 | ✅ Done (cloud saves switch on once a Supabase project is connected) | [Phase 13 report](docs/Phase%2013%20-%20Cloud%20Saves%20and%20Data%20Refresh%20Report.md) |
 | 14 | ✅ Done (live once deployed to Vercel) | [Phase 14 report](docs/Phase%2014%20-%20Launch%20Report.md) |
+| Update | ✅ Done: transfer realism and loans | [Transfer realism and loans report](docs/Transfer%20Realism%20and%20Loans%20Report.md) |

@@ -53,6 +53,12 @@ export function groupRank(p: Player, squad: Player[]): number {
   return squad.filter((q) => q.id !== p.id && POSITION_GROUP[q.positions[0]] === g && overall(q) > o).length + 1;
 }
 
+/** Starters per position group in a formation like "4-2-3-1". */
+export function startersByGroup(formation: string): Record<PositionGroup, number> {
+  const parts = formation.split("-").map(Number);
+  return { GK: 1, DEF: parts[0], MID: parts.slice(1, -1).reduce((a, b) => a + b, 0), ATT: parts[parts.length - 1] };
+}
+
 /** Starters per position group in a typical side (one keeper, four at the back...). */
 const USUAL_STARTERS: Record<PositionGroup, number> = { GK: 1, DEF: 4, MID: 3, ATT: 3 };
 
@@ -73,6 +79,7 @@ export const STATUS_DISCOUNT: Record<Player["transferStatus"], number> = {
   unsettled: 0.92,
   requested: 0.82,
   listed: 0.8,
+  loanListed: 0.85,
 };
 
 /**
@@ -84,26 +91,6 @@ export function askingPrice(p: Player, squad: Player[], seasonEndYear: number, s
   const rich = sellerWealth >= 4 ? 1.1 : 1;
   const price = p.value * contractFactor(yearsLeft) * importance(p, squad) * STATUS_DISCOUNT[p.transferStatus] * rich;
   return roundMoney(Math.max(0, price));
-}
-
-/**
- * Whether the selling club will listen to offers. Returns the reason it won't, or null.
- *
- * - Nobody is sold within six months of arriving (unless they asked to go).
- * - A club's three best players are only sold to a clearly bigger club.
- * - Starters are only sold to a bigger club.
- * - An academy graduate in the side is only sold to a much bigger club.
- * A player who has asked to leave, or has been listed, is always available.
- */
-export function notForSale(p: Player, squad: Player[], seller: Club, buyer: Club, onDate?: string): string | null {
-  if (p.transferStatus === "requested" || p.transferStatus === "listed") return null;
-  if (onDate && Date.parse(onDate) - Date.parse(p.joined) < 182 * 86_400_000) return `${p.name} only joined ${seller.shortName} recently.`;
-  if (p.transferStatus === "unsettled") return null;
-  const gap = buyer.reputation - seller.reputation;
-  if (squadRank(p, squad) <= 3 && gap < 8) return `${seller.shortName} consider ${p.name} a key player and won't sell.`;
-  if (p.academy && isStarter(p, squad) && gap < 10) return `${seller.shortName} won't sell an academy graduate who starts for them.`;
-  if (isStarter(p, squad) && gap < 3) return `${seller.shortName} won't sell a starter to a club that isn't bigger.`;
-  return null;
 }
 
 /**
@@ -136,8 +123,10 @@ export function refusesToJoin(p: Player, buyer: Club, currentClub: Club | null, 
   const from = currentClub?.reputation ?? 0;
   const drop = from - buyer.reputation;
   const age = ageOn(p.birthDate, onDate);
-  if (drop > 25 && ambition >= 8 && age < 31) return `${p.name} sees ${buyer.shortName} as a step down.`;
-  if (drop > 12 && ambition >= 15 && age < 30) return `${p.name} wants to play at a bigger club than ${buyer.shortName}.`;
+  // Players in their prime rarely drop far: only the least ambitious accept a huge step down.
+  if (drop > 25 && ambition >= 5 && age < 31) return `${p.name} sees ${buyer.shortName} as a step down.`;
+  if (drop > 15 && ambition >= 11 && age < 30) return `${p.name} wants to play at a bigger club than ${buyer.shortName}.`;
+  if (drop > 10 && ambition >= 16 && age < 29) return `${p.name} wants to play at a bigger club than ${buyer.shortName}.`;
   return null;
 }
 
