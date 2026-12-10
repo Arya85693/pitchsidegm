@@ -338,4 +338,5 @@ python -m pytest pipeline/tests
 | 3 | ✅ Done | [Phase 3 report](docs/Phase%203%20-%20Season%20Loop%20Report.md) |
 | 4 | ✅ Done | [Phase 4 report](docs/Phase%204%20-%20Web%20App%20Report.md) |
 | 5 | ✅ Done | [Phase 5 report](docs/Phase%205%20-%20Live%20Match%20View%20Report.md) |
-| 6–14 | Not started | — |
+| 6 | ✅ Done | [Phase 6 report](docs/Phase%206%20-%20Scouting%20Report.md) |
+| 7–14 | Not started | — |
