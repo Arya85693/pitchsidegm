@@ -71,3 +71,19 @@ export function teamStrength(world: GameWorld, clubId: string): number {
   const best = squad(world, clubId).map(ovr).sort((a, b) => b - a).slice(0, 11);
   return best.length ? Math.round(best.reduce((s, x) => s + x, 0) / best.length) : 0;
 }
+
+/**
+ * What a fixture is part of, for labels: "Premier League · Round 12",
+ * "FA Cup · Quarter-finals", "Champions League · League phase, matchday 3".
+ */
+export function fixtureLabel(world: GameWorld, f: Fixture): { comp: string; short: string; stage: string } {
+  const league = world.leagues.find((l) => l.id === f.competitionId);
+  if (league) return { comp: league.name, short: league.shortName, stage: `Round ${f.round}` };
+  const comp = world.competitions?.find((c) => c.id === f.competitionId && c.season === f.season);
+  if (!comp) return { comp: f.competitionId, short: f.competitionId, stage: `Round ${f.round}` };
+  if (f.round < 100) return { comp: comp.name, short: comp.shortName, stage: `League phase, matchday ${f.round}` };
+  const round = comp.rounds[f.round - 101];
+  const tie = round?.ties.find((t) => t.legs.includes(f.id));
+  const leg = tie && tie.legs.length > 1 ? `, leg ${tie.legs.indexOf(f.id) + 1}` : "";
+  return { comp: comp.name, short: comp.shortName, stage: `${round?.name ?? "Knockout"}${leg}` };
+}

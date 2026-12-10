@@ -4,6 +4,7 @@
 import { Link, useParams } from "react-router-dom";
 import { formatDate } from "../../engine/calendar";
 import type { MatchEvent, TeamMatchStats } from "../../engine/types";
+import { fixtureLabel } from "../lib/select";
 import { useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty, MatchRating, PageTitle, Panel } from "../components/bits";
 
@@ -15,14 +16,14 @@ export function MatchScreen() {
   if (!f || !summary) return <Empty>This match report isn't available.</Empty>;
   const home = world.clubs[f.homeId];
   const away = world.clubs[f.awayId];
-  const league = world.leagues.find((l) => l.id === f.competitionId);
+  const label = fixtureLabel(world, f);
   const name = (id: string | null) => (id ? world.players[id]?.name ?? "Unknown" : "");
 
   const goals = summary.keyEvents.filter((e) => e.type === "goal" || e.type === "penalty_goal" || e.type === "own_goal");
 
   return (
     <div>
-      <PageTitle kicker={`${league?.name ?? ""} · Round ${f.round} · ${formatDate(f.date)}`} title="Match report" />
+      <PageTitle kicker={`${label.comp} · ${label.stage} · ${formatDate(f.date)}`} title="Match report" />
 
       <section className="card overflow-hidden mb-5">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6 px-6 py-8">

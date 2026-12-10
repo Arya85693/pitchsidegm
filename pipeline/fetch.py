@@ -16,6 +16,7 @@ Usage (from the project root):
     python pipeline/fetch.py stats        # season stat files, current + previous season
     python pipeline/fetch.py players      # ~2,800 player pages (slow, ~1.5-2 hours)
     python pipeline/fetch.py all
+    python pipeline/fetch.py all --second-tier   # the five second divisions (no player pages)
 """
 from __future__ import annotations
 
@@ -30,6 +31,8 @@ ROOT = Path(__file__).resolve().parent
 RAW = ROOT / "data" / "raw"
 
 LEAGUES = {47: "premier-league", 87: "laliga", 54: "bundesliga", 55: "serie", 53: "ligue-1"}
+# Second divisions (added for Phase 12). Player pages are not fetched for these; see build_world.py.
+SECOND_TIER = {48: "championship", 140: "laliga2", 146: "2-bundesliga", 86: "serie-b", 110: "ligue-2"}
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -101,8 +104,8 @@ def player_path(player_id: int) -> Path:
     return RAW / "players" / f"{player_id}.html"
 
 
-def fetch_leagues() -> None:
-    for lid, slug in LEAGUES.items():
+def fetch_leagues(leagues: dict[int, str] = LEAGUES) -> None:
+    for lid, slug in leagues.items():
         ok = fetch(f"https://www.fotmob.com/leagues/{lid}/overview/{slug}", league_path(lid))
         print(f"league {lid}: {'ok' if ok else 'FAILED'}", flush=True)
 
@@ -124,8 +127,8 @@ def league_team_ids(league_id: int) -> list[int]:
     return [int(r["id"]) for r in rows]
 
 
-def fetch_teams() -> None:
-    for lid in LEAGUES:
+def fetch_teams(leagues: dict[int, str] = LEAGUES) -> None:
+    for lid in leagues:
         for tid in league_team_ids(lid):
             ok = fetch(f"https://www.fotmob.com/teams/{tid}/squad/x", team_path(tid))
             print(f"team {tid}: {'ok' if ok else 'FAILED'}", flush=True)
@@ -194,8 +197,8 @@ def stats_dir(league_id: int, season: str) -> Path:
     return RAW / "stats" / str(league_id) / season.replace("/", "-")
 
 
-def fetch_stats() -> None:
-    for lid in LEAGUES:
+def fetch_stats(leagues: dict[int, str] = LEAGUES) -> None:
+    for lid in leagues:
         links = stat_links(lid)
         for season in SEASONS:
             for rel in links.get(season, []):
@@ -213,12 +216,16 @@ def fetch_stats() -> None:
 
 
 if __name__ == "__main__":
-    what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    # python pipeline/fetch.py <leagues|teams|stats|players|all> [--second-tier]
+    # --second-tier fetches the five second divisions instead (no player pages for them).
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    what = args[0] if args else "all"
+    chosen = SECOND_TIER if "--second-tier" in sys.argv else LEAGUES
     if what in ("leagues", "all"):
-        fetch_leagues()
+        fetch_leagues(chosen)
     if what in ("teams", "all"):
-        fetch_teams()
+        fetch_teams(chosen)
     if what in ("stats", "all"):
-        fetch_stats()
-    if what in ("players", "all"):
+        fetch_stats(chosen)
+    if what in ("players", "all") and chosen is LEAGUES:
         fetch_players()

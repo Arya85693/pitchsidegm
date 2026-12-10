@@ -16,6 +16,7 @@ const NAV = [
   { to: "/squad", label: "Squad" },
   { to: "/fixtures", label: "Fixtures" },
   { to: "/table", label: "Table" },
+  { to: "/competitions", label: "Cups" },
   { to: "/leaders", label: "Stats" },
   { to: "/scout", label: "Scout" },
   { to: "/transfers", label: "Transfers" },

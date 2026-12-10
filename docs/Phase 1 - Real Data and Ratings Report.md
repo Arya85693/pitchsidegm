@@ -376,3 +376,77 @@ To refresh the world for a new snapshot, delete `pipeline/data/raw/` (or just th
 - **"How is it tested?"** 44 offline tests on small saved pages: position mapping, injury dates, contract, academy and captain parsing, and rating properties (monotonic, bounded, overall lands on level, weights sum to 1, deterministic, wage targets met).
 - **"How did you calibrate wages and revenue?"** I collected reported wage bills, star wages and revenues for about 20 clubs and ran a small grid search over the model's constants, minimising squared log error. Log error, so being 20% off for Lecce counts the same as 20% off for Real Madrid. The fit is honest about its misses (PSG).
 - **"Why did you stretch the ratings?"** Because the downstream test (simulated seasons) showed title races that were too close. The fix keeps the median player where he was and widens only the top. Calibrating against the results the ratings produce, not just the ratings themselves, is the important habit.
+
+## 11. Second tiers (added for Phase 12)
+
+`python pipeline/build_world.py --with-second-tier --out public/data/world-next.json` builds a second snapshot with all 10 leagues. `world.json` is not touched. Fetch the second tiers first with `python pipeline/fetch.py all --second-tier` (102 squad pages + 339 stat files, ~15 minutes, 0 failures).
+
+| League | FotMob id | Game id | Clubs | Fixtures (played) |
+|---|---|---|---|---|
+| Championship | 48 | eng2 | 24 | 552 (240) |
+| LaLiga 2 | 140 | esp2 | 22 | 462 (187) |
+| 2. Bundesliga | 146 | ger2 | 18 | 306 (126) |
+| Serie B | 86 | ita2 | 20 | 380 (160) |
+| Ligue 2 | 110 | fra2 | 18 | 306 (126) |
+
+**What's the same:** the top five leagues come out **identical** to `world.json`. This was checked object by object: leagues, clubs, players, fixtures and tables. Second-tier stat files are kept apart, and the percentile comparison pools are built from top-tier players only, so adding 2,907 second-tier players changes nobody in the top flight. Second-tier players go through the same rating model and the same stretch. Their per-90 stats are compared against the top-flight pools, and each season's stats come from whichever league gave them more minutes (so a relegated player keeps his Premier League numbers from last season).
+
+**What's different:**
+- **No player pages** for the second tiers, to save ~1.5 hours of downloading. Consequences:
+  - Every second-tier contract end is the deterministic 1–4-year estimate (1 year at 32+).
+  - The joining date is a deterministic 0–4 years ago.
+  - Nobody is flagged as an academy product.
+  - Injury descriptions say "Injury" (the return date is still real).
+  - There are no FotMob traits, so aerial ability leans on height.
+- **League metadata:** `tier: 2`, `europe` empty, `relegation: []`. The legend's promotion colours are ignored; Phase 12 engine code owns promotion.
+- **Points deductions:** Southampton −4 and Juve Stabia −4 are in `adjustments` (FotMob's table points already include them).
+- **Captains:** 66 of 102 found in the last line-up; FotMob doesn't flag one for the rest.
+- **Size:** `source` (optional, and fully duplicated by `id` and `stats`) is left out for second-tier players.
+
+**Calibration constants (tier 2 only):**
+
+| | eng2 | esp2 | ger2 | ita2 | fra2 |
+|---|---|---|---|---|---|
+| Performance bonus (pts) | −6.5 | −9.5 | −9.5 | −9.5 | −9.5 |
+| Value bonus (pts; second-tier values are depressed relative to ability) | +2.7 | +2.5 | +1.5 | +2.5 | +3.3 |
+| Wage of a 72-rated player (€/week) | 18,000 | 7,000 | 9,000 | 7,000 | 6,000 |
+| TV pot (€M) | 25 | 18 | 14 | 16 | 16 |
+| Ticket price (€) | 30 | 15 | 20 | 15 | 12 |
+
+Commercial income is halved for second-tier clubs. Championship clubs that played in the Premier League last season (West Ham, Wolves, Burnley) get a **€45M parachute payment**.
+
+**Top 5 per second tier**
+
+| Championship | LaLiga 2 | 2. Bundesliga | Serie B | Ligue 2 |
+|---|---|---|---|---|
+| 83.7 Bowen (West Ham) | 82.1 S. Arribas (Almería) | 78.7 Zoma (Nürnberg) | 75.9 Pohjanpalo (Palermo) | 77.6 Davitashvili (St-Étienne) |
+| 81.2 Engels (West Ham) | 76.7 Asprilla (Girona) | 78.1 Eriksen (Wolfsburg) | 75.7 Vavassori (Palermo) | 77.1 Boakye (St-Étienne) |
+| 80.4 Fer López (Wolves) | 74.2 Carracedo (Córdoba) | 78.0 Reese (Wolfsburg) | 75.2 Strefezza (Palermo) | 76.8 P. M. Fall (Metz) |
+| 80.3 E. Álvarez (West Ham) | 73.2 Escandell (Oviedo) | 75.8 Markhiev (Nürnberg) | 74.8 Tørset Johnsen (Palermo) | 75.8 Y. Fofana (Reims) |
+| 80.1 Azaz (Southampton) | 72.7 Javi Muñoz (Almería) | 75.7 Żukowski (Magdeburg) | 74.6 Bani (Palermo) | 75.7 Breum (St-Étienne) |
+
+**Team strength** (average of each club's best 11 overalls)
+
+| League | Strongest | Median | Weakest |
+|---|---|---|---|
+| Championship | 77.8 West Ham | 71.2 | 67.2 Lincoln |
+| LaLiga 2 | 71.9 Almería | 66.5 | 62.7 Eldense |
+| 2. Bundesliga | 72.9 Wolfsburg | 66.4 | 63.9 Osnabrück |
+| Serie B | 73.5 Palermo | 66.5 | 63.9 Empoli |
+| Ligue 2 | 72.5 Saint-Étienne | 65.5 | 63.6 Sochaux |
+
+For comparison, the weakest top-flight sides are 76.4 (Coventry), 69.1 (Málaga), 70.4 (Paderborn), 71.4 (Lecce) and 68.7 (Troyes). The best second-tier sides overlap them a little, which suits promotion races.
+
+**Money** (yearly revenue, €M: min / median / max; median wage-to-revenue ratio)
+
+| League | Revenue | Wages / revenue |
+|---|---|---|
+| Championship | 18 / 29 / 122 (West Ham, with parachute) | 65% |
+| LaLiga 2 | 5 / 9 / 16 | 59% |
+| 2. Bundesliga | 8 / 12 / 27 | 64% |
+| Serie B | 6 / 10 / 16 | 66% |
+| Ligue 2 | 5 / 6 / 19 | 80% |
+
+**File:** `public/data/world-next.json` is **6.82 MB**: 10 leagues, 198 clubs, 5,456 players, 3,758 fixtures (1,496 played). Because the second tiers start and end at different times, `seasonStart` moves to 2026-08-07 (2. Bundesliga) and `seasonEnd` to 2027-06-06 (LaLiga 2).
+
+**Tests:** 6 new tests cover second-tier metadata, the empty `europe`/`relegation` lists, points deductions, club-level stat files keyed by club (they were previously all collapsing onto id 0), the tier-2 level ordering, and the revenue ranges including parachutes.

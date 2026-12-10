@@ -6,7 +6,7 @@ import { formatDate } from "../../engine/calendar";
 import { nextUserFixture } from "../../engine/season";
 import { useWorld } from "../../game/GameContext";
 import { ClubBadge, ClubLink, Empty, FormDots, Panel, PlayerLink, PosTag } from "../components/bits";
-import { clubForm, seasonTotals, squad, table, teamStrength, userClub, userLeague } from "../lib/select";
+import { clubForm, seasonTotals, squad, table, teamStrength, userClub, userLeague, fixtureLabel } from "../lib/select";
 
 export function Dashboard() {
   const world = useWorld();
@@ -164,12 +164,12 @@ function NextMatch({ fixtureId }: { fixtureId: string }) {
   const f = world.fixtures.find((x) => x.id === fixtureId)!;
   const home = world.clubs[f.homeId];
   const away = world.clubs[f.awayId];
-  const league = world.leagues.find((l) => l.id === f.competitionId);
+  const label = fixtureLabel(world, f);
   const isToday = f.date === world.meta.date;
   return (
     <section className="card overflow-hidden">
       <div className="flex items-center justify-between px-4 py-2 bg-raised border-b border-line">
-        <span className="label">{isToday ? "Match day" : "Next match"} · {league?.name} · Round {f.round}</span>
+        <span className="label">{isToday ? "Match day" : "Next match"} · {label.comp} · {label.stage}</span>
         <span className="num text-sm text-muted">{formatDate(f.date)}</span>
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-6">

@@ -171,7 +171,8 @@ export interface ClubFinances {
   wageShare?: number;     // wages as a share of revenue the board accepts
   plan?: RevenuePlan;     // what the board expects to earn this season, by source
   ledger?: Ledger;        // this season's income and spending so far
-  parachute?: { seasonsLeft: number; amount: number; schedule: number[] };
+  /** `fresh`: started this summer, so the season-end step must not use up a year of it. */
+  parachute?: { seasonsLeft: number; amount: number; schedule: number[]; fresh?: boolean };
 }
 
 export interface Club {

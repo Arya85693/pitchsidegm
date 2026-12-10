@@ -5,6 +5,8 @@
  * one object makes saving, exporting to a file and (later) cloud saves simple: it is
  * a single JSON document.
  */
+import type { Competition } from "./competitions";
+import type { Move } from "./pyramid";
 import type {
   Club, Fixture, League, MatchEvent, NewsItem, Player, SaveMeta, TableRow, TeamMatchStats,
 } from "./types";
@@ -32,6 +34,10 @@ export interface SeasonRecord {
   champions: Record<string, string>;   // league id → club id
   topScorers: Record<string, { playerId: string; goals: number }[]>;
   userFinish: number | null;
+  /** Cup and European winners (Phase 12): competition id → club id. */
+  cups?: Record<string, string>;
+  /** Clubs promoted and relegated at the end of the season (Phase 12). */
+  moves?: Move[];
 }
 
 /** A line-up the user has chosen: player per formation slot, then the bench. */
@@ -53,6 +59,8 @@ export interface GameWorld {
   userLineup: UserLineup | null;
   /** Counter for ids of generated players and news items. */
   nextId: number;
+  /** Cups, the Champions League and play-offs (Phase 12), this season's and past seasons'. */
+  competitions?: Competition[];
   /** Real-world events (Phase 11) already applied to this save, so none is applied twice. */
   appliedEvents: string[];
   /** Players the user is tracking (Phase 6 scouting). */

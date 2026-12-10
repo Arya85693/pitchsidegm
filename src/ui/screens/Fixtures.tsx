@@ -7,7 +7,7 @@ import { formatDate } from "../../engine/calendar";
 import type { Fixture } from "../../engine/types";
 import { useWorld } from "../../game/GameContext";
 import { ClubBadge, PageTitle } from "../components/bits";
-import { userClub, userLeague } from "../lib/select";
+import { fixtureLabel, userClub, userLeague } from "../lib/select";
 
 export function FixturesScreen() {
   const world = useWorld();
@@ -59,7 +59,7 @@ export function FixturesScreen() {
   );
 }
 
-function FixtureRow({ f, showDate, highlight }: { f: Fixture; showDate?: boolean; showComp?: boolean; highlight?: string }) {
+function FixtureRow({ f, showDate, showComp, highlight }: { f: Fixture; showDate?: boolean; showComp?: boolean; highlight?: string }) {
   const world = useWorld();
   const home = world.clubs[f.homeId];
   const away = world.clubs[f.awayId];
@@ -72,7 +72,10 @@ function FixtureRow({ f, showDate, highlight }: { f: Fixture; showDate?: boolean
   }
   const content = (
     <div className={`grid grid-cols-[auto_1fr_auto_1fr] items-center gap-3 px-4 py-2.5 ${isToday ? "bg-accent-soft" : ""}`}>
-      <span className="w-24 text-xs text-muted num">{showDate ? formatDate(f.date) : ""}</span>
+      <span className="w-28 text-xs text-muted num leading-tight">
+        {showDate ? formatDate(f.date) : ""}
+        {showComp && <span className="block label text-[10px] text-accent truncate" title={fixtureLabel(world, f).stage}>{fixtureLabel(world, f).short}</span>}
+      </span>
       <span className="flex items-center justify-end gap-2 text-right min-w-0">
         <span className="truncate">{home.name}</span>
         <ClubBadge club={home} size={22} />

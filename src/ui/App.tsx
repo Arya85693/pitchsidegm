@@ -7,6 +7,7 @@ import { NewGame } from "./screens/NewGame";
 import { Dashboard } from "./screens/Dashboard";
 import { SquadScreen } from "./screens/Squad";
 import { TableScreen } from "./screens/Table";
+import { CompetitionsScreen } from "./screens/Competitions";
 import { FixturesScreen } from "./screens/Fixtures";
 import { MatchScreen } from "./screens/Match";
 import { ClubScreen } from "./screens/Club";
@@ -33,6 +34,8 @@ export function App() {
               <Route path="/table" element={<TableScreen />} />
               <Route path="/table/:leagueId" element={<TableScreen />} />
               <Route path="/fixtures" element={<FixturesScreen />} />
+              <Route path="/competitions" element={<CompetitionsScreen />} />
+              <Route path="/competitions/:compId" element={<CompetitionsScreen />} />
               <Route path="/match/:fixtureId" element={<MatchScreen />} />
               <Route path="/live/:fixtureId" element={<LiveMatchScreen />} />
               <Route path="/club/:clubId" element={<ClubScreen />} />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, daysBetween } from "./calendar";
 import { roundRobin } from "./schedule";
-import { leagueTable, newGame, playDay, playUntil, userMatchToday } from "./season";
+import { leagueTable, newGame, playDay, playUntil, setLeagueTactics, userMatchToday } from "./season";
 import { buildTable } from "./table";
 import { fakeSimulator, syntheticSnapshot } from "./testing/synthetic";
 import type { Fixture } from "./types";
@@ -80,7 +80,8 @@ describe("season loop", () => {
     playUntil(world, fakeSimulator, () => false, 400);
     expect(world.history).toHaveLength(1);
     expect(world.meta.season).toBe("2027/2028");
-    expect(world.fixtures).toHaveLength(30);
+    const league = world.fixtures.filter((f) => f.competitionId === "L1");
+    expect(league).toHaveLength(30);
     expect(world.fixtures.every((f) => f.result === null && f.season === "2027/2028")).toBe(true);
     expect(world.news.some((n) => n.headline.includes("champions"))).toBe(true);
   });
@@ -144,5 +145,23 @@ describe("season loop", () => {
     // The ban was served by sitting out one of the club's matches.
     const playedAfter = world.fixtures.filter((f) => f.result && (f.homeId === club || f.awayId === club)).length;
     expect(playedAfter).toBe(playedBefore + 1);
+  });
+});
+
+describe("league tactics", () => {
+  it("mentality follows reputation rank inside each league, and the user's club is left alone", () => {
+    const snap = syntheticSnapshot(2, 20, 5);
+    const user = snap.leagues[0].clubIds[0];
+    const world = newGame(snap, { userClubId: user, startMode: "season-start", seed: 5 });
+    for (const league of world.leagues) {
+      const ranked = [...league.clubIds].sort((a, b) => world.clubs[b].reputation - world.clubs[a].reputation);
+      const m = ranked.map((id) => world.clubs[id].tactics.mentality);
+      expect(m.slice(0, 5).every((x) => x === "attacking")).toBe(true);
+      expect(m.slice(-2).every((x) => x === "defensive")).toBe(true);
+      expect(m.slice(5, -2).every((x) => x === "balanced")).toBe(true);
+    }
+    world.clubs[user].tactics = { ...world.clubs[user].tactics, mentality: "defensive" };
+    setLeagueTactics(world, user);
+    expect(world.clubs[user].tactics.mentality).toBe("defensive");
   });
 });

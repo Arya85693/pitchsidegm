@@ -207,6 +207,13 @@ export function userMatchReport(world: GameWorld, fixture: Fixture, result: Matc
     headline = `${us.name} and ${them.name} draw ${ourGoals}-${theirGoals}`;
   }
 
+  // Cup, European and play-off matches name the competition and round.
+  if (fixture.competitionId !== us.leagueId) {
+    const comp = world.competitions?.find((c) => c.id === fixture.competitionId && c.season === fixture.season);
+    const stage = fixture.round > 100 ? comp?.rounds[fixture.round - 101]?.name : undefined;
+    if (comp) headline = `${comp.name}${stage ? ` ${stage.toLowerCase()}` : ""}: ${headline}`;
+  }
+
   const body: string[] = [`${scoreLine(world, fixture, result)}.`, scorersText(world, fixture, story)];
   if (story.playerOfMatch) {
     body.push(`Player of the match: ${story.playerOfMatch.player.name} (${story.playerOfMatch.rating.toFixed(1)}).`);

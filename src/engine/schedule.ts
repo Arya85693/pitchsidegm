@@ -109,9 +109,30 @@ export function standardCalendar(startYear: number, rounds: number): { firstMatc
     nthSaturday(startYear, 11, 3),
     nthSaturday(startYear + 1, 3, 4),
   ];
-  // 38-round leagues need three midweek rounds to finish by late May; 34-round leagues need none.
-  const midweekRounds = rounds >= 38 ? [15, 20, 30] : [];
-  return { firstMatchday: first, breaks, midweekRounds };
+  return { firstMatchday: first, breaks, midweekRounds: midweekRoundsFor(rounds) };
+}
+
+/**
+ * There are about 35 free weekends between mid-August and mid-May, so every round past 35
+ * is played on a Tuesday. 38-round leagues need three midweek rounds and 34-round leagues
+ * none; the Championship's 46 rounds need eleven, spread through the season, never two
+ * in a row (two midweek rounds in a row would land on the same Tuesday).
+ */
+export function midweekRoundsFor(rounds: number): number[] {
+  const weekends = 35;
+  if (rounds <= weekends) return [];
+  if (rounds === 38) return [15, 20, 30];
+  const n = rounds - weekends;
+  const first = 4;
+  const last = rounds - 3;
+  const step = (last - first) / Math.max(1, n - 1);
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) {
+    let r = Math.round(first + i * step);
+    if (out.length && r <= out[out.length - 1] + 1) r = out[out.length - 1] + 2;
+    out.push(r);
+  }
+  return out;
 }
 
 function nthSaturday(year: number, month: number, n: number): string {

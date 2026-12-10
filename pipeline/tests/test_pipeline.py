@@ -185,3 +185,53 @@ def test_stretch_level_keeps_median_and_spreads_top():
 def test_stable_noise_is_deterministic():
     assert R.stable_noise("p1", "x", 3) == R.stable_noise("p1", "x", 3)
     assert -3 <= R.stable_noise("p1", "x", 3) <= 3
+
+
+# ---------------------------------------------------------------- second tiers (Phase 12)
+
+def test_second_tier_metadata_is_complete():
+    for lid in fetch.SECOND_TIER:
+        meta = parse.LEAGUE_META[lid]
+        assert meta["tier"] == 2 and meta["id"].endswith("2")
+        # Every league id has the constants the rating, wage and revenue models need.
+        assert meta["id"] in R.LEAGUE_PERF_BONUS and meta["id"] in R.LEAGUE_VALUE_DEFLATOR
+        assert meta["id"] in R.WAGE_AT_72 and meta["id"] in R.WAGE_FLOOR
+    assert set(fetch.SECOND_TIER).isdisjoint(fetch.LEAGUES)
+    assert {parse.LEAGUE_META[l]["tier"] for l in fetch.LEAGUES} == {1}
+
+
+def test_second_tier_league_has_no_europe_or_relegation():
+    lg = parse.parse_league(48)
+    assert lg["tier"] == 2
+    assert lg["europe"] == {"ucl": [], "uel": [], "uecl": []}
+    assert lg["relegation"] == []
+    assert [t["deduction"] for t in lg["table"]] == [None, -4]
+    assert lg["fixtures"][0]["result"] == {"homeGoals": 2, "awayGoals": 1}
+    assert lg["fixtures"][1]["result"] is None
+
+
+def test_top_tier_league_still_reads_legend():
+    lg = parse.parse_league(47)
+    assert lg["tier"] == 1 and lg["europe"]["ucl"] == [1] and lg["relegation"] == [2]
+
+
+def test_club_stat_files_are_keyed_by_club():
+    assert parse.season_team_ids(47, "2025/2026") == {1, 3}
+    assert parse.season_team_ids(47, "1999/2000") == set()
+
+
+def test_second_tier_levels_sit_below_top_tier():
+    # Same rating and minutes: a second-tier performance is worth clearly less.
+    top = R.perf_level(7.0, 2500, "eng1")
+    for lg in ("eng2", "esp2", "ger2", "ita2", "fra2"):
+        assert R.perf_level(7.0, 2500, lg) < top - 8
+    assert R.perf_level(7.0, 2500, "eng2") > R.perf_level(7.0, 2500, "fra2")
+
+
+def test_second_tier_revenue_ranges_and_parachute():
+    import build_world as B
+    champ = B.club_revenue("eng2", 55, 25_000)
+    assert 20e6 <= champ <= 60e6
+    assert B.club_revenue("eng2", 55, 25_000, parachute=True) == pytest.approx(champ + B.PARACHUTE)
+    for lg in ("esp2", "ger2", "ita2", "fra2"):
+        assert 5e6 <= B.club_revenue(lg, 50, 15_000) <= 25e6

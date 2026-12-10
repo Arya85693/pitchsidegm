@@ -25,11 +25,17 @@ POSITION_MAP = {
 GROUP_DEFAULT = {"keepers": "GK", "defenders": "CB", "midfielders": "CM", "attackers": "ST"}
 
 LEAGUE_META = {
-    47: {"id": "eng1", "short": "Premier League", "country": "ENG"},
-    87: {"id": "esp1", "short": "LaLiga", "country": "ESP"},
-    54: {"id": "ger1", "short": "Bundesliga", "country": "GER"},
-    55: {"id": "ita1", "short": "Serie A", "country": "ITA"},
-    53: {"id": "fra1", "short": "Ligue 1", "country": "FRA"},
+    47: {"id": "eng1", "short": "Premier League", "country": "ENG", "tier": 1},
+    87: {"id": "esp1", "short": "LaLiga", "country": "ESP", "tier": 1},
+    54: {"id": "ger1", "short": "Bundesliga", "country": "GER", "tier": 1},
+    55: {"id": "ita1", "short": "Serie A", "country": "ITA", "tier": 1},
+    53: {"id": "fra1", "short": "Ligue 1", "country": "FRA", "tier": 1},
+    # Second divisions (added for Phase 12)
+    48: {"id": "eng2", "short": "Championship", "country": "ENG", "tier": 2},
+    140: {"id": "esp2", "short": "LaLiga 2", "country": "ESP", "tier": 2},
+    146: {"id": "ger2", "short": "2. Bundesliga", "country": "GER", "tier": 2},
+    86: {"id": "ita2", "short": "Serie B", "country": "ITA", "tier": 2},
+    110: {"id": "fra2", "short": "Ligue 2", "country": "FRA", "tier": 2},
 }
 
 
@@ -56,7 +62,10 @@ def parse_league(fotmob_id: int) -> dict:
 
     europe = {"ucl": [], "uel": [], "uecl": []}
     relegation: list[int] = []
-    for item in tdata.get("legend") or []:
+    # Second tiers: no European places, and the game keeps them closed at the bottom, so the
+    # legend's promotion / relegation colours are ignored (Phase 12 engine code owns promotion).
+    legend = (tdata.get("legend") or []) if meta.get("tier", 1) == 1 else []
+    for item in legend:
         places = [i + 1 for i in item.get("indices", [])]
         key = item.get("tKey", "")
         if key.startswith("championsleague") or key == "clqual":
@@ -100,6 +109,7 @@ def parse_league(fotmob_id: int) -> dict:
         "name": league["details"]["name"],
         "shortName": meta["short"],
         "country": meta["country"],
+        "tier": meta.get("tier", 1),
         "season": league["details"].get("selectedSeason"),
         "europe": europe,
         "relegation": relegation,
@@ -292,6 +302,8 @@ def load_stat_files(league_fotmob_id: int, season: str) -> dict[str, dict[int, d
         for tl in doc.get("TopLists") or []:
             for r in tl.get("StatList") or []:
                 pid = r.get("ParticiantId") or r.get("ParticipantId")
+                if f.stem.endswith("_team"):
+                    pid = r.get("TeamId")  # club-level files have ParticiantId 0; key them by club
                 if pid is None:
                     continue
                 rows[int(pid)] = {
@@ -320,12 +332,18 @@ def injury_until(text: str | None, today: date) -> str:
     return date.fromordinal(today.toordinal() + 28).isoformat()
 
 
-def all_team_ids() -> dict[int, list[int]]:
+def season_team_ids(league_fotmob_id: int, season: str) -> set[int]:
+    """Clubs that played in a league in a given season, from its club-level rating file."""
+    rows = load_stat_files(league_fotmob_id, season).get("rating_team") or {}
+    return {int(t) for t in rows}
+
+
+def all_team_ids(leagues=LEAGUES) -> dict[int, list[int]]:
     from fetch import league_team_ids
-    return {lid: league_team_ids(lid) for lid in LEAGUES}
+    return {lid: league_team_ids(lid) for lid in leagues}
 
 
 __all__ = [
     "parse_league", "parse_team", "parse_player", "load_stat_files", "injury_until",
-    "all_team_ids", "map_positions", "POSITION_MAP", "LEAGUE_META", "RAW", "Path",
+    "all_team_ids", "season_team_ids", "map_positions", "POSITION_MAP", "LEAGUE_META", "RAW", "Path",
 ]

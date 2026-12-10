@@ -2,6 +2,7 @@
  * League tables for all five leagues, with European and relegation zones.
  */
 import { Link, useParams } from "react-router-dom";
+import { PYRAMID } from "../../engine/pyramid";
 import { useWorld } from "../../game/GameContext";
 import { ClubLink, FormDots, PageTitle } from "../components/bits";
 import { clubForm, table, userLeague } from "../lib/select";
@@ -12,7 +13,17 @@ export function TableScreen() {
   const league = world.leagues.find((l) => l.id === leagueId) ?? userLeague(world);
   const rows = table(world, league.id);
 
+  const pyramid = PYRAMID[league.country];
+  const hasSecondTier = world.leagues.some((l) => l.country === league.country && l.tier === 2);
   const zone = (pos: number) => {
+    if (league.tier === 2 && pyramid) {
+      if (pos <= pyramid.autoUp) return { color: "#4CC38A", label: "Promotion" };
+      const po = pyramid.playoff;
+      if (po.kind === "second-tier" && po.positions.includes(pos)) return { color: "#B794F4", label: "Promotion play-off" };
+      if (po.kind === "cross" && po.secondTierPosition === pos) return { color: "#B794F4", label: "Promotion play-off" };
+      return null;
+    }
+    if (hasSecondTier && pyramid?.playoff.kind === "cross" && pyramid.playoff.topTierPosition === pos) return { color: "#B794F4", label: "Relegation play-off" };
     if (league.europe.ucl.includes(pos)) return { color: "#4CC38A", label: "Champions League" };
     if (league.europe.uel.includes(pos)) return { color: "#FF6B2C", label: "Europa League" };
     if (league.europe.uecl.includes(pos)) return { color: "#F2B84B", label: "Conference League" };
@@ -70,7 +81,11 @@ export function TableScreen() {
         </table>
       </div>
       <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted">
-        {[["#4CC38A", "Champions League"], ["#FF6B2C", "Europa League"], ["#F2B84B", "Conference League"], ["#F0605D", "Relegation"]].map(([c, l]) => (
+        {(league.tier === 2
+          ? [["#4CC38A", "Promotion"], ["#B794F4", "Promotion play-off"]]
+          : [["#4CC38A", "Champions League"], ["#FF6B2C", "Europa League"], ["#F2B84B", "Conference League"],
+             ...(hasSecondTier && pyramid?.playoff.kind === "cross" ? [["#B794F4", "Relegation play-off"]] : []), ["#F0605D", "Relegation"]]
+        ).map(([c, l]) => (
           <span key={l} className="flex items-center gap-1.5"><span className="h-3 w-1" style={{ background: c }} />{l}</span>
         ))}
         <span>* points adjustment applied</span>

@@ -16,12 +16,20 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ratings as R  # noqa: E402
-from fetch import LEAGUES, SEASONS, team_path  # noqa: E402
+from fetch import LEAGUES, SECOND_TIER, SEASONS, team_path  # noqa: E402
 from parse import (LEAGUE_META, all_team_ids, injury_until, load_stat_files, parse_league,  # noqa: E402
+                   season_team_ids,
                    parse_player, parse_team)
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "data" / "world.json"
+
+# Command-line options:
+#   --with-second-tier   also build the five second divisions (tier 2)
+#   --out PATH           write somewhere else, e.g. public/data/world-next.json
+WITH_SECOND_TIER = "--with-second-tier" in sys.argv
+if "--out" in sys.argv:
+    OUT = Path(sys.argv[sys.argv.index("--out") + 1]).resolve()
 
 SNAPSHOT_DAY = date.today()
 CURRENT, PREVIOUS = SEASONS  # "2026/2027", "2025/2026"
@@ -82,11 +90,17 @@ def contract_expiry(contract_end: str | None, key: str, age: int) -> int:
 
 
 # Fitted (grid search) to 14 reported club revenues plus a ~58% median wage-to-revenue ratio.
-LEAGUE_TV = {"eng1": 80e6, "esp1": 35e6, "ger1": 30e6, "ita1": 27.5e6, "fra1": 17.5e6}
-TICKET = {"eng1": 60, "esp1": 40, "ger1": 40, "ita1": 40, "fra1": 40}
+LEAGUE_TV = {"eng1": 80e6, "esp1": 35e6, "ger1": 30e6, "ita1": 27.5e6, "fra1": 17.5e6,
+             # Second tiers (Phase 12): central TV and solidarity money is a fraction of the top flight's.
+             "eng2": 25e6, "esp2": 18e6, "ger2": 14e6, "ita2": 16e6, "fra2": 16e6}
+# Second-tier sponsorship deals are smaller than the top-flight formula would give.
+COMMERCIAL_FACTOR = {"eng2": 0.5, "esp2": 0.5, "ger2": 0.5, "ita2": 0.5, "fra2": 0.5}
+TICKET = {"eng1": 60, "esp1": 40, "ger1": 40, "ita1": 40, "fra1": 40,
+          "eng2": 30, "esp2": 15, "ger2": 20, "ita2": 15, "fra2": 12}
+PARACHUTE = 45e6  # yearly Premier League parachute payment to a recently relegated Championship club
 
 
-def club_revenue(league_id: str, reputation: int, capacity: int | None) -> float:
+def club_revenue(league_id: str, reputation: int, capacity: int | None, parachute: bool = False) -> float:
     """Yearly revenue estimate (euros) = TV + commercial + matchday.
 
     TV:         league pot x (reputation / 75)^2: big clubs earn far more (merit, coverage, Europe)
@@ -94,15 +108,19 @@ def club_revenue(league_id: str, reputation: int, capacity: int | None) -> float
                 (reputation 60 -> 6m, 75 -> 60m, 90 -> 600m)
     matchday:   capacity x average ticket x 25 home matches, where the average ticket is
                 EUR 60 in England and 40 elsewhere, scaled by reputation / 80 (small clubs charge less)
+    second tiers: their own (smaller) TV pots and ticket prices, and commercial income x 0.5
+    parachute:  + EUR 45m for Championship clubs relegated from the Premier League last season
     Phase 8 replaces this with published club revenues where they exist.
     """
     tv = LEAGUE_TV[league_id] * (reputation / 75) ** 2
-    commercial = 6e6 * math.exp((reputation - 60) / 6.5)
+    commercial = 6e6 * math.exp((reputation - 60) / 6.5) * COMMERCIAL_FACTOR.get(league_id, 1.0)
     matchday = (capacity or 30_000) * TICKET[league_id] * (reputation / 80) * 25
-    return tv + commercial + matchday
+    return tv + commercial + matchday + (PARACHUTE if parachute else 0.0)
 
 
 def default_tactics(formation: str | None, reputation: int) -> dict:
+    # The game resets mentality and pressing from each club's rank inside its own league
+    # (setLeagueTactics in src/engine/season.ts); these are only the snapshot's defaults.
     f = formation if formation in FORMATIONS else FORMATION_ALIASES.get(formation or "", "4-3-3")
     return {
         "formation": f,
@@ -186,13 +204,16 @@ def main() -> None:
     print(f"snapshot day {today}")
 
     # ---------------- leagues, clubs, squads
-    team_ids = all_team_ids()
-    leagues_raw = {lid: parse_league(lid) for lid in LEAGUES}
+    league_set = list(LEAGUES) + (list(SECOND_TIER) if WITH_SECOND_TIER else [])
+    team_ids = all_team_ids(league_set)
+    leagues_raw = {lid: parse_league(lid) for lid in league_set}
     teams_raw: dict[int, dict] = {}
     team_league: dict[int, int] = {}
     for lid, tids in team_ids.items():
         for tid in tids:
             if team_path(tid).exists():
+                if tid in teams_raw:  # a club can't be in two leagues; keep the first (top tier)
+                    continue
                 teams_raw[tid] = parse_team(tid)
                 team_league[tid] = lid
     print(f"leagues {len(leagues_raw)}, clubs {len(teams_raw)}")
@@ -214,14 +235,47 @@ def main() -> None:
                     stat_rows[pid][season][stat] = row
                     stat_league[pid][season] = lid
 
+    # Second-tier stat files are kept apart so top-tier players are rated exactly as before.
+    # Second-tier players use whichever league (top or second tier) gave them more minutes per season.
+    t2_rows: dict[int, dict[str, dict[str, dict]]] = defaultdict(lambda: defaultdict(dict))
+    t2_league: dict[int, dict[str, int]] = defaultdict(dict)
+    if WITH_SECOND_TIER:
+        for lid in SECOND_TIER:
+            for season in SEASONS:
+                for stat, rows in load_stat_files(lid, season).items():
+                    if stat.endswith("_team"):
+                        continue
+                    for pid, row in rows.items():
+                        t2_rows[pid][season][stat] = row
+                        t2_league[pid][season] = lid
+
+    def season_minutes(rows: dict | None) -> float:
+        return max((float(r.get("minutes") or 0) for r in (rows or {}).values()), default=0.0)
+
+    def player_stats(pid: int, tid: int) -> tuple[dict[str, dict], dict[str, int]]:
+        """season -> stat rows, season -> FotMob league id, for one player."""
+        rows = dict(stat_rows.get(pid, {}))
+        lgs = dict(stat_league.get(pid, {}))
+        if LEAGUE_META[team_league[tid]]["tier"] == 1:
+            return rows, lgs
+        for season in SEASONS:
+            r2 = t2_rows.get(pid, {}).get(season)
+            if r2 and season_minutes(r2) > season_minutes(rows.get(season)):
+                rows[season] = r2
+                lgs[season] = t2_league[pid][season]
+        return rows, lgs
+
     # ---------------- players: collect squad members (dedupe; a player may appear twice on loan)
     members: dict[int, tuple[dict, int]] = {}
     for tid, team in teams_raw.items():
         for m in team["members"]:
             members.setdefault(m["fotmobId"], (m, tid))
-    details = parse_players_cached(list(members))
+    is_top = {pid: LEAGUE_META[team_league[tid]]["tier"] == 1 for pid, (m, tid) in members.items()}
+    # Player pages exist only for top-tier squads; second-tier players use squad-page data only.
+    details = parse_players_cached([pid for pid in members if is_top[pid]])
     missing_details = [pid for pid, d in details.items() if d is None]
-    print(f"players {len(members)}, without player page {len(missing_details)}")
+    print(f"players {len(members)} ({sum(is_top.values())} top tier), "
+          f"top-tier players without player page {len(missing_details)}")
 
     # ---------------- club squad values and reputations
     squad_value: dict[int, float] = defaultdict(float)
@@ -239,12 +293,15 @@ def main() -> None:
         d = details.get(pid) or {}
         age = m.get("age") or 25
         seasons = []
+        rows_by_season, _ = player_stats(pid, tid)
         for season in SEASONS:
-            rows = stat_rows.get(pid, {}).get(season)
+            rows = rows_by_season.get(season)
             if rows:
                 seasons.append((rows, SEASON_WEIGHT[season]))
         prof, minutes, rating = R.per90_profile(seasons, m.get("height"), age, d.get("traits") or {})
         profiles[pid] = (prof, minutes, rating)
+        if not is_top[pid]:
+            continue  # comparison pools are built from top-tier players only, so tier 1 is unchanged
         positions = (d.get("positions") or m["positions"]) if d else m["positions"]
         group = R.GROUP[positions[0]]
         if minutes >= 450:
@@ -272,7 +329,7 @@ def main() -> None:
         prof, minutes, rating = profiles[pid]
 
         # League of the performance signal: weight by where the minutes were played.
-        perf_leagues = stat_league.get(pid, {})
+        perf_leagues = player_stats(pid, tid)[1]
         perf_league_id = LEAGUE_META[perf_leagues.get(CURRENT, perf_leagues.get(PREVIOUS, team_league[tid]))]["id"]
         v_level = R.value_level(m["value"] or 0, age, league_id)
         p_level = R.perf_level(rating, minutes, perf_league_id)
@@ -296,6 +353,11 @@ def main() -> None:
                 years_at_club = (today - date.fromisoformat(joined)).days / 365.25
             except ValueError:
                 joined = None
+        if not joined and not is_top[pid]:
+            # Second tier (no player page): deterministic estimate of 0-4 years at the club.
+            years_back = int(abs(R.stable_noise(key, "joined", 1.0)) * 5)
+            joined = f"{today.year - years_back - (0 if today.month >= 7 else 1)}-07-01"
+            years_at_club = (today - date.fromisoformat(joined)).days / 365.25
         if not joined:
             joined = f"{today.year - 1}-07-01"
             years_at_club = 1.5
@@ -313,9 +375,10 @@ def main() -> None:
             injury = {"description": desc, "until": injury_until(ret, today)}
 
         stats = []
+        rows_by_season, lg_by_season = player_stats(pid, tid)
         for season in SEASONS:
-            rows = stat_rows.get(pid, {}).get(season)
-            lg = stat_league.get(pid, {}).get(season)
+            rows = rows_by_season.get(season)
+            lg = lg_by_season.get(season)
             if rows and lg:
                 # FotMob stat rows carry the team the minutes were played for.
                 row_team = next((r.get("teamId") for r in rows.values() if r.get("teamId")), tid)
@@ -355,6 +418,9 @@ def main() -> None:
         })
 
     # ---------------- clubs and leagues
+    # Championship clubs that were in the Premier League last season receive parachute payments.
+    parachute_clubs = {tid for tid in season_team_ids(47, PREVIOUS)
+                       if tid in team_league and LEAGUE_META[team_league[tid]]["id"] == "eng2"}
     clubs = []
     leagues = []
     adjustments: dict[str, int] = {}
@@ -376,7 +442,8 @@ def main() -> None:
             wage_bill = sum(p["contract"]["wage"] for p in players if p["clubId"] == cid)
             sv = squad_value[tid]
             # No club starts the save spending more than 85% of its income on wages.
-            revenue = max(club_revenue(meta["id"], rep, t["capacity"]), wage_bill * 52 / 0.85)
+            revenue = max(club_revenue(meta["id"], rep, t["capacity"], parachute=tid in parachute_clubs),
+                          wage_bill * 52 / 0.85)
             clubs.append({
                 "id": cid,
                 "name": t["name"],
@@ -411,7 +478,7 @@ def main() -> None:
                     adjustments[cid] = pts
         leagues.append({
             "id": meta["id"], "name": L["name"], "shortName": meta["short"], "country": meta["country"],
-            "tier": 1, "clubIds": club_ids, "europe": L["europe"], "relegation": L["relegation"],
+            "tier": meta["tier"], "clubIds": club_ids, "europe": L["europe"], "relegation": L["relegation"],
             "source": {"fotmobId": lid},
         })
         tables[meta["id"]] = [{
@@ -433,6 +500,10 @@ def main() -> None:
     for p in players:
         p.pop("_overall", None)
         p.pop("_level", None)
+        # Size: `source` is optional and fully duplicated (fotmobId is in the id, rating and minutes
+        # are in `stats`), so second-tier players leave it out. Top-tier players keep it unchanged.
+        if not is_top[int(p["id"][1:])]:
+            p.pop("source", None)
 
     world = {
         "version": today.isoformat(),
@@ -522,6 +593,10 @@ def print_checks(players: list[dict], clubs: list[dict]) -> None:
                   f" ratio {bill / c['finances']['revenueBase']:.0%}")
     ratios.sort()
     print(f"  wage/revenue ratio: median {ratios[len(ratios) // 2]:.0%}, min {ratios[0]:.0%}, max {ratios[-1]:.0%}")
+    print("revenue by league (EUR M/yr): min / median / max")
+    for lg in sorted({c["leagueId"] for c in clubs}):
+        revs = sorted(c["finances"]["revenueBase"] / 1e6 for c in clubs if c["leagueId"] == lg)
+        print(f"  {lg}: {revs[0]:.0f} / {revs[len(revs) // 2]:.0f} / {revs[-1]:.0f}")
     gk = [p for p in players if p["positions"][0] == "GK"]
     print(f"goalkeepers {len(gk)}; positions {Counter(p['positions'][0] for p in players).most_common()}")
 

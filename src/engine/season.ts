@@ -22,6 +22,8 @@ import { closeSeasonFinances, financeDay, initFinances } from "./finance";
 import { marketDay } from "./transfers/ai";
 import { expireContracts } from "./transfers/market";
 import { injuryNews, leagueMatchStory, postNews, tableFor, userMatchReport, weeklyRoundups } from "./news";
+import { advanceCompetitions, competitionsComplete, createSeasonCompetitions } from "./competitions";
+import { promoteAndRelegate, startPlayoffs } from "./pyramid";
 
 // ---------------------------------------------------------------------------
 // Match simulator contract
@@ -54,6 +56,12 @@ export type MatchSimulator = (ctx: MatchContext) => SimulatedMatch;
 // ---------------------------------------------------------------------------
 
 export const SEASON_TUNING = {
+  /**
+   * AI clubs' mentality follows their standing in their own league (see setLeagueTactics):
+   * the best-known quarter attack and press high, the bottom tenth sit deep.
+   */
+  attackingShare: 0.25,
+  defensiveShare: 0.1,
   /** Condition lost over 90 minutes = base − stamina / staminaDivisor. */
   conditionLossBase: 26,
   conditionLossStaminaDivisor: 8,
@@ -165,8 +173,50 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
     playerIds: [],
     importance: 3,
   });
+  setLeagueTactics(world, null);
   initFinances(world);
+  // Cups and Europe (Phase 12) need the whole season, so a Live save joins them next season.
+  if (opts.startMode === "season-start") createSeasonCompetitions(world, europeQualifiers(world, null));
   return world;
+}
+
+/**
+ * Set each club's mentality and pressing from its reputation rank inside its own league.
+ * A big club in the second tier plays to win it; a small one in the top flight sits deep.
+ * Formation, tempo and width are left alone. `skip` (the user's club) keeps its own.
+ */
+export function setLeagueTactics(world: GameWorld, skip: string | null): void {
+  const t = SEASON_TUNING;
+  for (const league of world.leagues) {
+    const ranked = [...league.clubIds].sort((a, b) => world.clubs[b].reputation - world.clubs[a].reputation);
+    const n = ranked.length;
+    const attacking = Math.round(n * t.attackingShare);
+    const defensive = Math.round(n * t.defensiveShare);
+    ranked.forEach((id, rank) => {
+      if (id === skip) return;
+      const club = world.clubs[id];
+      const mentality = rank < attacking ? "attacking" : rank >= n - defensive ? "defensive" : "balanced";
+      club.tactics = { ...club.tactics, mentality, pressing: mentality === "attacking" ? "high" : "medium" };
+    });
+  }
+}
+
+/**
+ * The clubs in next season's Champions League, best first: each top division's
+ * Champions League places from the final table, or (with no table yet) its best-known
+ * clubs. Interleaved by position so the strongest seeds come first.
+ */
+export function europeQualifiers(world: GameWorld, record: SeasonRecord | null): string[] {
+  const perLeague = world.leagues
+    .filter((l) => l.tier === 1)
+    .map((l) => {
+      const order = record?.tables[l.id]?.map((r) => r.clubId)
+        ?? [...l.clubIds].sort((a, b) => world.clubs[b].reputation - world.clubs[a].reputation);
+      return l.europe.ucl.map((pos) => order[pos - 1]).filter((x): x is string => !!x);
+    });
+  const out: string[] = [];
+  for (let i = 0; i < Math.max(0, ...perLeague.map((x) => x.length)); i++) for (const list of perLeague) if (list[i]) out.push(list[i]);
+  return out;
 }
 
 function shiftInjury(injury: NonNullable<Player["injury"]>, snapshotDate: string, startDate: string, mode: StartMode) {
@@ -244,6 +294,9 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
     }
     // The user's report comes last, so the league position it quotes counts every game of the day.
     if (userMatch) userMatchReport(world, userMatch.fixture, userMatch.result);
+    // Cups and Europe: settle ties, draw the next rounds; start play-offs when divisions finish.
+    advanceCompetitions(world);
+    startPlayoffs(world, (id) => leagueTable(world, id));
   }
 
   financeDay(world, date, todays);
@@ -255,7 +308,7 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
 
 /** Every fixture of the current season has been played. */
 export function seasonComplete(world: GameWorld): boolean {
-  return world.fixtures.length > 0 && world.fixtures.every((f) => f.result);
+  return world.fixtures.length > 0 && world.fixtures.every((f) => f.result) && competitionsComplete(world);
 }
 
 /**
@@ -496,7 +549,9 @@ export function endSeason(world: GameWorld): SeasonRecord {
   const userFinish = userLeague
     ? tables[userLeague.id].findIndex((r) => r.clubId === world.meta.userClubId) + 1
     : null;
-  const record: SeasonRecord = { season, tables, champions, topScorers, userFinish };
+  const cups: Record<string, string> = {};
+  for (const c of world.competitions ?? []) if (c.season === season && c.winnerId && c.kind !== "playoff") cups[c.id] = c.winnerId;
+  const record: SeasonRecord = { season, tables, champions, topScorers, userFinish, cups };
   world.history.push(record);
 
   for (const league of world.leagues) {
@@ -518,6 +573,8 @@ export function endSeason(world: GameWorld): SeasonRecord {
   // Contracts ending this summer: computer clubs renew who they want, the rest leave (Phase 9).
   const endYear = seasonStartYear(season) + 1;
   expireContracts(world, endYear);
+  // Promotion and relegation (Phase 12), before the budgets so they use the new division.
+  record.moves = promoteAndRelegate(world, record);
   // Merit money, closed books, reputation and next season's budgets (Phase 8).
   closeSeasonFinances(world, record);
   for (const hook of endOfSeasonHooks) hook(world, record);
@@ -555,6 +612,13 @@ function startNextSeason(world: GameWorld): void {
   world.fixtures = fixtures;
   world.results = {};
   world.meta.season = season;
+  // Only the season just finished is kept (winners also live in the season record).
+  const finished = seasonName(nextYear - 1);
+  world.competitions = (world.competitions ?? []).filter((c) => c.season === finished);
+  const last = world.history[world.history.length - 1] ?? null;
+  // Promoted and relegated clubs adjust to their new league.
+  setLeagueTactics(world, world.meta.userClubId);
+  createSeasonCompetitions(world, europeQualifiers(world, last));
   // The calendar carries on through the summer: the transfer window is open, wages are
   // paid, and the first match of the new season is in August.
   for (const p of Object.values(world.players)) p.condition = 100;

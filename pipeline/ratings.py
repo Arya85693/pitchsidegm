@@ -36,9 +36,17 @@ GROUP = {"GK": "GK", "RB": "DEF", "CB": "DEF", "LB": "DEF", "RWB": "DEF", "LWB":
          "RW": "ATT", "LW": "ATT", "ST": "ATT"}
 
 # League strength, in rating points added to the performance signal.
-LEAGUE_PERF_BONUS = {"eng1": 2.5, "esp1": 1.5, "ger1": 0.5, "ita1": 0.5, "fra1": -1.0}
+LEAGUE_PERF_BONUS = {"eng1": 2.5, "esp1": 1.5, "ger1": 0.5, "ita1": 0.5, "fra1": -1.0,
+                     # Second tiers (Phase 12): a 7.0 there is worth much less than a 7.0 in the top flight.
+                     "eng2": -6.5, "esp2": -9.5, "ger2": -9.5, "ita2": -9.5, "fra2": -9.5}
 # Premier League market values run high for the same ability; divide them down first.
-LEAGUE_VALUE_DEFLATOR = {"eng1": 1.25, "esp1": 1.0, "ger1": 1.0, "ita1": 1.0, "fra1": 1.0}
+LEAGUE_VALUE_DEFLATOR = {"eng1": 1.25, "esp1": 1.0, "ger1": 1.0, "ita1": 1.0, "fra1": 1.0,
+                         "eng2": 1.25, "esp2": 1.0, "ger2": 1.0, "ita2": 1.0, "fra2": 1.0}
+# Second-tier market values are depressed relative to ability (less visibility, fewer buyers),
+# so second-tier players get points added to their value level. Calibrated so best-11 averages
+# land at: Championship ~67-77 (its best overlapping the weakest Premier League sides),
+# other second tiers ~63-71. Top tiers: 0.
+LEAGUE_VALUE_BONUS = {"eng2": 2.7, "esp2": 2.5, "ger2": 1.5, "ita2": 2.5, "fra2": 3.3}
 
 # Position baselines: how far above (+) or below (-) the player's level an attribute
 # sits for an average player of that position group, before the stats shape it.
@@ -114,7 +122,7 @@ def value_level(value_eur: float, age: int, league_id: str) -> float:
     age_adj = {16: -9, 17: -8, 18: -7, 19: -5.5, 20: -4, 21: -3, 22: -2, 23: -1}.get(age, 0)
     if age >= 29:
         age_adj = min(2 * (age - 28), 9)
-    return level + age_adj
+    return level + age_adj + LEAGUE_VALUE_BONUS.get(league_id, 0.0)
 
 
 def perf_level(rating: float | None, minutes: float, league_id: str) -> float | None:
@@ -352,10 +360,12 @@ def personality(key: str, years_at_club: float, academy: bool, captain: bool, ap
 # Weekly wage of a 72-rated regular at a reputation-60 club, per league (euros).
 # Fitted (grid search, log error) against 19 reported club wage bills, 9 reported star wages and
 # the per-league targets for a 72-rated regular; see the Phase 1 report.
-WAGE_AT_72 = {"eng1": 36_000, "esp1": 25_000, "ger1": 25_000, "ita1": 21_000, "fra1": 16_000}
+WAGE_AT_72 = {"eng1": 36_000, "esp1": 25_000, "ger1": 25_000, "ita1": 21_000, "fra1": 16_000,
+              "eng2": 18_000, "esp2": 7_000, "ger2": 9_000, "ita2": 7_000, "fra2": 6_000}
 ELITE_WAGE_AT_72 = 80_000          # what the very richest clubs pay a 72, whatever the league
 ELITE_FROM, ELITE_FULL = 70, 88    # reputation where the elite pay scale starts / fully applies
-WAGE_FLOOR = {"eng1": 15_000, "esp1": 8_000, "ger1": 9_000, "ita1": 7_000, "fra1": 7_000}
+WAGE_FLOOR = {"eng1": 15_000, "esp1": 8_000, "ger1": 9_000, "ita1": 7_000, "fra1": 7_000,
+              "eng2": 3_000, "esp2": 1_500, "ger2": 2_000, "ita2": 1_500, "fra2": 1_500}
 WAGE_CAP = 650_000
 
 

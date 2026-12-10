@@ -36,7 +36,9 @@ for (let s = 0; s < seasons; s++) {
       const r = Object.values(world.players).filter((p) => p.clubId === id).map(overall).sort((a, b) => b - a).slice(0, 11);
       return Math.round(r.reduce((x, y) => x + y, 0) / r.length);
     };
-    console.log(`\n${league.name}`);
+    const lg = world.fixtures.filter((f) => f.competitionId === league.id && f.result);
+    const lgGoals = lg.reduce((n, f) => n + f.result!.homeGoals + f.result!.awayGoals, 0);
+    console.log(`\n${league.name} · ${(lgGoals / Math.max(1, lg.length)).toFixed(2)} goals/match`);
     table.forEach((r, i) => {
       if (i < 5 || i >= table.length - 3)
         console.log(`${String(i + 1).padStart(2)}. ${world.clubs[r.clubId].name.padEnd(26)} P${r.played} W${r.won} D${r.drawn} L${r.lost} ${r.goalsFor}-${r.goalsAgainst} ${String(r.points).padStart(3)} pts  (str ${strength(r.clubId)})`);
@@ -47,5 +49,18 @@ for (let s = 0; s < seasons; s++) {
       .sort((a, b) => b.g - a.g).slice(0, 3);
     console.log("   top scorers: " + scorers.map((x) => `${x.p.name} ${x.g}`).join(", "));
   }
-  if (s < seasons - 1) playUntil(world, engineSimulator, () => false, 1); // roll over
+  // Cups, Europe and play-offs (Phase 12).
+  for (const c of world.competitions ?? []) {
+    if (c.season !== season) continue;
+    const final = c.rounds[c.rounds.length - 1];
+    const tie = final?.ties[0];
+    const score = tie?.legs.map((id) => world.fixtures.find((f) => f.id === id)?.result).map((r) => r ? `${r.homeGoals}-${r.awayGoals}` : "?").join(", ");
+    console.log(`${c.name.padEnd(24)} winner ${world.clubs[c.winnerId ?? ""]?.name ?? "-"} (${final?.name}: ${world.clubs[tie?.aId ?? ""]?.shortName} v ${world.clubs[tie?.bId ?? ""]?.shortName} ${score}${tie?.penalties ? `, pens ${tie.penalties.a}-${tie.penalties.b}` : ""})`);
+  }
+  console.log(`last day played: ${world.meta.date}`);
+  if (s < seasons - 1) {
+    playUntil(world, simulator, () => false, 1); // roll over
+    const rec = world.history[world.history.length - 1];
+    for (const m of rec?.moves ?? []) console.log(`  ${m.how.padEnd(9)} ${world.clubs[m.clubId].name}: ${m.from} → ${m.to}`);
+  }
 }

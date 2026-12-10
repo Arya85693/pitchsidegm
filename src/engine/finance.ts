@@ -382,8 +382,9 @@ export function closeSeasonFinances(world: GameWorld, record: SeasonRecord): Boa
 
   for (const league of world.leagues) {
     const table: TableRow[] = record.tables[league.id] ?? [];
-    // Reputation each finishing position "deserves": the league's reputations in order.
-    const repByRank = league.clubIds.map((id) => world.clubs[id].reputation).sort((a, b) => b - a);
+    // Reputation each finishing position "deserves": the reputations of the clubs that
+    // played in this league this season, in order (promotion may already have moved some).
+    const repByRank = table.map((r) => world.clubs[r.clubId]?.reputation ?? 50).sort((a, b) => b - a);
 
     table.forEach((row, i) => {
       const club = world.clubs[row.clubId];
@@ -407,17 +408,22 @@ export function closeSeasonFinances(world: GameWorld, record: SeasonRecord): Boa
       club.reputation = rep;
       f.commercial = Math.round((f.commercial ?? commercialFromReputation(before, league.id)) * Math.exp(t.commercialPerRep * (rep - before)));
 
-      // Parachute: one season used up.
-      if (f.parachute) {
+      // Parachute: one season used up (not the one that starts this summer).
+      if (f.parachute?.fresh) delete f.parachute.fresh;
+      else if (f.parachute) {
         const left = f.parachute.seasonsLeft - 1;
         const schedule = f.parachute.schedule;
         f.parachute = left > 0 ? { seasonsLeft: left, amount: schedule[schedule.length - left], schedule } : undefined;
       }
 
-      // The board's plan for next season.
-      const europe = europeFor(finish, league);
-      const plan = revenuePlan(club, league, europe);
-      const expectedMerit = meritPayment(finish, league);
+      // The board's plan for next season, in the division the club will play in. A club that
+      // went up expects to finish near the bottom; one that came down expects to challenge.
+      const nextLeague = world.leagues.find((l) => l.id === club.leagueId) ?? league;
+      const moved = nextLeague.id !== league.id;
+      const expectedFinish = !moved ? finish : nextLeague.tier < league.tier ? nextLeague.clubIds.length - 3 : 3;
+      const europe = moved ? null : europeFor(finish, league);
+      const plan = revenuePlan(club, nextLeague, europe);
+      const expectedMerit = meritPayment(expectedFinish, nextLeague);
       const revenue = planTotal(plan, expectedMerit);
       const wagesNow = wages.get(club.id) ?? 0;
       const wealth = f.ownerWealth ?? 2;
@@ -454,7 +460,7 @@ export function startParachute(club: Club, fromLeague: League): void {
   const shares = PARACHUTE[fromLeague.country] ?? [];
   const base = LEAGUE_ECONOMY[fromLeague.id]?.tvBase ?? 0;
   if (!shares.length || !base) return;
-  club.finances.parachute = { seasonsLeft: shares.length, amount: Math.round(base * shares[0]), schedule: shares.map((s) => Math.round(base * s)) };
+  club.finances.parachute = { seasonsLeft: shares.length, amount: Math.round(base * shares[0]), schedule: shares.map((s) => Math.round(base * s)), fresh: true };
 }
 
 function roundHalfMillion(v: number): number {
