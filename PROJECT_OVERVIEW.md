@@ -336,4 +336,5 @@ python -m pytest pipeline/tests
 | 1 | ✅ Done | [Phase 1 report](docs/Phase%201%20-%20Real%20Data%20and%20Ratings%20Report.md) |
 | 2 | ✅ Done | [Phase 2 report](docs/Phase%202%20-%20Match%20Engine%20Report.md) |
 | 3 | ✅ Done | [Phase 3 report](docs/Phase%203%20-%20Season%20Loop%20Report.md) |
-| 4–14 | Not started | — |
+| 4 | ✅ Done | [Phase 4 report](docs/Phase%204%20-%20Web%20App%20Report.md) |
+| 5–14 | Not started | — |

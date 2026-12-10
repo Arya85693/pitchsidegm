@@ -121,3 +121,17 @@
   .link-accent { color: var(--color-accent); }
   .link-accent:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
+
+/* News centre: the "Latest" ticker scrolls slowly and pauses on hover. */
+@keyframes news-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.news-marquee {
+  display: inline-flex;
+  animation: news-marquee 60s linear infinite;
+}
+.news-marquee:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .news-marquee { animation: none; }
+}

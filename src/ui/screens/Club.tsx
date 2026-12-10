@@ -1,0 +1,98 @@
+/**
+ * Club profile: overview, squad, recent results.
+ */
+import { Link, useParams } from "react-router-dom";
+import { useWorld } from "../../game/GameContext";
+import { ClubBadge, Empty, FormDots, Panel, PlayerLink, PosTag, Rating } from "../components/bits";
+import { money } from "../lib/format";
+import { age, clubForm, ovr, squad, table, teamStrength } from "../lib/select";
+
+export function ClubScreen() {
+  const world = useWorld();
+  const { clubId } = useParams();
+  const club = clubId ? world.clubs[clubId] : undefined;
+  if (!club) return <Empty>Club not found.</Empty>;
+  const league = world.leagues.find((l) => l.id === club.leagueId);
+  const players = squad(world, club.id);
+  const position = league ? table(world, league.id).findIndex((r) => r.clubId === club.id) + 1 : 0;
+  const squadValue = players.reduce((s, p) => s + p.value, 0);
+  const wages = players.reduce((s, p) => s + p.contract.wage, 0);
+  const results = world.fixtures.filter((f) => f.result && (f.homeId === club.id || f.awayId === club.id)).slice(-6).reverse();
+
+  return (
+    <div>
+      <div className="card mb-5 overflow-hidden">
+        <div className="h-2" style={{ background: `linear-gradient(90deg, ${club.colors.primary}, ${club.colors.secondary})` }} />
+        <div className="flex flex-wrap items-center gap-5 p-5">
+          <ClubBadge club={club} size={88} />
+          <div className="min-w-0">
+            <p className="label">{league?.name}</p>
+            <h1 className="text-5xl leading-none">{club.name}</h1>
+            <p className="text-muted mt-1">
+              {club.stadium ?? "Stadium unknown"}
+              {club.capacity ? ` · ${club.capacity.toLocaleString()} seats` : ""}
+              {club.managerName ? ` · Manager: ${club.id === world.meta.userClubId ? "You" : club.managerName}` : ""}
+            </p>
+          </div>
+          <dl className="ml-auto grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-1 text-right">
+            <Stat label="Position" value={position ? `${position}` : "–"} />
+            <Stat label="Strength" value={String(teamStrength(world, club.id))} />
+            <Stat label="Squad value" value={money(squadValue)} />
+            <Stat label="Weekly wages" value={money(wages)} />
+          </dl>
+        </div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Panel title="Squad" className="lg:col-span-2">
+          <table className="table-broadcast text-sm">
+            <thead><tr><th>Pos</th><th>Player</th><th className="text-right">Age</th><th className="text-right">Ovr</th><th className="text-right">Pot</th><th className="text-right">Value</th></tr></thead>
+            <tbody>
+              {players.map((p) => (
+                <tr key={p.id}>
+                  <td><PosTag pos={p.positions[0]} /></td>
+                  <td><PlayerLink player={p} /></td>
+                  <td className="num text-right">{age(world, p)}</td>
+                  <td className="text-right"><Rating value={ovr(p)} size="sm" /></td>
+                  <td className="num text-right text-muted">{p.potential}</td>
+                  <td className="num text-right">{money(p.value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Panel>
+        <div className="grid gap-5 content-start">
+          <Panel title="Form"><FormDots results={clubForm(world, club.id, 6)} /></Panel>
+          <Panel title="Recent results">
+            {results.length === 0 ? <Empty>No matches yet.</Empty> : (
+              <ul className="space-y-1.5 text-sm">
+                {results.map((f) => (
+                  <li key={f.id}>
+                    <Link to={world.results[f.id] ? `/match/${f.id}` : "#"} className="flex justify-between hover:text-accent">
+                      <span className="truncate">{world.clubs[f.homeId].shortName} v {world.clubs[f.awayId].shortName}</span>
+                      <span className="num font-semibold">{f.result!.homeGoals}-{f.result!.awayGoals}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+          <Panel title="Tactics">
+            <p className="num text-2xl font-bold">{club.tactics.formation}</p>
+            <p className="text-sm text-muted capitalize">{club.tactics.mentality} · {club.tactics.pressing} press · {club.tactics.tempo} tempo</p>
+          </Panel>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="label">{label}</dt>
+      <dd className="num text-2xl font-bold">{value}</dd>
+    </div>
+  );
+}
+

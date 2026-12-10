@@ -1,0 +1,253 @@
+/**
+ * Player profile: ratings, attributes, contract, season stats and a scout's note.
+ */
+import { Link, useParams } from "react-router-dom";
+import { formatDate } from "../../engine/calendar";
+import { overallAt } from "../../engine/ratings";
+import { ATTRIBUTE_KEYS, type Attributes, type Player } from "../../engine/types";
+import { useGame, useWorld } from "../../game/GameContext";
+import { Bar, ClubBadge, Empty, Panel, PosTag, Rating } from "../components/bits";
+import { TransferPanel } from "../components/TransferPanel";
+import { money, wage } from "../lib/format";
+import { age, ovr, seasonTotals } from "../lib/select";
+
+const LABELS: Record<keyof Attributes, string> = {
+  pace: "Pace", finishing: "Finishing", longShots: "Long shots", passing: "Passing", vision: "Vision",
+  crossing: "Crossing", dribbling: "Dribbling", tackling: "Tackling", positioning: "Positioning",
+  aerial: "Aerial", strength: "Strength", stamina: "Stamina", goalkeeping: "Goalkeeping",
+};
+
+export function PlayerScreen() {
+  const world = useWorld();
+  const { run } = useGame();
+  const { playerId } = useParams();
+  const p = playerId ? world.players[playerId] : undefined;
+  if (!p) return <Empty>Player not found.</Empty>;
+  const starred = world.shortlist?.includes(p.id);
+  const club = p.clubId ? world.clubs[p.clubId] : null;
+  const totals = seasonTotals(p, world.meta.season);
+  const isGk = p.positions[0] === "GK";
+  const attrs = ATTRIBUTE_KEYS.filter((k) => (isGk ? true : k !== "goalkeeping"));
+  const seasons = [...new Set(p.stats.map((s) => s.season))].sort().reverse();
+
+  return (
+    <div>
+      <div className="card mb-5 p-5 flex flex-wrap items-center gap-6">
+        <div className="flex items-center gap-4">
+          <div className="text-center">
+            <Rating value={ovr(p)} size="lg" />
+            <p className="label">Overall</p>
+          </div>
+          <div className="text-center">
+            <span className="num text-4xl font-bold text-muted">{p.potential}</span>
+            <p className="label">Potential</p>
+          </div>
+        </div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">{p.positions.map((x) => <PosTag key={x} pos={x} />)}</div>
+          <h1 className="text-5xl leading-none mt-1">{p.name}</h1>
+          <p className="text-muted mt-1">
+            {age(world, p)} years · {p.nationalityName}
+            {p.height ? ` · ${p.height} cm` : ""}
+            {p.shirtNumber ? ` · #${p.shirtNumber}` : ""}
+            {p.captain ? " · Captain" : ""}
+            {p.academy ? " · Academy graduate" : ""}
+          </p>
+          {p.retired && (
+            <p className="mt-1 text-sm font-semibold text-neg">
+              {p.leftFor === "abroad" ? `Moved abroad in ${p.retired}` : `Retired in ${p.retired}`}
+            </p>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <Link to={`/scout?like=${p.id}`} className="btn text-sm">Find similar</Link>
+          {p.clubId !== world.meta.userClubId && !p.retired && (
+            <button className={`btn text-sm ${starred ? "btn-primary" : ""}`} onClick={() => run({ type: "toggleShortlist", playerId: p.id })}>
+              {starred ? "★ Shortlisted" : "☆ Shortlist"}
+            </button>
+          )}
+        </div>
+        {club && (
+          <Link to={`/club/${club.id}`} className="ml-auto flex items-center gap-3 hover:text-accent">
+            <ClubBadge club={club} size={52} />
+            <span className="font-display text-2xl font-bold">{club.name}</span>
+          </Link>
+        )}
+      </div>
+
+      {p.injury && p.injury.until > world.meta.date && (
+        <div className="card border-neg p-3 mb-5 text-sm">
+          <span className="text-neg font-semibold">Injured:</span> {p.injury.description}. Expected back {formatDate(p.injury.until)}.
+        </div>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Panel title="Attributes">
+          <ul className="space-y-2">
+            {attrs.map((k) => (
+              <li key={k} className="grid grid-cols-[110px_1fr_32px] items-center gap-3 text-sm">
+                <span className="text-muted">{LABELS[k]}</span>
+                <Bar value={p.attrs[k]} />
+                <span className="num text-right font-semibold">{p.attrs[k]}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-xs text-muted">
+            {p.generated
+              ? "Academy graduate created by the game."
+              : "Starting attributes were calculated from this player's real per-90 statistics, not copied from any game."}
+          </p>
+        </Panel>
+
+        <div className="grid gap-5 content-start">
+          <Panel title="Contract & value">
+            {p.retired ? (
+              <p className="text-sm text-muted">No longer playing in the five leagues this game covers.</p>
+            ) : (
+            <dl className="grid grid-cols-2 gap-y-2 text-sm">
+              <dt className="text-muted">Market value</dt><dd className="num text-right font-semibold">{money(p.value)}</dd>
+              <dt className="text-muted">Wage</dt><dd className="num text-right">{wage(p.contract.wage)}</dd>
+              <dt className="text-muted">Contract ends</dt><dd className="num text-right">June {p.contract.expires}</dd>
+              <dt className="text-muted">At club since</dt><dd className="num text-right">{p.joined.slice(0, 4)}</dd>
+              <dt className="text-muted">Condition</dt><dd className="num text-right">{p.condition}%</dd>
+              <dt className="text-muted">Morale</dt><dd className="num text-right">{p.morale}</dd>
+            </dl>
+            )}
+          </Panel>
+          <TransferPanel player={p} />
+          <Panel title="Best positions">
+            <ul className="grid grid-cols-3 gap-2 text-sm">
+              {bestPositions(p).map(({ pos, r }) => (
+                <li key={pos} className="flex items-center gap-2"><PosTag pos={pos} /><span className="num font-semibold">{r}</span></li>
+              ))}
+            </ul>
+          </Panel>
+          <Panel title="Scout's note">
+            <p className="text-sm text-muted">{scoutNote(p)}</p>
+            <ul className="mt-3 flex flex-wrap gap-2 text-xs">
+              {personalityTags(p).map((t) => (
+                <li key={t} className="rounded bg-white/5 px-2 py-1">{t}</li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
+
+        <Panel title={`Season ${world.meta.season}`}>
+          <dl className="grid grid-cols-2 gap-y-2 text-sm">
+            <dt className="text-muted">Appearances</dt><dd className="num text-right">{totals.apps} ({totals.starts} starts)</dd>
+            <dt className="text-muted">Minutes</dt><dd className="num text-right">{totals.minutes}</dd>
+            {isGk ? (
+              <>
+                <dt className="text-muted">Clean sheets</dt><dd className="num text-right">{totals.cleanSheets}</dd>
+                <dt className="text-muted">Saves</dt><dd className="num text-right">{totals.saves}</dd>
+              </>
+            ) : (
+              <>
+                <dt className="text-muted">Goals</dt><dd className="num text-right">{totals.goals}</dd>
+                <dt className="text-muted">Assists</dt><dd className="num text-right">{totals.assists}</dd>
+                <dt className="text-muted">xG</dt><dd className="num text-right">{totals.xg}</dd>
+                <dt className="text-muted">Shots (on target)</dt><dd className="num text-right">{totals.shots} ({totals.shotsOnTarget})</dd>
+                <dt className="text-muted">Key passes</dt><dd className="num text-right">{totals.keyPasses}</dd>
+                <dt className="text-muted">Tackles + interceptions</dt><dd className="num text-right">{totals.tackles + totals.interceptions}</dd>
+              </>
+            )}
+            <dt className="text-muted">Average rating</dt><dd className="num text-right font-semibold">{totals.apps ? totals.avgRating.toFixed(2) : "–"}</dd>
+            <dt className="text-muted">Cards</dt><dd className="num text-right">{totals.yellow} Y · {totals.red} R</dd>
+          </dl>
+          {seasons.length > 1 && (
+            <table className="table-broadcast text-sm mt-4">
+              <thead><tr><th>Season</th><th className="text-right">Apps</th><th className="text-right">G</th><th className="text-right">A</th></tr></thead>
+              <tbody>
+                {seasons.map((s) => {
+                  const t = seasonTotals(p, s);
+                  return <tr key={s}><td className="num">{s}</td><td className="num text-right">{t.apps}</td><td className="num text-right">{t.goals}</td><td className="num text-right">{t.assists}</td></tr>;
+                })}
+              </tbody>
+            </table>
+          )}
+        </Panel>
+      </div>
+
+      {p.history && p.history.length > 0 && <Progression player={p} current={ovr(p)} season={world.meta.season} />}
+    </div>
+  );
+}
+
+/** Overall and potential at the end of every season played in this save, plus today. */
+function Progression({ player, current, season }: { player: Player; current: number; season: string }) {
+  const world = useWorld();
+  const rows = [...player.history!, ...(player.retired ? [] : [{ season, clubId: player.clubId, overall: current, potential: player.potential, value: player.value }])];
+  const w = 560;
+  const h = 120;
+  const lo = Math.min(...rows.map((r) => r.overall)) - 3;
+  const hi = Math.max(...rows.map((r) => r.potential)) + 3;
+  const x = (i: number) => (rows.length === 1 ? w / 2 : 24 + (i * (w - 48)) / (rows.length - 1));
+  const y = (v: number) => h - 16 - ((v - lo) / Math.max(1, hi - lo)) * (h - 32);
+  const line = (key: "overall" | "potential") => rows.map((r, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(r[key]).toFixed(1)}`).join(" ");
+  return (
+    <Panel title="Career progression" className="mt-5">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <svg viewBox={`0 0 ${w} ${h}`} className="w-full" role="img" aria-label="Overall and potential by season">
+          <path d={line("potential")} fill="none" stroke="currentColor" strokeOpacity={0.35} strokeWidth={2} strokeDasharray="4 4" />
+          <path d={line("overall")} fill="none" stroke="var(--color-accent)" strokeWidth={2.5} />
+          {rows.map((r, i) => (
+            <g key={r.season}>
+              <circle cx={x(i)} cy={y(r.overall)} r={3.5} fill="var(--color-accent)" />
+              <text x={x(i)} y={y(r.overall) - 8} textAnchor="middle" className="num" fontSize={11} fill="currentColor">{r.overall}</text>
+            </g>
+          ))}
+        </svg>
+        <table className="table-broadcast text-sm">
+          <thead><tr><th>Season</th><th>Club</th><th className="text-right">Ovr</th><th className="text-right">Pot</th><th className="text-right">Value</th></tr></thead>
+          <tbody>
+            {[...rows].reverse().map((r) => (
+              <tr key={r.season}>
+                <td className="num">{r.season}{r.season === season && !player.retired ? " (now)" : ""}</td>
+                <td>{r.clubId ? world.clubs[r.clubId]?.shortName ?? "–" : "Free agent"}</td>
+                <td className="num text-right font-semibold">{r.overall}</td>
+                <td className="num text-right text-muted">{r.potential}</td>
+                <td className="num text-right">{money(r.value)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
+  );
+}
+
+/** What the coaching staff can tell about a player's character, without exact numbers. */
+function personalityTags(p: Player): string[] {
+  const { loyalty, ambition, professionalism } = p.personality;
+  const tags: string[] = [];
+  if (professionalism >= 16) tags.push("Model professional");
+  else if (professionalism <= 5) tags.push("Lax in training");
+  if (loyalty >= 16) tags.push("Fiercely loyal");
+  else if (loyalty <= 5) tags.push("Mercenary streak");
+  if (ambition >= 16) tags.push("Hungry for trophies");
+  else if (ambition <= 5) tags.push("Content where they are");
+  if (!tags.length) tags.push("Steady character");
+  return tags;
+}
+
+function bestPositions(p: Player) {
+  const all = ["GK", "CB", "RB", "LB", "DM", "CM", "AM", "RM", "LM", "RW", "LW", "ST"] as const;
+  return all
+    .map((pos) => ({ pos, r: overallAt(p.attrs, pos) }))
+    .sort((a, b) => b.r - a.r)
+    .slice(0, 6);
+}
+
+/** A short plain-English summary from the player's top and bottom attributes. */
+function scoutNote(p: Player): string {
+  const keys = ATTRIBUTE_KEYS.filter((k) => k !== "goalkeeping" || p.positions[0] === "GK");
+  const sorted = [...keys].sort((a, b) => p.attrs[b] - p.attrs[a]);
+  const top = sorted.slice(0, 2).map((k) => LABELS[k].toLowerCase());
+  const weak = sorted[sorted.length - 1];
+  const growth = p.potential - ovr(p);
+  const parts = [`Stands out for ${top[0]} and ${top[1]}.`];
+  if (p.attrs[weak] < 55) parts.push(`${LABELS[weak]} is a weakness.`);
+  if (growth >= 8) parts.push("Plenty of room to grow.");
+  else if (growth <= 1) parts.push("At or near their peak.");
+  return parts.join(" ");
+}

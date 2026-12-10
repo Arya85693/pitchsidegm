@@ -1,0 +1,171 @@
+/**
+ * The in-game frame: the broadcast-style top bar with the date and the Continue
+ * controls, the navigation, and the current screen.
+ */
+import { useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { formatDate } from "../../engine/calendar";
+import { nextUserFixture, seasonComplete, userMatchToday } from "../../engine/season";
+import { useGame, useWorld } from "../../game/GameContext";
+import { ClubBadge } from "../components/bits";
+import { userClub } from "../lib/select";
+import { Ticker } from "../components/Ticker";
+
+const NAV = [
+  { to: "/dashboard", label: "Home" },
+  { to: "/squad", label: "Squad" },
+  { to: "/fixtures", label: "Fixtures" },
+  { to: "/table", label: "Table" },
+  { to: "/leaders", label: "Stats" },
+  { to: "/scout", label: "Scout" },
+  { to: "/transfers", label: "Transfers" },
+  { to: "/finances", label: "Finances" },
+  { to: "/news", label: "News" },
+  { to: "/save", label: "Save" },
+];
+
+export function GameShell() {
+  const world = useWorld();
+  const { run, busy, progressDate, error, clearError } = useGame();
+  const navigate = useNavigate();
+  const watching = useLocation().pathname.startsWith("/live/");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const club = userClub(world);
+  const next = nextUserFixture(world);
+  const matchToday = userMatchToday(world);
+  const complete = seasonComplete(world);
+  const pendingOffers = (world.offers ?? []).filter((o) => o.status === "pending" && o.sellerId === club.id).length;
+  const opponent = next ? world.clubs[next.homeId === club.id ? next.awayId : next.homeId] : null;
+
+  const play = async (mode: "day" | "toMatchday" | "week" | "toSeasonEnd") => {
+    setMenuOpen(false);
+    await run({ type: "play", mode });
+  };
+  const simUserMatch = async () => {
+    if (!next) return;
+    await run({ type: "playUserMatch", fixtureId: next.id });
+    navigate(`/match/${next.id}`);
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <header className="sticky top-0 z-30 bg-card/95 backdrop-blur border-b border-line">
+        <div className="mx-auto max-w-7xl px-4 h-16 flex items-center gap-4">
+          <Link to="/" className="font-display text-xl font-bold tracking-wide shrink-0 hidden sm:block" title="Back to title screen">
+            P<span className="text-accent">GM</span>
+          </Link>
+          <Link to={`/club/${club.id}`} className="flex items-center gap-2 min-w-0">
+            <ClubBadge club={club} size={34} />
+            <span className="min-w-0">
+              <span className="block font-display text-lg font-bold leading-none truncate">{club.name}</span>
+              <span className="block text-xs text-muted num">{world.meta.season} · {formatDate(world.meta.date)}</span>
+            </span>
+          </Link>
+
+          <div className="ml-auto flex items-center gap-3">
+            {next && opponent && !complete && (
+              <Link to="/fixtures" className="hidden md:flex items-center gap-2 text-sm text-muted hover:text-text">
+                <span className="label">{matchToday ? "Today" : "Next"}</span>
+                <span>{next.homeId === club.id ? "vs" : "at"}</span>
+                <ClubBadge club={opponent} size={20} />
+                <span className="text-text">{opponent.shortName}</span>
+                {!matchToday && <span className="num">{formatDate(next.date)}</span>}
+              </Link>
+            )}
+
+            {watching ? (
+              <span className="flex items-center gap-2 label"><span className="h-2 w-2 rounded-full bg-accent animate-pulse" />Live match</span>
+            ) : complete ? (
+              <button className="btn btn-primary" disabled={busy} onClick={() => play("day")}>
+                Start next season
+              </button>
+            ) : matchToday ? (
+              <>
+                <Link to="/squad" className="btn hidden sm:inline-flex">Team</Link>
+                <button className="btn" disabled={busy} onClick={simUserMatch} title="Simulate instantly">
+                  Quick sim
+                </button>
+                <button className="btn btn-primary" disabled={busy} onClick={() => next && navigate(`/live/${next.id}`)}>
+                  Watch match
+                </button>
+              </>
+            ) : (
+              <div className="relative flex">
+                <button className="btn btn-primary rounded-r-none" disabled={busy} onClick={() => play("toMatchday")}>
+                  Continue
+                </button>
+                <button
+                  className="btn btn-primary rounded-l-none border-l border-l-[#1a0d05]/30 px-2"
+                  disabled={busy}
+                  aria-label="More options"
+                  onClick={() => setMenuOpen((o) => !o)}
+                >
+                  ▾
+                </button>
+                {menuOpen && (
+                  <div className="absolute right-0 top-full mt-1 w-56 card p-1 shadow-xl z-40">
+                    <MenuItem onClick={() => play("day")}>Next day</MenuItem>
+                    <MenuItem onClick={() => play("week")}>Next week</MenuItem>
+                    <MenuItem onClick={() => play("toMatchday")}>To next match day</MenuItem>
+                    <MenuItem onClick={() => play("toSeasonEnd")}>Simulate to end of season</MenuItem>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+        <nav className="mx-auto max-w-7xl px-4 flex gap-1 overflow-x-auto">
+          {NAV.map((n) => (
+            <NavLink
+              key={n.to}
+              to={n.to}
+              className={({ isActive }) =>
+                `font-display uppercase tracking-wider text-sm px-3 py-2 border-b-2 whitespace-nowrap ${
+                  isActive ? "border-accent text-text" : "border-transparent text-muted hover:text-text"
+                }`
+              }
+            >
+              {n.label}
+              {n.to === "/transfers" && pendingOffers > 0 && (
+                <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] text-bg num">{pendingOffers}</span>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+
+      <Ticker />
+
+      {error && (
+        <div className="mx-auto max-w-7xl w-full px-4 mt-3">
+          <div className="card border-neg p-3 flex justify-between gap-3 text-sm">
+            <span className="text-neg">{error}</span>
+            <button className="text-muted hover:text-text" onClick={clearError}>Dismiss</button>
+          </div>
+        </div>
+      )}
+
+      <main className="mx-auto max-w-7xl w-full px-4 py-6 flex-1">
+        <Outlet />
+      </main>
+
+      {busy && (
+        <div className="fixed inset-x-0 bottom-0 z-40 bg-card border-t border-accent/60">
+          <div className="mx-auto max-w-7xl px-4 py-2 flex items-center gap-3 text-sm">
+            <span className="h-2 w-2 rounded-full bg-accent animate-pulse" aria-hidden />
+            <span className="font-display uppercase tracking-wider">Simulating</span>
+            {progressDate && <span className="num text-muted">{formatDate(progressDate)}</span>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MenuItem({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className="w-full text-left px-3 py-2 rounded hover:bg-card-hover font-display uppercase tracking-wide text-sm">
+      {children}
+    </button>
+  );
+}

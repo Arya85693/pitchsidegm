@@ -1,0 +1,171 @@
+/**
+ * The simulation worker: runs on a background thread so the page never freezes,
+ * even while it simulates a whole season.
+ */
+/// <reference lib="webworker" />
+import { writeWorld, loadWorld } from "../db/saves";
+import { engineSimulator } from "../engine/sim-adapter";
+import {
+  newGame, playDay, playUntil, seasonComplete, userMatchToday,
+  type DayReport, type MatchSimulator, type SimulatedMatch,
+} from "../engine/season";
+import { releasePlayer, renewContract, respondToOffer, setListed, userBid } from "../engine/transfers/market";
+import { applyRealEvents, type EventFeed } from "../engine/realworld";
+import type { WorldSnapshot } from "../engine/types";
+import type { GameWorld } from "../engine/world";
+import type { Envelope, Reply } from "./protocol";
+
+declare const self: DedicatedWorkerGlobalScope;
+
+let world: GameWorld | null = null;
+/** Results the user watched live, used instead of simulating those fixtures again. */
+const watched = new Map<string, SimulatedMatch>();
+const simulate: MatchSimulator = (ctx) => watched.get(ctx.fixture.id) ?? engineSimulator(ctx);
+
+/** Real-world events (Phase 11), fetched from /data/events.json and refreshed every 30 minutes. */
+let feed: EventFeed | null = null;
+let feedFetchedAt = 0;
+async function refreshFeed(): Promise<void> {
+  if (Date.now() - feedFetchedAt < 30 * 60_000) return;
+  feedFetchedAt = Date.now();
+  try {
+    const res = await fetch("/data/events.json", { cache: "no-cache" });
+    if (res.ok) feed = (await res.json()) as EventFeed;
+  } catch {
+    // Offline or no feed yet: the game works without it.
+  }
+}
+/** Wraps a stop condition so real events are applied at the start of every simulated day. */
+const withEvents = (stop: (x: GameWorld) => boolean) => (x: GameWorld) => {
+  applyRealEvents(x, feed);
+  return stop(x);
+};
+
+function post(reply: Reply) {
+  self.postMessage(reply);
+}
+
+self.onmessage = async (event: MessageEvent<Envelope>) => {
+  const { requestId, command } = event.data;
+  try {
+    if (command.type !== "close") await refreshFeed();
+    switch (command.type) {
+      case "new": {
+        const res = await fetch(command.snapshotUrl);
+        if (!res.ok) throw new Error(`Could not load the world data (${res.status}).`);
+        const snapshot = (await res.json()) as WorldSnapshot;
+        world = newGame(snapshot, { ...command.options, now: new Date().toISOString() });
+        break;
+      }
+      case "load": {
+        const loaded = await loadWorld(command.saveId);
+        if (!loaded) throw new Error("That save could not be found.");
+        world = loaded;
+        break;
+      }
+      case "loadWorld":
+        world = command.world;
+        break;
+      case "play": {
+        const w = need();
+        const progress = (x: GameWorld) => {
+          post({ type: "progress", requestId, date: x.meta.date });
+          return false;
+        };
+        // Multi-day modes also stop when a club bids for one of the user's players.
+        const inbox = (r: DayReport) => (r.offersToUser ?? 0) > 0;
+        w.notice = undefined;
+        if (command.mode === "day") playDay(w, simulate);
+        else if (command.mode === "toMatchday") {
+          // Stop on the user's match day (before kick-off) or when the season is complete.
+          playUntil(w, simulate, withEvents((x) => userMatchToday(x) || seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 400, inbox);
+        } else if (command.mode === "week") {
+          const stopDate = addDaysIso(w.meta.date, 7);
+          playUntil(w, simulate, withEvents((x) => x.meta.date >= stopDate || userMatchToday(x) || seasonComplete(x)), 400, inbox);
+        } else if (command.mode === "toSeasonEnd") {
+          playUntil(w, simulate, withEvents((x) => seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 420, inbox);
+        }
+        break;
+      }
+      case "playUserMatch": {
+        const w = need();
+        if (command.watched) watched.set(command.fixtureId, command.watched);
+        playDay(w, simulate);
+        watched.clear();
+        break;
+      }
+      case "setLineup":
+        need().userLineup = command.lineup;
+        break;
+      case "setTactics": {
+        const w = need();
+        w.clubs[w.meta.userClubId].tactics = command.tactics;
+        break;
+      }
+      case "rename":
+        need().meta.name = command.name;
+        break;
+      case "toggleShortlist": {
+        const w = need();
+        const list = new Set(w.shortlist ?? []);
+        if (list.has(command.playerId)) list.delete(command.playerId);
+        else list.add(command.playerId);
+        w.shortlist = [...list];
+        break;
+      }
+      case "bid": {
+        const w = need();
+        const offer = userBid(w, command.bid);
+        w.notice = { ok: offer.status === "completed", text: offer.reason ?? offer.status, playerId: offer.playerId };
+        break;
+      }
+      case "respondOffer": {
+        const w = need();
+        const offer = respondToOffer(w, command.offerId, command.accept);
+        if (offer) w.notice = { ok: offer.status === "completed", text: offer.status === "completed" ? `${w.players[offer.playerId].name} has been sold.` : offer.status === "rejected" ? "Offer rejected." : "The offer is no longer available.", playerId: offer.playerId };
+        break;
+      }
+      case "renew": {
+        const w = need();
+        const r = renewContract(w, command.playerId, command.wage, command.years);
+        w.notice = { ok: r.ok, text: r.reason, playerId: command.playerId };
+        break;
+      }
+      case "release": {
+        const w = need();
+        const r = releasePlayer(w, command.playerId);
+        w.notice = { ok: r.ok, text: r.reason, playerId: command.playerId };
+        break;
+      }
+      case "setListed":
+        setListed(need(), command.playerId, command.listed);
+        break;
+      case "save":
+        break;
+      case "close":
+        world = null;
+        post({ type: "world", requestId, world: null });
+        return;
+    }
+    if (world) {
+      // Anything dated up to today that the day-by-day check did not catch (a new save,
+      // a loaded save, a single day played) is applied here.
+      applyRealEvents(world, feed);
+      await writeWorld(world);
+    }
+    post({ type: "world", requestId, world });
+  } catch (err) {
+    post({ type: "error", requestId, message: err instanceof Error ? err.message : String(err) });
+  }
+};
+
+function need(): GameWorld {
+  if (!world) throw new Error("No save is open.");
+  return world;
+}
+
+function addDaysIso(iso: string, days: number): string {
+  const d = new Date(iso + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}

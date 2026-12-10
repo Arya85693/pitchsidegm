@@ -1,0 +1,195 @@
+/**
+ * Home screen of a save: next match, league position, form, news, squad alerts.
+ */
+import { Link } from "react-router-dom";
+import { formatDate } from "../../engine/calendar";
+import { nextUserFixture } from "../../engine/season";
+import { useWorld } from "../../game/GameContext";
+import { ClubBadge, ClubLink, Empty, FormDots, Panel, PlayerLink, PosTag } from "../components/bits";
+import { clubForm, seasonTotals, squad, table, teamStrength, userClub, userLeague } from "../lib/select";
+
+export function Dashboard() {
+  const world = useWorld();
+  const club = userClub(world);
+  const league = userLeague(world);
+  const rows = table(world, league.id);
+  const myIndex = rows.findIndex((r) => r.clubId === club.id);
+  const next = nextUserFixture(world);
+  const players = squad(world, club.id);
+  const injured = players.filter((p) => p.injury && p.injury.until > world.meta.date);
+  const suspended = players.filter((p) => (p.suspendedMatches ?? 0) > 0);
+  const tired = players.filter((p) => p.condition < 75 && !p.injury);
+  const lastPlayed = world.fixtures
+    .filter((f) => f.result && (f.homeId === club.id || f.awayId === club.id))
+    .slice(-1)[0];
+  const scorers = players
+    .map((p) => ({ p, t: seasonTotals(p, world.meta.season) }))
+    .filter((x) => x.t.apps > 0)
+    .sort((a, b) => b.t.goals - a.t.goals || b.t.assists - a.t.assists)
+    .slice(0, 5);
+
+  const windowStart = Math.max(0, Math.min(myIndex - 3, rows.length - 7));
+  const nearby = rows.slice(windowStart, windowStart + 7);
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-3">
+      <div className="lg:col-span-2 grid gap-5">
+        {next ? (
+          <NextMatch fixtureId={next.id} />
+        ) : (
+          <Panel title="Season complete">
+            <p className="text-muted">Every fixture has been played. Use “Start next season” to continue.</p>
+          </Panel>
+        )}
+
+        <div className="grid gap-5 md:grid-cols-2">
+          <Panel title="Form" action={<span className="label">Last 5</span>}>
+            <FormDots results={clubForm(world, club.id)} />
+            {lastPlayed && (
+              <Link to={`/match/${lastPlayed.id}`} className="mt-4 flex items-center gap-2 text-sm hover:text-accent">
+                <span className="label">Last result</span>
+                <span className="num font-semibold">
+                  {world.clubs[lastPlayed.homeId].shortName} {lastPlayed.result!.homeGoals}-{lastPlayed.result!.awayGoals} {world.clubs[lastPlayed.awayId].shortName}
+                </span>
+              </Link>
+            )}
+          </Panel>
+          <Panel title="Squad status">
+            {injured.length + suspended.length + tired.length === 0 ? (
+              <p className="text-pos text-sm">Everyone is fit and available.</p>
+            ) : (
+              <ul className="space-y-1.5 text-sm">
+                {injured.map((p) => (
+                  <li key={p.id} className="flex items-center gap-2">
+                    <span className="text-neg font-bold">+</span>
+                    <PlayerLink player={p} />
+                    <span className="text-muted truncate">{p.injury!.description}, back {formatDate(p.injury!.until)}</span>
+                  </li>
+                ))}
+                {suspended.map((p) => (
+                  <li key={p.id} className="flex items-center gap-2">
+                    <span className="inline-block h-3 w-2 bg-neg rounded-[1px]" />
+                    <PlayerLink player={p} />
+                    <span className="text-muted">suspended ({p.suspendedMatches})</span>
+                  </li>
+                ))}
+                {tired.slice(0, 4).map((p) => (
+                  <li key={p.id} className="flex items-center gap-2">
+                    <span className="text-warn">◐</span>
+                    <PlayerLink player={p} />
+                    <span className="text-muted">condition {p.condition}%</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
+
+        <Panel title="Latest news" action={<Link to="/news" className="link-accent text-sm">All news</Link>}>
+          {world.news.length === 0 ? (
+            <Empty>No news yet.</Empty>
+          ) : (
+            <ul className="divide-y divide-line">
+              {world.news.slice(0, 5).map((n) => (
+                <li key={n.id} className="py-2.5">
+                  <p className="label">{n.category.replace("-", " ")} · {formatDate(n.date)}</p>
+                  <p className="font-display text-lg font-semibold leading-snug">{n.headline}</p>
+                  <p className="text-sm text-muted">{n.body}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+
+      <div className="grid gap-5 content-start">
+        <Panel title={league.name} action={<Link to="/table" className="link-accent text-sm">Full table</Link>}>
+          <table className="table-broadcast text-sm">
+            <thead>
+              <tr><th>#</th><th>Club</th><th className="text-right">P</th><th className="text-right">GD</th><th className="text-right">Pts</th></tr>
+            </thead>
+            <tbody>
+              {nearby.map((r) => {
+                const i = rows.indexOf(r);
+                const mine = r.clubId === club.id;
+                return (
+                  <tr key={r.clubId} className={mine ? "bg-accent-soft" : ""}>
+                    <td className="num w-6">{i + 1}</td>
+                    <td><ClubLink club={world.clubs[r.clubId]} short /></td>
+                    <td className="num text-right">{r.played}</td>
+                    <td className="num text-right">{r.goalsFor - r.goalsAgainst}</td>
+                    <td className="num text-right font-bold">{r.points}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </Panel>
+
+        <Panel title="Top performers">
+          {scorers.length === 0 ? (
+            <Empty>No matches played yet this season.</Empty>
+          ) : (
+            <table className="table-broadcast text-sm">
+              <thead><tr><th>Player</th><th className="text-right">G</th><th className="text-right">A</th><th className="text-right">Avg</th></tr></thead>
+              <tbody>
+                {scorers.map(({ p, t }) => (
+                  <tr key={p.id}>
+                    <td className="flex items-center gap-2"><PosTag pos={p.positions[0]} /><PlayerLink player={p} /></td>
+                    <td className="num text-right">{t.goals}</td>
+                    <td className="num text-right">{t.assists}</td>
+                    <td className="num text-right">{t.avgRating.toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Panel>
+
+        <Panel title="Club">
+          <dl className="grid grid-cols-2 gap-y-2 text-sm">
+            <dt className="text-muted">Team strength</dt><dd className="num text-right font-semibold">{teamStrength(world, club.id)}</dd>
+            <dt className="text-muted">Squad size</dt><dd className="num text-right">{players.length}</dd>
+            <dt className="text-muted">Formation</dt><dd className="num text-right">{club.tactics.formation}</dd>
+            {club.pointsAdjustment !== 0 && (<><dt className="text-neg">Points adjustment</dt><dd className="num text-right text-neg">{club.pointsAdjustment}</dd></>)}
+          </dl>
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+function NextMatch({ fixtureId }: { fixtureId: string }) {
+  const world = useWorld();
+  const f = world.fixtures.find((x) => x.id === fixtureId)!;
+  const home = world.clubs[f.homeId];
+  const away = world.clubs[f.awayId];
+  const league = world.leagues.find((l) => l.id === f.competitionId);
+  const isToday = f.date === world.meta.date;
+  return (
+    <section className="card overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2 bg-raised border-b border-line">
+        <span className="label">{isToday ? "Match day" : "Next match"} · {league?.name} · Round {f.round}</span>
+        <span className="num text-sm text-muted">{formatDate(f.date)}</span>
+      </div>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-6">
+        <Side club={home} strength={teamStrength(world, home.id)} form={clubForm(world, home.id)} align="right" />
+        <span className="font-display text-4xl font-bold text-dim">VS</span>
+        <Side club={away} strength={teamStrength(world, away.id)} form={clubForm(world, away.id)} align="left" />
+      </div>
+    </section>
+  );
+}
+
+function Side({ club, strength, form, align }: { club: ReturnType<typeof userClub>; strength: number; form: ("W" | "D" | "L")[]; align: "left" | "right" }) {
+  return (
+    <Link to={`/club/${club.id}`} className={`flex items-center gap-4 ${align === "right" ? "flex-row-reverse text-right" : ""}`}>
+      <ClubBadge club={club} size={64} />
+      <span className="min-w-0">
+        <span className="block font-display text-2xl md:text-3xl font-bold leading-tight">{club.name}</span>
+        <span className="block text-sm text-muted">Strength <span className="num text-text">{strength}</span></span>
+        <span className="mt-1 block"><FormDots results={form} /></span>
+      </span>
+    </Link>
+  );
+}
