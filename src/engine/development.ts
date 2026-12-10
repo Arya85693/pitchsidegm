@@ -1,0 +1,532 @@
+/**
+ * Phase 7: player development, aging, retirement and the youth intake.
+ *
+ * Runs once a year, in the summer between seasons, as an end-of-season hook:
+ *
+ * 1. Record every active player's overall, potential and value in their history.
+ * 2. Develop: each player's attributes move by an amount driven by age, room to grow
+ *    (potential minus overall), professionalism, minutes played and form, plus luck.
+ *    Physical attributes rise early and fall first; reading of the game ages well.
+ * 3. Re-estimate potential and market value.
+ * 4. Retire old players whose contracts are up (or who have no club).
+ * 5. Bring in a youth intake at every club, sized so no squad drops below 24.
+ *
+ * Everything draws from a random generator seeded by the save seed and the season, so
+ * the same save always develops the same way.
+ */
+import { postNews } from "./news";
+import { addDays, seasonStartYear } from "./calendar";
+import { ageOn, clampRating, overall, overallAt } from "./ratings";
+import { createRng, hashSeed, int, next, normal, pick, weightedIndex, type Rng } from "./rng";
+import type { Attributes, Club, Player, Position } from "./types";
+import { ATTRIBUTE_KEYS } from "./types";
+import { modelValue, revalue, roundMoney } from "./value";
+import type { GameWorld, SeasonRecord } from "./world";
+import { newId } from "./world";
+
+export const DEVELOPMENT_TUNING = {
+  /** Expected change in overall over one year, by age on 1 July. */
+  ageCurve: {
+    16: 6, 17: 5.5, 18: 4.8, 19: 4.2, 20: 3.5, 21: 2.8, 22: 2.1, 23: 1.5, 24: 1.0,
+    25: 0.5, 26: 0.2, 27: 0, 28: -0.3, 29: -0.7, 30: -1.1, 31: -1.6, 32: -2.1,
+    33: -2.7, 34: -3.3, 35: -4.0, 36: -4.7, 37: -5.5,
+  } as Record<number, number>,
+  /** Growth slows as a player nears their potential: full speed with this much room left. */
+  fullSpeedRoom: 4,
+  /** Each professionalism point above or below 10 adds this much per year. */
+  perProfessionalismPoint: 0.12,
+  /** Young players (23 and under) who play a lot develop faster. From 20, those who never play develop slower
+   *  (younger ones are still learning in the academy and youth sides). */
+  minutesBonus: 1.0,
+  minutesPenalty: -0.8,
+  /** Average match rating above 7.0 adds a little; under 6.3 takes a little. */
+  formBonus: 0.5,
+  /** Spread of the yearly change (luck): young players are less predictable. */
+  noiseYoung: 1.8,
+  noiseOld: 1.0,
+  /** Retirement chance by age when the contract is up or the player has no club. */
+  retireChance: { 32: 0.05, 33: 0.1, 34: 0.2, 35: 0.35, 36: 0.5, 37: 0.7, 38: 0.85 } as Record<number, number>,
+  /** From 35, players may also stop with a year still left on their deal, at this share of the chance. */
+  retireMidContract: 0.5,
+  /** Free agents still unsigned a summer later leave the game (retire or move abroad) at this chance. */
+  unsignedLeave: 0.6,
+  /** Squads are topped up with youth players to at least this size. */
+  minSquad: 24,
+  /** Every club promotes one or two academy graduates a year, plus any needed to reach minSquad. */
+  intakeBase: [1, 2] as [number, number],
+  maxSquad: 32,
+  /** Computer-run clubs release their weakest players down to this size before the intake. */
+  trimTo: 28,
+};
+
+/** How strongly each attribute follows the yearly change, when growing and when declining. */
+const ATTR_SHAPE: Record<keyof Attributes, { grow: number; decline: number }> = {
+  pace: { grow: 1.1, decline: 1.7 },
+  stamina: { grow: 1.1, decline: 1.4 },
+  strength: { grow: 1.3, decline: 0.8 },
+  finishing: { grow: 1.0, decline: 0.8 },
+  longShots: { grow: 0.9, decline: 0.7 },
+  passing: { grow: 1.0, decline: 0.5 },
+  vision: { grow: 1.0, decline: 0.4 },
+  crossing: { grow: 0.9, decline: 0.8 },
+  dribbling: { grow: 1.0, decline: 1.2 },
+  tackling: { grow: 1.0, decline: 0.8 },
+  positioning: { grow: 1.0, decline: 0.4 },
+  aerial: { grow: 0.9, decline: 0.7 },
+  goalkeeping: { grow: 1.0, decline: 0.6 },
+};
+
+/** Date development and ages are measured on: 1 July after the season ends. */
+export function summerDate(season: string): string {
+  return `${seasonStartYear(season) + 1}-07-01`;
+}
+
+export function expectedChange(age: number): number {
+  const curve = DEVELOPMENT_TUNING.ageCurve;
+  if (age <= 16) return curve[16];
+  if (age >= 37) return curve[37];
+  return curve[age];
+}
+
+/** Growth still expected from this age on (sum of positive yearly changes). */
+export function remainingGrowth(age: number): number {
+  let total = 0;
+  for (let a = Math.max(16, age); a <= 27; a++) total += Math.max(0, expectedChange(a));
+  return total;
+}
+
+/** Goalkeepers mature and decline about three years later than outfield players. */
+export function curveAge(p: Player, age: number): number {
+  return p.positions[0] === "GK" && age >= 24 ? Math.max(24, age - 3) : age;
+}
+
+/** Share of the league minutes a player played this season (0 to 1). */
+function minutesShare(world: GameWorld, p: Player, season: string): number {
+  const league = world.leagues.find((l) => l.clubIds.includes(p.clubId ?? ""));
+  const rounds = league ? (league.clubIds.length - 1) * 2 : 38;
+  const minutes = p.stats.filter((s) => s.season === season).reduce((n, s) => n + s.minutes, 0);
+  return Math.min(1, minutes / (rounds * 90));
+}
+
+function averageRating(p: Player, season: string): number | null {
+  const rows = p.stats.filter((s) => s.season === season);
+  const apps = rows.reduce((n, s) => n + s.apps, 0);
+  if (apps < 5) return null;
+  return rows.reduce((n, s) => n + s.ratingSum, 0) / apps;
+}
+
+export interface DevelopmentChange {
+  playerId: string;
+  before: number;
+  after: number;
+}
+
+/**
+ * Growth gets harder near the top of the scale: full speed up to 76, half speed at 87,
+ * a crawl in the 90s. This keeps 95+ players as rare as they are in real life.
+ */
+export function eliteFactor(ovr: number): number {
+  return Math.max(0.1, Math.min(1, (98 - ovr) / 22));
+}
+
+/** The overall change one player is due this summer, before luck. */
+export function plannedChange(p: Player, age: number, share: number, avg: number | null): number {
+  const t = DEVELOPMENT_TUNING;
+  const ovr = overall(p);
+  let change = expectedChange(age);
+  change += (p.personality.professionalism - 10) * t.perProfessionalismPoint;
+  if (age <= 23) {
+    if (share >= 0.5) change += t.minutesBonus;
+    else if (share < 0.1 && age >= 20) change += t.minutesPenalty;
+  }
+  if (avg !== null) {
+    if (avg >= 7.0) change += t.formBonus;
+    else if (avg < 6.3) change -= t.formBonus;
+  }
+  if (change > 0) {
+    const room = Math.max(0, Math.min(1, (p.potential - ovr) / t.fullSpeedRoom));
+    change *= room * eliteFactor(ovr);
+  }
+  return change;
+}
+
+/**
+ * Move a player's attributes so their overall shifts by about `change`.
+ * The shape decides which attributes move most (pace goes first with age, vision last);
+ * a final nudge brings the overall onto the target.
+ */
+export function applyChange(p: Player, change: number, rng: Rng): void {
+  const isGk = p.positions[0] === "GK";
+  const target = overall(p) + change;
+  const attrs = { ...p.attrs };
+  const keys = ATTRIBUTE_KEYS.filter((k) => isGk || k !== "goalkeeping"); // outfielders never improve in goal
+  for (const key of keys) {
+    const shape = change >= 0 ? ATTR_SHAPE[key].grow : ATTR_SHAPE[key].decline;
+    attrs[key] = clampRating(Math.round(attrs[key] + change * shape + normal(rng, 0, 0.9)));
+  }
+  const nudge = Math.round(target - overallAt(attrs, p.positions[0]));
+  if (nudge !== 0) for (const key of keys) attrs[key] = clampRating(attrs[key] + nudge);
+  p.attrs = attrs;
+}
+
+/**
+ * New potential. It is the scouts' estimate of a ceiling, so it mostly holds, with a little
+ * noise. From 24 it is pulled towards the current overall (20% of the gap at 24, 80% at 27)
+ * and from 28 it equals overall. A young player who has already reached their ceiling is
+ * a breakout: the ceiling is raised by part of the growth still typical for their age.
+ */
+export function reestimatePotential(p: Player, age: number, rng: Rng): number {
+  const ovr = overall(p);
+  if (age >= 28) return ovr;
+  let pot = p.potential + normal(rng, 0, age <= 21 ? 1.5 : 0.8);
+  if (age >= 24) pot -= (pot - ovr) * ((age - 23) / 5);
+  if (age <= 23 && ovr >= p.potential - 1) pot += remainingGrowth(age + 1) * 0.3 * eliteFactor(ovr);
+  return clampRating(Math.max(ovr, Math.round(pot)));
+}
+
+/**
+ * Whether a player leaves the game this summer, and why. Veterans retire, or (if still
+ * good and not yet 35) usually move to a league outside the five the game covers. Free
+ * agents nobody signed for a whole season retire (33 and over) or move abroad.
+ */
+function leaves(p: Player, age: number, endYear: number, rng: Rng): "retirement" | "abroad" | null {
+  const t = DEVELOPMENT_TUNING;
+  if (!p.clubId && next(rng) < t.unsignedLeave) return age >= 33 ? "retirement" : "abroad";
+  const contractOver = !p.clubId || p.contract.expires <= endYear;
+  if (age < 32 || (!contractOver && age < 35)) return null;
+  let chance = t.retireChance[Math.min(38, age)] ?? 0;
+  if (!contractOver) chance *= t.retireMidContract;
+  const ovr = overall(p);
+  if (ovr >= 82) chance *= 0.5;
+  else if (ovr < 65) chance = Math.min(1, chance * 1.6);
+  if (next(rng) >= chance) return null;
+  // Most good players in their early thirties keep playing somewhere else (MLS, Saudi Arabia...).
+  return age <= 34 && ovr >= 70 && next(rng) < 0.75 ? "abroad" : "retirement";
+}
+
+// ---------------------------------------------------------------------------
+// Youth intake
+// ---------------------------------------------------------------------------
+
+/** Average of (attribute minus overall) for each first position, from the players in the world. */
+export function positionProfiles(players: Player[]): Record<string, Attributes> {
+  const sums: Record<string, { n: number; a: Record<string, number> }> = {};
+  for (const p of players) {
+    const pos = p.positions[0];
+    const ovr = overall(p);
+    const s = (sums[pos] ??= { n: 0, a: {} });
+    s.n++;
+    for (const k of ATTRIBUTE_KEYS) s.a[k] = (s.a[k] ?? 0) + (p.attrs[k] - ovr);
+  }
+  const out: Record<string, Attributes> = {};
+  for (const [pos, s] of Object.entries(sums)) {
+    const a = {} as Attributes;
+    for (const k of ATTRIBUTE_KEYS) a[k] = s.a[k] / s.n;
+    out[pos] = a;
+  }
+  return out;
+}
+
+export interface NamePools {
+  byNation: Record<string, { first: string[]; last: string[]; name: string }>;
+}
+
+/** First and last names by nationality, taken from the real players in the world. */
+export function namePools(players: Player[]): NamePools {
+  const byNation: NamePools["byNation"] = {};
+  for (const p of players) {
+    if (p.generated) continue;
+    const parts = p.name.split(" ");
+    if (parts.length !== 2) continue;
+    const pool = (byNation[p.nationality] ??= { first: [], last: [], name: p.nationalityName });
+    pool.first.push(parts[0]);
+    pool.last.push(parts[1]);
+  }
+  return { byNation };
+}
+
+const INTAKE_POSITIONS: Position[] = ["GK", "CB", "CB", "RB", "LB", "DM", "CM", "CM", "AM", "RW", "LW", "ST", "ST"];
+
+/** Nationalities a club's academy recruits from: mostly home, some from the league's mix. */
+function academyNation(world: GameWorld, club: Club, pools: NamePools, rng: Rng): string {
+  if (next(rng) < 0.72 && pools.byNation[club.country]) return club.country;
+  const leaguePlayers = Object.values(world.players).filter(
+    (p) => !p.retired && p.clubId && world.clubs[p.clubId]?.leagueId === club.leagueId,
+  );
+  const options = leaguePlayers.map((p) => p.nationality).filter((n) => pools.byNation[n]);
+  return options.length ? pick(rng, options) : club.country;
+}
+
+export function uniqueName(pool: { first: string[]; last: string[] }, taken: Set<string>, rng: Rng): string {
+  for (let i = 0; i < 20; i++) {
+    const name = `${pick(rng, pool.first)} ${pick(rng, pool.last)}`;
+    if (!taken.has(name)) return name;
+  }
+  return `${pick(rng, pool.first)} ${pick(rng, pool.last)}`;
+}
+
+export function youthPlayer(
+  world: GameWorld,
+  club: Club,
+  position: Position,
+  profiles: Record<string, Attributes>,
+  pools: NamePools,
+  taken: Set<string>,
+  rng: Rng,
+): Player {
+  const startYear = seasonStartYear(world.meta.season) + 1;
+  const age = next(rng) < 0.5 ? 18 : 17;
+  const birthDate = `${startYear - age}-${String(int(rng, 1, 12)).padStart(2, "0")}-${String(int(rng, 1, 28)).padStart(2, "0")}`;
+  // Better clubs run better academies. Reputation 40..100 maps to current level ~50..62.
+  const quality = Math.max(0, Math.min(1, (club.reputation - 40) / 60));
+  const current = Math.round(50 + quality * 12 + normal(rng, 0, 4));
+  // Potential: most graduates top out as squad players, a few become stars.
+  const roll = next(rng);
+  const potBase = roll < 0.07 ? 88 : roll < 0.27 ? 82 : roll < 0.62 ? 76 : 69;
+  const potential = clampRating(Math.max(current + 8, Math.round(potBase + quality * 5 + normal(rng, 0, 3.5))));
+
+  const profile = profiles[position] ?? profiles.CM;
+  const attrs = {} as Attributes;
+  for (const k of ATTRIBUTE_KEYS) attrs[k] = clampRating(Math.round(current + profile[k] + normal(rng, 0, 4)));
+  const nation = academyNation(world, club, pools, rng);
+  const pool = pools.byNation[nation] ?? Object.values(pools.byNation)[0];
+  const name = uniqueName(pool, taken, rng);
+  taken.add(name);
+
+  const player: Player = {
+    id: newId(world, "g"),
+    name,
+    birthDate,
+    nationality: nation,
+    nationalityName: pool.name,
+    height: Math.round(normal(rng, position === "GK" ? 189 : position === "CB" ? 186 : 179, 5)),
+    positions: [position],
+    clubId: club.id,
+    shirtNumber: null,
+    attrs,
+    potential,
+    personality: {
+      loyalty: clampTrait(normal(rng, 13, 3.5)),
+      ambition: clampTrait(normal(rng, 11, 4)),
+      professionalism: clampTrait(normal(rng, 11, 4)),
+    },
+    contract: { wage: roundMoney(1500 + Math.max(0, potential - 65) * 400), expires: startYear + 3 },
+    value: 0,
+    injury: null,
+    morale: 70,
+    condition: 100,
+    joined: `${startYear}-07-01`,
+    academy: true,
+    captain: false,
+    generated: true,
+    loanFrom: null,
+    transferStatus: "none",
+    stats: [],
+  };
+  // Correct the overall so it lands on the intended level for the position.
+  const drift = current - overallAt(player.attrs, position);
+  if (drift !== 0) for (const k of ATTRIBUTE_KEYS) attrs[k] = clampRating(attrs[k] + drift);
+  player.value = roundMoney(modelValue(overall(player), age, potential));
+  return player;
+}
+
+export function clampTrait(n: number): number {
+  return Math.max(1, Math.min(20, Math.round(n)));
+}
+
+export function freeShirtNumber(squad: Player[]): number {
+  const used = new Set(squad.map((p) => p.shirtNumber));
+  for (let n = 30; n < 99; n++) if (!used.has(n)) return n;
+  return 99;
+}
+
+/** Position the squad is shortest of, so intakes fill real gaps. */
+function neededPosition(squad: Player[], rng: Rng): Position {
+  const want: Record<string, number> = { GK: 3, DEF: 8, MID: 8, ATT: 5 };
+  const have: Record<string, number> = { GK: 0, DEF: 0, MID: 0, ATT: 0 };
+  for (const p of squad) {
+    const pos = p.positions[0];
+    const group = pos === "GK" ? "GK" : ["RB", "CB", "LB", "RWB", "LWB"].includes(pos) ? "DEF" : ["DM", "CM", "AM", "RM", "LM"].includes(pos) ? "MID" : "ATT";
+    have[group]++;
+  }
+  const gaps = Object.entries(want).map(([g, n]) => Math.max(0, n - have[g]));
+  const i = weightedIndex(rng, gaps);
+  if (i < 0) return pick(rng, INTAKE_POSITIONS);
+  const group = Object.keys(want)[i];
+  const options = INTAKE_POSITIONS.filter((p) => {
+    if (group === "GK") return p === "GK";
+    if (group === "DEF") return ["CB", "RB", "LB"].includes(p);
+    if (group === "MID") return ["DM", "CM", "AM"].includes(p);
+    return ["RW", "LW", "ST"].includes(p);
+  });
+  return pick(rng, options);
+}
+
+// ---------------------------------------------------------------------------
+// The yearly hook
+// ---------------------------------------------------------------------------
+
+export interface SummerReport {
+  season: string;
+  risers: DevelopmentChange[];
+  fallers: DevelopmentChange[];
+  retired: string[];
+  released: string[];
+  intake: string[];
+}
+
+/** How much a club wants to keep a player: ability, plus youth promise, minus age. */
+export function keepScore(p: Player, age: number): number {
+  const ovr = overall(p);
+  return ovr + (age <= 21 ? (p.potential - ovr) * 0.35 : 0) - (age >= 32 ? (age - 31) * 1.5 : 0);
+}
+
+export function developWorld(world: GameWorld, record: SeasonRecord): SummerReport {
+  const season = record.season;
+  const t = DEVELOPMENT_TUNING;
+  const rng = createRng(hashSeed(world.meta.seed, "summer", season));
+  const date = summerDate(season);
+  const endYear = seasonStartYear(season) + 1;
+  const changes: DevelopmentChange[] = [];
+  const retired: string[] = [];
+
+  for (const p of Object.values(world.players)) {
+    if (p.retired) continue;
+    const age = ageOn(p.birthDate, date);
+    const before = overall(p);
+    const beforePotential = p.potential;
+    (p.history ??= []).push({ season, clubId: p.clubId, overall: before, potential: p.potential, value: p.value });
+
+    const reason = leaves(p, age, endYear, rng);
+    if (reason) {
+      p.retired = season;
+      p.leftFor = reason;
+      p.clubId = null;
+      p.shirtNumber = null;
+      p.transferStatus = "none";
+      p.captain = false;
+      retired.push(p.id);
+      continue;
+    }
+
+    const planned = plannedChange(p, curveAge(p, age), minutesShare(world, p, season), averageRating(p, season));
+    const noise = normal(rng, 0, age <= 23 ? t.noiseYoung : t.noiseOld);
+    applyChange(p, planned + noise, rng);
+    p.potential = reestimatePotential(p, curveAge(p, age), rng);
+    p.value = revalue(p, date, { overall: before, potential: beforePotential, age: age - 1 });
+    changes.push({ playerId: p.id, before, after: overall(p) });
+  }
+
+  // Computer-run clubs release their weakest players when the squad is too big.
+  // The user's squad is never touched: that is the user's call.
+  const released: string[] = [];
+  for (const club of Object.values(world.clubs)) {
+    if (club.id === world.meta.userClubId) continue;
+    const squad = Object.values(world.players).filter((p) => p.clubId === club.id && !p.retired && !p.loanFrom);
+    if (squad.length <= t.trimTo) continue;
+    squad.sort((a, b) => keepScore(a, ageOn(a.birthDate, date)) - keepScore(b, ageOn(b.birthDate, date)));
+    for (const p of squad.slice(0, squad.length - t.trimTo)) {
+      p.clubId = null;
+      p.shirtNumber = null;
+      p.captain = false;
+      p.transferStatus = "none";
+      p.contract = { ...p.contract, expires: endYear };
+      released.push(p.id);
+    }
+  }
+
+  // Youth intake. Profiles and names come from this world's own players.
+  const active = Object.values(world.players).filter((p) => !p.retired);
+  const profiles = positionProfiles(active);
+  const pools = namePools(active);
+  const taken = new Set(active.map((p) => p.name));
+  const intake: string[] = [];
+  for (const club of Object.values(world.clubs)) {
+    const squad = active.filter((p) => p.clubId === club.id);
+    const count = Math.min(t.maxSquad - squad.length, Math.max(int(rng, ...t.intakeBase), t.minSquad - squad.length));
+    for (let i = 0; i < count; i++) {
+      const youth = youthPlayer(world, club, neededPosition(squad, rng), profiles, pools, taken, rng);
+      youth.shirtNumber = freeShirtNumber(squad);
+      world.players[youth.id] = youth;
+      squad.push(youth);
+      intake.push(youth.id);
+    }
+  }
+
+  changes.sort((a, b) => b.after - b.before - (a.after - a.before));
+  const report: SummerReport = {
+    season,
+    risers: changes.filter((c) => c.after > c.before).slice(0, 25),
+    fallers: changes.filter((c) => c.after < c.before).slice(-25).reverse(),
+    retired,
+    released,
+    intake,
+  };
+  summerNews(world, report, changes);
+  return report;
+}
+
+function summerNews(world: GameWorld, report: SummerReport, changes: DevelopmentChange[]): void {
+  const userClub = world.meta.userClubId;
+  const date = addDays(world.meta.date, 1);
+  const name = (id: string) => world.players[id]?.name ?? "Unknown";
+  const mine = changes.filter((c) => world.players[c.playerId]?.clubId === userClub);
+  const up = mine.filter((c) => c.after > c.before).sort((a, b) => b.after - b.before - (a.after - a.before)).slice(0, 5);
+  const down = mine.filter((c) => c.after < c.before).sort((a, b) => a.after - a.before - (b.after - b.before)).slice(0, 5);
+  const fmt = (c: DevelopmentChange) => `${name(c.playerId)} ${c.before} → ${c.after}`;
+  if (up.length || down.length) {
+    pushNews(world, {
+      date,
+      category: "club",
+      headline: "Pre-season report: who kicked on over the summer",
+      body:
+        (up.length ? `Improved: ${up.map(fmt).join(", ")}.` : "Nobody took a big step forward.") +
+        (down.length ? ` Slipped: ${down.map(fmt).join(", ")}.` : ""),
+      clubIds: [userClub],
+      playerIds: [...up, ...down].map((c) => c.playerId),
+      importance: 2,
+    });
+  }
+
+  const myYouth = report.intake.filter((id) => world.players[id].clubId === userClub);
+  if (myYouth.length) {
+    const best = [...myYouth].sort((a, b) => world.players[b].potential - world.players[a].potential)[0];
+    pushNews(world, {
+      date,
+      category: "club",
+      headline: myYouth.length === 1 ? "Academy graduate joins the first-team squad" : `${myYouth.length} academy graduates join the first-team squad`,
+      body: `${myYouth.map((id) => `${name(id)} (${world.players[id].positions[0]})`).join(", ")} step up from the academy. Coaches rate ${name(best)} the most promising.`,
+      clubIds: [userClub],
+      playerIds: myYouth,
+      importance: 2,
+    });
+  }
+
+  const notable = report.retired
+    .map((id) => world.players[id])
+    .filter((p) => p.history?.length && (p.history[p.history.length - 1].overall >= 78 || p.history.some((h) => h.clubId === userClub)))
+    .sort((a, b) => (b.history!.at(-1)!.overall) - (a.history!.at(-1)!.overall))
+    .slice(0, 8);
+  for (const p of notable) {
+    const apps = p.stats.reduce((n, s) => n + s.apps, 0);
+    const goals = p.stats.reduce((n, s) => n + s.goals, 0);
+    const lastClubId = [...p.history!].reverse().find((h) => h.clubId)?.clubId ?? "";
+    const lastClub = world.clubs[lastClubId];
+    const abroad = p.leftFor === "abroad";
+    pushNews(world, {
+      date,
+      category: abroad ? "transfers" : "club",
+      headline: abroad ? `${p.name} leaves for a club abroad` : `${p.name} announces retirement`,
+      body: abroad
+        ? `${p.name}${lastClub ? `, last at ${lastClub.name},` : ""} has signed for a club outside Europe's top five leagues.`
+        : `${p.name}${lastClub ? `, last at ${lastClub.name},` : ""} hangs up their boots${apps ? ` with ${apps} league appearances and ${goals} goals on record` : ""}.`,
+      clubIds: lastClub ? [lastClub.id] : [],
+      playerIds: [p.id],
+      importance: p.history!.some((h) => h.clubId === userClub) ? 3 : 1,
+    });
+  }
+}
+
+function pushNews(world: GameWorld, item: Omit<GameWorld["news"][number], "id">): void {
+  postNews(world, item);
+}

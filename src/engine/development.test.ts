@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import {
+  DEVELOPMENT_TUNING,
+  applyChange,
+  developWorld,
+  eliteFactor,
+  expectedChange,
+  plannedChange,
+  reestimatePotential,
+} from "./development";
+import { ageOn, overall } from "./ratings";
+import { createRng } from "./rng";
+import { newGame, playDay, playUntil, seasonComplete } from "./season";
+import { fakeSimulator, syntheticSnapshot } from "./testing/synthetic";
+import type { Player } from "./types";
+import { modelValue } from "./value";
+
+function freshWorld(seed = 3) {
+  const snap = syntheticSnapshot(1, 6, seed);
+  return newGame(snap, { userClubId: snap.leagues[0].clubIds[0], startMode: "season-start", seed });
+}
+
+function samplePlayer(w: ReturnType<typeof freshWorld>): Player {
+  return structuredClone(Object.values(w.players).find((p) => p.positions[0] !== "GK")!);
+}
+
+describe("age curve", () => {
+  it("rises when young, peaks around 27 and falls after", () => {
+    expect(expectedChange(18)).toBeGreaterThan(3);
+    expect(expectedChange(27)).toBe(0);
+    expect(expectedChange(33)).toBeLessThan(-2);
+    expect(expectedChange(15)).toBe(expectedChange(16));
+    expect(expectedChange(41)).toBe(expectedChange(37));
+  });
+
+  it("slows growth near the top of the scale", () => {
+    expect(eliteFactor(70)).toBe(1);
+    expect(eliteFactor(87)).toBeCloseTo(0.5, 1);
+    expect(eliteFactor(97)).toBe(0.1);
+  });
+});
+
+describe("planned change", () => {
+  it("does not grow a player with no room left", () => {
+    const w = freshWorld();
+    const p = samplePlayer(w);
+    p.potential = overall(p);
+    expect(plannedChange(p, 20, 0.9, 7.5)).toBe(0);
+  });
+
+  it("rewards professionalism and minutes for young players", () => {
+    const w = freshWorld();
+    const p = samplePlayer(w);
+    p.potential = overall(p) + 20;
+    p.personality.professionalism = 18;
+    const hard = plannedChange(p, 20, 0.8, null);
+    p.personality.professionalism = 3;
+    const lazy = plannedChange(p, 20, 0.05, null);
+    expect(hard).toBeGreaterThan(lazy + 1.5);
+  });
+
+  it("declines veterans whatever their potential", () => {
+    const w = freshWorld();
+    const p = samplePlayer(w);
+    p.personality.professionalism = 10;
+    expect(plannedChange(p, 34, 0.9, null)).toBeLessThan(-2);
+  });
+});
+
+describe("applying a change", () => {
+  it("moves overall by about the requested amount", () => {
+    const w = freshWorld();
+    for (const change of [-4, -1, 2, 5]) {
+      const p = samplePlayer(w);
+      const before = overall(p);
+      applyChange(p, change, createRng(11));
+      expect(Math.abs(overall(p) - (before + change))).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("never improves an outfield player's goalkeeping", () => {
+    const w = freshWorld();
+    const p = samplePlayer(w);
+    const gk = p.attrs.goalkeeping;
+    applyChange(p, 6, createRng(5));
+    expect(p.attrs.goalkeeping).toBe(gk);
+  });
+
+  it("keeps potential at or above overall, and equal to it from 28", () => {
+    const w = freshWorld();
+    const p = samplePlayer(w);
+    expect(reestimatePotential(p, 21, createRng(1))).toBeGreaterThanOrEqual(overall(p));
+    expect(reestimatePotential(p, 29, createRng(1))).toBe(overall(p));
+  });
+});
+
+describe("market value model", () => {
+  it("rises with overall and falls with age past the prime", () => {
+    expect(modelValue(85, 25, 88)).toBeGreaterThan(modelValue(80, 25, 83) * 2);
+    expect(modelValue(80, 33, 80)).toBeLessThan(modelValue(80, 27, 80) / 3);
+    expect(modelValue(99, 21, 99)).toBeLessThanOrEqual(250_000_000);
+  });
+});
+
+describe("summer of a whole world", () => {
+  it("records history, retires only veterans and fills squads", () => {
+    const w = freshWorld(9);
+    playUntil(w, fakeSimulator, seasonComplete, 400);
+    const before = new Set(Object.keys(w.players));
+    playDay(w, fakeSimulator); // season rolls over and the summer runs
+    const record = w.history.at(-1)!;
+    expect(record).toBeDefined();
+    for (const p of Object.values(w.players)) {
+      if (!before.has(p.id)) continue;
+      expect(p.history?.at(-1)?.season).toBe(record.season);
+      if (p.retired) expect(ageOn(p.birthDate, "2027-07-01") >= 32 || p.clubId === null).toBe(true);
+    }
+    const youth = Object.values(w.players).filter((p) => !before.has(p.id));
+    expect(youth.length).toBeGreaterThan(0);
+    for (const y of youth) {
+      expect(y.generated && y.academy).toBe(true);
+      expect(y.name.split(" ").length).toBeGreaterThanOrEqual(2);
+      expect(overall(y)).toBeGreaterThan(30);
+      expect(y.potential).toBeGreaterThan(overall(y));
+    }
+    for (const id of w.leagues[0].clubIds) {
+      const squad = Object.values(w.players).filter((p) => p.clubId === id && !p.retired);
+      expect(squad.length).toBeGreaterThanOrEqual(DEVELOPMENT_TUNING.minSquad);
+    }
+  });
+
+  it("is the same for the same seed", () => {
+    const run = () => {
+      const w = freshWorld(4);
+      playUntil(w, fakeSimulator, seasonComplete, 400);
+      const report = developWorld(w, { season: w.meta.season, tables: {}, champions: {}, topScorers: {}, userFinish: null });
+      return JSON.stringify([report, Object.values(w.players).map((p) => [p.id, p.attrs, p.potential, p.value])]);
+    };
+    expect(run()).toBe(run());
+  });
+});
