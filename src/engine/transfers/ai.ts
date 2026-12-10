@@ -31,6 +31,7 @@ import type { GameWorld } from "../world";
 import { newId } from "../world";
 import { MARKET_TUNING, completeTransfer, pushNews, release, seasonEndYear, startLoan, windowOpen, type TransferOffer } from "./market";
 import { weeklyWageFor } from "../finance";
+import { bookValue } from "../fairplay-books";
 import { LOAN_TUNING, wouldPlay } from "./loans";
 import { isFirstTeam, marketContext, sellerBlock, type MarketContext } from "./policy";
 import { askingPrice, contractYears, refusesToJoin, startersByGroup, wageDemand } from "./pricing";
@@ -395,6 +396,35 @@ function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng
           list(p, "listed", "Long-term injury");
         } else if (age >= t.windDownAge && !firstTeam && next(rng) < t.windDownChance) {
           list(p, "listed", "Winding down his career");
+        }
+      }
+      // Financial rules: a club heading for a breach sells in the summer, starting with the
+      // players whose sale books the most profit (academy players and cheap buys).
+      const toRaise = club.fairPlay?.sell ?? 0;
+      if (kind === "summer" && toRaise > 0) {
+        const year = Number(date.slice(0, 4));
+        let raised = 0;
+        const byProfit = squad
+          .filter((p) => p.transferStatus === "none" && !p.captain)
+          .map((p) => ({ p, profit: p.value - bookValue(p, year) }))
+          .sort((a, b) => b.profit - a.profit);
+        const sold: Player[] = [];
+        for (const { p, profit } of byProfit) {
+          if (raised >= toRaise || sold.length >= 3) break;
+          list(p, "listed", "Club must sell to meet the financial rules");
+          raised += profit;
+          sold.push(p);
+        }
+        if (sold.length && leagueTier(world, club.id) === 1) {
+          pushNews(world, {
+            date,
+            category: "transfers",
+            headline: `${club.shortName} must sell to stay inside the spending rules`,
+            body: `${club.name} need to raise money from sales this summer. ${sold.map((p) => p.name).join(", ")} could go.`,
+            clubIds: [club.id],
+            playerIds: sold.map((p) => p.id),
+            importance: 1,
+          });
         }
       }
       // Money trouble: the most valuable players are up for sale, in any window.

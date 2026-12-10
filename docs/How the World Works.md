@@ -1,0 +1,272 @@
+# How the World Works
+
+Everything that happens in PitchsideGM without the user: how the season runs, how tables come out, how clubs buy, sell, spend and get punished, and how players grow and fade. The numbers are the game's own settings (the tuning blocks in `src/engine`). Where a setting was matched to real football, the real figure is given.
+
+---
+
+## 1. The calendar
+
+- **Days run one at a time,** including the summer. A day runs in this order:
+  1. Monday news.
+  2. The day's matches.
+  3. Cup and play-off draws.
+  4. Money.
+  5. The transfer market.
+  6. Overnight recovery.
+- **Seasons** start on the first Saturday on or after 8 August.
+  - About 40% of each round is played on the Sunday.
+  - Four Saturdays have no league games, for international breaks: the 1st in September, the 2nd in October, the 3rd in November and the 4th in March.
+  - Leagues with more rounds than free weekends add Tuesday rounds. The Premier League has 3; the Championship has 11.
+- **The season ends** once every league, cup and play-off is finished. Then, in order:
+  1. Loans end.
+  2. Recruitment quality drifts.
+  3. Players develop and age, and some retire.
+  4. Contracts expire.
+  5. Clubs are promoted and relegated.
+  6. The books close and the board sets budgets.
+  7. The financial rules are checked.
+  8. Next season's fixtures are drawn.
+- **Transfer windows:** the summer window runs 1 June to 31 August, the winter window 1 to 31 January.
+
+## 2. Leagues, cups and Europe
+
+- **Ten leagues,** two per country: England, Spain, Germany, Italy and France. Tier 2 has no relegation.
+
+  | Country | Automatic promotion | Play-off |
+  |---|---|---|
+  | England, Spain, Italy | Top 2 | 3rd–6th: two-legged semi-finals, then a one-match final |
+  | Germany, France | Top 2 | Tier 1's 16th v tier 2's 3rd, over two legs |
+
+  Reserve sides (Real Sociedad B and the like) can never go up.
+- **Table tie-breaks:**
+  - Spain and Italy: head-to-head first.
+  - Everyone else: goal difference, then goals scored.
+  - Points deductions from the financial rules or real-world news are applied to the table.
+- **Cups:** each country's cup includes every club in its two leagues.
+  - Every tie is one match, and a draw goes straight to penalties.
+  - The lower-division club plays at home.
+  - The strongest clubs get byes when the numbers are uneven.
+- **Champions League:**
+  - 20 clubs: the top four from each top flight.
+  - League phase: 8 games each.
+  - The top 4 go straight to the quarter-finals; 5th to 12th play two-legged play-offs.
+  - The final is one match.
+  - The Europa League and Conference League places bring money but have no matches.
+
+## 3. How a match is decided
+
+- **The match engine plays every pass, dribble, cross, shot and foul** from a seeded random roll, so the same save replays the same way.
+- **A player's strength on the day is his attributes multiplied by:**
+
+  | Factor | Effect |
+  |---|---|
+  | Condition | Tired players are up to 20% weaker |
+  | Morale | ±3% |
+  | Home side | +4.5% |
+  | Playing on injured | −15% |
+  | Hidden form | See section 4 |
+
+  The gaps between players are then narrowed (×0.72), so the better team doesn't win every time.
+- **Calibrated to real football:**
+  - 2.3 to 2.9 goals a game.
+  - Home, draw and away results about 44%, 27% and 29%.
+  - 12 to 14 shots per team.
+  - About 4 yellow cards a game.
+- **Computer clubs** pick their best eleven for the formation, discounted for tiredness, and change tactics by reputation:
+  - The top quarter of each league attack and press high.
+  - The bottom tenth sit deep.
+  - Everyone else plays balanced.
+- **Substitutions:** tired players come off at 58, 68, 76 and 84 minutes, and a losing side adds an attacker. A side can make 5 substitutions.
+
+## 4. How tables come out: strength, luck and recruitment
+
+The table mostly follows squad strength, but not exactly. In real football (2012/13 to 2025/26):
+- A club finished 8 or more places above its squad-value rank in 4.6% of seasons, and 8 or more below it in 5.1%. Examples: Leicester 2015/16 and Sunderland 2025/26 one way; Tottenham and Manchester United 2024/25 the other.
+
+Three hidden things recreate that in the game:
+
+- **Settling in.** Every signing gets a hidden "fit" at his new club for the rest of the season, worth about ±7% in matches.
+  - Half of it is shared by the club's whole window, so a window as a whole can go well or badly.
+  - The player page reveals it after 5 appearances: "hit the ground running", "struggling to settle", and so on.
+  - **New:** next summer a hit is rated up and a flop down (the fit × 40 overall points, so a +7% hit gains about 3). A sharp window therefore leaves a better squad behind, not just a good season.
+- **Spirit.** A smaller swing for the whole club each season (about ±2%): the manager, the dressing room, luck.
+- **Recruitment quality.** A hidden, slowly drifting trait for every computer club.
+  - It tilts every window and the club's spirit.
+  - It starts from each club's real record of finishing above or below its squad value over 2021/22 to 2025/26. Rayo, Fulham, Bournemouth and Brighton get the most from their money; Wolfsburg, Tottenham, Sevilla, Chelsea and Manchester United the least.
+  - 70% of it carries over each year, so a good spell can last a few seasons and then fade as staff and owners change.
+  - The user's club has none: the user makes its signings.
+
+**Club cycles** follow from this plus money:
+- **Over-achievers:** finishing higher brings prize money and reputation, so budgets grow. A recruiting club keeps its edge for a while, as Brighton and Villa have.
+- **Boom then bust:** a one-off over-achiever usually falls back. Its star players are bought by bigger clubs, it has raised wages to match its new level, and sometimes the owners have overspent to chase it.
+- **Struggling giants:** a big club with poor recruitment keeps buying but doesn't get its money's worth.
+
+How the game compares with the real record is in the [Club Cycles and Financial Rules Report](Club%20Cycles%20and%20Financial%20Rules%20Report.md).
+
+Weekly news picks out the season's surprises, for example "X's recruitment is paying off: 4th in the Premier League" or "X in a relegation battle: questions over the club's signings".
+
+## 5. Transfers
+
+**Who sells.** A club sells when the player isn't needed, not just because someone bids:
+- **Fringe players** (outside the best 11 and not a regular) can go to anyone who pays.
+- **First-team players** go only to a bigger club. For the club's best three players the buyer needs 4 more reputation, or 7 more if the seller is in the European places; for other starters, 1 more (3 in Europe). An academy graduate who starts needs a buyer 10 bigger.
+- **A star at a European club** pushes for the move only if he's ambitious (ambition 10 or more out of 20).
+- **A new signing** isn't sold within a year (six months for fringe players).
+
+Players can also be:
+- **transfer-listed:** the club wants him gone;
+- **loan-listed:** the club wants him playing elsewhere;
+- **unsettled or requesting a move:** the player wants out.
+
+**Rivals** almost never deal with each other. Whether a sale between rivals can happen at all is rolled once per player per season:
+
+| Rivalry | Examples | Chance |
+|---|---|---|
+| Fiercest | Real Madrid–Barcelona, United–Liverpool, Roma–Lazio | 3% |
+| Rare and controversial | United–City, Real–Atlético | 12% |
+| Local | Other local rivalries | 35% |
+
+Moves like Figo's are once in a generation.
+
+**January is different.** Matched to real January sales, 2012 to 2026:
+- Clubs discuss only about 30% of their first-team players mid-season.
+- The top four almost never sell a regular, except a rare star sale to an elite club.
+- Clubs in the relegation places sell about three times as often.
+- A regular with six months left on his deal may be cashed in.
+- A top-flight club 6 or more points from safety in January is "heading down": its good, ambitious players ask to leave.
+
+**What clubs buy:**
+- **Needs:** each computer club looks at gaps in its squad by position, judged against its league's norms.
+- **Price:** it pays the asking price, which depends on value, contract length and the seller's position, if its budget and wage room allow.
+- **Players who refuse:** players refuse a move that is a big step down for their ambition.
+- **Abroad:** clubs also sign from outside the five leagues (35% of the time when nothing fits, and smaller clubs look there first).
+
+**Loans:**
+- A young player outside the first team is loan-listed (60% chance at age 21 or under).
+- Borrowers pay at least half his wages if he's loan-listed, three quarters otherwise.
+- A club can have at most 3 players in on loan.
+- Loans end with the season.
+
+**Free agents and contracts:**
+- At season end, computer clubs renew the players they want; the rest become free agents.
+- A free agent still unsigned a year later leaves the game.
+
+## 6. Money
+
+**Income:**
+- **TV:** a league base, plus more for popular clubs. The Premier League pays €120M a club; LaLiga depends far more on popularity.
+- **Prize money** by finishing place.
+- **Matchday:** stadium size × occupancy × ticket price, all rising with reputation.
+- **Commercial:** rises with reputation; the 15 biggest brands have their own figures (Real Madrid €480M).
+- **Europe:** money for the places that qualify.
+- **Parachute payments** after relegation: England pays 3 seasons, the other leagues fewer.
+
+**Spending:**
+- Wages and running costs are paid on the 1st of each month.
+- Transfer fees are paid in cash on the day of the deal.
+
+**The board** sets budgets each summer:
+- **Transfer budget:** 85% of the expected surplus, plus a little of the spare cash, plus the owners' investment.
+- **Wage budget:** a share of revenue, higher with richer owners.
+- **When cash runs out:** budgets are cut, and the club lists its two most valuable players.
+- **Half of every sale fee** can be spent again.
+
+**Owners** range from 1 (no money) to 5 (state-backed, like Manchester City, PSG and Newcastle). They put in €0 to €60M a summer.
+
+**Owners who gamble.** Some boards spend money the club doesn't have: a 15–45% bigger budget, borrowed against future income.
+- The base chance is 4% per summer.
+- It is much likelier at clubs with a real record of it: Chelsea, Villa, Newcastle, Forest, Manchester United, Barcelona, Juventus, Roma, Como, Strasbourg, Lyon, Marseille, Paris FC, Wrexham and Birmingham.
+- It is also likelier just after promotion, or at a wealthy club that has fallen 4 or more places below where its reputation says it belongs.
+- The user's club can be offered the same deal. Spending it can break the financial rules.
+
+## 7. The financial rules (new)
+
+After each season, each club's closed books are checked against its country's rules. Clubs in Europe are also checked against UEFA's.
+
+What the rules count:
+- **Revenue:** football revenue only. Owner money and transfer fees don't count.
+- **Costs:** wages, plus fees spread over each player's contract (amortisation), plus most running costs. Academy, women's team and stadium costs are left out.
+- **Sales:** profit on a sale counts, so selling an academy graduate is pure profit.
+
+| Rules | What breaks them | Sanction |
+|---|---|---|
+| Premier League (squad cost ratio, from 2026/27) | Losing more than €40M in a season | A levy; past the "red line" (an allowance of up to 30% of revenue that shrinks when used), 6 points plus 1 per €7.5M |
+| Championship (PSR) | Losing more than €15M a season over three seasons (€40M for a Premier League season) | 3 points plus 1 per €7.5M (Everton, Forest, Leicester) |
+| England: administration | Running out of money with no rich owner | 12 points (9 in the Premier League); debts written off, wages cut |
+| UEFA squad cost rule | A season's loss of more than 5% of revenue while in Europe | A fine of 15% of the excess (at most €25M) |
+| UEFA football earnings rule | Losing more than €60M over three seasons (€90M with cash in the bank) | A fine of 30% of the excess (at most €80M). A quarter is paid now, the rest falls due on a second breach |
+| Spain (LaLiga squad cost limit) | A loss beyond 5% of revenue, or negative cash | Signings only with 20% of sales money, no raises (Barcelona) |
+| Italy (squad cost line) | A loss beyond 5% of revenue | "Saldo zero": every signing paid for by a sale, no raises. Rich owners can put money in instead (Como). Serie B clubs that can't pay wages and taxes lose 4 points (Brescia) |
+| Germany (DFL licence) | Deep in the red and getting worse | 3 points. The 70% squad cost fines start in 2028/29 |
+| France (DNCG) | Negative cash or a big loss → deeper in the red → still there a year later | Supervision of wages and fees → a ban on paid signings → administrative relegation, with the best relegated club reprieved (Bordeaux, Ajaccio) |
+
+- **Clubs in trouble act.** A computer club heading for a breach cuts its transfer budget and lists up to three players in the summer, starting with those whose sale books the most profit. These are the real "PSR sales".
+- **The Finances screen** shows the user's club its rules, its position on the rules' books so far this season, any restriction or suspended fine, and the result of every check.
+
+How often each rule bites, against the real record, is in the [Club Cycles and Financial Rules Report](Club%20Cycles%20and%20Financial%20Rules%20Report.md).
+
+## 8. Reputation
+
+- **Reputation (1 to 100) changes once a year.** It moves 20% of the way towards the reputation of the club that "should" finish where this club finished. Champions get +2.
+- **What it drives:**
+  - income: commercial, matchday, TV popularity and Europe;
+  - AI tactics;
+  - transfers: who counts as a bigger club;
+  - academy quality;
+  - whether rumours unsettle players.
+- **It never affects a match directly.**
+
+## 9. Players
+
+- **Ratings:**
+  - 13 attributes, each 1 to 99, built from real per-90 statistics.
+  - The overall is a position-weighted average of the attributes.
+  - Out of position: 92% within the same group (defence, midfield, attack), 75% outside it, 35% for a keeper outfield or an outfielder in goal.
+  - The ratings are next on the list to be reworked (pace outside England, the spread of attributes).
+- **Development, every summer:**
+
+  | Age | Expected change |
+  |---|---|
+  | 16 | +6 |
+  | 20 | +3.5 |
+  | 24 | +1 |
+  | 27 | 0 |
+  | 30 | −1.1 |
+  | 35 | −4 |
+
+  - Goalkeepers follow the curve three years later.
+  - **Modifiers:** professionalism; playing time for under-24s (+1 for half the minutes, −0.8 for almost none); average match rating; and now how well a new signing settled.
+  - Growth slows near the player's potential. Pace and stamina fade first; vision and positioning last.
+- **Leaving the game:**
+  - Players out of contract retire from age 32 (5%), rising to 85% at 38.
+  - Good players often move abroad instead.
+  - Computer clubs trim squads to 28.
+  - Every club promotes 1 or 2 academy graduates a year. Better clubs have better academies, and about 7% of graduates have a potential near 88.
+- **Morale (0 to 100, 60 is content):**
+  - A win adds 3, a loss takes 3, and a match rating of 8 or more adds 2.
+  - Being left out costs more for ambitious players.
+  - An ambitious player at 25 or below becomes unsettled.
+- **Value** follows a formula fitted to 2,452 real market values: overall, age and potential, capped near €250M. Real players keep part of their real-world premium, which fades each year.
+
+## 10. The real world and the news
+
+- **Real-world feed.** Real news from RSS feeds is applied on its date, once at least 2 outlets report it:
+  - points deductions;
+  - transfer bans;
+  - fines;
+  - takeovers, which make the owner richer;
+  - managers sacked at computer clubs.
+
+  Transfer rumours dent the named player's morale and can unsettle him if a bigger club is linked.
+- **The News page** carries:
+  - match reports;
+  - shocks and hat-tricks around the league;
+  - injuries;
+  - Monday round-ups;
+  - transfer round-ups;
+  - promotion and relegation;
+  - cup draws;
+  - academy graduates;
+  - board budgets;
+  - surprise seasons;
+  - financial-rule sanctions.

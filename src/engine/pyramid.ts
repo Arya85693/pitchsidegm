@@ -176,7 +176,7 @@ export function promoteAndRelegate(world: CompWorld, record: SeasonRecord): Move
   return moves;
 }
 
-function moveClub(world: CompWorld, clubId: string, from: League, to: League): void {
+export function moveClub(world: CompWorld, clubId: string, from: League, to: League): void {
   from.clubIds = from.clubIds.filter((id) => id !== clubId);
   if (!to.clubIds.includes(clubId)) to.clubIds.push(clubId);
   const club = world.clubs[clubId];

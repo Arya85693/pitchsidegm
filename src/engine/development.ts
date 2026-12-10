@@ -41,6 +41,10 @@ export const DEVELOPMENT_TUNING = {
   minutesPenalty: -0.8,
   /** Average match rating above 7.0 adds a little; under 6.3 takes a little. */
   formBonus: 0.5,
+  /** A signing who settled well (or badly) is rated up (or down) the next summer: his hidden fit
+   *  (e.g. +0.07 = 7% better in matches) times this many overall points. A sharp window's signings
+   *  become better players and are worth more, the way real over-achievers' squads gain value. */
+  fitCarry: 40,
   /** Spread of the yearly change (luck): young players are less predictable. */
   noiseYoung: 1.8,
   noiseOld: 1.0,
@@ -125,6 +129,12 @@ export interface DevelopmentChange {
  * Growth gets harder near the top of the scale: full speed up to 76, half speed at 87,
  * a crawl in the 90s. This keeps 95+ players as rare as they are in real life.
  */
+/** The fit of a signing made in the season that just ended (he showed what he can do), in overall points. */
+export function settledFit(p: Player, endYear: number): number {
+  const s = p.settle;
+  return s && s.until >= `${endYear - 1}-07-01` && s.until <= `${endYear}-07-01` ? s.fit * DEVELOPMENT_TUNING.fitCarry : 0;
+}
+
 export function eliteFactor(ovr: number): number {
   return Math.max(0.1, Math.min(1, (98 - ovr) / 22));
 }
@@ -409,7 +419,7 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
       continue;
     }
 
-    const planned = plannedChange(p, curveAge(p, age), minutesShare(world, p, season), averageRating(p, season));
+    const planned = plannedChange(p, curveAge(p, age), minutesShare(world, p, season), averageRating(p, season)) + settledFit(p, endYear);
     const noise = normal(rng, 0, age <= 23 ? t.noiseYoung : t.noiseOld);
     applyChange(p, planned + noise, rng);
     p.potential = reestimatePotential(p, curveAge(p, age), rng);

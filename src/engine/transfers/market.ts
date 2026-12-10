@@ -5,6 +5,7 @@
  * window through January. Fees can only be agreed while a window is open; free agents
  * can be signed at any time, as in real football.
  */
+import { bookSale } from "../fairplay-books";
 import { settleSigning } from "../settling";
 import { postNews } from "../news";
 import { seasonStartYear } from "../calendar";
@@ -109,6 +110,7 @@ export function completeTransfer(
   if (world.transfers.length > 3000) world.transfers.splice(0, world.transfers.length - 3000);
 
   const squad = squadOfClub(world, buyer.id);
+  bookSale(world, p, from, fee, years);
   p.clubId = buyer.id;
   p.joined = world.meta.date;
   // A deal of N years runs to 30 June N seasons from now, counting the current season.

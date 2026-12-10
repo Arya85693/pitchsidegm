@@ -136,6 +136,8 @@ export interface Player {
    * requested: he has asked to leave · unsettled: unhappy, may ask to leave.
    */
   transferStatus: "none" | "listed" | "loanListed" | "requested" | "unsettled";
+  /** What his club paid, spread over his first contract for the books (fairplay.ts). */
+  book?: { cost: number; from: number; years: number } | null;
   /** Hidden: how well he has settled at his new club this season (settling.ts). */
   settle?: { clubId: string; fit: number; until: string } | null;
   /** Why he is listed or wants out, in plain words ("Surplus at centre-back"). */
@@ -198,6 +200,8 @@ export interface Club {
   stadium: string | null;
   capacity: number | null;
   reputation: number;      // 1 to 100, how attractive the club is to players
+  /** Hidden: how good the club is at recruiting, about -2 to +2 (settling.ts). */
+  recruitment?: number;
   finances: ClubFinances;
   tactics: Tactics;
   managerName: string | null;
@@ -207,6 +211,8 @@ export interface Club {
   transferBanUntil: string | null;
   /** Closed books of past seasons (most recent last, at most 10). */
   financeHistory?: Ledger[];
+  /** Financial rules: recent checks, allowances and restrictions (fairplay.ts). */
+  fairPlay?: FairPlayState;
   source?: { fotmobId: number };
 }
 
@@ -361,4 +367,44 @@ export interface WorldSnapshot {
   tables: Record<string, TableRow[]>;
   /** Real points adjustments already in force at snapshot time, per club id. */
   adjustments: Record<string, number>;
+}
+
+export type Restriction = "laliga-limit" | "saldo-zero" | "dncg-supervision" | "dncg-ban";
+
+/** One season checked against the financial rules (fairplay.ts). */
+export interface FairPlayCheck {
+  season: string;
+  /** League the club played in that season. */
+  leagueId: string;
+  /** Football revenue (not counting owner money or fees), euros. */
+  revenue: number;
+  /** Wages plus amortisation, euros. */
+  squadCost: number;
+  /** Profit on player sales, euros. */
+  saleProfit: number;
+  /** The season's result on the rules' books (negative = loss), euros. */
+  result: number;
+  /** What the rules said. */
+  outcome: string;
+  points?: number;
+  fine?: number;
+}
+
+export interface FairPlayState {
+  /** Latest checks, oldest first (at most 6). */
+  checks: FairPlayCheck[];
+  /** England: the squad cost allowance left, as a share of revenue. */
+  allowance?: number;
+  /** UEFA: suspended fine that falls due on a second breach. */
+  suspendedFine?: number;
+  /** A market restriction for the season named; `reinvest` is the share of sale fees that may be spent. */
+  restriction?: { kind: Restriction; season: string; reinvest: number } | null;
+  /** Earliest season a breach can be judged again (seasons already punished don't count twice). */
+  countFrom?: string;
+  /** Last season the club went into administration. */
+  administration?: string;
+  /** Season the owners spent money the club doesn't have. */
+  gamble?: string;
+  /** Computer clubs: profit to raise from sales this summer to stay inside the rules, euros. */
+  sell?: number;
 }

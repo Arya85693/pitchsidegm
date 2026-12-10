@@ -120,7 +120,9 @@ export interface Ledger {
   season: string;
   openingBalance: number;
   income: { tv: number; merit: number; europe: number; matchday: number; commercial: number; parachute: number; transfers: number; owner: number };
-  expenses: { wages: number; operating: number; transfers: number };
+  expenses: { wages: number; operating: number; transfers: number; fines?: number };
+  /** For the financial rules: profit on sales over the players' remaining book value. */
+  saleProfit?: number;
 }
 
 export function emptyLedger(season: string, openingBalance: number): Ledger {
@@ -373,7 +375,10 @@ export function bookTransfer(world: GameWorld, buyerId: string | null, sellerId:
     seller.finances.ledger.income.transfers += fee;
     seller.finances.balance += fee;
     // Boards let managers reinvest part of what they raise.
-    seller.finances.transferBudget += Math.round(fee * FINANCE_TUNING.reinvestShare);
+    // A club under a market restriction (fairplay.ts) may spend a different share.
+    const r = seller.fairPlay?.restriction;
+    const share = r && r.season === world.meta.season ? r.reinvest : FINANCE_TUNING.reinvestShare;
+    seller.finances.transferBudget += Math.round(fee * share);
   }
 }
 

@@ -15,12 +15,19 @@
  *   go well or badly as a whole. That is what lifts a promoted side to Europe or drags a
  *   big club into a relegation fight.
  * - **Spirit.** A smaller club-wide swing per season: the manager, the dressing room, luck.
+ * - **Recruitment quality.** A hidden, slowly changing trait per club that tilts every
+ *   window and its spirit. It starts from the club's real track record (Brighton and
+ *   Brentford get more from their money than Chelsea or Manchester United) and drifts each
+ *   season, as staff and owners change. Real over-performance carries over only weakly
+ *   (correlation 0.15 from one season to the next), so the tilt is a nudge, not a fate.
+ *   The user's club has none: the user makes its signings.
  *
  * Both are fixed rolls from the save's seed, so a save always plays out the same way, and
  * both stay hidden: the player page only says how a signing is settling once he has
  * played a few matches.
  */
 import { ordinal, postNews, tableFor } from "./news";
+import { RECRUITMENT_RECORD } from "./recruitment-record";
 import { createRng, hashSeed, normal } from "./rng";
 import type { Club, Player } from "./types";
 import type { GameWorld } from "./world";
@@ -36,6 +43,15 @@ export const SETTLE_TUNING = {
   /** Neither effect goes beyond this. */
   maxFit: 0.12,
   maxSpirit: 0.04,
+  /** How much of a window's quality, and of a club's spirit, comes from its recruitment trait. */
+  recruitmentWeight: 0.6,
+  spiritWeight: 0.4,
+  /** The trait at the start: the real track record (places a season) divided by this, plus noise. */
+  recordScale: 3.8,
+  recordMax: 1.5,
+  recordNoise: 0.6,
+  /** Share of the trait kept from one season to the next (the rest is new). */
+  recruitmentMemory: 0.7,
   /** League appearances before the player page says how a signing is settling. */
   revealApps: 5,
   /** Places above or below its squad-value rank that make a club's season a story. */
@@ -56,9 +72,36 @@ function windowLabel(date: string): string {
   return m <= 5 ? `${date.slice(0, 4)}-winter` : `${date.slice(0, 4)}-summer`;
 }
 
-/** How sharp a club's recruitment was in one window: a hidden normal roll. */
+/** The club's recruitment trait (0 for the user's club, whose signings are the user's own). */
+export function recruitmentOf(world: GameWorld, clubId: string): number {
+  if (clubId === world.meta.userClubId) return 0;
+  return world.clubs[clubId]?.recruitment ?? 0;
+}
+
+/** Give every club its starting recruitment trait, from its real record. */
+export function initRecruitment(world: GameWorld): void {
+  const t = SETTLE_TUNING;
+  for (const club of Object.values(world.clubs)) {
+    const record = RECRUITMENT_RECORD[club.id];
+    const prior = record === undefined ? 0 : Math.max(-t.recordMax, Math.min(t.recordMax, record / t.recordScale));
+    const noise = record === undefined ? 1 : t.recordNoise;
+    club.recruitment = prior + noise * seededNormal(world.meta.seed, "recruitment", club.id);
+  }
+}
+
+/** Season end: the trait drifts (new staff, new owners). */
+export function driftRecruitment(world: GameWorld): void {
+  const m = SETTLE_TUNING.recruitmentMemory;
+  for (const club of Object.values(world.clubs)) {
+    const r = club.recruitment ?? 0;
+    club.recruitment = m * r + Math.sqrt(1 - m * m) * seededNormal(world.meta.seed, "drift", club.id, world.meta.season);
+  }
+}
+
+/** How sharp a club's recruitment was in one window: its trait plus a hidden roll. */
 export function windowQuality(world: GameWorld, clubId: string, date: string): number {
-  return seededNormal(world.meta.seed, "window", clubId, windowLabel(date));
+  const a = SETTLE_TUNING.recruitmentWeight;
+  return a * recruitmentOf(world, clubId) + Math.sqrt(1 - a * a) * seededNormal(world.meta.seed, "window", clubId, windowLabel(date));
 }
 
 /** Give a new arrival his hidden fit at the club, for the rest of the season. */
@@ -72,7 +115,9 @@ export function settleSigning(world: GameWorld, p: Player, club: Club, until: st
 
 /** The club's spirit this season, as a share of ability (e.g. +0.01). */
 export function clubSpirit(world: GameWorld, clubId: string): number {
-  return clamp(SETTLE_TUNING.spiritSd * seededNormal(world.meta.seed, "spirit", clubId, world.meta.season), SETTLE_TUNING.maxSpirit);
+  const b = SETTLE_TUNING.spiritWeight;
+  const z = b * recruitmentOf(world, clubId) + Math.sqrt(1 - b * b) * seededNormal(world.meta.seed, "spirit", clubId, world.meta.season);
+  return clamp(SETTLE_TUNING.spiritSd * z, SETTLE_TUNING.maxSpirit);
 }
 
 /** A signing's fit, while it still applies (same club, before it runs out). */

@@ -350,3 +350,4 @@ python -m pytest pipeline/tests
 | 14 | ✅ Done (live once deployed to Vercel) | [Phase 14 report](docs/Phase%2014%20-%20Launch%20Report.md) |
 | Update | ✅ Done: transfer realism and loans | [Transfer realism and loans report](docs/Transfer%20Realism%20and%20Loans%20Report.md) |
 | Update | ✅ Done: January transfers and surprise seasons | [January transfers and surprise seasons report](docs/January%20Transfers%20and%20Surprise%20Seasons%20Report.md) |
+| Update | ✅ Done: club cycles and financial rules | [Club cycles and financial rules report](docs/Club%20Cycles%20and%20Financial%20Rules%20Report.md) · [How the world works](docs/How%20the%20World%20Works.md) |

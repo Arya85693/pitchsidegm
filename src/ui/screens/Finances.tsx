@@ -4,6 +4,9 @@
  */
 import { Link } from "react-router-dom";
 import { ledgerTotals, type Ledger } from "../../engine/finance";
+import { restrictionOf, rulesFor, seasonSoFar } from "../../engine/fairplay";
+import type { Club } from "../../engine/types";
+import type { GameWorld } from "../../engine/world";
 import { useWorld } from "../../game/GameContext";
 import { Bar, ClubBadge, PageTitle, Panel } from "../components/bits";
 import { money, wage } from "../lib/format";
@@ -22,6 +25,7 @@ const EXPENSE_LABELS: Record<keyof Ledger["expenses"], string> = {
   wages: "Player wages",
   operating: "Running costs",
   transfers: "Transfer fees",
+  fines: "Fines and levies",
 };
 const EUROPE = { ucl: "Champions League", uel: "Europa League", uecl: "Conference League" } as const;
 
@@ -89,6 +93,8 @@ export function FinancesScreen() {
           </Panel>
         )}
       </div>
+
+      <FinancialRules world={world} club={club} />
 
       {club.financeHistory && club.financeHistory.length > 0 && (
         <Panel title="Past seasons" className="mt-5">
@@ -169,8 +175,8 @@ function Stat({ label, value, note, tone }: { label: string; value: string; note
 function SeasonBooks({ ledger }: { ledger: Ledger }) {
   const totals = ledgerTotals(ledger);
   const incomes = (Object.keys(ledger.income) as (keyof Ledger["income"])[]).filter((k) => ledger.income[k] > 0);
-  const expenses = (Object.keys(ledger.expenses) as (keyof Ledger["expenses"])[]).filter((k) => ledger.expenses[k] > 0);
-  const biggest = Math.max(1, ...incomes.map((k) => ledger.income[k]), ...expenses.map((k) => ledger.expenses[k]));
+  const expenses = (Object.keys(ledger.expenses) as (keyof Ledger["expenses"])[]).filter((k) => (ledger.expenses[k] ?? 0) > 0);
+  const biggest = Math.max(1, ...incomes.map((k) => ledger.income[k]), ...expenses.map((k) => ledger.expenses[k] ?? 0));
   return (
     <Panel title="This season so far">
       <ul className="space-y-2 text-sm">
@@ -184,8 +190,8 @@ function SeasonBooks({ ledger }: { ledger: Ledger }) {
         {expenses.map((k) => (
           <li key={k} className="grid grid-cols-[130px_1fr_64px] items-center gap-3">
             <span className="text-muted">{EXPENSE_LABELS[k]}</span>
-            <Bar value={(ledger.expenses[k] / biggest) * 100} tone="neg" />
-            <span className="num text-right">-{money(ledger.expenses[k])}</span>
+            <Bar value={((ledger.expenses[k] ?? 0) / biggest) * 100} tone="neg" />
+            <span className="num text-right">-{money(ledger.expenses[k] ?? 0)}</span>
           </li>
         ))}
       </ul>
@@ -194,6 +200,57 @@ function SeasonBooks({ ledger }: { ledger: Ledger }) {
         <span className="text-muted">Profit so far</span>
         <span className={`num font-semibold ${totals.profit < 0 ? "text-neg" : "text-pos"}`}>{money(totals.profit)}</span>
       </p>
+    </Panel>
+  );
+}
+
+const RESTRICTION_TEXT = {
+  "laliga-limit": "Over LaLiga's squad cost limit: signings only with a share of sales money, no raises.",
+  "saldo-zero": "Saldo zero: every signing must be paid for by a sale, no raises.",
+  "dncg-supervision": "Under DNCG supervision: no raises, only half of sales money can be spent.",
+  "dncg-ban": "DNCG ban on paid signings: no fees and no raises.",
+} as const;
+
+function FinancialRules({ world, club }: { world: GameWorld; club: Club }) {
+  const fp = club.fairPlay;
+  const now = seasonSoFar(world, club);
+  const restriction = restrictionOf(club, world.meta.season);
+  const checks = [...(fp?.checks ?? [])].reverse();
+  return (
+    <Panel title="Financial rules" className="mt-5">
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="text-sm space-y-2">
+          {rulesFor(world, club).map((line) => <p key={line} className="text-muted">{line}</p>)}
+        </div>
+        <div className="text-sm">
+          {restriction && <p className="text-neg mb-2">{RESTRICTION_TEXT[restriction.kind]}</p>}
+          {club.transferBanUntil && club.transferBanUntil > world.meta.date && <p className="text-neg mb-2">Transfer ban until {club.transferBanUntil}.</p>}
+          {now && (
+            <>
+            <p className="text-xs text-muted mb-2">This season so far. TV, commercial and European money arrive August to May, prize money at the end, so early figures look worse than the season will.</p>
+            <dl className="grid grid-cols-2 gap-y-2">
+              <dt className="text-muted">Football revenue so far</dt><dd className="num text-right">{money(now.revenue)}</dd>
+              <dt className="text-muted">Wages and amortisation</dt><dd className="num text-right">-{money(now.squadCost)}</dd>
+              <dt className="text-muted">Profit on sales</dt><dd className="num text-right">{money(now.saleProfit)}</dd>
+              <dt className="text-muted">Result on the rules' books</dt>
+              <dd className={`num text-right font-semibold ${now.result < 0 ? "text-neg" : "text-pos"}`}>{money(now.result)}</dd>
+              {fp?.allowance !== undefined && (<><dt className="text-muted">Allowance left</dt><dd className="num text-right">{Math.round(fp.allowance * 100)}% of revenue</dd></>)}
+              {(fp?.suspendedFine ?? 0) > 0 && (<><dt className="text-muted">Suspended UEFA fine</dt><dd className="num text-right">{money(fp!.suspendedFine!)}</dd></>)}
+            </dl>
+            </>
+          )}
+          {checks.length > 0 && (
+            <ul className="mt-4 border-t border-line pt-3 space-y-1">
+              {checks.map((c) => (
+                <li key={c.season} className="flex justify-between gap-3">
+                  <span className="text-muted">{c.season}</span>
+                  <span className={c.points || c.fine || c.outcome !== "Within the rules" ? "text-neg text-right" : "text-right"}>{c.outcome}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
     </Panel>
   );
 }

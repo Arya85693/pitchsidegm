@@ -6,7 +6,9 @@
  * it is given, which keeps it independent of the match engine. Tests pass a tiny fake
  * simulator; the game passes the real engine (see engineSimulator in sim-adapter.ts).
  */
-import { matchForm, settleSigning, surpriseStories } from "./settling";
+import { estimateOpeningBooks } from "./fairplay-books";
+import { fairPlayReview } from "./fairplay";
+import { driftRecruitment, initRecruitment, matchForm, settleSigning, surpriseStories } from "./settling";
 import { addDays, daysBetween, seasonName, seasonStartYear, weekday } from "./calendar";
 import { hashSeed } from "./rng";
 import { generateLeagueFixtures, standardCalendar } from "./schedule";
@@ -180,6 +182,8 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   initFinances(world);
   // Cups and Europe (Phase 12) need the whole season, so a Live save joins them next season.
   if (opts.startMode === "season-start") createSeasonCompetitions(world, europeQualifiers(world, null));
+  initRecruitment(world);
+  estimateOpeningBooks(world);
   // This summer's real signings get their hidden fit too, so a real window can go well or badly.
   const startYear = seasonStartYear(world.meta.season);
   for (const p of Object.values(world.players)) {
@@ -581,6 +585,7 @@ export function endSeason(world: GameWorld): SeasonRecord {
   // Loans end: everyone goes back to his own club before the summer decisions.
   endLoans(world);
   // Summer: development, aging, retirements and the youth intake (Phase 7).
+  driftRecruitment(world);
   developWorld(world, record);
   // Contracts ending this summer: computer clubs renew who they want, the rest leave (Phase 9).
   const endYear = seasonStartYear(season) + 1;
@@ -596,6 +601,8 @@ export function endSeason(world: GameWorld): SeasonRecord {
     p.suspendedMatches = 0;
   }
   for (const club of Object.values(world.clubs)) club.pointsAdjustment = 0;
+  // Financial rules: sanctions land on next season (and some boards gamble).
+  fairPlayReview(world, record);
 
   startNextSeason(world);
   return record;
