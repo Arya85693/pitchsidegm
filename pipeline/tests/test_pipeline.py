@@ -1,0 +1,187 @@
+"""Offline tests for the parsing and rating code. Run from the project root: python -m pytest pipeline/tests -q"""
+from __future__ import annotations
+
+import sys
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+
+import fetch  # noqa: E402
+import parse  # noqa: E402
+import ratings as R  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def use_fixtures(monkeypatch):
+    """Point the raw-data folder at tests/fixtures so no test touches real downloads or the network."""
+    monkeypatch.setattr(fetch, "RAW", HERE / "fixtures")
+
+
+# ---------------------------------------------------------------- parsing
+
+def test_map_positions_translates_and_dedupes():
+    assert parse.map_positions("CDM,CM,CDM", "midfielders") == ["DM", "CM"]
+    assert parse.map_positions("CAM", "midfielders") == ["AM"]
+    assert parse.map_positions(None, "defenders") == ["CB"]
+    assert parse.map_positions("", "keepers") == ["GK"]
+
+
+def test_injury_until_reads_month_text():
+    today = date(2026, 12, 10)
+    assert parse.injury_until("Early January 2027", today) == "2027-01-05"
+    assert parse.injury_until("Late March 2027", today) == "2027-03-25"
+    assert parse.injury_until("Doubtful", today) == "2027-01-07"  # unknown text -> 4 weeks
+    assert parse.injury_until(None, today) == "2027-01-07"
+
+
+def test_parse_team_reads_club_and_squad():
+    t = parse.parse_team(1)
+    assert t["name"] == "Testford United"
+    assert t["stadium"] == "Test Park" and t["capacity"] == 40000
+    assert t["coach"] == "Ann Coach"
+    assert t["formation"] == "4-2-3-1"
+    assert t["color"] == "#C8102E"
+    ids = [m["fotmobId"] for m in t["members"]]
+    assert ids == [10, 11, 12]  # the coach is not a squad member
+    mid = t["members"][1]
+    assert mid["positions"] == ["DM", "CM"]
+    assert mid["value"] == 30_000_000
+    assert mid["injury"]["expectedReturn"] == "Late January 2027"
+    assert t["members"][2]["positions"] == ["CM"] and t["members"][2]["value"] == 0
+
+
+def test_parse_player_reads_contract_career_and_injury():
+    p = parse.parse_player(11)
+    assert p["contractEnd"] == "2029-06-30"
+    assert p["captain"] is True
+    assert p["foot"] == "left"
+    assert p["joined"] == "2022-07-01"
+    assert p["academy"] is True  # youth spell at the same club
+    assert p["appsForClub"] == 150
+    assert p["traits"]["aerials_won"] == 0.8
+    assert p["injuryDesc"] == "Hamstring injury"
+    assert p["positions"] == ["DM", "CM"]  # main position first
+
+
+def test_parse_player_recent_signing_is_not_academy():
+    p = parse.parse_player(10)
+    assert p["academy"] is False  # youth spell was at another club
+    assert p["joined"] == "2025-08-30"
+    assert p["contractEnd"] is None and p["captain"] is False
+    assert p["injuryDesc"] is None
+
+
+def test_parse_team_finds_captain_from_lineup():
+    assert parse.parse_team(1)["captainId"] == 11
+
+
+def test_parse_player_missing_page_returns_none():
+    assert parse.parse_player(999_999) is None
+
+
+# ---------------------------------------------------------------- rating model
+
+def test_value_level_rises_with_value_and_marks_down_youth():
+    assert R.value_level(10e6, 26, "esp1") < R.value_level(50e6, 26, "esp1") < R.value_level(150e6, 26, "esp1")
+    assert R.value_level(50e6, 19, "esp1") < R.value_level(50e6, 26, "esp1")
+    # The same value is worth less ability in the Premier League (inflated market).
+    assert R.value_level(50e6, 26, "eng1") < R.value_level(50e6, 26, "esp1")
+
+
+def test_perf_level_is_bounded_and_monotonic():
+    lv = [R.perf_level(r, 2000, "fra1") for r in (5.5, 6.3, 6.75, 7.3, 8.0, 9.5)]
+    assert lv == sorted(lv)
+    assert lv[-1] < 95  # very high ratings cannot run away
+    assert R.perf_level(None, 2000, "fra1") is None
+
+
+def test_blend_trusts_performance_more_with_minutes():
+    low = R.blend_level(70, 80, 100)
+    high = R.blend_level(70, 80, 3000)
+    assert 70 < low < high < 80
+    assert R.blend_level(70, None, 3000) == 70
+
+
+def test_percentiles():
+    pc = R.Percentiles()
+    for v in range(100):
+        pc.add("MID", "tackles", float(v))
+    pc.freeze()
+    assert pc.pct("MID", "tackles", 0.0) == pytest.approx(0.005, abs=0.01)
+    assert pc.pct("MID", "tackles", 99.0) == pytest.approx(0.995, abs=0.01)
+    assert pc.pct("MID", "tackles", 49.5) == pytest.approx(0.5, abs=0.01)
+    assert pc.pct("DEF", "tackles", 10.0) is None  # no pool
+
+
+@pytest.mark.parametrize("position", ["GK", "CB", "LB", "DM", "CM", "AM", "RW", "ST"])
+@pytest.mark.parametrize("level", [55, 70, 85])
+def test_build_attributes_lands_on_level(position, level):
+    pct = {a: 0.5 for a in R.ATTRS}
+    attrs = R.build_attributes(level, position, pct, "p1")
+    assert set(attrs) == set(R.ATTRS)
+    assert all(1 <= v <= 99 for v in attrs.values())
+    assert abs(R.overall_at(attrs, position) - level) <= 1.0
+
+
+def test_shape_moves_the_right_attribute():
+    flat = R.build_attributes(75, "ST", {a: 0.5 for a in R.ATTRS}, "p2")
+    sharp = R.build_attributes(75, "ST", {**{a: 0.5 for a in R.ATTRS}, "finishing": 0.95}, "p2")
+    assert sharp["finishing"] > flat["finishing"] + 8
+
+
+def test_outfield_players_cannot_keep_goal():
+    attrs = R.build_attributes(85, "CB", {a: 0.5 for a in R.ATTRS}, "p3")
+    assert attrs["goalkeeping"] <= 20
+
+
+def test_weights_sum_to_one():
+    for pos, w in R.WEIGHTS.items():
+        assert sum(w.values()) == pytest.approx(1.0, abs=1e-6), pos
+
+
+def test_potential_never_below_overall_and_higher_for_youth():
+    assert R.potential(70, 31, 70, "a") >= 70
+    assert R.potential(70, 18, 75, "a") > R.potential(70, 27, 75, "a")
+
+
+def test_personality_ranges_and_loyalty_drivers():
+    base = R.personality("x", 1, False, False, 20, 26, 75, 75)
+    legend = R.personality("x", 12, True, True, 400, 26, 75, 75)
+    for d in (base, legend):
+        assert all(1 <= v <= 20 for v in d.values())
+    assert legend["loyalty"] > base["loyalty"] + 6
+
+
+def test_wage_floor_and_cap():
+    assert R.weekly_wage(100_000, 19, "eng1", 50, 50) == 15_000
+    assert R.weekly_wage(100_000, 19, "fra1", 50, 50) == 7_000
+    assert R.weekly_wage(500_000_000, 30, "eng1", 99, 95) == 650_000
+
+
+def test_wage_targets_for_a_72_rated_regular():
+    # Calibration targets for a 72-rated 26-year-old at a typical club of each league
+    # (typical reputation: about 75 in England, about 63 elsewhere).
+    assert 45_000 <= R.weekly_wage(0, 26, "eng1", 75, 72) <= 60_000
+    assert 20_000 <= R.weekly_wage(0, 26, "esp1", 63, 72) <= 30_000
+    assert 20_000 <= R.weekly_wage(0, 26, "ger1", 63, 72) <= 30_000
+    assert 18_000 <= R.weekly_wage(0, 26, "ita1", 63, 72) <= 25_000
+    assert 12_000 <= R.weekly_wage(0, 26, "fra1", 63, 72) <= 20_000
+    # Richer clubs pay more for the same player; keepers earn less.
+    assert R.weekly_wage(0, 26, "esp1", 95, 80) > 1.5 * R.weekly_wage(0, 26, "esp1", 60, 80)
+    assert R.weekly_wage(0, 26, "eng1", 60, 80, is_gk=True) < R.weekly_wage(0, 26, "eng1", 60, 80)
+
+
+def test_stretch_level_keeps_median_and_spreads_top():
+    assert R.stretch_level(60) == 60 and R.stretch_level(73) == 73
+    assert R.stretch_level(84) == pytest.approx(87.96, abs=0.01)
+    assert R.stretch_level(80) - R.stretch_level(76) > 4  # top band spread out
+    assert R.stretch_level(93) <= 94
+
+
+def test_stable_noise_is_deterministic():
+    assert R.stable_noise("p1", "x", 3) == R.stable_noise("p1", "x", 3)
+    assert -3 <= R.stable_noise("p1", "x", 3) <= 3

@@ -333,6 +333,6 @@ python -m pytest pipeline/tests
 | Phase | Status | Report |
 |---|---|---|
 | 0 | ✅ Done | [Phase 0 report](docs/Phase%200%20-%20Design%20and%20Setup%20Report.md) |
-| 1 | In progress | — |
+| 1 | ✅ Done | [Phase 1 report](docs/Phase%201%20-%20Real%20Data%20and%20Ratings%20Report.md) |
 | 2 | In progress | — |
 | 3–14 | Not started | — |
