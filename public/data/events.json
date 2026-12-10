@@ -1,0 +1,11 @@
+{
+ "version": "2026-12-10",
+ "generatedAt": "2026-12-10T08:37:51+00:00",
+ "worldVersion": "2026-12-10",
+ "rules": {
+  "minOutlets": 2,
+  "matchWindowDays": 4
+ },
+ "events": [],
+ "pending": []
+}

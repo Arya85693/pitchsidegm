@@ -343,4 +343,5 @@ python -m pytest pipeline/tests
 | 8 | ✅ Done | [Phase 8 report](docs/Phase%208%20-%20Finances%20and%20Budgets%20Report.md) |
 | 9 | ✅ Done | [Phase 9 report](docs/Phase%209%20-%20Transfers%20and%20AI%20Clubs%20Report.md) |
 | 10 | ✅ Done | [Phase 10 report](docs/Phase%2010%20-%20News%20Centre%20Report.md) |
-| 11–14 | Not started | — |
+| 11 | ✅ Done | [Phase 11 report](docs/Phase%2011%20-%20Real-World%20Feed%20Report.md) |
+| 12–14 | Not started | — |
