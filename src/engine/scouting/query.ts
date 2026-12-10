@@ -255,6 +255,38 @@ export function parseQuery(input: string, ctx: QueryContext): ParsedQuery {
   return { filters: f, understood, leftover };
 }
 
+/** A name with accents and special letters folded, so "odegaard" finds "Ødegaard". */
+function foldName(text: string): string {
+  return normalise(text)
+    .replace(/ø/g, "o").replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/ß/g, "ss")
+    .replace(/ł/g, "l").replace(/đ/g, "d").replace(/ı/g, "i");
+}
+
+/**
+ * Players whose name matches what was typed: every word starts part of the name
+ * ("bruno fer", "de bruyne"), or the letters run on from the start of a part ("ngolo" for
+ * "N'Golo Kanté"), but not from the middle of one ("saka" does not find "Wan-Bissaka").
+ * The full name typed comes first, then a matching surname, then the most valuable.
+ */
+export function searchByName(text: string, players: Player[], limit = 12): Player[] {
+  const words = foldName(text).split(/[\s'’.-]+/).filter(Boolean);
+  const compact = words.join("");
+  if (compact.length < 3) return [];
+  const hits: { p: Player; score: number }[] = [];
+  for (const p of players) {
+    if (p.retired) continue;
+    const name = foldName(p.name);
+    const parts = name.split(/[\s'’.-]+/).filter(Boolean);
+    const byWords = words.every((w) => parts.some((part) => part.startsWith(w)));
+    const runOn = compact.length >= 4 && parts.some((_, i) => parts.slice(i).join("").startsWith(compact));
+    if (!byWords && !runOn) continue;
+    const score = parts.join("") === compact ? 3 : parts[parts.length - 1] === compact ? 2 : 1;
+    hits.push({ p, score });
+  }
+  hits.sort((a, b) => b.score - a.score || b.p.value - a.p.value);
+  return hits.slice(0, limit).map((h) => h.p);
+}
+
 /** Find a player by name: exact, then surname, then "contains", preferring better players. */
 export function findPlayer(name: string, players: Player[]): Player | undefined {
   const q = normalise(name);

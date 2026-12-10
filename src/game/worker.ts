@@ -3,7 +3,7 @@
  * even while it simulates a whole season.
  */
 /// <reference lib="webworker" />
-import { writeWorld, loadWorld } from "../db/saves";
+import { deleteSave, writeWorld, loadWorld } from "../db/saves";
 import { engineSimulator } from "../engine/sim-adapter";
 import {
   newGame, playDay, playUntil, seasonComplete, userMatchToday,
@@ -48,7 +48,7 @@ function post(reply: Reply) {
 self.onmessage = async (event: MessageEvent<Envelope>) => {
   const { requestId, command } = event.data;
   try {
-    if (command.type !== "close") await refreshFeed();
+    if (command.type !== "close" && command.type !== "deleteOpen") await refreshFeed();
     switch (command.type) {
       case "new": {
         const res = await fetch(command.snapshotUrl);
@@ -146,6 +146,14 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         world = null;
         post({ type: "world", requestId, world: null });
         return;
+      case "deleteOpen": {
+        // Dropped before deleting, so nothing can write the save back afterwards.
+        const id = need().meta.id;
+        world = null;
+        await deleteSave(id);
+        post({ type: "world", requestId, world: null });
+        return;
+      }
     }
     if (world) {
       // Anything dated up to today that the day-by-day check did not catch (a new save,

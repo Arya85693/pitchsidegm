@@ -5,10 +5,10 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { seasonStartYear } from "../../engine/calendar";
 import type { ScoutFilters } from "../../engine/scouting/filters";
-import { parseQuery } from "../../engine/scouting/query";
+import { parseQuery, searchByName } from "../../engine/scouting/query";
 import { scout } from "../../engine/scouting/search";
-import { overall } from "../../engine/ratings";
-import type { PositionGroup } from "../../engine/types";
+import { ageOn, overall } from "../../engine/ratings";
+import type { Player, PositionGroup } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty, PageTitle, PlayerLink, PosTag, Rating } from "../components/bits";
 import { money } from "../lib/format";
@@ -39,6 +39,11 @@ export function ScoutScreen() {
     () => (query ? parseQuery(query, { leagues: world.leagues, players, seasonEndYear: seasonStartYear(world.meta.season) + 1 }) : null),
     [query, world.leagues, world.meta.season, players],
   );
+
+  // A name typed in the box ("Saka", "bruno fer") finds those players directly.
+  const nameHits = useMemo(() => (query && !like ? searchByName(query, players) : []), [query, like, players]);
+  // Just a name: show only the players it names, not every player in the game.
+  const onlyName = nameHits.length > 0 && !!parsed && parsed.understood.length === 0;
 
   const filters: ScoutFilters = useMemo(() => {
     const f: ScoutFilters = { ...(parsed?.filters ?? {}), excludeClubId: world.meta.userClubId };
@@ -74,7 +79,7 @@ export function ScoutScreen() {
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder='Try "fast left back under 23 under €25M" or "players like Saka"'
+          placeholder='A name like "Saka", or "fast left back under 23 under €25M"'
           className="flex-1 bg-transparent px-3 py-2 text-lg outline-none placeholder:text-dim"
           aria-label="Scouting search"
         />
@@ -88,12 +93,12 @@ export function ScoutScreen() {
         ))}
       </div>
 
-      {(parsed || likePlayer) && (
+      {(parsed || likePlayer) && !onlyName && (
         <div className="flex flex-wrap items-center gap-2 mb-4 text-sm">
           <span className="label">Understood</span>
           {likePlayer && <Chip>Similar to {likePlayer.name}</Chip>}
           {parsed?.understood.map((u) => <Chip key={u}>{u}</Chip>)}
-          {parsed && parsed.understood.length === 0 && !likePlayer && <span className="text-muted">Nothing yet. Try a position, an age or a budget.</span>}
+          {parsed && parsed.understood.length === 0 && !likePlayer && <span className="text-muted">No player by that name, and no position, age or budget. Try one of those.</span>}
           {parsed && parsed.leftover.length > 0 && <span className="text-dim">· ignored: {parsed.leftover.join(", ")}</span>}
         </div>
       )}
@@ -120,7 +125,11 @@ export function ScoutScreen() {
         )}
       </div>
 
-      {tab === "shortlist" ? (
+      {tab === "search" && nameHits.length > 0 && (
+        <NameMatches players={nameHits} query={query} />
+      )}
+
+      {tab === "search" && onlyName ? null : tab === "shortlist" ? (
         shortlist.length === 0 ? <Empty>Your shortlist is empty. Use ☆ on a search result to add players.</Empty> : (
           <div className="card overflow-x-auto">
             <table className="table-broadcast text-sm">
@@ -183,6 +192,44 @@ export function ScoutScreen() {
 }
 
 const ratingOf = overall;
+
+/** Players found by name, including your own and free agents. */
+function NameMatches({ players, query }: { players: Player[]; query: string }) {
+  const world = useWorld();
+  const { run } = useGame();
+  return (
+    <div className="card overflow-x-auto mb-5">
+      <p className="label px-4 pt-3">Players named “{query}”</p>
+      <table className="table-broadcast text-sm">
+        <thead><tr><th></th><th>Pos</th><th>Player</th><th>Club</th><th className="text-right">Age</th><th className="text-right">Ovr</th><th className="text-right">Pot</th><th className="text-right">Value</th></tr></thead>
+        <tbody>
+          {players.map((p) => {
+            const starred = world.shortlist?.includes(p.id);
+            const club = p.clubId ? world.clubs[p.clubId] : null;
+            return (
+              <tr key={p.id}>
+                <td>
+                  {p.clubId !== world.meta.userClubId && (
+                    <button className={starred ? "text-accent" : "text-dim hover:text-text"} onClick={() => run({ type: "toggleShortlist", playerId: p.id })} title={starred ? "Remove from shortlist" : "Add to shortlist"}>
+                      {starred ? "★" : "☆"}
+                    </button>
+                  )}
+                </td>
+                <td><PosTag pos={p.positions[0]} /></td>
+                <td className="whitespace-nowrap"><PlayerLink player={p} /></td>
+                <td>{club ? <span className="flex items-center gap-2 whitespace-nowrap"><ClubBadge club={club} size={18} />{club.shortName}</span> : <span className="text-muted">Free agent</span>}</td>
+                <td className="num text-right">{ageOn(p.birthDate, world.meta.date)}</td>
+                <td className="text-right"><Rating value={ratingOf(p)} size="sm" /></td>
+                <td className="num text-right text-muted">{p.potential}</td>
+                <td className="num text-right">{money(p.value)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function Chip({ children }: { children: React.ReactNode }) {
   return <span className="rounded-full bg-accent-soft text-accent px-3 py-0.5 text-xs font-semibold">{children}</span>;

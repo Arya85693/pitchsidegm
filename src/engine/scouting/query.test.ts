@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { newGame } from "../season";
 import { syntheticSnapshot } from "../testing/synthetic";
 import type { League, Player } from "../types";
-import { parseQuery, type QueryContext } from "./query";
+import { parseQuery, searchByName, type QueryContext } from "./query";
 import { scout } from "./search";
 
 const leagues = [
@@ -94,5 +94,38 @@ describe("scout search", () => {
     expect(rows[0].player.id).toBe(twin.id);
     expect(rows[0].similarity).toBe(100);
     for (let i = 1; i < rows.length; i++) expect(rows[i - 1].similarity!).toBeGreaterThanOrEqual(rows[i].similarity!);
+  });
+});
+
+describe("searchByName", () => {
+  const players = [
+    named("a", "Bukayo Saka", 120e6),
+    named("b", "Bruno Fernandes", 50e6),
+    named("c", "Bruno Guimarães", 80e6),
+    named("d", "Martin Ødegaard", 90e6),
+    named("e", "Benjamin Šeško", 70e6),
+    named("f", "N'Golo Kanté", 5e6),
+    named("g", "Kevin De Bruyne", 20e6),
+    named("h", "Old Player", 1e6),
+    named("i", "Aaron Wan-Bissaka", 30e6),
+    named("j", "Issa Kaboré", 10e6),
+  ];
+  players[7].retired = "2025/2026";
+  const ids = (text: string) => searchByName(text, players).map((p) => p.id);
+
+  it("finds players by surname, first name or both, ignoring case and accents", () => {
+    expect(ids("saka")).toEqual(["a"]); // not Wan-Bissaka or "Issa Kaboré"
+    expect(ids("BRUNO")).toEqual(["c", "b"]);
+    expect(ids("bruno fer")).toEqual(["b"]);
+    expect(ids("odegaard")).toEqual(["d"]);
+    expect(ids("sesko")).toEqual(["e"]);
+    expect(ids("ngolo")).toEqual(["f"]);
+    expect(ids("de bruyne")).toEqual(["g"]);
+  });
+
+  it("ignores very short text, retired players and words that are not in a name", () => {
+    expect(ids("sa")).toEqual([]);
+    expect(ids("old player")).toEqual([]);
+    expect(ids("fast left back")).toEqual([]);
   });
 });

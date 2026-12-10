@@ -7,6 +7,7 @@ import type { MatchEvent, TeamMatchStats } from "../../engine/types";
 import { fixtureLabel } from "../lib/select";
 import { useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty, MatchRating, PageTitle, Panel } from "../components/bits";
+import { GoalList } from "../components/GoalList";
 
 export function MatchScreen() {
   const world = useWorld();
@@ -18,8 +19,6 @@ export function MatchScreen() {
   const away = world.clubs[f.awayId];
   const label = fixtureLabel(world, f);
   const name = (id: string | null) => (id ? world.players[id]?.name ?? "Unknown" : "");
-
-  const goals = summary.keyEvents.filter((e) => e.type === "goal" || e.type === "penalty_goal" || e.type === "own_goal");
 
   return (
     <div>
@@ -43,12 +42,8 @@ export function MatchScreen() {
           </Link>
         </div>
         <div className="grid grid-cols-2 gap-6 px-6 pb-6 text-sm">
-          <ul className="text-right space-y-0.5">
-            {goals.filter((g) => g.side === "home").map((g, i) => <li key={i}>{name(g.playerId)} <span className="num text-muted">{minute(g)}</span>{g.type === "penalty_goal" && " (pen)"}{g.type === "own_goal" && " (og)"}</li>)}
-          </ul>
-          <ul className="space-y-0.5">
-            {goals.filter((g) => g.side === "away").map((g, i) => <li key={i}>{name(g.playerId)} <span className="num text-muted">{minute(g)}</span>{g.type === "penalty_goal" && " (pen)"}{g.type === "own_goal" && " (og)"}</li>)}
-          </ul>
+          <GoalList events={summary.keyEvents} side="home" name={name} align="right" />
+          <GoalList events={summary.keyEvents} side="away" name={name} />
         </div>
       </section>
 

@@ -33,7 +33,9 @@ export type Command =
   | { type: "release"; playerId: string }
   | { type: "setListed"; playerId: string; listed: boolean }
   | { type: "save" }
-  | { type: "close" };
+  | { type: "close" }
+  /** Close the open save and delete it from this browser. */
+  | { type: "deleteOpen" };
 
 export type Reply =
   | { type: "world"; requestId: number; world: GameWorld | null }

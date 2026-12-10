@@ -20,6 +20,7 @@ import { matchInput } from "../../engine/sim-adapter";
 import type { Club, MatchEvent, Tactics } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty } from "../components/bits";
+import { GoalList, isGoal } from "../components/GoalList";
 import { ovr } from "../lib/select";
 
 /** Game seconds that pass per real second at 1× (90 minutes ≈ 3 minutes). */
@@ -215,7 +216,8 @@ export function LiveMatchScreen() {
     <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
       <div className="grid gap-3 content-start">
         {/* Scoreboard */}
-        <div className="card flex items-center justify-between px-4 py-3">
+        <div className="card px-4 py-3">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <span className="h-8 w-1.5 rounded" style={{ background: colours.home }} />
             <ClubBadge club={home} size={36} />
@@ -231,6 +233,14 @@ export function LiveMatchScreen() {
             <ClubBadge club={away} size={36} />
             <span className="font-display text-2xl font-bold truncate"><span className="sm:hidden">{away.abbrev}</span><span className="hidden sm:inline">{away.shortName}</span></span>
           </div>
+        </div>
+        {/* Who scored and who set it up, under each side */}
+        {s.events.some(isGoal) && (
+          <div className="mt-3 grid grid-cols-2 gap-4 border-t border-line pt-3">
+            <GoalList events={s.events} side="home" name={name} />
+            <GoalList events={s.events} side="away" name={name} align="right" />
+          </div>
+        )}
         </div>
 
         {/* Momentum */}
