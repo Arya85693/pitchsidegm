@@ -1,29 +1,36 @@
-import { useEffect, useState } from "react";
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { GameProvider, LAST_SAVE_KEY, useGame } from "../game/GameContext";
-import { GameShell } from "./screens/GameShell";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Home } from "./screens/Home";
-import { NewGame } from "./screens/NewGame";
-import { Dashboard } from "./screens/Dashboard";
-import { SquadScreen } from "./screens/Squad";
-import { TableScreen } from "./screens/Table";
-import { CompetitionsScreen } from "./screens/Competitions";
-import { FixturesScreen } from "./screens/Fixtures";
-import { MatchScreen } from "./screens/Match";
-import { ClubScreen } from "./screens/Club";
-import { PlayerScreen } from "./screens/Player";
-import { LeadersScreen } from "./screens/Leaders";
-import { NewsScreen } from "./screens/News";
-import { SaveScreen } from "./screens/SaveSettings";
-import { LiveMatchScreen } from "./screens/LiveMatch";
-import { ScoutScreen } from "./screens/Scout";
-import { FinancesScreen } from "./screens/Finances";
-import { TransfersScreen } from "./screens/Transfers";
+
+// Each screen is its own file, downloaded the first time it is opened. The title screen
+// loads only what it needs, which matters on a phone (Phase 14).
+const GameShell = lazy(() => import("./screens/GameShell").then((m) => ({ default: m.GameShell })));
+const NewGame = lazy(() => import("./screens/NewGame").then((m) => ({ default: m.NewGame })));
+const Dashboard = lazy(() => import("./screens/Dashboard").then((m) => ({ default: m.Dashboard })));
+const SquadScreen = lazy(() => import("./screens/Squad").then((m) => ({ default: m.SquadScreen })));
+const TableScreen = lazy(() => import("./screens/Table").then((m) => ({ default: m.TableScreen })));
+const CompetitionsScreen = lazy(() => import("./screens/Competitions").then((m) => ({ default: m.CompetitionsScreen })));
+const FixturesScreen = lazy(() => import("./screens/Fixtures").then((m) => ({ default: m.FixturesScreen })));
+const MatchScreen = lazy(() => import("./screens/Match").then((m) => ({ default: m.MatchScreen })));
+const ClubScreen = lazy(() => import("./screens/Club").then((m) => ({ default: m.ClubScreen })));
+const PlayerScreen = lazy(() => import("./screens/Player").then((m) => ({ default: m.PlayerScreen })));
+const LeadersScreen = lazy(() => import("./screens/Leaders").then((m) => ({ default: m.LeadersScreen })));
+const NewsScreen = lazy(() => import("./screens/News").then((m) => ({ default: m.NewsScreen })));
+const SaveScreen = lazy(() => import("./screens/SaveSettings").then((m) => ({ default: m.SaveScreen })));
+const LiveMatchScreen = lazy(() => import("./screens/LiveMatch").then((m) => ({ default: m.LiveMatchScreen })));
+const ScoutScreen = lazy(() => import("./screens/Scout").then((m) => ({ default: m.ScoutScreen })));
+const FinancesScreen = lazy(() => import("./screens/Finances").then((m) => ({ default: m.FinancesScreen })));
+const TransfersScreen = lazy(() => import("./screens/Transfers").then((m) => ({ default: m.TransfersScreen })));
 
 export function App() {
   return (
     <GameProvider>
       <BrowserRouter>
+        <ScrollToTop />
+        <RoutedErrorBoundary>
+        <Suspense fallback={<p className="p-10 text-muted">Loading…</p>}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/new" element={<NewGame />} />
@@ -50,6 +57,8 @@ export function App() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
+        </RoutedErrorBoundary>
       </BrowserRouter>
     </GameProvider>
   );
@@ -79,4 +88,18 @@ function RequireSave() {
   if (world) return <Outlet />;
   if (state === "none") return <Navigate to="/" replace />;
   return <p className="p-10 text-muted">Opening your save…</p>;
+}
+
+/** A new page starts at the top (the browser would otherwise keep the old page's scroll). */
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname, search]);
+  return null;
+}
+
+function RoutedErrorBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
 }

@@ -129,8 +129,8 @@ function Available() {
     <Panel
       title="Available players"
       action={
-        <div className="flex gap-2 text-sm">
-          <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className="rounded-md bg-raised border border-line-strong px-2 py-1">
+        <div className="flex flex-wrap justify-end gap-2 text-sm">
+          <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className="max-w-[11rem] sm:max-w-none rounded-md bg-raised border border-line-strong px-2 py-1">
             <option value="all">Listed, wanting out, or free</option>
             <option value="listed">Listed or wanting out</option>
             <option value="free">Free agents</option>

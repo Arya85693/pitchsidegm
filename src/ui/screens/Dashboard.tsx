@@ -1,6 +1,7 @@
 /**
  * Home screen of a save: next match, league position, form, news, squad alerts.
  */
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { formatDate } from "../../engine/calendar";
 import { nextUserFixture } from "../../engine/season";
@@ -34,6 +35,7 @@ export function Dashboard() {
   return (
     <div className="grid gap-5 lg:grid-cols-3">
       <div className="lg:col-span-2 grid gap-5">
+        <GettingStarted />
         {next ? (
           <NextMatch fixtureId={next.id} />
         ) : (
@@ -172,9 +174,9 @@ function NextMatch({ fixtureId }: { fixtureId: string }) {
         <span className="label">{isToday ? "Match day" : "Next match"} · {label.comp} · {label.stage}</span>
         <span className="num text-sm text-muted">{formatDate(f.date)}</span>
       </div>
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-6">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 px-3 sm:px-6 py-6">
         <Side club={home} strength={teamStrength(world, home.id)} form={clubForm(world, home.id)} align="right" />
-        <span className="font-display text-4xl font-bold text-dim">VS</span>
+        <span className="font-display text-2xl sm:text-4xl font-bold text-dim">VS</span>
         <Side club={away} strength={teamStrength(world, away.id)} form={clubForm(world, away.id)} align="left" />
       </div>
     </section>
@@ -183,13 +185,47 @@ function NextMatch({ fixtureId }: { fixtureId: string }) {
 
 function Side({ club, strength, form, align }: { club: ReturnType<typeof userClub>; strength: number; form: ("W" | "D" | "L")[]; align: "left" | "right" }) {
   return (
-    <Link to={`/club/${club.id}`} className={`flex items-center gap-4 ${align === "right" ? "flex-row-reverse text-right" : ""}`}>
+    <Link
+      to={`/club/${club.id}`}
+      className={`flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center ${align === "right" ? "sm:flex-row-reverse sm:text-right" : "sm:text-left"}`}
+    >
       <ClubBadge club={club} size={64} />
       <span className="min-w-0">
-        <span className="block font-display text-2xl md:text-3xl font-bold leading-tight">{club.name}</span>
+        <span className="block font-display text-xl sm:text-2xl md:text-3xl font-bold leading-tight">
+          <span className="sm:hidden">{club.shortName}</span>
+          <span className="hidden sm:inline">{club.name}</span>
+        </span>
         <span className="block text-sm text-muted">Strength <span className="num text-text">{strength}</span></span>
         <span className="mt-1 block"><FormDots results={form} /></span>
       </span>
     </Link>
+  );
+}
+
+/**
+ * First weeks of a new save (Phase 14): what to press and where things are, for someone
+ * who has never played a management game. Hidden once dismissed, or after three matches.
+ */
+function GettingStarted() {
+  const world = useWorld();
+  const key = `pitchsidegm:tips:${world.meta.id}`;
+  const [hidden, setHidden] = useState(() => localStorage.getItem(key) === "1");
+  const me = world.meta.userClubId;
+  const played = world.fixtures.filter((f) => f.result && !f.real && (f.homeId === me || f.awayId === me)).length;
+  if (hidden || world.history.length > 0 || played >= 3) return null;
+  const dismiss = () => {
+    localStorage.setItem(key, "1");
+    setHidden(true);
+  };
+  return (
+    <Panel title="Getting started" action={<button className="text-xs text-muted hover:text-text underline" onClick={dismiss}>Hide</button>}>
+      <ol className="grid gap-2 text-sm list-decimal pl-5 marker:text-accent">
+        <li><span className="text-text font-semibold">Continue</span> (top right) plays on to your next match day. The ▾ next to it skips a day, a week or the whole season.</li>
+        <li>On match day, <span className="text-text font-semibold">Watch match</span> shows it live: pause, change speed, make substitutions or change tactics. <span className="text-text font-semibold">Quick sim</span> plays it instantly.</li>
+        <li><Link to="/squad" className="text-accent hover:underline">Squad</Link>: pick your formation and line-up, or leave it to your assistant.</li>
+        <li><Link to="/transfers" className="text-accent hover:underline">Transfers</Link> and <Link to="/scout" className="text-accent hover:underline">Scout</Link>: find players (try “young fast winger under €25M”), make bids, answer offers.</li>
+        <li><Link to="/news" className="text-accent hover:underline">News</Link> follows your season and real football news. Everything saves automatically.</li>
+      </ol>
+    </Panel>
   );
 }

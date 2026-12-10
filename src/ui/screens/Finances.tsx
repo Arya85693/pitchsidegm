@@ -92,6 +92,7 @@ export function FinancesScreen() {
 
       {club.financeHistory && club.financeHistory.length > 0 && (
         <Panel title="Past seasons" className="mt-5">
+          <div className="overflow-x-auto">
           <table className="table-broadcast text-sm">
             <thead>
               <tr>
@@ -119,11 +120,13 @@ export function FinancesScreen() {
               })}
             </tbody>
           </table>
+          </div>
         </Panel>
       )}
 
       {league && (
         <Panel title={`${league.name}: the money league`} className="mt-5">
+          <div className="overflow-x-auto">
           <table className="table-broadcast text-sm">
             <thead>
               <tr><th>#</th><th>Club</th><th className="text-right">Revenue</th><th className="text-right">Transfer budget</th><th className="text-right">Wage budget</th><th className="text-right">Cash</th></tr>
@@ -146,6 +149,7 @@ export function FinancesScreen() {
               ))}
             </tbody>
           </table>
+          </div>
         </Panel>
       )}
     </div>

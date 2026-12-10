@@ -31,6 +31,12 @@
 }
 
 @layer base {
+  /* Grid items may shrink below their content's width. Without this, one wide table
+     (made to scroll sideways in its own box) stretches its whole grid column, and on a
+     phone the page becomes wider than the screen. */
+  .grid > * {
+    min-width: 0;
+  }
   html {
     background: var(--color-bg);
     color: var(--color-text);

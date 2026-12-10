@@ -4,56 +4,44 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { formatDate } from "../../engine/calendar";
-import { overall } from "../../engine/ratings";
 import type { Club, StartMode, WorldSnapshot } from "../../engine/types";
+import { buildWorldIndex, type WorldIndex } from "../../engine/world-index";
 import { useGame } from "../../game/GameContext";
 import { ClubBadge } from "../components/bits";
 import { money } from "../lib/format";
 
 export const SNAPSHOT_URL = "/data/world.json";
+export const INDEX_URL = "/data/world-index.json";
 
 export function NewGame() {
   const { run, busy } = useGame();
   const navigate = useNavigate();
-  const [snap, setSnap] = useState<WorldSnapshot | null>(null);
+  const [snap, setSnap] = useState<WorldIndex | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mode, setMode] = useState<StartMode>("season-start");
   const [leagueId, setLeagueId] = useState<string | null>(null);
   const [clubId, setClubId] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(SNAPSHOT_URL)
-      .then((r) => {
-        if (!r.ok) throw new Error(`World data not found (${r.status}).`);
-        return r.json();
-      })
-      .then((s: WorldSnapshot) => {
+    // The small index lists the clubs at once. The full world (players, fixtures) starts
+    // downloading in the background meanwhile, so "Take charge" finds it in the browser
+    // cache. Without an index (a plain `vite build`), fall back to the full world.
+    const full = fetch(SNAPSHOT_URL).then((r) => {
+      if (!r.ok) throw new Error(`World data not found (${r.status}).`);
+      return r;
+    });
+    fetch(INDEX_URL)
+      .then((r) => (r.ok ? r.json() as Promise<WorldIndex> : full.then((f) => f.json()).then((w: WorldSnapshot) => buildWorldIndex(w))))
+      .then((s) => {
         setSnap(s);
         setLeagueId(s.leagues[0]?.id ?? null);
       })
       .catch((e) => setLoadError(e.message));
+    // Read the background download through, so it lands in the HTTP cache.
+    full.then((r) => r.blob()).catch(() => {});
   }, []);
 
-  const clubInfo = useMemo(() => {
-    if (!snap) return new Map<string, { strength: number; value: number; size: number }>();
-    const byClub = new Map<string, number[]>();
-    const values = new Map<string, number>();
-    for (const p of snap.players) {
-      if (!p.clubId) continue;
-      (byClub.get(p.clubId) ?? byClub.set(p.clubId, []).get(p.clubId)!).push(overall(p));
-      values.set(p.clubId, (values.get(p.clubId) ?? 0) + p.value);
-    }
-    const out = new Map<string, { strength: number; value: number; size: number }>();
-    for (const [id, ratings] of byClub) {
-      const top = ratings.sort((a, b) => b - a).slice(0, 11);
-      out.set(id, {
-        strength: Math.round(top.reduce((s, x) => s + x, 0) / top.length),
-        value: values.get(id) ?? 0,
-        size: ratings.length,
-      });
-    }
-    return out;
-  }, [snap]);
+  const clubInfo = useMemo(() => new Map(Object.entries(snap?.summary ?? {})), [snap]);
 
   const league = snap?.leagues.find((l) => l.id === leagueId);
   const clubs: Club[] = useMemo(() => {

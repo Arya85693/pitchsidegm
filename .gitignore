@@ -31,3 +31,6 @@ playwright-report/
 Thumbs.db
 
 pipeline/data/*.log
+
+# Generated from world.json on every build (scripts/make-world-index.ts)
+public/data/world-index.json

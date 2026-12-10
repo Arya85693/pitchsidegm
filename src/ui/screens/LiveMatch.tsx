@@ -219,17 +219,17 @@ export function LiveMatchScreen() {
           <div className="flex items-center gap-3 min-w-0">
             <span className="h-8 w-1.5 rounded" style={{ background: colours.home }} />
             <ClubBadge club={home} size={36} />
-            <span className="font-display text-2xl font-bold truncate">{home.shortName}</span>
+            <span className="font-display text-2xl font-bold truncate"><span className="sm:hidden">{home.abbrev}</span><span className="hidden sm:inline">{home.shortName}</span></span>
           </div>
-          <div className="flex items-center gap-4">
-            <span className="num text-5xl font-bold">{s.home.goals}</span>
+          <div className="flex items-center gap-2 sm:gap-4">
+            <span className="num text-4xl sm:text-5xl font-bold">{s.home.goals}</span>
             <span className={`num rounded px-2 py-1 text-lg font-bold ${s.phase === "full_time" ? "bg-raised" : "bg-accent text-[#1a0d05]"}`}>{clock}</span>
-            <span className="num text-5xl font-bold">{s.away.goals}</span>
+            <span className="num text-4xl sm:text-5xl font-bold">{s.away.goals}</span>
           </div>
           <div className="flex items-center gap-3 min-w-0 flex-row-reverse">
             <span className="h-8 w-1.5 rounded" style={{ background: colours.away }} />
             <ClubBadge club={away} size={36} />
-            <span className="font-display text-2xl font-bold truncate">{away.shortName}</span>
+            <span className="font-display text-2xl font-bold truncate"><span className="sm:hidden">{away.abbrev}</span><span className="hidden sm:inline">{away.shortName}</span></span>
           </div>
         </div>
 

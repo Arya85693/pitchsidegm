@@ -320,7 +320,7 @@ export function injuryNews(world: GameWorld, fixture: Fixture, result: MatchResu
       date: fixture.date,
       category: "injuries",
       headline,
-      body: `${p.name} picked up ${/^[aeiou]/i.test(inj.description) ? "an" : "a"} ${inj.description.toLowerCase()} and is expected back around ${back}.${key ? ` As one of ${club.name}'s most important players, it is a big loss.` : ""}`,
+      body: `${p.name} picked up ${/^[aeiou]/i.test(inj.description) ? "an" : "a"} ${inj.description.toLowerCase()} and is expected back around ${dayMonth(back)}.${key ? ` As one of ${club.name}'s most important players, it is a big loss.` : ""}`,
       clubIds: [club.id],
       playerIds: [p.id],
       importance: ours && key && inj.days >= 42 ? 3 : ours ? 2 : 1,
@@ -429,4 +429,9 @@ function transferRoundup(world: GameWorld, date: string, leagueId: string, from:
     playerIds: p ? [p.id] : [],
     importance: 1,
   });
+}
+
+/** "2 July": the return date in plain words (always within the next year, so no year). */
+function dayMonth(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 }
