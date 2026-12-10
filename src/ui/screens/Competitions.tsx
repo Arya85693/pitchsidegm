@@ -8,6 +8,7 @@ import { formatDate } from "../../engine/calendar";
 import { leaguePhaseTable, type Competition, type CompWorld, type Tie } from "../../engine/competitions";
 import { useWorld } from "../../game/GameContext";
 import { ClubBadge, ClubLink, Empty, PageTitle } from "../components/bits";
+import { CompetitionPicker } from "../components/CompetitionPicker";
 
 const KIND_LABEL: Record<Competition["kind"], string> = { cup: "Domestic cup", europe: "Europe", playoff: "Play-off" };
 
@@ -23,6 +24,7 @@ export function CompetitionsScreen() {
     return (
       <div>
         <PageTitle kicker={world.meta.season} title="Cups and Europe" />
+        <CompetitionPicker value="" />
         <Empty>
           No cup or European competitions this season. A save that starts part-way through a season (Live) joins them
           from the next season.
@@ -34,14 +36,7 @@ export function CompetitionsScreen() {
   return (
     <div>
       <PageTitle kicker={`${KIND_LABEL[comp.kind]} · ${world.meta.season}`} title={comp.name} />
-      <div className="flex flex-wrap gap-2 mb-4">
-        {sorted.map((c) => (
-          <Link key={c.id} to={`/competitions/${c.id}`} className={`btn text-sm ${c.id === comp.id ? "btn-primary" : ""}`}>
-            {c.name}
-            {c.clubIds.includes(userId) && <span aria-label="You are in this competition">•</span>}
-          </Link>
-        ))}
-      </div>
+      <CompetitionPicker value={`/competitions/${comp.id}`} />
 
       {comp.winnerId && (
         <div className="card p-5 mb-4 flex items-center gap-4 border-l-4 border-l-accent">

@@ -266,8 +266,16 @@ def parse_player(fotmob_id: int) -> dict | None:
             else:
                 positions.append(pos)
 
+    # Market value over time (dated estimates), so ratings can be rebuilt as of an earlier day.
+    value_history = []
+    for v in ((data.get("marketValues") or {}).get("values") or []):
+        if v.get("date") and v.get("value") is not None:
+            value_history.append([v["date"][:10], int(v["value"])])
+    value_history.sort()
+
     return {
         "fotmobId": fotmob_id,
+        "valueHistory": value_history,
         "contractEnd": contract_end,
         "captain": bool(data.get("isCaptain")),
         "foot": foot,

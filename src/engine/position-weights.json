@@ -13,5 +13,5 @@
   "LM":  { "pace": 0.16, "crossing": 0.16, "dribbling": 0.15, "passing": 0.14, "stamina": 0.12, "vision": 0.10, "tackling": 0.07, "finishing": 0.05, "longShots": 0.05 },
   "RW":  { "pace": 0.18, "dribbling": 0.22, "finishing": 0.16, "vision": 0.12, "crossing": 0.10, "passing": 0.08, "longShots": 0.08, "stamina": 0.06 },
   "LW":  { "pace": 0.18, "dribbling": 0.22, "finishing": 0.16, "vision": 0.12, "crossing": 0.10, "passing": 0.08, "longShots": 0.08, "stamina": 0.06 },
-  "ST":  { "finishing": 0.40, "dribbling": 0.12, "pace": 0.10, "vision": 0.08, "passing": 0.08, "aerial": 0.08, "longShots": 0.07, "strength": 0.07 }
+  "ST":  { "finishing": 0.45, "dribbling": 0.11, "pace": 0.09, "aerial": 0.08, "vision": 0.07, "passing": 0.07, "strength": 0.07, "longShots": 0.06 }
 }

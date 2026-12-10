@@ -42,14 +42,29 @@ GROUP = {"GK": "GK", "RB": "DEF", "CB": "DEF", "LB": "DEF", "RWB": "DEF", "LWB":
 LEAGUE_PERF_BONUS = {"eng1": 2.5, "esp1": 1.5, "ger1": 0.5, "ita1": 0.5, "fra1": -1.0,
                      # Second tiers (Phase 12): a 7.0 there is worth much less than a 7.0 in the top flight.
                      "eng2": -6.5, "esp2": -9.5, "ger2": -9.5, "ita2": -9.5, "fra2": -9.5}
-# Premier League market values run high for the same ability; divide them down first.
-LEAGUE_VALUE_DEFLATOR = {"eng1": 1.25, "esp1": 1.0, "ger1": 1.0, "ita1": 1.0, "fra1": 1.0,
+PERF_AMPLITUDE = 15.0
+# Share of the team's rating lift taken out of each player's FotMob rating (see build_world).
+TEAM_RATING_SHARE = 0.30     # half of the 0.06-per-0.1 effect measured on outfield players
+TEAM_RATING_SHARE_GK = 0.20  # half of the 0.04-per-0.1 effect measured on keepers
+# Market-value inflation by league, divided out first, so a rating means the same in every
+# league. Measured first on 1,005 top-flight outfield players (at the same FotMob rating, age and
+# position, values run x2.97 in the Premier League against LaLiga), then fitted together with
+# the age and keeper terms against the EA FC 27 launch ratings across all ten leagues. Only
+# league-wide settings are fitted; no player is copied. The price gap stays in the game's market
+# values (src/engine/value.ts leaguePrice), just not in the ratings.
+LEAGUE_VALUE_DEFLATOR = {"eng1": 1.86, "esp1": 0.91, "ger1": 1.14, "ita1": 1.17, "fra1": 1.13,
                          "eng2": 1.25, "esp2": 1.0, "ger2": 1.0, "ita2": 1.0, "fra2": 1.0}
+# Market value -> level, by age: young players' values include future growth (marked down),
+# older players' values are depressed by resale and contract length (marked up). Fitted with the
+# league and keeper terms against the EA FC 27 launch ratings (season-start set, 2,737 players).
+AGE_VALUE_ADJ = {a: float({16: -10, 17: -9, 18: -8, 19: -6.5, 20: -5, 21: -4, 22: -3.4, 23: -2.4,
+                           24: -1.4, 25: -0.3, 26: 0.9, 27: 0.9, 28: 0.9, 29: 3.2, 30: 5.2, 31: 6.0,
+                           32: 8.0}.get(a, 9.4)) for a in range(16, 39)}
+# Keepers' market values run low for their quality.
+GK_VALUE_BONUS = 1.2
 # Second-tier market values are depressed relative to ability (less visibility, fewer buyers),
-# so second-tier players get points added to their value level. Calibrated so best-11 averages
-# land at: Championship ~67-77 (its best overlapping the weakest Premier League sides),
-# other second tiers ~63-71. Top tiers: 0.
-LEAGUE_VALUE_BONUS = {"eng2": 2.7, "esp2": 2.5, "ger2": 1.5, "ita2": 2.5, "fra2": 3.3}
+# so second-tier players get points added to their value level. Top tiers: 0.
+LEAGUE_VALUE_BONUS = {"eng2": 1.8, "esp2": 4.6, "ger2": 4.2, "ita2": 3.7, "fra2": 2.7}
 
 # Position baselines: how far above (+) or below (-) the player's level an attribute
 # sits for an average player of that position group, before the stats shape it.
@@ -122,7 +137,9 @@ PEN_CONVERSION = 0.78  # share of penalties scored in the top five leagues
 # part season reads 0.7 km/h lower for the same player (fewer sprints to beat), so it is raised.
 SPEED_FILE = Path(__file__).resolve().parent / "data" / "top_speeds.csv"
 PART_SEASON_GAP = 0.7
-SPEED_LEAGUE = {"Bundesliga": "ger1", "LaLiga": "esp1", "Ligue 1": "fra1", "Serie A": "ita1"}
+SPEED_LEAGUE = {"Bundesliga": "ger1", "LaLiga": "esp1", "Ligue 1": "fra1", "Serie A": "ita1",
+                "Premier League": "eng1", "Championship": "eng2", "LaLiga 2": "esp2",
+                "2. Bundesliga": "ger2", "Serie B": "ita2", "Ligue 2": "fra2"}
 # The speed lists' spelling -> FotMob's, where the two differ by more than accents or word order.
 SPEED_ALIASES = {"albert lokonga": "Albert Sambi Lokonga", "alex grimaldo": "Alejandro Grimaldo",
                  "joe scally": "Joseph Scally", "luca waldschmidt": "Gian-Luca Waldschmidt",
@@ -142,24 +159,47 @@ def speed_name(name: str) -> str:
     return " ".join(sorted(plain.split()))
 
 
+# Cup and international figures come from a handful of games, so they sit below a full league
+# season's maximum: across the players measured both ways, UEFA and World Cup maxima averaged about
+# 0.8 km/h lower. Very short spells are left out.
+INTERNATIONAL_GAP = 0.8
+INTERNATIONAL_MIN_MINUTES = 180
+INTERNATIONAL_MIN_KM = 15.0
+
+
+def speed_tier(period: str) -> tuple[int, float] | None:
+    """(tier, km/h to add) for a list's period label, or None to skip the row."""
+    import re
+    if "full season" in period or period == "2025/26" or (period.startswith("2025/26")
+                                                          and "bundesliga.com" in period):
+        return 0, 0.0
+    if "MD13" in period or "ligue1.com" in period or "season to date" in period:
+        return 1, PART_SEASON_GAP
+    if any(k in period for k in ("UCL", "UEFA", "EURO", "FIFA World Cup")):
+        mins = re.search(r"apps/(\d+) min", period)
+        km = re.search(r"([\d.]+) km total", period)
+        if (mins and int(mins.group(1)) < INTERNATIONAL_MIN_MINUTES) or (
+                km and float(km.group(1)) < INTERNATIONAL_MIN_KM):
+            return None
+        return 2, INTERNATIONAL_GAP
+    return 2, 0.0
+
+
 def load_top_speeds(path: Path = SPEED_FILE) -> dict[tuple[str, str], tuple[float, float]]:
     """(name key, league id) -> (km/h, trust). League tracking for a full season is trusted most;
-    a part season next; press lists and Champions League figures least."""
+    a part season next; press lists, cup and international figures least."""
     import csv
     if not path.exists():
         return {}
     found: dict[tuple[str, str], dict[int, list[float]]] = {}
     for r in csv.DictReader(path.open(encoding="utf-8")):
-        kmh, period = float(r["kmh"]), r["period"]
-        if period.startswith("2025/26") and ("full season" in period or period == "2025/26"
-                                             or "bundesliga.com" in period):
-            tier = 0
-        elif "MD13" in period or "ligue1.com" in period:
-            tier, kmh = 1, kmh + PART_SEASON_GAP
-        else:
-            tier = 2
+        if r["league"] not in SPEED_LEAGUE:
+            continue  # outside the game's ten leagues
+        tier = speed_tier(r["period"])
+        if tier is None:
+            continue
         key = (speed_name(r["name"]), SPEED_LEAGUE[r["league"]])
-        found.setdefault(key, {}).setdefault(tier, []).append(kmh)
+        found.setdefault(key, {}).setdefault(tier[0], []).append(float(r["kmh"]) + tier[1])
     trust = {0: 0.9, 1: 0.8, 2: 0.7}
     out = {}
     for key, tiers in found.items():
@@ -192,7 +232,7 @@ RECIPE = {
 
 
 # Profile keys about the body (compared across every position, trusted whatever the minutes).
-BODY_KEYS = ("height", "youth", "age_prime", "age_stamina")
+BODY_KEYS = ("height", "youth", "age_prime", "age_stamina", "quick_age")
 
 # Possession adjustment. Defensive counts are scaled to a 50% opponent share of the ball,
 # passing volume to a 50% own share; creation counts only half way (good teams also create
@@ -234,7 +274,7 @@ def clamp(x: float, lo: float = 1, hi: float = 99) -> float:
 
 # ------------------------------------------------------------------ level
 
-def value_level(value_eur: float, age: int, league_id: str) -> float:
+def value_level(value_eur: float, age: int, league_id: str, position: str = "") -> float:
     """Market value -> overall level.
 
     log-linear: every doubling of value adds about 3.3 points.
@@ -244,42 +284,60 @@ def value_level(value_eur: float, age: int, league_id: str) -> float:
     """
     v = max(value_eur, 100_000) / LEAGUE_VALUE_DEFLATOR.get(league_id, 1.0)
     level = 63 + 11 * math.log10(v / 1_000_000)
-    age_adj = {16: -9, 17: -8, 18: -7, 19: -5.5, 20: -4, 21: -3, 22: -2, 23: -1}.get(age, 0)
-    if age >= 29:
-        age_adj = min(2 * (age - 28), 9)
-    return level + age_adj + LEAGUE_VALUE_BONUS.get(league_id, 0.0)
+    age_adj = AGE_VALUE_ADJ[min(max(age, 16), 38)]
+    gk = GK_VALUE_BONUS if position == "GK" else 0.0
+    return level + age_adj + gk + LEAGUE_VALUE_BONUS.get(league_id, 0.0)
 
 
 def perf_level(rating: float | None, minutes: float, league_id: str) -> float | None:
     """FotMob average rating -> overall level, before the league bonus.
 
     S-shaped so that very high ratings (often small samples or set-piece takers) cannot run away:
-    72 + 22 * tanh(rating - 6.75):  6.0 -> 58, 6.3 -> 63, 6.75 -> 72, 7.3 -> 83, 7.8 -> 89, 8.3 -> 92.
+    72 + 15 * tanh(rating - 6.75):  6.0 -> 62.5, 6.3 -> 65.7, 6.75 -> 72, 7.3 -> 79.5, 7.8 -> 83.6,
+    8.3 -> 85.7. The slope was fitted against the EA FC 27 launch ratings: a steeper curve (22) let
+    a run of high FotMob scores lift players above where every other signal put them.
     """
     if rating is None or minutes <= 0:
         return None
-    return 72 + 22 * math.tanh(rating - 6.75) + LEAGUE_PERF_BONUS.get(league_id, 0)
+    return 72 + PERF_AMPLITUDE * math.tanh(rating - 6.75) + LEAGUE_PERF_BONUS.get(league_id, 0)
 
 
-def blend_level(v_level: float, p_level: float | None, minutes: float) -> float:
-    """Trust performance more with more minutes: 0 at 0 min, ~0.45 at 2,700 min (a full season)."""
+# How much FotMob's rating says about a player's quality, by position: its correlation with
+# market value among 1,406 top-flight players with 900+ minutes was ST 0.55, W 0.51, AM 0.50,
+# DM/CM 0.50, CB 0.40, FB 0.40, GK 0.15. The rating's weight is scaled by (corr / 0.55)^2, so a
+# high-rated wing-back or centre-back moves less than a high-rated striker. Keepers are floored
+# at 0.3 because their market values are a weak guide too.
+PERF_TRUST = {"ST": 1.0, "W": 0.86, "AM": 0.83, "MID": 0.83, "FB": 0.53, "CB": 0.53, "GK": 0.3}
+PERF_TRUST_GROUP = {"GK": "GK", "CB": "CB", "RB": "FB", "LB": "FB", "RWB": "FB", "LWB": "FB",
+                    "DM": "MID", "CM": "MID", "AM": "AM", "RM": "W", "LM": "W", "RW": "W", "LW": "W",
+                    "ST": "ST"}
+
+
+def blend_level(v_level: float, p_level: float | None, minutes: float, position: str = "ST") -> float:
+    """Trust performance more with more minutes (up to ~0.45 of the level over a full season for a
+    striker) and less at positions where the rating says less about quality (PERF_TRUST)."""
     if p_level is None:
         return v_level
-    w = 0.6 * minutes / (minutes + 900)
+    w = 0.6 * minutes / (minutes + 900) * PERF_TRUST[PERF_TRUST_GROUP.get(position, "MID")]
     return (1 - w) * v_level + w * p_level
+
+
+STRETCH_FROM = 70.0
+STRETCH = 0.43
 
 
 def stretch_level(level: float) -> float:
     """Spread the top of the scale so elite players and elite teams stand out.
 
-    Below 73 (the median player) nothing changes. Above it, every point counts 1.36 points,
-    so 78 -> 79.8, 84 -> 88.0. Above 88 the stretch is halved again so the very best land
-    around 90-94 instead of running past 95. This widens the gap between title contenders
-    and mid-table sides without moving the middle of the league.
+    Below 70 nothing changes. Above it, every point counts 1.43 points, so 75 -> 77.2,
+    80 -> 84.3. Above 88 the stretch is halved again so the very best land around 90-94
+    instead of running past 95. The slope was set so the number of players at each level
+    matches the EA FC 27 launch ratings (91 at 85+, 413 at 80+, 800 at 77+ across the ten
+    leagues); the order of players does not depend on it.
     """
-    if level <= 73:
+    if level <= STRETCH_FROM:
         return level
-    s = level + 0.36 * (level - 73)
+    s = level + STRETCH * (level - STRETCH_FROM)
     if s > 88:
         s = 88 + (s - 88) * 0.5
     return min(s, 94.0)
@@ -397,6 +455,7 @@ def per90_profile(stats_by_season: list[tuple[dict, float]], height: float | Non
     profile["youth"] = float(-abs(age - 21))  # peaks around 21: used for pace/dribbling/stamina hints
     profile["age_prime"] = float(-abs(age - 28))
     profile["age_stamina"] = float(-abs(age - 25) - max(0, age - 30))
+    profile["quick_age"] = float(-max(0, age - 23))  # quickness fades from the mid-20s
     # Shots from poor positions: volume of shots weighted by how far below 0.12 xG per shot they are.
     shots, xg90 = profile.get("shots_p90"), profile.get("xg_p90")
     if shots and xg90 is not None and shots > 0:
@@ -454,6 +513,59 @@ def estimated_speed(position: str, age: int, height: float | None, dribbles: flo
     # position's average, which keeps the order for under 2% more error; the age part is kept
     # as fitted (widening it sent a 41-year-old to 27 km/h).
     return age_part + SPEED_POS_MEAN[group] + ESTIMATE_STRETCH * (rest - SPEED_POS_MEAN[group])
+
+
+# Pace is half top speed and half quickness (how sharp he is over the first yards and past a
+# man), as football games split it into sprint speed and acceleration. There is no acceleration
+# data, so quickness comes from take-ons won, sprints per 90 (Premier League only) and age.
+# Take-ons and sprints are ranked against players of the same position (centre-backs rarely take
+# anyone on, so ranking them against wingers would call every centre-back slow), and the result
+# sits around that position's real average top speed (Premier League tracking).
+QUICK_RECIPE = [("dribbles", 0.50), ("sprints", 0.25), ("quick_age", 0.25)]
+POS_SPEED = {"CB": 33.12, "FB": 33.67, "CM": 32.49, "AM": 33.23, "W": 34.14, "ST": 33.77}  # km/h
+QUICK_SD = 9.5    # one standard deviation of top-speed pace within a position (1.2 km/h)
+PACE_BLEND_STRETCH = 1.1  # the halves agree only partly (r 0.43), so averaging narrows the spread
+
+
+def quick_pool(position: str) -> str:
+    return "OUT:" + SPEED_GROUP.get(position, "CM")
+
+
+def quickness_raw(profile: dict, pcts: "Percentiles", minutes: float, position: str) -> float:
+    """Weighted percentiles of the quickness stats; stats shrunk towards 0.5 for low minutes."""
+    shrink = minutes / (minutes + 900.0)
+    num = den = 0.0
+    for key, w in QUICK_RECIPE:
+        if key == "quick_age":
+            p = pcts.pct("ALL", key, profile.get(key))
+        else:
+            p = pcts.pct(quick_pool(position), key, profile.get(key))
+            if p is not None:
+                p = 0.5 + (p - 0.5) * shrink
+        if p is None:
+            continue
+        num += p * w
+        den += w
+    return num / den if den else 0.5
+
+
+def quickness(profile: dict, pcts: "Percentiles", minutes: float, position: str) -> float:
+    """0..1: where his quickness score ranks among top-flight players of his position (key
+    "quick", filled by the build), so it spreads as evenly as a single stat."""
+    raw = quickness_raw(profile, pcts, minutes, position)
+    ranked = pcts.pct(quick_pool(position), "quick", raw)
+    return raw if ranked is None else ranked
+
+
+def blended_pace(position: str, speed_pace: float, quick: float) -> float:
+    """Half top speed, half quickness; keepers keep top speed alone (it hardly matters)."""
+    if position == "GK":
+        return speed_pace
+    from statistics import NormalDist
+    mid = PACE_BASE + (POS_SPEED[SPEED_GROUP.get(position, "CM")] - PACE_AT_KMH) * PACE_PER_KMH
+    quick_pace = mid + QUICK_SD * NormalDist().inv_cdf(min(0.98, max(0.02, quick)))
+    blend = 0.5 * speed_pace + 0.5 * quick_pace
+    return mid + PACE_BLEND_STRETCH * (blend - mid)
 
 
 def pace_rating(position: str, age: int, profile: dict, minutes: float) -> float:
@@ -544,6 +656,56 @@ def personality(key: str, years_at_club: float, academy: bool, captain: bool, ap
         "ambition": int(round(clamp(ambition, 1, 20))),
         "professionalism": int(round(clamp(professionalism, 1, 20))),
     }
+
+
+# ------------------------------------------------------------------ longevity
+
+# How many years later (+) or earlier (-) than usual a player's decline sets in. Published work
+# puts the spread of individual peak ages at an SD of 3-4 years; part of that is measurement
+# noise, so the trait's spread is 2 years.
+LONGEVITY_SD = 2.0
+# Share of big-5 regulars at 29 (1,500+ minutes) still regulars (900+ minutes) at each age,
+# 2012/13-2025/26 (aging research, docs/Player Ratings Report.md). Beyond 37 it is extended
+# at the same rate.
+REGULAR_SURVIVAL = {29: 1.0, 31: 0.58, 33: 0.32, 35: 0.14, 37: 0.05, 39: 0.015, 41: 0.004, 43: 0.001}
+# Positions age at different speeds: keepers last longest, then centre-backs; wingers and
+# attacking midfielders fade first, full-backs next. Must match POSITION_AGE_OFFSET in
+# src/engine/development.ts.
+POSITION_AGE_OFFSET = {"GK": 3, "CB": 1, "LW": -1, "RW": -1, "LM": -1, "RM": -1, "AM": -1,
+                       "LB": -0.5, "RB": -0.5, "LWB": -0.5, "RWB": -0.5}
+
+
+def survival_share(age: float) -> float:
+    ages = sorted(REGULAR_SURVIVAL)
+    if age <= ages[0]:
+        return 1.0
+    for a, b in zip(ages, ages[1:]):
+        if age <= b:
+            sa, sb = math.log(REGULAR_SURVIVAL[a]), math.log(REGULAR_SURVIVAL[b])
+            return math.exp(sa + (sb - sa) * (age - a) / (b - a))
+    return REGULAR_SURVIVAL[ages[-1]]
+
+
+def longevity(age: int, position: str, minutes: float, key: str) -> float:
+    """The player's longevity trait in years, from the evidence there is.
+
+    Nobody is set by hand. Still being a regular late in a career is the evidence: if only 14% of
+    regulars at 29 are still regulars at 35, a 35-year-old regular is from the slow-ageing end of
+    the spread. Treating survival as "longevity above a threshold", the expected trait of a
+    survivor is SD * pdf(z) / share, where share = P(longevity > threshold). Everyone else (the
+    young, and older players who no longer play much) draws from the usual spread. A small
+    deterministic draw around the estimate keeps two veterans of the same age from being equal.
+    """
+    from statistics import NormalDist
+    nd = NormalDist()
+    draw = nd.inv_cdf(min(0.999, max(0.001, 0.5 + stable_noise(key, "longevity", 0.5))))
+    body_age = age - POSITION_AGE_OFFSET.get(position, 0)
+    if body_age > 30 and minutes >= 900:
+        share = survival_share(body_age)
+        z = nd.inv_cdf(1 - share)
+        mean = LONGEVITY_SD * math.exp(-z * z / 2) / math.sqrt(2 * math.pi) / share
+        return round(clamp(mean + draw * 0.8, -4, 8), 1)
+    return round(clamp(draw * LONGEVITY_SD, -4, 6), 1)
 
 
 # ------------------------------------------------------------------ money

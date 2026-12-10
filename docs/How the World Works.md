@@ -52,6 +52,8 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - The top 4 go straight to the quarter-finals; 5th to 12th play two-legged play-offs.
   - The final is one match.
   - The Europa League and Conference League places bring money but have no matches.
+- **When they start:** a Start of Season save plays the cups and the Champions League from the first season. A Live save starts in December, part-way through, so it joins them from the next season.
+- **Finding them:** one Competition dropdown on the Table and Cups pages lists the ten leagues, this season's cups, Europe and play-offs. Competitions not running yet are shown as "From next season".
 
 ## 3. How a match is decided
 
@@ -222,7 +224,10 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - 13 attributes, each 1 to 99, built from real per-90 statistics.
   - The overall is a position-weighted average of the attributes.
   - Out of position: 92% within the same group (defence, midfield, attack), 75% outside it, 35% for a keeper outfield or an outfielder in goal.
-  - Pace comes from measured top speed wherever it is published (whole Premier League and Bundesliga, the fastest players in LaLiga, Ligue 1 and the Champions League); strength, stamina and aerial ability are only loosely tied to how good a player is. See the [player ratings report](Player%20Ratings%20Report.md).
+  - Pace is half measured top speed (published for about 2,800 players across league, UEFA and World Cup tracking) and half quickness. Strength, stamina and aerial ability are only loosely tied to how good a player is.
+  - How good a player is blends his market value, with each league's price inflation taken out, and his FotMob match ratings, corrected for team strength and position. League, age and keeper settings were fitted to the EA FC 27 launch ratings; no player is copied.
+  - A Start of Season save uses ratings as they stood on 1 August 2026. A Live save uses what is known today.
+  - See the [player ratings report](Player%20Ratings%20Report.md).
 - **Development, every summer:**
 
   | Age | Expected change |
@@ -231,14 +236,20 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   | 20 | +3.5 |
   | 24 | +1 |
   | 27 | 0 |
-  | 30 | −1.1 |
-  | 35 | −4 |
+  | 30 | −1.3 |
+  | 33 | −3.1 |
+  | 35 | −4.3 |
 
-  - Goalkeepers follow the curve three years later.
+  - The curve shifts by position, from published aging research:
+    - goalkeepers 3 years later;
+    - centre-backs 1 year later;
+    - full-backs half a year earlier;
+    - wingers and attacking midfielders 1 year earlier.
+  - **Longevity.** Every player has a hidden longevity trait: years by which his decline comes later or earlier, with a spread of 2 years. For real players it is read from their record: a regular at 36 is a slow ager (Modrić +5.8, Giroud +5.5). Nobody is set by hand.
   - **Modifiers:** professionalism; playing time for under-24s (+1 for half the minutes, −0.8 for almost none); average match rating; and now how well a new signing settled.
-  - Growth slows near the player's potential. Pace and stamina fade first; vision and positioning last.
+  - Growth slows near the player's potential. Dribbling and pace fade first, then stamina; passing, vision and positioning barely fade.
 - **Leaving the game:**
-  - Players out of contract retire from age 32 (5%), rising to 85% at 38.
+  - Players out of contract retire from age 32 (5%), rising to 85% at 38. Keepers retire about three years later, and longevity counts half.
   - Good players often move abroad instead.
   - Computer clubs trim squads to 28.
   - Every club promotes 1 or 2 academy graduates a year. Better clubs have better academies, and about 7% of graduates have a potential near 88.
@@ -246,7 +257,10 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - A win adds 3, a loss takes 3, and a match rating of 8 or more adds 2.
   - Being left out costs more for ambitious players.
   - An ambitious player at 25 or below becomes unsettled.
-- **Value** follows a formula fitted to 2,452 real market values: overall, age and potential, capped near €250M. Real players keep part of their real-world premium, which fades each year.
+- **Value** follows a formula fitted to 5,059 real market values: overall, age, potential and league, capped near €250M.
+  - Each league has its own price level: Premier League ×2.17, Serie A ×1.45, Ligue 1 ×1.34, Bundesliga ×1.29, LaLiga ×1.07, second tiers ×0.5–1.24.
+  - A move between leagues re-prices the player.
+  - Real players keep part of their real-world premium, which fades each year.
 
 ## 10. The real world and the news
 

@@ -114,6 +114,23 @@ describe("season loop", () => {
     expect(fresh.fixtures.every((f) => !f.result && !f.real)).toBe(true);
   });
 
+  it("a Start of Season save uses ratings as they stood when the season began; Live uses today's", () => {
+    const snap = syntheticSnapshot(1, 6, 3);
+    const p = snap.players[0];
+    const startAttrs = { ...p.attrs, finishing: 40, passing: 41 };
+    p.seasonStart = { attrs: startAttrs, potential: 77, value: 1_234_000 };
+
+    const fresh = newGame(snap, { userClubId: "c11", startMode: "season-start", seed: 1 });
+    expect(fresh.players[p.id].attrs).toEqual(startAttrs);
+    expect(fresh.players[p.id].potential).toBe(77);
+    expect(fresh.players[p.id].value).toBe(1_234_000);
+    expect("seasonStart" in fresh.players[p.id]).toBe(false);
+
+    const live = newGame(snap, { userClubId: "c11", startMode: "live", seed: 1 });
+    expect(live.players[p.id].attrs).toEqual(p.attrs);
+    expect("seasonStart" in live.players[p.id]).toBe(false);
+  });
+
   it("injuries in a Start of Season save keep their remaining length", () => {
     const snap = syntheticSnapshot(1, 6, 2);
     const p = snap.players[0];

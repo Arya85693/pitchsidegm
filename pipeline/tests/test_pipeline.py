@@ -178,8 +178,8 @@ def test_wage_targets_for_a_72_rated_regular():
 
 
 def test_stretch_level_keeps_median_and_spreads_top():
-    assert R.stretch_level(60) == 60 and R.stretch_level(73) == 73
-    assert R.stretch_level(84) == pytest.approx(87.96, abs=0.01)
+    assert R.stretch_level(60) == 60 and R.stretch_level(70) == 70
+    assert R.stretch_level(80) == pytest.approx(84.3, abs=0.01)
     assert R.stretch_level(80) - R.stretch_level(76) > 4  # top band spread out
     assert R.stretch_level(93) <= 94
 
@@ -306,10 +306,28 @@ def test_speed_lists_match_names_in_any_order_and_prefer_league_tracking(tmp_pat
     assert R.speed_name("Min-Jae Kim") == R.speed_name("Kim Min-jae")
     assert speeds[(R.speed_name("Min-Jae Kim"), "ger1")] == (33.5, 0.9)  # full season beats a cup list
     assert speeds[(R.speed_name("A Winger"), "ger1")] == (35.0 + R.PART_SEASON_GAP, 0.8)
-    assert speeds[(R.speed_name("Joseph Scally"), "ger1")] == (34.6, 0.7)  # fastest of the press lists
+    # Cup figures are raised to the league-season scale; the fastest of the lists counts.
+    assert speeds[(R.speed_name("Joseph Scally"), "ger1")] == (34.6 + R.INTERNATIONAL_GAP, 0.7)
+
+
+def test_short_international_spells_are_left_out():
+    assert R.speed_tier("UEFA Champions League 2025/26, max over all 4 apps/92 min, team X") is None
+    assert R.speed_tier("FIFA World Cup 2026, max over 1 match(es) (4.0 km total distance)") is None
+    assert R.speed_tier("UEFA Nations League, max over all 6 apps/540 min") == (2, R.INTERNATIONAL_GAP)
+    assert R.speed_tier("2. Bundesliga 2025/26 full season (to matchday 34)")[0] == 0
 
 
 def test_a_listed_speed_moves_pace_most_of_the_way():
     guess = R.pace_rating("RW", 24, {}, 0)
     fast = R.pace_rating("RW", 24, {"listed_speed": 36.5, "listed_speed_trust": 0.9}, 0)
     assert fast > guess + 15
+
+
+def test_veterans_still_playing_are_slow_agers():
+    # Being a regular late in a career is the evidence; nobody is set by hand.
+    k = "p1"
+    assert R.longevity(38, "CM", 2000, k) > R.longevity(34, "CM", 2000, k) > R.longevity(31, "CM", 2000, k)
+    assert R.longevity(38, "CM", 2000, k) > R.longevity(38, "CM", 300, k)  # no longer playing: no evidence
+    # Keepers age later, so a 36-year-old keeper is less unusual than a 36-year-old winger.
+    assert R.longevity(36, "GK", 2000, k) < R.longevity(36, "LW", 2000, k)
+    assert -4 <= R.longevity(22, "ST", 0, "p2") <= 6

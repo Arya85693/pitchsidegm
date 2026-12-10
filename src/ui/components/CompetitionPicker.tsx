@@ -1,0 +1,54 @@
+/**
+ * One dropdown for every competition: the ten leagues, then this season's cups, Europe and
+ * play-offs. Competitions that are not running this season (a Live save joins the cups and
+ * Europe from the next season) are listed but cannot be picked.
+ */
+import { useNavigate } from "react-router-dom";
+import { CUP_NAMES, EUROPE_NAME, type CompWorld } from "../../engine/competitions";
+import { useWorld } from "../../game/GameContext";
+
+export function CompetitionPicker({ value }: { value: string }) {
+  const world = useWorld() as CompWorld;
+  const navigate = useNavigate();
+  const running = (world.competitions ?? []).filter((c) => c.season === world.meta.season);
+  const countries = [...new Set(world.leagues.map((l) => l.country))];
+  // Cups and Europe the game plays, listed even when they have not started yet.
+  const known = [
+    ...countries.filter((c) => CUP_NAMES[c]).map((c) => ({ id: `${c.toLowerCase()}-cup`, name: CUP_NAMES[c].name })),
+    { id: EUROPE_NAME.id, name: EUROPE_NAME.name },
+  ];
+  const waiting = known.filter((k) => !running.some((c) => c.id === k.id || c.name === k.name));
+
+  return (
+    <label className="inline-flex items-center gap-2 mb-4 text-sm">
+      <span className="label">Competition</span>
+      <select
+        value={value}
+        onChange={(e) => navigate(e.target.value)}
+        className="rounded-md bg-raised border border-line-strong px-2 py-1.5 min-w-56"
+      >
+        <optgroup label="Leagues">
+          {world.leagues.map((l) => (
+            <option key={l.id} value={`/table/${l.id}`}>{l.name}</option>
+          ))}
+        </optgroup>
+        {running.length > 0 && (
+          <optgroup label="Cups and Europe">
+            {running.map((c) => (
+              <option key={c.id} value={`/competitions/${c.id}`}>
+                {c.name}{c.clubIds.includes(world.meta.userClubId) ? " •" : ""}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {waiting.length > 0 && (
+          <optgroup label="From next season">
+            {waiting.map((k) => (
+              <option key={k.id} value="" disabled>{k.name}</option>
+            ))}
+          </optgroup>
+        )}
+      </select>
+    </label>
+  );
+}

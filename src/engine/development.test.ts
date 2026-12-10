@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEVELOPMENT_TUNING,
   applyChange,
+  curveAge,
   developWorld,
   eliteFactor,
   expectedChange,
@@ -31,6 +32,20 @@ describe("age curve", () => {
     expect(expectedChange(33)).toBeLessThan(-2);
     expect(expectedChange(15)).toBe(expectedChange(16));
     expect(expectedChange(41)).toBe(expectedChange(37));
+  });
+
+  it("times the decline by position and by the player's longevity", () => {
+    const at = (pos: Player["positions"][number], longevity = 0) => ({ positions: [pos], longevity }) as Player;
+    expect(curveAge(at("CM"), 31)).toBe(31);
+    expect(curveAge(at("GK"), 31)).toBe(28); // keepers about three years later
+    expect(curveAge(at("LW"), 31)).toBe(32); // wingers a year earlier
+    // +3 longevity: a plateau of three extra years after 27, then the usual decline.
+    expect(curveAge(at("CM", 3), 29)).toBe(27);
+    expect(curveAge(at("CM", 3), 33)).toBe(30);
+    expect(curveAge(at("CM", -2), 30)).toBe(32);
+    // Growth before 24 is untouched.
+    expect(curveAge(at("CM", 3), 21)).toBe(21);
+    expect(expectedChange(30.5)).toBeCloseTo((expectedChange(30) + expectedChange(31)) / 2, 5);
   });
 
   it("slows growth near the top of the scale", () => {
@@ -95,6 +110,11 @@ describe("applying a change", () => {
 });
 
 describe("market value model", () => {
+  it("prices the same player higher in a richer league", () => {
+    expect(modelValue(80, 26, 82, "eng1")).toBeGreaterThan(modelValue(80, 26, 82, "esp1") * 1.8);
+    expect(modelValue(80, 26, 82, "ger2")).toBeLessThan(modelValue(80, 26, 82, "ger1"));
+  });
+
   it("rises with overall and falls with age past the prime", () => {
     expect(modelValue(85, 25, 88)).toBeGreaterThan(modelValue(80, 25, 83) * 2);
     expect(modelValue(80, 33, 80)).toBeLessThan(modelValue(80, 27, 80) / 3);

@@ -11,6 +11,7 @@ import { postNews } from "../news";
 import { seasonStartYear } from "../calendar";
 import { bookTransfer, weeklyWageBill } from "../finance";
 import { ageOn, overall } from "../ratings";
+import { leaguePrice, roundMoney } from "../value";
 import type { Club, NewsItem, Player } from "../types";
 import type { GameWorld } from "../world";
 import { newId } from "../world";
@@ -111,6 +112,11 @@ export function completeTransfer(
 
   const squad = squadOfClub(world, buyer.id);
   bookSale(world, p, from, fee, years);
+  // A move to a richer league raises the player's price, a move to a poorer one lowers it.
+  const fromLeague = from ? world.clubs[from]?.leagueId : undefined;
+  if (fromLeague && fromLeague !== buyer.leagueId) {
+    p.value = roundMoney((p.value * leaguePrice(buyer.leagueId)) / leaguePrice(fromLeague));
+  }
   p.clubId = buyer.id;
   p.joined = world.meta.date;
   // A deal of N years runs to 30 June N seasons from now, counting the current season.

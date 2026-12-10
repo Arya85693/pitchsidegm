@@ -138,6 +138,9 @@ export interface Player {
   transferStatus: "none" | "listed" | "loanListed" | "requested" | "unsettled";
   /** What his club paid, spread over his first contract for the books (fairplay.ts). */
   book?: { cost: number; from: number; years: number } | null;
+  /** Hidden: years by which this player's decline comes later (+) or earlier (-) than usual.
+   *  Real players get it from their record (still a regular at 36 means a slow ager). */
+  longevity?: number;
   /** Hidden: how well he has settled at his new club this season (settling.ts). */
   settle?: { clubId: string; fit: number; until: string } | null;
   /** Why he is listed or wants out, in plain words ("Surplus at centre-back"). */
@@ -351,6 +354,12 @@ export interface SaveMeta {
 }
 
 /** The real-world snapshot the pipeline produces (public/data/world.json). */
+/** A player as the snapshot ships him: the live ratings, plus his ratings as they stood when the
+ *  season began (used by Start of Season saves, which must not know this season's form). */
+export interface SnapshotPlayer extends Player {
+  seasonStart?: { attrs: Attributes; potential: number; value: number };
+}
+
 export interface WorldSnapshot {
   version: string;       // e.g. "2026-12-10"
   generatedAt: string;   // ISO timestamp
@@ -360,7 +369,7 @@ export interface WorldSnapshot {
   leagues: League[];
   clubs: Club[];
   /** Players with attributes but without overall: the game computes overall from attrs. */
-  players: Player[];
+  players: SnapshotPlayer[];
   /** Every league fixture of the season with real dates. Results filled for matches already played. */
   fixtures: Fixture[];
   /** The real table as of `version`, per league id. Used by the Live start. */

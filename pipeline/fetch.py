@@ -183,6 +183,10 @@ def seasons_for(today: date) -> list[str]:
 
 
 SEASONS = seasons_for(date.today())
+# One more season back, for ratings as they stood at the start of the current season (a Start of
+# Season save may only use what was known then: the last two completed seasons).
+_y = int(SEASONS[1][:4]) - 1
+HISTORY_SEASON = f"{_y}/{_y + 1}"
 
 
 # Player-level stat files used by the rating model, plus three club-level files.
@@ -208,7 +212,7 @@ def stats_dir(league_id: int, season: str) -> Path:
 def fetch_stats(leagues: dict[int, str] = LEAGUES) -> None:
     for lid in leagues:
         links = stat_links(lid)
-        for season in SEASONS:
+        for season in SEASONS + [HISTORY_SEASON]:
             for rel in links.get(season, []):
                 season_dir = stats_dir(lid, season)
                 top = season_dir / "topstats.json"

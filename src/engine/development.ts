@@ -28,8 +28,8 @@ export const DEVELOPMENT_TUNING = {
   /** Expected change in overall over one year, by age on 1 July. */
   ageCurve: {
     16: 6, 17: 5.5, 18: 4.8, 19: 4.2, 20: 3.5, 21: 2.8, 22: 2.1, 23: 1.5, 24: 1.0,
-    25: 0.5, 26: 0.2, 27: 0, 28: -0.3, 29: -0.7, 30: -1.1, 31: -1.6, 32: -2.1,
-    33: -2.7, 34: -3.3, 35: -4.0, 36: -4.7, 37: -5.5,
+    25: 0.5, 26: 0.2, 27: 0, 28: -0.3, 29: -0.8, 30: -1.3, 31: -1.9, 32: -2.5,
+    33: -3.1, 34: -3.7, 35: -4.3, 36: -5.0, 37: -5.7,
   } as Record<number, number>,
   /** Growth slows as a player nears their potential: full speed with this much room left. */
   fullSpeedRoom: 4,
@@ -63,21 +63,36 @@ export const DEVELOPMENT_TUNING = {
   trimTo: 28,
 };
 
-/** How strongly each attribute follows the yearly change, when growing and when declining. */
+/**
+ * How strongly each attribute follows the yearly change, when growing and when declining.
+ * The decline order follows the aging research (docs/Player Ratings Report.md): dribbling and
+ * top speed go first, repeated sprints next, endurance slowly (total distance falls only about
+ * 0.5% a year); passing, vision and reading the game hold up or improve into the early thirties.
+ */
 const ATTR_SHAPE: Record<keyof Attributes, { grow: number; decline: number }> = {
   pace: { grow: 1.1, decline: 1.7 },
-  stamina: { grow: 1.1, decline: 1.4 },
+  stamina: { grow: 1.1, decline: 1.0 },
   strength: { grow: 1.3, decline: 0.8 },
-  finishing: { grow: 1.0, decline: 0.8 },
-  longShots: { grow: 0.9, decline: 0.7 },
-  passing: { grow: 1.0, decline: 0.5 },
-  vision: { grow: 1.0, decline: 0.4 },
-  crossing: { grow: 0.9, decline: 0.8 },
-  dribbling: { grow: 1.0, decline: 1.2 },
+  finishing: { grow: 1.0, decline: 0.6 },
+  longShots: { grow: 0.9, decline: 0.6 },
+  passing: { grow: 1.0, decline: 0.2 },
+  vision: { grow: 1.0, decline: 0.1 },
+  crossing: { grow: 0.9, decline: 0.7 },
+  dribbling: { grow: 1.0, decline: 1.5 },
   tackling: { grow: 1.0, decline: 0.8 },
-  positioning: { grow: 1.0, decline: 0.4 },
+  positioning: { grow: 1.0, decline: 0.2 },
   aerial: { grow: 0.9, decline: 0.7 },
   goalkeeping: { grow: 1.0, decline: 0.6 },
+};
+
+/**
+ * How many years later (+) or earlier (-) each position's decline sets in. Keepers peak and fade
+ * about three years later; centre-backs a year later; wingers and attacking midfielders, whose
+ * game rests on dribbling and speed, a year earlier; full-backs half a year earlier.
+ * Must match POSITION_AGE_OFFSET in pipeline/ratings.py.
+ */
+export const POSITION_AGE_OFFSET: Partial<Record<Position, number>> = {
+  GK: 3, CB: 1, LW: -1, RW: -1, LM: -1, RM: -1, AM: -1, LB: -0.5, RB: -0.5, LWB: -0.5, RWB: -0.5,
 };
 
 /** Date development and ages are measured on: 1 July after the season ends. */
@@ -89,7 +104,8 @@ export function expectedChange(age: number): number {
   const curve = DEVELOPMENT_TUNING.ageCurve;
   if (age <= 16) return curve[16];
   if (age >= 37) return curve[37];
-  return curve[age];
+  const lo = Math.floor(age);
+  return lo === age ? curve[age] : curve[lo] + (curve[lo + 1] - curve[lo]) * (age - lo);
 }
 
 /** Growth still expected from this age on (sum of positive yearly changes). */
@@ -99,9 +115,24 @@ export function remainingGrowth(age: number): number {
   return total;
 }
 
-/** Goalkeepers mature and decline about three years later than outfield players. */
+/**
+ * The age on the development curve. From 24 the position moves the whole curve (keepers mature
+ * and decline about three years later). A player's longevity then holds off the decline: one
+ * with +3 plateaus for three extra years after 27 before fading at the usual rate; one with -2
+ * starts fading two years early.
+ */
 export function curveAge(p: Player, age: number): number {
-  return p.positions[0] === "GK" && age >= 24 ? Math.max(24, age - 3) : age;
+  if (age < 24) return age;
+  const shifted = Math.max(24, age - (POSITION_AGE_OFFSET[p.positions[0]] ?? 0));
+  const l = p.longevity ?? 0;
+  const delay = l >= 0 ? Math.min(l, Math.max(0, shifted - 27)) : l;
+  return Math.max(24, shifted - delay);
+}
+
+/** The age used for retirement: position matters fully, longevity half (the body may last, but
+ *  most players still stop in their mid-thirties). */
+export function retireAge(p: Player, age: number): number {
+  return age - (POSITION_AGE_OFFSET[p.positions[0]] ?? 0) - (p.longevity ?? 0) / 2;
 }
 
 /** Share of the league minutes a player played this season (0 to 1). */
@@ -203,15 +234,16 @@ function leaves(p: Player, age: number, endYear: number, rng: Rng): "retirement"
   const t = DEVELOPMENT_TUNING;
   if (!p.clubId && next(rng) < t.unsignedLeave) return age >= 33 ? "retirement" : "abroad";
   const contractOver = !p.clubId || p.contract.expires <= endYear;
-  if (age < 32 || (!contractOver && age < 35)) return null;
-  let chance = t.retireChance[Math.min(38, age)] ?? 0;
+  const ra = Math.round(retireAge(p, age));
+  if (ra < 32 || (!contractOver && ra < 35)) return null;
+  let chance = t.retireChance[Math.min(38, ra)] ?? 0;
   if (!contractOver) chance *= t.retireMidContract;
   const ovr = overall(p);
   if (ovr >= 82) chance *= 0.5;
   else if (ovr < 65) chance = Math.min(1, chance * 1.6);
   if (next(rng) >= chance) return null;
   // Most good players in their early thirties keep playing somewhere else (MLS, Saudi Arabia...).
-  return age <= 34 && ovr >= 70 && next(rng) < 0.75 ? "abroad" : "retirement";
+  return ra <= 34 && ovr >= 70 && next(rng) < 0.75 ? "abroad" : "retirement";
 }
 
 // ---------------------------------------------------------------------------
@@ -320,6 +352,8 @@ export function youthPlayer(
       ambition: clampTrait(normal(rng, 11, 4)),
       professionalism: clampTrait(normal(rng, 11, 4)),
     },
+    // Ages like anyone else: the usual spread of 2 years either way.
+    longevity: Math.round(Math.max(-4, Math.min(6, normal(rng, 0, 2))) * 10) / 10,
     contract: { wage: roundMoney(1500 + Math.max(0, potential - 65) * 400), expires: startYear + 3 },
     value: 0,
     injury: null,
@@ -336,7 +370,7 @@ export function youthPlayer(
   // Correct the overall so it lands on the intended level for the position.
   const drift = current - overallAt(player.attrs, position);
   if (drift !== 0) for (const k of ATTRIBUTE_KEYS) attrs[k] = clampRating(attrs[k] + drift);
-  player.value = roundMoney(modelValue(overall(player), age, potential));
+  player.value = roundMoney(modelValue(overall(player), age, potential, club.leagueId));
   return player;
 }
 
@@ -407,6 +441,7 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
     const beforePotential = p.potential;
     (p.history ??= []).push({ season, clubId: p.clubId, overall: before, potential: p.potential, value: p.value });
 
+    const league = p.clubId ? world.clubs[p.clubId]?.leagueId ?? null : null;
     const reason = leaves(p, age, endYear, rng);
     if (reason) {
       p.retired = season;
@@ -423,7 +458,7 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
     const noise = normal(rng, 0, age <= 23 ? t.noiseYoung : t.noiseOld);
     applyChange(p, planned + noise, rng);
     p.potential = reestimatePotential(p, curveAge(p, age), rng);
-    p.value = revalue(p, date, { overall: before, potential: beforePotential, age: age - 1 });
+    p.value = revalue(p, date, { overall: before, potential: beforePotential, age: age - 1 }, league);
     changes.push({ playerId: p.id, before, after: overall(p) });
   }
 

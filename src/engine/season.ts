@@ -108,9 +108,13 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   }
 
   const players: Record<string, Player> = {};
-  for (const p of clone.players) {
+  for (const { seasonStart, ...p } of clone.players) {
+    // A Start of Season save uses the ratings, potential and market value as they stood when
+    // the season began; a Live save uses today's.
+    const start = opts.startMode === "season-start" && seasonStart ? seasonStart : null;
     players[p.id] = {
       ...p,
+      ...(start ? { attrs: start.attrs, potential: start.potential, value: start.value } : {}),
       // A Live save keeps the real stats of the season so far. A Start of Season save
       // begins before a ball is kicked, so this season's real numbers are dropped.
       stats: (p.stats ?? []).filter((s) => opts.startMode === "live" || s.season !== clone.season),

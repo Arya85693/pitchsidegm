@@ -2,34 +2,51 @@
  * Market value: what a player would cost on the transfer market.
  *
  * The formula was fitted (least squares on the logarithm of value) to the real market
- * values of the 2,452 valued players in the 2026 snapshot. It explains about 91% of the
- * variation in log value using only overall, age and growth room:
+ * values of the 5,059 valued players in the 2026 snapshot, all ten leagues. It explains about
+ * 94% of the variation in log value using overall, age, growth room and league:
  *
- *   ln(value) = 2.615 + 0.1760 * overall
- *             + 0.0173 * (age - 27)^2        young and old players move away from the prime
- *             - 0.4769 * max(0, age - 29)    ...but players past 29 lose value fast
- *             + 0.0315 * (potential - overall)
+ *   ln(value) = 2.067 + 0.1789 * overall
+ *             + 0.0097 * (age - 27)^2        young and old players move away from the prime
+ *             - 0.3834 * max(0, age - 29)    ...but players past 29 lose value fast
+ *             + 0.1058 * (potential - overall)
+ *             + ln(league price level)
  *
- * (Refit with scripts/fit-values.ts whenever world.json changes.)
  * Every 5 overall points multiply value by about 2.4. The stored value ignores the
  * contract; asking prices (Phase 9) apply contractFactor on top, because a club with a
  * player in the last year of their deal risks losing them for nothing.
+ *
+ * Each league has its own price level. Ratings are league-neutral (an 80 is
+ * an 80 anywhere), but clubs pay more for the same player in a richer league: the Premier
+ * League's broadcast money makes its players cost about twice as much as an equal player
+ * in LaLiga. That factor stays with the club's league for good, so a player bought into the
+ * Premier League becomes more expensive and one sold out of it cheaper.
+ *
+ * (Refit with scripts/fit-values.ts whenever world.json changes.)
  */
 import { ageOn, overall } from "./ratings";
 import type { Player } from "./types";
 
 export const VALUE_MODEL = {
-  intercept: 2.61507,
-  perOverall: 0.17602,
-  agePrimeSquared: 0.0173,
-  perYearOver29: -0.47694,
-  perGrowthPoint: 0.03153,
+  intercept: 2.06724,
+  perOverall: 0.17887,
+  agePrimeSquared: 0.00974,
+  perYearOver29: -0.38342,
+  perGrowthPoint: 0.10584,
   /** Values are softly capped here: nobody is worth more than about this much. */
   softCap: 250_000_000,
   floor: 50_000,
+  /** Price level of each league against the average (multiplies value). */
+  leaguePrice: {
+    eng1: 2.17, ita1: 1.45, fra1: 1.34, ger1: 1.29, esp1: 1.07,
+    eng2: 1.24, fra2: 0.7, ita2: 0.64, esp2: 0.56, ger2: 0.51,
+  } as Record<string, number>,
 };
 
-export function modelValue(ovr: number, age: number, potential: number): number {
+export function leaguePrice(leagueId: string | null | undefined): number {
+  return (leagueId && VALUE_MODEL.leaguePrice[leagueId]) || 1;
+}
+
+export function modelValue(ovr: number, age: number, potential: number, leagueId?: string | null): number {
   const m = VALUE_MODEL;
   const ln =
     m.intercept +
@@ -37,7 +54,7 @@ export function modelValue(ovr: number, age: number, potential: number): number 
     m.agePrimeSquared * (age - 27) ** 2 +
     m.perYearOver29 * Math.max(0, age - 29) +
     m.perGrowthPoint * Math.max(0, potential - ovr);
-  const raw = Math.exp(ln);
+  const raw = Math.exp(ln) * leaguePrice(leagueId);
   // Soft cap: grows normally while small, flattens out near the cap.
   const capped = m.softCap * Math.tanh(raw / m.softCap);
   return Math.max(m.floor, capped);
@@ -58,14 +75,21 @@ export function roundMoney(v: number): number {
 
 /**
  * New value after a player's ratings change. Real players keep part of what makes their
- * real value differ from the formula (fame, shirt sales, league), and that difference
- * shrinks by half each season so the game's own judgement takes over.
+ * real value differ from the formula (fame, shirt sales), and that difference shrinks by
+ * half each season so the game's own judgement takes over. The league price level is part
+ * of the formula, so it never fades. `beforeLeague` is the league the value was set in.
  */
-export function revalue(player: Player, onDate: string, before: { overall: number; potential: number; age: number }): number {
+export function revalue(
+  player: Player,
+  onDate: string,
+  before: { overall: number; potential: number; age: number },
+  leagueId: string | null,
+  beforeLeague: string | null = leagueId,
+): number {
   const age = ageOn(player.birthDate, onDate);
   const ovr = overall(player);
-  const oldModel = modelValue(before.overall, before.age, before.potential);
+  const oldModel = modelValue(before.overall, before.age, before.potential, beforeLeague);
   const premium = oldModel > 0 && player.value > 0 ? player.value / oldModel : 1;
   const keep = Math.sqrt(Math.min(4, Math.max(0.25, premium)));
-  return roundMoney(modelValue(ovr, age, player.potential) * keep);
+  return roundMoney(modelValue(ovr, age, player.potential, leagueId) * keep);
 }

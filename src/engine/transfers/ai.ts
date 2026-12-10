@@ -689,7 +689,7 @@ export function signFromAbroad(world: GameWorld, club: Club, need: SquadNeed, rn
   if (!need.thin && current < need.weakest + 1) return false;
   const potential = clampRating(Math.max(current, current + Math.round(Math.max(0, 25 - age) * 0.8 + normal(rng, 0, 1.5))));
   // Clubs outside the big five sell for less than the same player would cost inside them.
-  const value = roundMoney(modelValue(current, age, potential) * (0.55 + next(rng) * 0.3));
+  const value = roundMoney(modelValue(current, age, potential, club.leagueId) * (0.55 + next(rng) * 0.3));
   if (value > club.finances.transferBudget) return false;
   const nations = AI_TUNING.abroadNations.filter((n) => pools.byNation[n]);
   const nation = nations.length ? pick(rng, nations) : club.country;

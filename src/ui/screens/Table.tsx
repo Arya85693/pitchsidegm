@@ -1,10 +1,11 @@
 /**
  * League tables for all five leagues, with European and relegation zones.
  */
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { PYRAMID } from "../../engine/pyramid";
 import { useWorld } from "../../game/GameContext";
 import { ClubLink, FormDots, PageTitle } from "../components/bits";
+import { CompetitionPicker } from "../components/CompetitionPicker";
 import { clubForm, table, userLeague } from "../lib/select";
 
 export function TableScreen() {
@@ -34,13 +35,7 @@ export function TableScreen() {
   return (
     <div>
       <PageTitle kicker={world.meta.season} title={league.name} />
-      <div className="flex flex-wrap gap-2 mb-4">
-        {world.leagues.map((l) => (
-          <Link key={l.id} to={`/table/${l.id}`} className={`btn text-sm ${l.id === league.id ? "btn-primary" : ""}`}>
-            {l.shortName}
-          </Link>
-        ))}
-      </div>
+      <CompetitionPicker value={`/table/${league.id}`} />
       <div className="card overflow-x-auto">
         <table className="table-broadcast min-w-[720px]">
           <thead>

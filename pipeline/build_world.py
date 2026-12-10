@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ratings as R  # noqa: E402
-from fetch import LEAGUES, SECOND_TIER, SEASONS, team_path  # noqa: E402
+from fetch import HISTORY_SEASON, LEAGUES, SECOND_TIER, SEASONS, team_path  # noqa: E402
 from parse import (LEAGUE_META, all_team_ids, injury_until, load_stat_files, parse_league,  # noqa: E402
                    season_team_ids,
                    parse_player, parse_team)
@@ -166,6 +166,7 @@ def season_stats_entry(rows: dict, season: str, club_id: str, competition_id: st
 
 
 CACHE = Path(__file__).resolve().parent / "data" / "cache" / "player_details.json"
+PARSE_VERSION = 2  # bump when parse_player gains fields, so cached results are re-parsed
 
 
 def parse_players_cached(pids: list[int]) -> dict[int, dict | None]:
@@ -184,7 +185,7 @@ def parse_players_cached(pids: list[int]) -> dict[int, dict | None]:
             out[pid] = None
             continue
         st = path.stat()
-        stamp = f"{st.st_size}:{int(st.st_mtime)}"
+        stamp = f"{st.st_size}:{int(st.st_mtime)}:{PARSE_VERSION}"
         hit = cache.get(str(pid))
         if hit and hit.get("stamp") == stamp:
             out[pid] = hit["data"]
@@ -221,7 +222,7 @@ def main() -> None:
     stat_league: dict[int, dict[str, int]] = defaultdict(dict)
     team_squad_value: dict[int, float] = {}
     for lid in LEAGUES:
-        for season in SEASONS:
+        for season in SEASONS + [HISTORY_SEASON]:
             files = load_stat_files(lid, season)
             for stat, rows in files.items():
                 if stat.endswith("_team"):
@@ -239,7 +240,7 @@ def main() -> None:
     t2_league: dict[int, dict[str, int]] = defaultdict(dict)
     if WITH_SECOND_TIER:
         for lid in SECOND_TIER:
-            for season in SEASONS:
+            for season in SEASONS + [HISTORY_SEASON]:
                 for stat, rows in load_stat_files(lid, season).items():
                     if stat.endswith("_team"):
                         continue
@@ -256,12 +257,23 @@ def main() -> None:
         lgs = dict(stat_league.get(pid, {}))
         if LEAGUE_META[team_league[tid]]["tier"] == 1:
             return rows, lgs
-        for season in SEASONS:
+        for season in SEASONS + [HISTORY_SEASON]:
             r2 = t2_rows.get(pid, {}).get(season)
             if r2 and season_minutes(r2) > season_minutes(rows.get(season)):
                 rows[season] = r2
                 lgs[season] = t2_league[pid][season]
         return rows, lgs
+
+    def season_ratings(pid: int) -> list[tuple[str, str, float, float]]:
+        """(season, league id, FotMob rating, minutes) for every league season on file."""
+        out = []
+        for src, lsrc in ((stat_rows, stat_league), (t2_rows, t2_league)):
+            for season, rows in (src.get(pid) or {}).items():
+                r = rows.get("rating")
+                if r and r.get("value") is not None:
+                    out.append((season, LEAGUE_META[lsrc[pid][season]]["id"], float(r["value"]),
+                                season_minutes(rows)))
+        return out
 
     # ---------------- players: collect squad members (dedupe; a player may appear twice on loan)
     members: dict[int, tuple[dict, int]] = {}
@@ -284,76 +296,192 @@ def main() -> None:
         league_id = LEAGUE_META[team_league[tid]]["id"]
         club_rep[tid] = R.club_reputation(squad_value[tid], league_id)
 
-    # ---------------- percentile pools
-    pcts = R.Percentiles()
-    profiles: dict[int, tuple[dict, float, float | None]] = {}
-    for pid, (m, tid) in members.items():
-        d = details.get(pid) or {}
-        age = m.get("age") or 25
-        seasons = []
-        rows_by_season, _ = player_stats(pid, tid)
-        for season in SEASONS:
-            rows = rows_by_season.get(season)
-            if rows:
-                seasons.append((rows, SEASON_WEIGHT[season]))
-        prof, minutes, rating = R.per90_profile(seasons, m.get("height"), age, d.get("traits") or {})
-        profiles[pid] = (prof, minutes, rating)
+    def rate(label: str, season_weight: dict[str, float], value_of, age_of) -> dict[int, dict]:
+        """Levels and attributes for every player from the given seasons, values and ages."""
+        pcts = R.Percentiles()
+        profiles: dict[int, tuple[dict, float, float | None]] = {}
+        for pid, (m, tid) in members.items():
+            d = details.get(pid) or {}
+            age = age_of(pid)
+            seasons = []
+            rows_by_season, _ = player_stats(pid, tid)
+            for season, weight in season_weight.items():
+                rows = rows_by_season.get(season)
+                if rows:
+                    seasons.append((rows, weight))
+            prof, minutes, rating = R.per90_profile(seasons, m.get("height"), age, d.get("traits") or {})
+            profiles[pid] = (prof, minutes, rating)
 
-    # Possession: a team's share of the ball, estimated from its players' pass volume against its
-    # league's average. Per-90 counts are then adjusted: defenders at dominant teams get few
-    # chances to tackle, and passers at possession teams pile up passes (see ratings.possession_adjust).
-    team_passes: dict[int, list[float]] = defaultdict(lambda: [0.0, 0.0])
-    for pid, (m, tid) in members.items():
-        prof, minutes, _ = profiles[pid]
-        if prof.get("passes_p90") is not None and minutes > 0:
-            team_passes[tid][0] += prof["passes_p90"] * minutes
-            team_passes[tid][1] += minutes
-    per_team = {tid: 11 * a / b for tid, (a, b) in team_passes.items() if b > 0}
-    league_mean: dict[int, float] = {}
-    for lid in set(team_league.values()):
-        vals = [v for tid, v in per_team.items() if team_league[tid] == lid]
-        if vals:
-            league_mean[lid] = sum(vals) / len(vals)
-    possession = {tid: R.possession_share(per_team[tid], league_mean[team_league[tid]]) for tid in per_team}
-    for pid, (m, tid) in members.items():
-        R.possession_adjust(profiles[pid][0], possession.get(tid, 0.5))
+        # Possession: a team's share of the ball, estimated from its players' pass volume against its
+        # league's average. Per-90 counts are then adjusted: defenders at dominant teams get few
+        # chances to tackle, and passers at possession teams pile up passes (see ratings.possession_adjust).
+        team_passes: dict[int, list[float]] = defaultdict(lambda: [0.0, 0.0])
+        for pid, (m, tid) in members.items():
+            prof, minutes, _ = profiles[pid]
+            if prof.get("passes_p90") is not None and minutes > 0:
+                team_passes[tid][0] += prof["passes_p90"] * minutes
+                team_passes[tid][1] += minutes
+        per_team = {tid: 11 * a / b for tid, (a, b) in team_passes.items() if b > 0}
+        league_mean: dict[int, float] = {}
+        for lid in set(team_league.values()):
+            vals = [v for tid, v in per_team.items() if team_league[tid] == lid]
+            if vals:
+                league_mean[lid] = sum(vals) / len(vals)
+        possession = {tid: R.possession_share(per_team[tid], league_mean[team_league[tid]]) for tid in per_team}
+        for pid, (m, tid) in members.items():
+            R.possession_adjust(profiles[pid][0], possession.get(tid, 0.5))
 
-    for pid, (m, tid) in members.items():
-        d = details.get(pid) or {}
-        prof, minutes, rating = profiles[pid]
-        if not is_top[pid]:
-            continue  # comparison pools are built from top-tier players only, so tier 1 is unchanged
-        positions = (d.get("positions") or m["positions"]) if d else m["positions"]
-        group = R.GROUP[positions[0]]
-        if minutes >= 450:
-            for key, val in prof.items():
-                if key in R.BODY_KEYS:
-                    continue
-                pcts.add(group, key, val)
-        for key in R.BODY_KEYS:
-            pcts.add("ALL", key, prof.get(key))
-    pcts.freeze()
+        # FotMob ratings carry the team. Holding a player's market value fixed, every 0.1 his
+        # teammates average above their league adds about 0.06 to his own rating (0.04 for keepers):
+        # regression on 1,297 top-flight outfield players and 109 keepers with 900+ minutes. Half of
+        # that is taken out (some of it is real quality the market misses). Positions are also put on
+        # one average: strikers rate about 0.1 below attacking and defensive midfielders.
+        def primary(pid: int) -> str:
+            m = members[pid][0]
+            d = details.get(pid) or {}
+            return ((d.get("positions") or m["positions"]) if d else m["positions"])[0]
 
-    # ---------------- published top speeds (outside England): matched by name and league, or by
-    # name alone when one player in the world has it and one list has him (moved since).
-    listed = R.load_top_speeds()
-    name_count = Counter(R.speed_name(m["name"]) for m, _ in members.values())
-    by_name: dict[str, list] = defaultdict(list)
-    for (nk, _lg), val in listed.items():
-        by_name[nk].append(val)
-    matched_speed = 0
-    for pid, (m, tid) in members.items():
-        prof = profiles[pid][0]
-        if prof.get("top_speed"):
-            continue  # Premier League tracking already there
-        nk = R.speed_name(m["name"])
-        hit = listed.get((nk, LEAGUE_META[team_league[tid]]["id"]))
-        if hit is None and name_count[nk] == 1 and len(by_name.get(nk, [])) == 1:
-            hit = by_name[nk][0]
-        if hit:
-            prof["listed_speed"], prof["listed_speed_trust"] = hit
-            matched_speed += 1
-    print(f"published top speeds matched: {matched_speed} of {len(by_name)} listed players")
+        team_r: dict[int, list[tuple[int, float]]] = defaultdict(list)
+        league_r: dict[int, list[float]] = defaultdict(list)
+        pos_r: dict[str, list[float]] = defaultdict(list)
+        for pid, (m, tid) in members.items():
+            _, minutes, rating = profiles[pid]
+            if rating is None or minutes < 450:
+                continue
+            if primary(pid) != "GK":
+                team_r[tid].append((pid, rating))
+            league_r[team_league[tid]].append(rating)
+            if is_top[pid] and minutes >= 900:
+                pos_r[primary(pid)].append(rating)
+        league_mean_r = {lid: sum(v) / len(v) for lid, v in league_r.items()}
+        all_r = [r for v in pos_r.values() for r in v]
+        pos_dev = {pos: sum(v) / len(v) - sum(all_r) / len(all_r) for pos, v in pos_r.items() if len(v) >= 15}
+        perf_rating: dict[int, float] = {}
+        for pid, (m, tid) in members.items():
+            rating = profiles[pid][2]
+            if rating is None:
+                continue
+            pos = primary(pid)
+            mates = [r for q, r in team_r[tid] if q != pid]
+            team = sum(mates) / len(mates) - league_mean_r[team_league[tid]] if len(mates) >= 5 else 0.0
+            share = R.TEAM_RATING_SHARE_GK if pos == "GK" else R.TEAM_RATING_SHARE
+            perf_rating[pid] = rating - share * team - pos_dev.get(pos, 0.0)
+
+        for pid, (m, tid) in members.items():
+            d = details.get(pid) or {}
+            prof, minutes, rating = profiles[pid]
+            if not is_top[pid]:
+                continue  # comparison pools are built from top-tier players only, so tier 1 is unchanged
+            positions = (d.get("positions") or m["positions"]) if d else m["positions"]
+            group = R.GROUP[positions[0]]
+            if minutes >= 450:
+                for key, val in prof.items():
+                    if key in R.BODY_KEYS:
+                        continue
+                    pcts.add(group, key, val)
+                if group != "GK":
+                    for key in ("dribbles", "sprints"):  # quickness pools, one per position type
+                        pcts.add(R.quick_pool(positions[0]), key, prof.get(key))
+            for key in R.BODY_KEYS:
+                pcts.add("ALL", key, prof.get(key))
+        pcts.freeze()
+        # Quickness is ranked as a whole (the build mixes three stats, which bunches the raw score).
+        for pid, (m, tid) in members.items():
+            d = details.get(pid) or {}
+            prof, minutes, _ = profiles[pid]
+            positions = (d.get("positions") or m["positions"]) if d else m["positions"]
+            if is_top[pid] and minutes >= 450 and R.GROUP[positions[0]] != "GK":
+                pcts.add(R.quick_pool(positions[0]), "quick", R.quickness_raw(prof, pcts, minutes, positions[0]))
+        pcts.freeze()
+
+        # ---------------- published top speeds (outside England): matched by name and league, or by
+        # name alone when one player in the world has it and one list has him (moved since).
+        listed = R.load_top_speeds()
+        name_count = Counter(R.speed_name(m["name"]) for m, _ in members.values())
+        by_name: dict[str, list] = defaultdict(list)
+        for (nk, _lg), val in listed.items():
+            by_name[nk].append(val)
+        matched_speed = 0
+        for pid, (m, tid) in members.items():
+            prof = profiles[pid][0]
+            if prof.get("top_speed"):
+                continue  # Premier League tracking already there
+            nk = R.speed_name(m["name"])
+            hit = listed.get((nk, LEAGUE_META[team_league[tid]]["id"]))
+            if hit is None and name_count[nk] == 1 and len(by_name.get(nk, [])) == 1:
+                hit = by_name[nk][0]
+            if hit:
+                prof["listed_speed"], prof["listed_speed_trust"] = hit
+                matched_speed += 1
+        print(f"[{label}] published top speeds matched: {matched_speed} of {len(by_name)} listed players")
+
+        # ---------------- levels and attributes
+        rated: dict[int, dict] = {}
+        for pid, (m, tid) in members.items():
+            d = details.get(pid) or {}
+            key = f"p{pid}"
+            league_id = LEAGUE_META[team_league[tid]]["id"]
+            age = age_of(pid)
+            positions = [p for p in (d.get("positions") or [])] or m["positions"]
+            # Keep squad-page positions that the player page did not list (secondary roles).
+            for p in m["positions"]:
+                if p not in positions:
+                    positions.append(p)
+            positions = positions[:3]
+            prof, minutes, rating = profiles[pid]
+
+            # League of the performance signal: the newest season of the period that has minutes.
+            perf_leagues = player_stats(pid, tid)[1]
+            newest = next((perf_leagues[s] for s in season_weight if s in perf_leagues), team_league[tid])
+            perf_league_id = LEAGUE_META[newest]["id"]
+            v_level = R.value_level(value_of(pid), age, league_id, positions[0])
+            p_level = R.perf_level(perf_rating.get(pid), minutes, perf_league_id)
+            level = R.blend_level(v_level, p_level, minutes, positions[0])
+            level = R.stretch_level(R.clamp(level, 40, 93))
+
+            group = R.GROUP[positions[0]]
+            pct = R.attribute_percentiles(group, prof, pcts, minutes)
+            quick = R.quickness(prof, pcts, minutes, positions[0])
+            if label == "live" and EXPLAIN and EXPLAIN.lower() in m["name"].lower():
+                explain_player(m, age, league_id, perf_league_id, prof, minutes, rating, v_level, p_level, level,
+                               positions, pct, key, quick)
+            dump = DUMP if label == "live" else DUMP_START
+            if dump is not None:
+                dump.append({"name": m["name"], "key": key, "pos": positions[0], "age": age, "league": league_id,
+                             "level": level, "minutes": minutes, "prof": prof, "pct": pct, "quick": quick,
+                             "value": value_of(pid), "club": tid, "club_league": league_id,
+                             "perf_rating": perf_rating.get(pid), "perf_league": perf_league_id,
+                             "seasons": season_ratings(pid)})
+            pace = R.blended_pace(positions[0], R.pace_rating(positions[0], age, prof, minutes), quick)
+            attrs = R.build_attributes(level, positions[0], pct, key, pace)
+            ovr = R.overall_at(attrs, positions[0])
+            rated[pid] = {"attrs": attrs, "ovr": ovr, "level": level, "v_level": v_level, "p_level": p_level,
+                          "potential": R.potential(ovr, age, v_level, key), "positions": positions,
+                          "minutes": minutes, "rating": rating}
+        return rated
+
+    # Live: what is known today (this season so far counts fully, last season 0.7).
+    # Season start: only what was known when the season began (last season fully, the one before
+    # 0.7), market value on the season's first day and age on that day, so a Start of Season save
+    # does not know this season's form in advance.
+    season_start_day = date(int(CURRENT[:4]), 8, 1)
+
+    def value_at_start(pid: int) -> float:
+        hist = (details.get(pid) or {}).get("valueHistory") or []
+        before = [v for day, v in hist if day <= season_start_day.isoformat()]
+        return float(before[-1]) if before else float(members[pid][0]["value"] or 0)
+
+    def age_at_start(pid: int) -> int:
+        m = members[pid][0]
+        born = m.get("dateOfBirth")
+        if not born:
+            return m.get("age") or 25
+        b = date.fromisoformat(born[:10])
+        return season_start_day.year - b.year - ((season_start_day.month, season_start_day.day) < (b.month, b.day))
+
+    live = rate("live", SEASON_WEIGHT, lambda pid: float(members[pid][0]["value"] or 0),
+                lambda pid: members[pid][0].get("age") or 25)
+    at_start = rate("season start", {PREVIOUS: 1.0, HISTORY_SEASON: 0.7}, value_at_start, age_at_start)
 
     # ---------------- players
     players = []
@@ -362,33 +490,10 @@ def main() -> None:
         key = f"p{pid}"
         league_id = LEAGUE_META[team_league[tid]]["id"]
         age = m.get("age") or 25
-        positions = [p for p in (d.get("positions") or [])] or m["positions"]
-        # Keep squad-page positions that the player page did not list (secondary roles).
-        for p in m["positions"]:
-            if p not in positions:
-                positions.append(p)
-        positions = positions[:3]
-        prof, minutes, rating = profiles[pid]
-
-        # League of the performance signal: weight by where the minutes were played.
-        perf_leagues = player_stats(pid, tid)[1]
-        perf_league_id = LEAGUE_META[perf_leagues.get(CURRENT, perf_leagues.get(PREVIOUS, team_league[tid]))]["id"]
-        v_level = R.value_level(m["value"] or 0, age, league_id)
-        p_level = R.perf_level(rating, minutes, perf_league_id)
-        level = R.blend_level(v_level, p_level, minutes)
-        level = R.stretch_level(R.clamp(level, 40, 93))
-
-        group = R.GROUP[positions[0]]
-        pct = R.attribute_percentiles(group, prof, pcts, minutes)
-        if EXPLAIN and EXPLAIN.lower() in m["name"].lower():
-            explain_player(m, age, league_id, perf_league_id, prof, minutes, rating, v_level, p_level, level,
-                           positions, pct, key)
-        if DUMP is not None:
-            DUMP.append({"name": m["name"], "key": key, "pos": positions[0], "age": age, "league": league_id,
-                         "level": level, "minutes": minutes, "prof": prof, "pct": pct})
-        pace = R.pace_rating(positions[0], age, prof, minutes)
-        attrs = R.build_attributes(level, positions[0], pct, key, pace)
-        ovr = R.overall_at(attrs, positions[0])
+        r = live[pid]
+        attrs, ovr, positions = r["attrs"], r["ovr"], r["positions"]
+        v_level, p_level, minutes, rating = r["v_level"], r["p_level"], r["minutes"], r["rating"]
+        s0 = at_start[pid]
 
         years_at_club = 0.0
         joined = d.get("joined")
@@ -441,8 +546,12 @@ def main() -> None:
             "clubId": f"c{tid}",
             "shirtNumber": m.get("shirtNumber"),
             "attrs": attrs,
-            "potential": R.potential(ovr, age, v_level, key),
+            "potential": r["potential"],
+            # Ratings as they stood when the season began, for Start of Season saves.
+            "seasonStart": {"attrs": s0["attrs"], "potential": s0["potential"],
+                            "value": int(value_at_start(pid))},
             "personality": pers,
+            "longevity": R.longevity(age, positions[0], minutes, key),
             "contract": {"wage": wage, "expires": contract_expiry(d.get("contractEnd"), key, age)},
             "value": int(m["value"] or 0),
             "injury": injury,
@@ -564,6 +673,8 @@ def main() -> None:
     }
     if DUMP is not None:
         Path(sys.argv[sys.argv.index("--dump") + 1]).write_text(json.dumps(DUMP), encoding="utf-8")
+    if DUMP_START is not None:
+        Path(sys.argv[sys.argv.index("--dump-start") + 1]).write_text(json.dumps(DUMP_START), encoding="utf-8")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(world, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     size = OUT.stat().st_size / 1e6
@@ -574,19 +685,23 @@ def main() -> None:
 EXPLAIN = sys.argv[sys.argv.index("--explain") + 1] if "--explain" in sys.argv else None
 # --dump PATH: write every player's level, raw profile and percentiles (for fitting the rating model).
 DUMP: list | None = [] if "--dump" in sys.argv else None
+DUMP_START: list | None = [] if "--dump-start" in sys.argv else None  # same, for season-start ratings
 
 
 def explain_player(m, age, league_id, perf_league_id, prof, minutes, rating, v_level, p_level, level,
-                   positions, pct, key) -> None:
+                   positions, pct, key, quick) -> None:
     """Print every intermediate number for one player (used for the worked example in the report)."""
     print(f"\n---- explain {m['name']} ({positions[0]}, age {age}, {league_id})")
     print(f"market value EUR {m['value']:,}; value level = {v_level:.2f}")
     print(f"minutes (season-weighted) = {minutes:.0f}; FotMob rating = {rating}; perf level = {p_level}")
-    w = 0.6 * minutes / (minutes + 900) if p_level is not None else 0
-    print(f"performance weight = {w:.3f}; blended level = {level:.2f}")
+    trust = R.PERF_TRUST[R.PERF_TRUST_GROUP.get(positions[0], "MID")]
+    w = 0.6 * minutes / (minutes + 900) * trust if p_level is not None else 0
+    print(f"performance weight = {w:.3f} (position trust {trust}); level after stretch = {level:.2f}")
     print("raw per-90 profile:", {k: (round(v, 3) if isinstance(v, float) else v) for k, v in prof.items()})
     print("attribute percentiles (after shrinkage):", {k: round(v, 3) for k, v in pct.items()})
-    pace = R.pace_rating(positions[0], age, prof, minutes)
+    speed_pace = R.pace_rating(positions[0], age, prof, minutes)
+    pace = R.blended_pace(positions[0], speed_pace, quick)
+    print(f"top-speed pace {speed_pace:.1f}, quickness percentile {quick:.2f}")
     print(f"top speed measured {prof.get('top_speed')}, listed {prof.get('listed_speed')}, estimated "
           f"{R.estimated_speed(positions[0], age, prof.get('height'), prof.get('dribbles')):.1f} km/h; pace {pace:.1f}")
     before = {a: round(v, 1) for a, v in R.raw_attributes(level, positions[0], pct, key, pace).items()}

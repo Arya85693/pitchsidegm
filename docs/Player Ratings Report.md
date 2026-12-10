@@ -1,36 +1,43 @@
 # Player Ratings Report
 
-**Your question:** some ratings looked wrong, for example Harry Kane with 83 pace. You asked for every attribute to be checked, not just pace.
+**Your questions:**
+- Some ratings looked wrong, for example Harry Kane with 83 pace. You asked for every attribute to be checked, not just pace.
+- Then: why was Grimaldo the best defender in the world?
+- Should Premier League players be dearer without being rated higher?
+- Should a rating at the start of a season differ from one today?
+- How do players age, and how should the few who defy it (Modrić, Ronaldo, Zlatan) be handled?
 
-**Short answer:** all 13 attributes were audited against real data, and seven problems were fixed.
+**Short answer:** all 13 attributes and the overall were rebuilt from measured data and checked against an outside benchmark.
 
-1. **Pace was a guess.** It came from position and age, and from how good the player was. It now comes from measured top speed wherever that is published.
-2. **Strength, stamina and aerial ability rose with a player's level.** So every elite player was strong and tireless. They are now only loosely tied to level.
-3. **Long shots rewarded box strikers.** Shot volume made Haaland and Kane the best long-range shooters.
-4. **Penalties distorted the shooting numbers.**
-5. **Dribbling had an age bonus.**
-6. **Defending and passing numbers ignored possession.** Defenders at dominant teams have little to defend, and their passers pile up passes.
-7. **The striker overall over-weighted pace and strength.** Fixing pace exposed this.
+1. **Pace is measured wherever it is published.** About 2,800 top-speed figures from league, Champions League, Europa League, Nations League, Euro and World Cup tracking. Pace is half top speed and half quickness.
+2. **Strength, stamina and aerial ability no longer rise with a player's level.**
+3. **Shooting ignores penalties.** Long shots no longer reward box strikers.
+4. **Defending and passing numbers are adjusted for possession.**
+5. **Match ratings are corrected for team strength and position.** A defender at a dominant side no longer looks great just because his team is.
+6. **League price inflation is taken out of the ratings but kept in the prices.** An 80 means the same in every league, but a Premier League 80 costs about twice a LaLiga 80.
+7. **League, age and keeper settings were fitted to the EA FC 27 launch ratings.** Only league-wide settings are fitted; no player is copied.
+8. **Two rating sets.** A Start of Season save uses ratings as they stood on 1 August 2026. A Live save uses what is known today.
+9. **Aging follows published research.** Each position declines on its own timetable, abilities fade in the order studies find, and every player has a longevity trait read from his own record.
 
 ---
 
-## 1. Where each attribute comes from now
+## 1. Where each attribute comes from
 
 | Attribute | Data (per 90 minutes unless stated) | Coverage |
 |---|---|---|
-| Pace | Measured top speed (km/h), blended with an estimate | See section 2 |
-| Finishing | Non-penalty goals, non-penalty xG, goals above xG, shot quality on target (xGOT vs xG) | All five leagues |
-| Long shots | Shots from poor positions (low xG per shot), how well they are struck, shot volume | All five leagues |
-| Passing | Completed passes (possession-adjusted), pass accuracy, long balls | All five leagues |
-| Vision | Chances created, xA, big chances created, line-breaking passes (possession-adjusted) | All five leagues |
-| Crossing | xA, chances created, long balls | All five leagues (no crossing data exists) |
-| Dribbling | Take-ons won, chances created | All five leagues |
-| Tackling | Tackles, ball wins in the final third, recoveries (possession-adjusted) | All five leagues |
-| Positioning | Interceptions, blocks, clearances, defensive actions (possession-adjusted) | All five leagues |
-| Aerial | Height, aerial duels won, clearances | All five leagues |
+| Pace | Half top speed (km/h), half quickness (take-ons, sprints, age) | See section 2 |
+| Finishing | Non-penalty goals, non-penalty xG, goals above xG, shot quality on target (xGOT vs xG) | All ten leagues |
+| Long shots | Shots from poor positions (low xG per shot), how well they are struck, shot volume | All ten leagues |
+| Passing | Completed passes (possession-adjusted), pass accuracy, long balls | All ten leagues |
+| Vision | Chances created, xA, big chances created, line-breaking passes (possession-adjusted) | All ten leagues |
+| Crossing | xA, chances created, long balls | All ten leagues (no crossing data exists) |
+| Dribbling | Take-ons won, chances created | All ten leagues |
+| Tackling | Tackles, ball wins in the final third, recoveries (possession-adjusted) | All ten leagues |
+| Positioning | Interceptions, blocks, clearances, defensive actions (possession-adjusted) | All ten leagues |
+| Aerial | Height, aerial duels won, clearances | All ten leagues |
 | Strength | Height, aerial duels won, age (peaks around 28) | Proxy only: no strength data exists |
-| Stamina | Distance covered, share of minutes played, recoveries, age (peaks at 25, falls faster after 30) | Distance is Premier League only |
-| Goalkeeping | Save %, goals prevented, match rating | All five leagues |
+| Stamina | Distance covered, share of minutes played, recoveries, age | Distance is Premier League only |
+| Goalkeeping | Save %, goals prevented, match rating | All ten leagues |
 
 **Possession.** Each team's share of the ball is estimated from its players' pass volume against its league average.
 - A defender at a 65%-possession side has his defensive counts scaled up.
@@ -38,53 +45,70 @@
 
 **Penalties.**
 - FotMob counts a penalty as 0.76 xG, and about 78% are scored.
-- Penalty goals, penalty xG and penalty shots are now taken out before finishing and long shots are rated.
-- Before this, a penalty taker looked like a close-range-only shooter, and his finishing was boosted by volume alone. Kane had 10 penalty goals last season.
+- Penalty goals, penalty xG and penalty shots are taken out before finishing and long shots are rated.
+- Without this, a penalty taker looks like a close-range-only shooter, with finishing boosted by volume alone. Kane had 10 penalty goals last season.
 
 ## 2. Pace
 
-**One scale for every position.**
-- 33 km/h (a typical outfield player) = 70 pace.
-- Each km/h is worth 8 points.
-- So Haaland at about 35.9 km/h is about 91, and Kane at 32.2 km/h is 65.
+**Pace = half top speed + half quickness.**
+- **Top speed** is on one scale for every position: 33 km/h (a typical outfield player) = 70 pace, and each km/h is worth 8 points.
+- **Quickness** is take-ons (50%), sprints (25%) and age (25%). It is ranked against players of the same position type, so centre-backs are not called slow for never dribbling.
+- The blend is centred on the position's real average top speed.
+- Keepers keep top speed only.
 
-**Measured top speeds used:**
+**Measured top speeds used** (outfield players with a figure, live ratings):
 
-| League | Source | Players |
-|---|---|---|
-| Premier League | FotMob tracking (season maximum) | 486 of 543 top-flight players |
-| Bundesliga | DFL tracking via sportschau.de, whole league, 2025/26 and 2026/27 to matchday 13 | 328 matched |
-| LaLiga | Marca top 10, Kognia/BeSoccerPro, UEFA and CIES Champions League lists | 17 |
-| Ligue 1 | ligue1.com season and part-season lists, Champions League lists | 13 |
-| Serie A | Champions League lists only | 12 |
-
-- **The Bundesliga full season sits on the same scale as the Premier League.** Median 33.4 km/h and 90th percentile 35.1 in both, so it is used as is.
-- **Part seasons are raised 0.7 km/h.** The same player reads 0.7 lower over 13 matchdays, across 178 players listed in both seasons.
-- **Where several press or Champions League lists have a player, the highest figure counts.** Each figure is the fastest sprint over some run of games.
-- **One Serie A list was left out.** Sky Sport Italia's list reads 4–5 km/h below every other source, and its measure is never defined.
-- **All sources are saved** with their links in `pipeline/data/top_speeds.csv`.
-
-**Everyone else gets an estimate.**
-- The estimate comes from position, age, height and dribbling.
-- It was fitted on 398 Premier League players and explains about a fifth of the spread.
-- The height-and-dribbling part is widened 2× so estimates don't all bunch at average. That costs under 2% more error.
-
-**Results.**
-
-| Player | Before | After | Why |
+| League | Premier League tracking | Published lists | Share of outfield players |
 |---|---|---|---|
-| Alphonso Davies | 89 | 99 | 36.7 km/h, fastest in the Bundesliga |
-| Kylian Mbappé | 97 | 93 | 36.4 km/h in the Champions League |
-| Achraf Hakimi | 89 | 92 | 36.4 km/h |
-| Vinícius Júnior | 94 | 92 | 36.2 km/h |
-| Virgil van Dijk | 67 | 77 | Measured |
-| Erling Haaland | 99 | 91 | Measured |
-| Harry Kane | 83 | 65 | 32.2 km/h, measured twice |
-| Pedri | 91 | 70 | Measured |
-| Rodri | 77 | 64 | Measured |
-| Luka Modrić | 49 | 41 | Estimate, age 41 |
+| Premier League | 452 | 4 | 95% |
+| Bundesliga | 10 | 341 | 88% |
+| 2. Bundesliga | 1 | 296 | 61% |
+| Serie A | 20 | 227 | 46% |
+| LaLiga | 16 | 186 | 44% |
+| Ligue 1 | 10 | 165 | 44% |
+| Championship | 54 | 4 | 10% |
+| Ligue 2 | 0 | 8 | 2% |
+| LaLiga 2 | 0 | 4 | 1% |
+| Serie B | 0 | 1 | 0% |
 
-**The fastest players are now Bundesliga and Ligue 1 wingers and full-backs** (Davies, Burke, Baldé), as the tracking data says. The Premier League has 9 players at 90+ pace instead of 43.
+Premier League tracking also covers players who have since moved to other leagues.
+
+**Sources.** Every figure and its link is in `pipeline/data/top_speeds.csv` (2,841 rows).
+- **League tracking (trusted most).**
+  - Bundesliga and 2. Bundesliga, whole leagues, from DFL tracking via sportschau.de.
+  - Ligue 1 and Ligue 2 lists from ligue1.com.
+  - LaLiga lists from Marca and Kognia/BeSoccerPro.
+- **UEFA tracking.**
+  - Champions League, Europa League and Nations League, 2024/25 to 2026/27.
+  - World Cup 2026 European qualifiers and Euro 2024.
+- **FIFA tracking.** World Cup 2026 match reports.
+
+**How the figures are combined.**
+- **A full league season is used as is.** The Bundesliga full season sits on the Premier League scale: median 33.4 km/h and 90th percentile 35.1 in both.
+- **A part season is raised 0.7 km/h.** The same player reads 0.7 lower over 13 matchdays, across 178 players listed in both seasons.
+- **Cup and international figures are raised 0.8 km/h.** They come from a handful of games, and for players measured both ways they read 0.5–1 km/h below a league season. Spells under 180 minutes, or under 15 km covered at the World Cup, are left out.
+- **The highest figure counts within the most trusted kind of source.** Each figure is the fastest sprint over some run of games.
+- **Left out:**
+  - Sky Sport Italia's Serie A list, which reads 4–5 km/h below every other source.
+  - Conference League figures.
+  - Readings that look like tracking glitches (39.6 km/h).
+  - Uncertain identities.
+
+**Everyone else gets an estimate** from position, age, height and dribbling.
+- It was fitted on 398 Premier League players.
+- It explains about a fifth of the spread.
+- The height-and-dribbling part is widened 2× so estimates don't all bunch at average.
+- Pedri's pace (74) is an estimate. An earlier version of this report wrongly listed it as measured.
+
+| Player | Pace | Why |
+|---|---|---|
+| Kylian Mbappé | 96 | 36.4 km/h, plus elite take-ons |
+| Alphonso Davies | 94 | 36.7 km/h, fastest in the Bundesliga |
+| Vinícius Júnior | 91 | 36.2 km/h |
+| Erling Haaland | 82 | 35.9 km/h top speed, but few take-ons |
+| Harry Kane | 69 | 32.2 km/h, measured twice |
+| Virgil van Dijk | 67 | Measured |
+| Luka Modrić | 57 | Estimate, age 41 |
 
 ## 3. Strength, stamina and aerial ability
 
@@ -95,58 +119,214 @@
 - So pace has no link to level.
 - Strength, stamina and aerial ability are anchored only 30%, 40% and 50% to level. The rest is a typical top-flight player.
 
-Haaland's strength is 89 (was 99), and Pedri's is 55 (was 70).
-
-**The strength leaders are now tall, aerially dominant centre-backs:** Ajer, Chabot, Konaté, Gabriel.
-
-**The stamina leaders are high-running midfielders:** Pedri, Wirtz, Bellingham, Koné, Stiller.
+**The strength leaders are tall, aerially dominant centre-backs.** **The stamina leaders are high-running midfielders.**
 
 ## 4. Skills and the overall
 
-- **Skills still sit around the player's level and are shaped by his stats.**
-- **They are then shifted together so the position-weighted overall matches the level.**
-- **The shift now only moves skills.** Physical attributes are measured or estimated on their own scale.
+- **Skills sit around the player's level and are shaped by his stats.** They are then shifted together so the position-weighted overall matches the level.
+- **The shift only moves skills.** Physical attributes are measured or estimated on their own scale.
 - **The shift is capped at +6 / −14.** A slow elite striker therefore ends a point or two below his level, instead of every skill being pushed to 99.
-- **Striker weights:** finishing 0.40, dribbling 0.12, pace 0.10, vision 0.08, passing 0.08, aerial 0.08, long shots 0.07, strength 0.07. Before: finishing 0.30, pace 0.13, aerial 0.11, strength 0.10.
-- **Striker dribbling starts 6 below the level.** Elite strikers dribble well below their overall in FC26 (Kane 83 at 89, Haaland 80 at 91). Without this, Kane's dribbling went to 97 to make up for his pace.
+- **Striker weights:** finishing 0.45, dribbling 0.11, pace 0.09, aerial 0.08, vision 0.07, passing 0.07, strength 0.07, long shots 0.06.
+- **Striker dribbling starts 6 below the level.** Elite strikers dribble well below their overall (Kane 83 at 89 and Haaland 80 at 91 in FC 26).
 
-| Player | Overall | Pace | Finishing | Passing | Dribbling | Strength | Stamina |
-|---|---|---|---|---|---|---|---|
-| Harry Kane | 92 → 90 | 83 → 65 | 99 | 85 → 91 | 88 → 92 | 89 → 77 | 91 → 81 |
-| Erling Haaland | 91 → 89 | 99 → 91 | 99 | 62 → 65 | 81 → 77 | 99 → 89 | 82 → 73 |
-| Kylian Mbappé | 92 → 91 | 97 → 93 | 97 → 99 | 90 → 93 | 99 | 81 → 70 | 95 → 83 |
-| Lamine Yamal | 91 | 97 → 90 | 89 → 90 | 84 | 97 → 99 | 65 → 50 | 88 → 85 |
-| Pedri | 90 | 91 → 70 | 67 | 99 | 97 → 99 | 70 → 55 | 99 → 97 |
-| Virgil van Dijk | 87 → 88 | 67 → 77 | 66 → 68 | 98 → 99 | 61 → 60 | 92 → 84 | 78 → 69 |
+## 5. How good a player is: the level
 
-**Across all 5,456 players:**
-- Overalls moved by −0.3 on average (sd 1.0).
-- 258 moved by more than 2.
+A player's level blends two signals: his market value and his FotMob match ratings.
 
-**Long-shot leaders are now:** Bruno Fernandes, Rabiot, Vitinha, Rieder, Julián Álvarez, Dimarco.
+**Market value, with league inflation taken out.**
+- At the same FotMob rating, age and position, Premier League values run about ×3 those in LaLiga. That gap is mostly money, not quality.
+- Each league's values are divided by a deflator before conversion: Premier League 1.86, Serie A 1.17, Bundesliga 1.14, Ligue 1 1.13, LaLiga 0.91.
+- Second tiers get points added instead (Championship +1.8 up to LaLiga 2 +4.6). Their values are depressed by low visibility.
+- **Age.** The market marks young players up for growth and old players down for resale. That is undone: −10 at 16, −2.4 at 23, +0.9 at 26–28, +5.2 at 30, +9.4 from 33.
+  - This is not a rating for age. It removes the market's view of age, so a 33-year-old valued at €5m is read as the player he is now.
+- **Keepers.** Their values run low for their quality, so they get +1.2.
 
-## 5. Checks
+**FotMob match ratings, corrected.**
+- **Team strength.** A player's rating rises with his teammates'. Measured: +0.06 per +0.1 of team average for outfield players, +0.04 for keepers. Half of that lift is taken out (0.30 and 0.20 of the team's distance from the league average).
+- **Position.** FotMob rates attacking midfielders about 0.15 higher than strikers on average. Each position's average is set equal.
+- **Trust by position.** Ratings track quality best for strikers (correlation with value .55) and worst for keepers (.15). The weight on match ratings is scaled to match: strikers 1.0, wingers 0.86, midfielders 0.83, defenders 0.53, keepers 0.3.
+- **A gentler curve.** Rating → level is now 72 + 15 × tanh(rating − 6.75). A 7.8 average is worth 83.6 before the league bonus, not 89. With the old, steeper curve, a run of high FotMob scores could lift a player above where every other signal put him.
 
-| Check | Before | After | Real target |
+**The blend.** Match ratings get up to 60% of the weight, less with few minutes and less for low-trust positions. The result is then spread out above 70 so the count of players at each level matches EA FC 27.
+
+| Rank | Ours | EA FC 27 |
+|---|---|---|
+| 1st | 91.0 | 91 |
+| 10th | 89.4 | 90 |
+| 91st | 85.6 | 85 |
+| 413th | 80.0 | 80 |
+| 800th | 76.9 | 77 |
+
+### The benchmark
+
+EA FC 27's launch ratings (3,172 players, all ten leagues) are used as a check and to fit the league-wide settings above. They are never copied onto a player.
+- The comparison regresses our ratings on EA's, not the other way round. EA's list stops at 75 in top flights and 65 in second tiers, and regressing the other way would read that cut-off as bias.
+- Start of Season ratings are the fair comparison: FC 27 launched in September.
+
+| | Before this work | Now |
+|---|---|---|
+| Rank agreement (Spearman) | 0.868 | 0.894 (Start of Season), 0.887 (Live) |
+| Largest league bias | 1.7 points (2. Bundesliga) | 0.35 |
+| Keepers | −1.7 | −0.1 |
+| Age 22–25 vs 29–30 | +1.3 / −1.1 | +0.2 / −0.2 |
+
+Remaining position biases are under half a point. Centre-backs run +0.5 against EA, midfielders and full-backs about −0.3.
+
+**Top 100 by league:**
+
+| | LaLiga | Premier League | Bundesliga | Serie A | Ligue 1 |
+|---|---|---|---|---|---|
+| Ours | 34 | 29 | 17 | 13 | 7 |
+| EA FC 27 | 27 | 31 | 16 | 15 | 11 |
+
+**Best players.**
+- Mbappé, Kane and Raphinha 91.
+- Rodri, Olise, Luis Díaz, Dembélé and Valverde 90.
+- Vinícius, Bellingham and Yamal 89.
+
+**Best centre-backs.** Upamecano, Schlotterbeck, Tah and Bremer 88; Van Dijk and Rúben Dias 87.
+
+**About Grimaldo.**
+- He is now 89, second among full-backs behind Valverde, whom FotMob lists at right-back. EA has him at 85.
+- He is not over-rated as part of a group. Older full-backs as a group sit slightly *below* EA, and attacking output does not predict the gap.
+- His three FotMob seasons (7.5, 7.7, 7.7) are among the best of any defender, and that is what lifts him. Fixing that would mean adjusting one player by hand, which this model does not do.
+
+## 6. Two rating sets: Live and Start of Season
+
+| | Live save | Start of Season save |
+|---|---|---|
+| Match ratings | 2026/27 so far (weight 1.0) + 2025/26 (0.7) | 2025/26 (1.0) + 2024/25 (0.7) |
+| Market value | Today's | On 1 August 2026, from the value history |
+| Age | Today's | On 1 August 2026 |
+
+- A Start of Season save does not know this season's form in advance.
+- Across all players, Live is 0.25 higher on average (sd 1.7), and 428 players differ by 3 or more.
+  - Mostly these are keepers and players whose form or club changed: Flekken 81 → 71 and Castellanos 78 → 68, while some second-choice keepers who became starters rose about 10.
+  - For example Saka is 86 at season start and 88 live, Rice 88 → 89, Palmer 86 → 85.
+- 2024/25 stats were fetched for all ten leagues for this.
+
+## 7. Prices by league (in the game)
+
+Ratings are league-neutral; prices are not. The game's value formula (`src/engine/value.ts`) has a price level per league. It was fitted on the 5,059 valued players and explains 94% of log value (91% before).
+
+| League | Price level |
+|---|---|
+| Premier League | ×2.17 |
+| Serie A | ×1.45 |
+| Ligue 1 | ×1.34 |
+| Bundesliga | ×1.29 |
+| Championship | ×1.24 |
+| LaLiga | ×1.07 |
+| Ligue 2 | ×0.70 |
+| Serie B | ×0.64 |
+| LaLiga 2 | ×0.56 |
+| 2. Bundesliga | ×0.51 |
+
+- **The price level never fades.** The part of a real player's value the formula can't explain (fame, shirt sales) halves each summer as before.
+- **A transfer between leagues re-prices the player.** A move into the Premier League roughly doubles his value against LaLiga; a move out halves it.
+- **Academy graduates and players signed from abroad** are priced at their club's league level.
+
+## 8. Aging
+
+**What the research says.**
+- **Main sources:**
+  - Dendir, *Journal of Sports Analytics* 2016 (peak ages by position).
+  - Oterhals, *Frontiers in Psychology* 2021.
+  - Rey, *J Sci Med Sport* 2022 and *JSCR* 2023 (within-player physical decline).
+  - García-Calvo, *Biology of Sport* 2023.
+  - Jones, *KSSTA* 2025 (retirement ages).
+  - Koch 2021.
+- **Survival and minutes figures** were computed from the public transfermarkt-datasets (big-5 appearances, 2012/13–2025/26).
+
+**Peak ages.**
+- The overall peak is 25–27.
+- By position, earliest to latest: wingers and attacking midfielders (dribbling peaks around 20–21), then full-backs, then central midfielders and strikers, then centre-backs (about 27, decline from 31–32), then keepers (about 29–31).
+
+**Which abilities go first.**
+1. Dribbling.
+2. Top speed and explosive actions (lower from about 28–30).
+3. Repeated sprints (−1.4% to −1.8% a year).
+4. Endurance (total distance only −0.5% a year).
+
+Passing, vision and decision-making hold or improve into the early thirties.
+
+**Keepers.**
+- They peak 2–4 years later and decline about half as fast.
+- They retire at 33.3 against 30.5 for outfield players in English football.
+- 41% of big-5 keeper minutes go to keepers aged 30+.
+
+**Spread.** Individual peak ages vary by an SD of 3–4 years.
+
+| Big-5 regulars at 29 still regulars at | 31 | 33 | 35 | 37 |
+|---|---|---|---|---|
+| All | 58% | 32% | 14% | 5% |
+| Keepers | 58% | 44% | 28% | 15% |
+| Centre-backs | 58% | 39% | 14% | 9% |
+| Full-backs | 63% | 26% | 8% | 1% |
+
+**What the game now does** (`src/engine/development.ts`):
+- **Position timing.** The age curve shifts by position: keepers +3 years, centre-backs +1, full-backs −0.5, wingers and attacking midfielders −1.
+- **Decline order.** When a player declines, dribbling (×1.5) and pace (×1.7) fall fastest, stamina at the average rate (×1.0), and passing (×0.2), vision (×0.1) and positioning (×0.2) barely move.
+- **Decline speed.** −0.8 a year at 29, −1.9 at 31, −3.1 at 33, −4.3 at 35, −5.7 at 37 and older.
+- **Retirement.** Keepers retire about three years later. Longevity counts half.
+
+**Longevity: the players who defy aging.** Every player has a hidden longevity trait: the number of years his decline comes later (+) or earlier (−) than usual.
+- A player with +3 plateaus for three extra years after 27, then declines at the usual rate.
+- **Nobody is set by hand.** For real players it comes from the evidence there is: still being a regular late in a career.
+- Only 14% of 29-year-old regulars are still regulars at 35, so a 35-year-old regular comes from the slow-aging end of the spread. Treating survival as "longevity above a threshold", the expected trait of a survivor follows from the survival table.
+- Age is measured from the position's own timetable, so a 36-year-old keeper is less unusual than a 36-year-old winger.
+- **Results:** Modrić (41) +5.8, Giroud +5.5, Matić +4.7, Vardy +4.6, Aubameyang +4.4.
+- **Everyone else draws from the usual spread**, an SD of 2 years. This includes young players, academy graduates and veterans who no longer play much.
+
+**Checked by simulation** (`scripts/sim-aging.ts`, 10 seasons):
+
+| | Simulated | Real |
+|---|---|---|
+| Regulars at 29 still regulars at 35 | 16% | 14% |
+| Regulars at 29 still regulars at 37 | 2% | 5% |
+| Share of top-flight minutes to players 35+ | 2.9% | 2.3–3.6% |
+| Keeper minutes to keepers 35+ | 7.9% | 8.8% |
+| Regulars at 29 still regulars at 31 / 33 | 67% / 48% | 58% / 32% |
+| Share of minutes to players 30+ (after 3 seasons) | 43% | 22–25% |
+
+**The end of careers matches.** The middle does not, and the cause is not aging.
+- Under-23s get 27% of top-flight minutes in the first season, about the real share. That falls to 11% after three seasons and 5% after six.
+- The same happens in the game before this work: 27.6% → 11.7% after three seasons.
+- **The cause is youth supply.** Academy graduates start too weak (about 50–62), and players signed from abroad are aged 20–28 at random. So the real 21–23-year-olds age out and nobody replaces them. The number in top flights falls from 578 to 356 in three seasons.
+- With no young players pushing them out, 29–33-year-olds keep their places too long.
+- **Fixing youth supply is the first item of the careers update** (academy strength from real records, prospects). The aging curve will be checked again after it.
+
+## 9. Checks
+
+| Check | Before this work | Now | Real target |
 |---|---|---|---|
-| Goals per match | 2.14 | 2.17 | 2.6–2.9 (low before this change too) |
-| Home / draw / away % | 42.5 / 27.8 / 29.7 | 42.0 / 28.2 / 29.8 | 43–46 / 23–27 / 29–33 |
-| Better side wins at a 12+ strength gap | 83% | 77–83% across runs | — |
-| Average champion points (all ten leagues) | 81.8 | 83.6 | 80–95 |
+| Goals per match | 2.17 | 2.13 | 2.6–2.9 (low before this work too) |
+| Home / draw / away % | 42.0 / 28.2 / 29.8 | 41.6 / 29.0 / 29.3 | 43–46 / 23–27 / 29–33 |
+| Better side wins at a 12+ strength gap | 77–83% | 81.5% | — |
+| Average champion points (all ten leagues) | 83.6 | 84.7 | 80–95 |
+| Average last-place points | — | 25.4 | 15–30 |
 
-- These runs use 3 simulated seasons with the real squads, about 11,000 matches.
-- Champion points vary by 3–5 between runs of the same world.
-- Pipeline tests: 77 pass. Game tests: 145 pass. The build and the world-file check pass.
+- These runs use 3 simulated seasons with the real squads, 11,274 matches.
+- Pipeline tests: 79 pass. Game tests: 148 pass. The type check, the build and the world-file check pass.
 
-## 6. Honest limits
+## 10. Honest limits
 
-- **Pace outside the Premier League and Bundesliga is mostly estimated.**
-  - LaLiga, Ligue 1 and Serie A publish only their fastest players, and second divisions publish nothing.
-  - So pace there is closer to average: Serie A has 4 players at 90+ pace, the Bundesliga 18.
-  - A fast player missing from every list, such as Dembélé (78), will read slow.
+- **Pace in LaLiga 2, Serie B, Ligue 2 and most of the Championship is estimated.** No tracking is published there.
+- **A fast player missing from every list will read close to average.**
 - **Strength and crossing have no direct data anywhere.** Strength comes from height, aerial duels and age. Crossing comes from chance creation.
 - **Distance covered is Premier League only.** Stamina elsewhere uses minutes played, recoveries and age.
-- **Many more skills reach 99:** 48 before, 152 now, out of about 44,000 skill ratings. Elite players' overalls are now carried by their skills rather than their pace and strength, so their best skills hit the cap. Physical 99s fell from 18 to 4.
-- **Elite overalls can sit 1–3 below their level** when the data says they are slow, as with Kane at 90 and Lautaro at 87.
+- **The benchmark is one outside opinion.** EA's ratings lean on reputation, so matching them exactly is not the goal. Only ten league offsets, a keeper offset, an age table, the rating-curve slope and the top-end spread were fitted.
+- **Single players can still be a few points off** when one signal is unusual, as with Grimaldo.
+- **The world gets older over many seasons** (see section 8). This is a youth-supply problem, to be fixed in the careers update.
 
-The speed lists can be extended by adding rows to `pipeline/data/top_speeds.csv` and rebuilding the world: `python pipeline/build_world.py --with-second-tier`.
+## 11. Adding more leagues
+
+The pipeline takes any league FotMob covers. Each one added needs:
+1. Its FotMob league id.
+2. Its published top speeds, if any.
+3. A league performance bonus and value deflator, fitted against the EA benchmark the same way as the ten here.
+4. A calibration run.
+
+That is best done after the careers update, so new leagues arrive with the finished aging and youth systems.
+
+Rebuild after changing speeds or settings: `python pipeline/build_world.py --with-second-tier`.
