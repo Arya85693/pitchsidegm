@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+/*
+ * Floodlit theme: a night match under the lights.
+ * Canvas: night-pitch green #0E1A14. Cards: #16261D. Text: chalk white #EEF3EC.
+ * One accent: kit orange #FF6B2C, for primary actions, the selected item, focus and the live marker.
+ * Good / bad outcomes: turf mint #4CC38A / signal red #F0605D, kept apart from the orange.
+ * Numbers and headings use Barlow Condensed (scoreboard feel); body text uses Barlow.
+ */
+@theme {
+  --color-bg: #0e1a14;
+  --color-card: #16261d;
+  --color-card-hover: #1c3025;
+  --color-raised: #213829;
+  --color-line: #27402f;
+  --color-line-strong: #36573f;
+  --color-text: #eef3ec;
+  --color-muted: #a9bbad;
+  --color-dim: #7f9585;
+  --color-accent: #ff6b2c;
+  --color-accent-hover: #ff8250;
+  --color-accent-soft: rgba(255, 107, 44, 0.14);
+  --color-pos: #4cc38a;
+  --color-neg: #f0605d;
+  --color-warn: #f2b84b;
+  --color-pitch: #1f6b3f;
+  --color-pitch-line: rgba(238, 243, 236, 0.55);
+
+  --font-sans: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", "Segoe UI", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-text);
+    -webkit-text-size-adjust: 100%;
+    color-scheme: dark;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection { background: var(--color-accent); color: var(--color-bg); }
+  a { color: inherit; text-decoration: none; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.5; }
+}
+
+@layer components {
+  .card {
+    background: var(--color-card);
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+  }
+  .num {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .label {
+    font-family: var(--font-display);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 8px;
+    padding: 0.45rem 0.9rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-raised);
+    color: var(--color-text);
+    transition: background 120ms, border-color 120ms;
+  }
+  .btn:hover:not(:disabled) { background: var(--color-card-hover); border-color: var(--color-dim); }
+  .btn-primary {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #1a0d05;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+  .table-broadcast { width: 100%; border-collapse: collapse; }
+  .table-broadcast th {
+    font-family: var(--font-display);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    font-weight: 600;
+    text-align: left;
+    padding: 0.45rem 0.6rem;
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+  .table-broadcast td {
+    padding: 0.42rem 0.6rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .table-broadcast tbody tr:hover { background: var(--color-card-hover); }
+  .link-accent { color: var(--color-accent); }
+  .link-accent:hover { text-decoration: underline; text-underline-offset: 3px; }
+}

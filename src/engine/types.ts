@@ -1,0 +1,329 @@
+/**
+ * PitchsideGM core data model.
+ *
+ * Every other part of the game (data pipeline output, match engine, season loop,
+ * user interface, save files) agrees on these shapes. If a shape changes here,
+ * the matching notes in PROJECT_OVERVIEW.md change too.
+ *
+ * Conventions
+ * - Ids are strings. Real players and clubs use their FotMob id with a prefix
+ *   ("p618878", "c8456"); generated youth players use "g" + a counter.
+ * - Dates are ISO strings "YYYY-MM-DD" (game calendar days, no time zone).
+ * - Money is whole euros. Wages are per week.
+ * - Attributes and ratings run from 1 to 99.
+ * - Personality traits run from 1 to 20.
+ */
+
+/** A detailed playing position. Players can have several, best first. */
+export type Position =
+  | "GK"
+  | "RB" | "CB" | "LB" | "RWB" | "LWB"
+  | "DM" | "CM" | "AM" | "RM" | "LM"
+  | "RW" | "LW" | "ST";
+
+/** Broad position group, used for ratings, squad lists and scouting. */
+export type PositionGroup = "GK" | "DEF" | "MID" | "ATT";
+
+export const POSITION_GROUP: Record<Position, PositionGroup> = {
+  GK: "GK",
+  RB: "DEF", CB: "DEF", LB: "DEF", RWB: "DEF", LWB: "DEF",
+  DM: "MID", CM: "MID", AM: "MID", RM: "MID", LM: "MID",
+  RW: "ATT", LW: "ATT", ST: "ATT",
+};
+
+/**
+ * The thirteen attributes the match engine reads. Each is 1 to 99.
+ * They are derived from real per-90 statistics by the data pipeline
+ * (see pipeline/ratings.py), never copied from another game.
+ */
+export interface Attributes {
+  pace: number;        // speed over distance: runs in behind, recovery runs
+  finishing: number;   // converting chances inside the box
+  longShots: number;   // shooting from outside the box
+  passing: number;     // short and medium pass accuracy
+  vision: number;      // creating chances: key passes, through balls
+  crossing: number;    // delivery from wide areas
+  dribbling: number;   // beating a player, carrying the ball under pressure
+  tackling: number;    // winning the ball back in a duel
+  positioning: number; // defensive reading: interceptions, blocks, marking
+  aerial: number;      // heading and aerial duels
+  strength: number;    // physical duels, holding the ball up
+  stamina: number;     // how fast condition drops during a match
+  goalkeeping: number; // shot stopping and handling (low for outfield players)
+}
+
+export const ATTRIBUTE_KEYS: (keyof Attributes)[] = [
+  "pace", "finishing", "longShots", "passing", "vision", "crossing",
+  "dribbling", "tackling", "positioning", "aerial", "strength", "stamina",
+  "goalkeeping",
+];
+
+/** Hidden personality, 1 to 20. Drives transfer requests and development. */
+export interface Personality {
+  loyalty: number;         // willingness to stay through bad times (legends, academy products)
+  ambition: number;        // desire to play for a bigger club, win trophies
+  professionalism: number; // training habits: affects development and decline
+}
+
+export interface Contract {
+  wage: number;        // euros per week
+  expires: number;     // the year the contract ends (on 30 June of that year)
+}
+
+export interface Injury {
+  description: string; // e.g. "Hamstring injury"
+  until: string;       // ISO date the player is expected back
+}
+
+/** A player's totals for one season in one competition. */
+export interface SeasonStats {
+  season: string;      // "2026/2027"
+  clubId: string;
+  competitionId: string;
+  apps: number;
+  starts: number;
+  minutes: number;
+  goals: number;
+  assists: number;
+  shots: number;
+  shotsOnTarget: number;
+  xg: number;
+  keyPasses: number;
+  tackles: number;
+  interceptions: number;
+  saves: number;
+  cleanSheets: number;
+  yellow: number;
+  red: number;
+  ratingSum: number;   // sum of match ratings; average = ratingSum / apps
+}
+
+export interface Player {
+  id: string;
+  name: string;
+  birthDate: string;           // ISO date
+  nationality: string;         // country code, e.g. "ENG"
+  nationalityName: string;     // e.g. "England"
+  height: number | null;       // cm
+  positions: Position[];       // best first
+  clubId: string | null;       // null = free agent
+  shirtNumber: number | null;
+  attrs: Attributes;
+  /** Ceiling the player can grow towards, same 1 to 99 scale as overall. */
+  potential: number;
+  personality: Personality;
+  contract: Contract;
+  value: number;               // market value in euros
+  injury: Injury | null;
+  morale: number;              // 0 to 100, 60 = content
+  condition: number;           // 0 to 100 match fitness
+  /** Date the player joined the current club (ISO). */
+  joined: string;
+  /** Came through this club's academy. */
+  academy: boolean;
+  captain: boolean;
+  /** True for players created by the game (youth intake), false for real players. */
+  generated: boolean;
+  /** On loan from another club, if any. */
+  loanFrom: string | null;
+  /** Transfer-listed by their club, or asked to leave. */
+  transferStatus: "none" | "listed" | "requested" | "unsettled";
+  stats: SeasonStats[];
+  /** Where the real numbers came from (for players taken from real data). */
+  source?: { fotmobId: number; realRating: number | null; realMinutes: number | null };
+}
+
+export interface ClubColors {
+  primary: string;   // hex
+  secondary: string; // hex, readable on top of primary
+}
+
+export type Formation = "4-3-3" | "4-2-3-1" | "4-4-2" | "3-5-2" | "3-4-3" | "5-3-2" | "4-1-4-1";
+
+export interface Tactics {
+  formation: Formation;
+  mentality: "defensive" | "balanced" | "attacking";
+  pressing: "low" | "medium" | "high";
+  tempo: "slow" | "normal" | "fast";
+  width: "narrow" | "normal" | "wide";
+}
+
+export interface ClubFinances {
+  balance: number;        // cash in euros
+  transferBudget: number; // euros available for fees this season
+  wageBudget: number;     // euros per week the board allows on wages
+  revenueBase: number;    // yearly non-prize revenue (commercial + matchday), euros
+}
+
+export interface Club {
+  id: string;
+  name: string;
+  shortName: string;
+  abbrev: string;          // three letters, e.g. "MCI"
+  leagueId: string;
+  country: string;         // country code
+  colors: ClubColors;
+  badgeUrl: string | null; // remote image; the UI falls back to a monogram
+  stadium: string | null;
+  capacity: number | null;
+  reputation: number;      // 1 to 100, how attractive the club is to players
+  finances: ClubFinances;
+  tactics: Tactics;
+  managerName: string | null;
+  /** Points added or removed by sanctions this season (negative = deduction). */
+  pointsAdjustment: number;
+  /** Banned from registering new players until this date (ISO), if any. */
+  transferBanUntil: string | null;
+  source?: { fotmobId: number };
+}
+
+export interface League {
+  id: string;
+  name: string;
+  shortName: string;
+  country: string;
+  tier: number;           // 1 = top division
+  clubIds: string[];
+  /** Places that qualify for Europe, by competition, as table positions (1-based). */
+  europe: { ucl: number[]; uel: number[]; uecl: number[] };
+  relegation: number[];   // table positions relegated (1-based)
+  source?: { fotmobId: number };
+}
+
+/** One team's side of a finished match. */
+export interface TeamMatchStats {
+  goals: number;
+  shots: number;
+  shotsOnTarget: number;
+  xg: number;
+  possession: number;   // percent
+  passes: number;
+  passAccuracy: number; // percent
+  corners: number;
+  fouls: number;
+  yellow: number;
+  red: number;
+}
+
+export type MatchEventType =
+  | "kickoff" | "goal" | "own_goal" | "penalty_goal" | "penalty_miss"
+  | "shot_saved" | "shot_missed" | "shot_blocked" | "woodwork"
+  | "yellow" | "red" | "sub" | "injury" | "half_time" | "full_time";
+
+export interface MatchEvent {
+  minute: number;
+  type: MatchEventType;
+  side: "home" | "away" | null;
+  playerId: string | null;
+  /** Second player: assister for goals, player coming on for subs. */
+  otherPlayerId: string | null;
+  xg?: number;
+  /** Ball position when the event happened, 0 to 100 on each axis (home attacks towards x = 100). */
+  x?: number;
+  y?: number;
+}
+
+export interface PlayerMatchLine {
+  playerId: string;
+  side: "home" | "away";
+  started: boolean;
+  minutes: number;
+  goals: number;
+  assists: number;
+  shots: number;
+  shotsOnTarget: number;
+  xg: number;
+  keyPasses: number;
+  tackles: number;
+  interceptions: number;
+  saves: number;
+  yellow: number;
+  red: number;
+  rating: number;       // match rating, 3.0 to 10.0
+}
+
+export interface MatchResult {
+  homeGoals: number;
+  awayGoals: number;
+  home: TeamMatchStats;
+  away: TeamMatchStats;
+  events: MatchEvent[];
+  players: PlayerMatchLine[];
+  /** Injuries picked up in this match: player id and days out. */
+  injuries: { playerId: string; days: number; description: string }[];
+}
+
+export interface Fixture {
+  id: string;
+  competitionId: string; // league id or cup id
+  season: string;        // "2026/2027"
+  round: number;         // matchweek
+  date: string;          // ISO date
+  homeId: string;
+  awayId: string;
+  /** Final score once played, otherwise null. */
+  result: { homeGoals: number; awayGoals: number } | null;
+  /** True when the result came from real life (Live start), not the game. */
+  real: boolean;
+}
+
+export interface TableRow {
+  clubId: string;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  points: number;
+}
+
+export type NewsCategory = "results" | "transfers" | "club" | "real-world" | "injuries" | "board";
+
+export interface NewsItem {
+  id: string;
+  date: string;          // ISO game date
+  category: NewsCategory;
+  headline: string;
+  body: string;
+  clubIds: string[];
+  playerIds: string[];
+  /** For real-world items: the outside article this came from. */
+  sourceUrl?: string;
+  sourceName?: string;
+  importance: 1 | 2 | 3; // 3 = lead story
+}
+
+export type StartMode = "season-start" | "live";
+
+/** Save-level settings and progress. One per save. */
+export interface SaveMeta {
+  id: string;
+  name: string;
+  userClubId: string;
+  startMode: StartMode;
+  season: string;        // current season, "2026/2027"
+  date: string;          // current game date
+  createdAt: string;     // real-world timestamp
+  worldVersion: string;  // which world snapshot the save started from
+  seed: number;          // random seed, so a save can be reproduced
+}
+
+/** The real-world snapshot the pipeline produces (public/data/world.json). */
+export interface WorldSnapshot {
+  version: string;       // e.g. "2026-12-10"
+  generatedAt: string;   // ISO timestamp
+  season: string;        // "2026/2027"
+  seasonStart: string;   // ISO date of the first matchday
+  seasonEnd: string;     // ISO date of the last matchday
+  leagues: League[];
+  clubs: Club[];
+  /** Players with attributes but without overall: the game computes overall from attrs. */
+  players: Player[];
+  /** Every league fixture of the season with real dates. Results filled for matches already played. */
+  fixtures: Fixture[];
+  /** The real table as of `version`, per league id. Used by the Live start. */
+  tables: Record<string, TableRow[]>;
+  /** Real points adjustments already in force at snapshot time, per club id. */
+  adjustments: Record<string, number>;
+}

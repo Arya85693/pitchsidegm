@@ -1,0 +1,338 @@
+# PitchsideGM: Project Overview
+
+**Read this first.** It explains what PitchsideGM is, how it works, every decision behind it, and what each phase builds. Each finished phase has its own detailed report in [`docs/`](docs/).
+
+> **Status (updated as phases finish):** see [Progress](#progress) at the bottom.
+
+---
+
+## 1. What PitchsideGM is
+
+PitchsideGM is a free soccer management game that runs in a web browser. You take charge of a real club from one of Europe's top five leagues. You manage the squad, pick the team, set tactics, buy and sell players, and try to build a dynasty, one season after another.
+
+It belongs to the same genre as Basketball GM (a fast, browser-based management sim), but it is written from scratch for soccer and has its own design.
+
+### What sets it apart
+
+| | Football Manager | FC Career Mode | **PitchsideGM** |
+|---|---|---|---|
+| Price and platform | Paid app for PC and console | Part of a paid 3D game | **Free, in any browser, nothing to install** |
+| Depth | Very deep and slow | Shallow | **In between: a season in about an hour** |
+| Player ratings | Their scouts' opinions | Their own ratings | **Calculated from real match statistics** |
+| Real world after you start | Frozen | Frozen | **Live: real sanctions, takeovers and rumours reach your save** |
+| Scouting | Menus and filters | Basic | **Plain-English search ("LB under 23 under €10M") and similar-player search** |
+| Match view | 2D/3D engine | 3D game or a simple sim | **2D tactical view: watch, skip, pause, make subs** |
+
+### The core ideas
+
+1. **Real data, our own ratings.** Squads, ages, positions, contracts, market values and injuries come from public sources. Player ratings are not copied from any game. They are calculated from each player's real per-90 statistics (see Phase 1).
+2. **A living world.** When you start a save, it takes a snapshot of the real world. After that, **real transfers, injuries and results don't affect your save**, but **real club events still do**: points deductions, transfer bans, fines, takeovers, and manager changes at AI clubs. **Rumours** have softer effects: a player linked with a big club may become unsettled.
+3. **Players act like people.** Every player has hidden **loyalty**, **ambition** and **professionalism** traits. When a club is relegated, recent signings and ambitious stars ask to leave, while club legends and academy products tend to stay. Juventus in 2006 is the model: Buffon and Del Piero stayed, Cannavaro and Zambrotta left.
+4. **Realistic money.** Budgets come from real-world revenue levels and change with where you finish: league position, European qualification, relegation.
+
+---
+
+## 2. How you play
+
+1. **New game.** Pick a league and a club, then choose how to start:
+   - **Start of Season:** summer 2026 with the current real squads and the full fixture list, the way FC and FIFA career modes start.
+   - **Live (point in time):** today's real league table, points and remaining fixtures, plus every current injury.
+2. **Each matchday.** Pick your line-up and tactics. Then either watch the match in the 2D tactical view (with the option to skip to the end, pause, or make subs) or simulate it instantly.
+3. **Between matches.** Scout and sign players, handle contracts, read the news centre, and keep the board happy.
+4. **End of season.** Prize money, promotion and relegation, player development and retirement, and the youth intake. Then the next season.
+
+---
+
+## 3. How it is built
+
+```
+                 ┌──────────────────────── Python data pipeline (pipeline/) ────────────────────────┐
+ FotMob pages ──►│ fetch (polite, cached) ─► raw files ─► parse ─► rating model ─► world.json       │
+ FotMob stats ──►│                                                                                   │
+                 └───────────────────────────────────────────────────────┬───────────────────────────┘
+                                                                         │  public/data/world.json
+                                                                         ▼
+ ┌──────────────────────────────── Browser game (src/) ──────────────────────────────────────────────┐
+ │  engine/  pure TypeScript: types, ratings, match engine, season loop, transfers, finances, news   │
+ │  db/      IndexedDB (Dexie): every save lives in the player's own browser                         │
+ │  ui/      React screens in the "Floodlit" theme                                                   │
+ └───────────────────────────────────────────────────────────────────────────────────────────────────┘
+          later: Supabase (accounts + cloud saves) · scheduled jobs (roster refresh, real-world news feed)
+```
+
+### Languages and tools
+
+| Part | Tool | Why |
+|---|---|---|
+| Data pipeline | **Python** (requests, BeautifulSoup, pytest) | Good fit for scraping and statistics, and it matches the earlier scouting plan |
+| Game logic | **TypeScript** | One typed language for the engine and the interface. The engine has no browser code, so it runs in tests and in a background thread |
+| Interface | **React + Vite + Tailwind CSS** | Fast to build and fast to load. Vite produces static files that Vercel can host for free |
+| Save data | **IndexedDB via Dexie** | A database built into every browser. Free, no account, and it handles large saves |
+| Tests | **Vitest** (TypeScript), **pytest** (Python) | Fast unit tests and calibration checks |
+| Hosting (Phase 14) | **Vercel Hobby** (free) + pitchsidegm.com (about $10 a year) | Free for non-commercial projects |
+| Cloud saves (Phase 13) | **Supabase** Postgres (free tier) | Optional sign-in so a save can move between devices |
+
+### Why the game runs in the browser instead of on a server
+
+The simulation writes thousands of rows per simulated week: match events, player stats, conditions, table updates. Doing that in the browser is instant and costs nothing. Doing it on a server would be slow over the network and would quickly fill a free database. So:
+
+- **The browser** holds the simulation and each player's save.
+- **Supabase** (later) holds accounts, compressed cloud backups of saves, and shared items.
+
+A save **does not expire**. Someone can stop playing for months and pick up where they left off in the same browser. The game asks the browser to keep its data permanently, and you can **export a save to a file** to move it or back it up.
+
+---
+
+## 4. Data sources
+
+| Source | What we take | How |
+|---|---|---|
+| FotMob league pages | Clubs, the real table (including deductions), every fixture with real dates and played results, links to the stat files | Public page, embedded JSON (`__NEXT_DATA__`) |
+| FotMob team pages | Squad: name, date of birth, nationality, height, positions, shirt number, injury, market value, team colours, stadium, coach | Public page, embedded JSON |
+| FotMob player pages | Contract end, captaincy, career history (date joined, academy product), stat comparisons with other players in the same position | Public page, embedded JSON |
+| FotMob stats files | About 40 per-season stats for every player: goals, xG, xA, chances created, passing, dribbles, tackles, interceptions, aerials, saves and more. Current and previous season | Public JSON files |
+| FotMob images | Club badges | Image links shown in the game, not stored in the repository |
+| Public revenue figures (Phase 8) | Revenue levels, TV distribution by finishing position, European prize money | Published figures |
+| News RSS feeds (Phase 11) | Real-world sanctions, takeovers, managerial changes, rumours | RSS headlines and links only, never full articles |
+
+**Rules for collecting data:**
+- One request about every 2 seconds.
+- Raw responses are saved locally (`pipeline/data/raw/`, never committed), and parsing reads those saved files.
+- A missing stat stays missing; it never becomes zero.
+- No private or authenticated endpoints.
+
+Transfermarkt and FotMob's internal API now block automated requests. The public FotMob pages hold everything we need, including market values and contracts.
+
+---
+
+## 5. The data model
+
+The shared types live in [`src/engine/types.ts`](src/engine/types.ts). The main ones:
+
+| Type | What it holds |
+|---|---|
+| `Player` | Identity, positions, **13 attributes** (1–99), potential, personality (loyalty, ambition, professionalism; 1–20), contract (weekly wage, end year), market value, injury, morale, condition, date joined, academy and captain flags, season stats |
+| `Club` | Name, abbreviation, colours, badge link, stadium, reputation, finances (balance, transfer budget, wage budget), tactics, manager, sanctions (points adjustment, transfer ban) |
+| `League` | Clubs, European places, relegation places |
+| `Fixture` | Competition, date, home and away clubs, result, and whether the result was real |
+| `MatchResult` | Score, team stats (shots, xG, possession and so on), timeline of events with pitch coordinates, a line per player with match rating, injuries |
+| `NewsItem` | Date, category, headline, body, linked clubs and players, source link for real-world items, importance |
+| `SaveMeta` | The save's club, start mode, current season and date, random seed |
+| `WorldSnapshot` | Everything the pipeline produces for a new save |
+
+**The 13 attributes:**
+- pace
+- finishing
+- long shots
+- passing
+- vision
+- crossing
+- dribbling
+- tackling
+- positioning (defensive reading)
+- aerial
+- strength
+- stamina
+- goalkeeping
+
+**Overall rating** is a weighted average of the attributes, with different weights for each position, kept in [`position-weights.json`](src/engine/position-weights.json). For example, a striker's overall is 30% finishing, 13% pace, 12% dribbling, 11% aerial, and so on. Python and TypeScript read the same file, so both always compute overall the same way.
+
+---
+
+## 6. The phases
+
+Each phase ends with a check that has to pass ("Done when"), a detailed report in `docs/`, and one commit.
+
+| # | Phase | What gets built | Done when |
+|---|---|---|---|
+| 0 | **Design and setup** | This document, the data model, the app skeleton, the Floodlit theme | The app shell builds and runs, and the rating formula's tests pass |
+| 1 | **Real data and ratings** | Python pipeline: squads, clubs, badges, contracts, values, injuries, table and fixtures for the top 5 leagues; a rating model built on real stats | Every player has believable attributes, and the top-10 list for each league makes sense |
+| 2 | **Match engine** | A simulation that tracks player and ball positions as events, can be stepped one moment at a time, and is reproducible from a seed | 10,000 simulated matches land in real-world ranges (goals, draws, home advantage, shots, cards) |
+| 3 | **Season loop** | Calendar, fixtures, AI line-ups, tables, player stats, condition and injury recovery, end of season | A full season of all 5 leagues simulates with correct tables and stats |
+| 4 | **Web app** | New-game flow (both start modes), dashboard, squad, table, fixtures, club and player pages, saves in IndexedDB, export and import | **Playable**: start a save and play a season in the browser |
+| 5 | **Live 2D tactical view** | Pitch, players as dots, ball, score, momentum; play, speed up, skip, pause; subs and tactics changes mid-match | You can watch a match and change its outcome with a sub |
+| 6 | **Scouting** | Filters, similar-player search, plain-English search box, scout reports | Plain-English queries return the right players, with reasons |
+| 7 | **Development and personalities** | Training growth and aging curves, retirement, youth intake (generated players), morale | 20 simulated seasons keep a stable, believable league |
+| 8 | **Finances and budgets** | Revenue (TV by finishing position, prize money, Europe, matchday, commercial), wages, board budgets | Budgets rise and fall believably with results |
+| 9 | **Transfers and AI clubs** | Bids, negotiation, loans, free agents, AI transfer logic, transfer requests, relegation exodus | AI clubs trade sensibly; relegated clubs lose stars but keep legends |
+| 10 | **News centre** | Sports-site layout: lead story, ticker, sections, match reports, transfer stories | It reads like a real sports news site |
+| 11 | **Live real-world feed** | Scheduled RSS check → event detection (sanctions, takeovers, sackings, rumours) → events applied to saves | A real points deduction shows up in a save, with a story explaining it |
+| 12 | **Lower divisions, cups, Europe** | Second tiers, promotion and relegation, domestic cups, continental competition | A full season includes promotion, relegation and cup winners |
+| 13 | **Cloud saves and data refresh** | Supabase sign-in and save sync, scheduled roster refresh for new saves | A save continues on a second device |
+| 14 | **Launch** | Vercel deployment, pitchsidegm.com, performance, mobile layout, polish | The site is live on its domain |
+
+### Phase details
+
+#### Phase 0: Design and setup
+- **Build:** this overview; the shared data model (`types.ts`); the overall-rating formula and its weights; the project structure; the Floodlit theme; a running app shell.
+- **Key decisions:** the browser holds the simulation and Supabase comes later; ratings come from real statistics; one shared weights file for both languages; a seeded random generator so any save can be replayed exactly.
+- **Done when:** `npm run build` succeeds, `npm test` passes the rating-formula tests, and `npm run dev` shows the shell.
+
+#### Phase 1: Real data and ratings
+- **Build:**
+  - A polite, resumable Python scraper for FotMob league, team and player pages and the stat files.
+  - A parser that turns the saved files into clean tables.
+  - A rating model that converts per-90 stats into the 13 attributes, using percentiles within each position group. It blends the current and previous seasons, pulls low-minute players toward a typical value, and adjusts for league strength. Market value and FotMob's average rating anchor each player's overall level.
+  - Potential, personality, wage estimates, club reputation and starting finances.
+  - `world.json`.
+- **Done when:** the top players in each league are believable (the world's best around 88–92, a typical Premier League starter 75–82), every club has a full squad, and the pytest suite passes.
+
+#### Phase 2: Match engine
+- **Build:**
+  - A step-by-step simulation. Each tick, the player on the ball chooses an action (pass, dribble, cross, shoot), defenders contest it, and the ball moves across the pitch.
+  - Shots get an expected-goals (xG) value from distance, angle and pressure.
+  - Fouls, cards, penalties, injuries, fatigue, home advantage, morale, substitutions and tactics changes.
+  - Every player's position on every tick, so Phase 5 can draw the match.
+- **Done when:** 10,000 calibration matches average about 2.6–3.0 goals, about 25% draws, and about 45% home wins, with shots, xG and cards in realistic ranges. Results must be reproducible from a seed, and simulating a full match must take only a few milliseconds.
+
+#### Phase 3: Season loop
+- **Build:**
+  - The game calendar.
+  - Real fixture dates.
+  - AI line-up and tactics selection.
+  - Playing every match on each date.
+  - Tables with tie-breakers and points adjustments.
+  - Player season stats.
+  - Recovery of condition and injuries between matches.
+  - Card suspensions.
+  - The end-of-season handover.
+- **Done when:** a full 5-league season simulates in seconds, every club plays every other club home and away, and the tables are internally consistent.
+
+#### Phase 4: Web app
+- **Build:**
+  - The new-game screen: league, club, and Start of Season or Live.
+  - The dashboard: next match, table snippet, news, form.
+  - Squad screen with line-up selection.
+  - League table, fixtures and results.
+  - Club and player profiles.
+  - League leaders.
+  - Simulation controls: next match, next week, to end of season.
+  - IndexedDB saves with autosave, export and import, and persistent storage.
+  - The Floodlit theme: dark pitch green, kit-orange accent, condensed broadcast-style numbers.
+- **Done when:** a new player can start a save, play through a season, close the browser, come back, and continue.
+
+#### Phase 5: Live 2D tactical view
+- **Build:**
+  - A canvas pitch with 22 player dots in club colours and the ball.
+  - A scoreboard, clock, and momentum bar.
+  - An event feed.
+  - Play, 2× and 4× speed, skip to the end, and pause.
+  - Subs and tactics changes while paused, which take effect immediately in the engine.
+- **Done when:** a match can be watched from start to finish, and a sub made mid-match changes the simulation from that point on.
+
+#### Phase 6: Scouting
+- **Build:**
+  - Filters for position, age, value, contract, league, attributes and stats.
+  - A similar-player search (distance between attribute and stat profiles).
+  - A plain-English search box, using a free, rule-based parser: "left back under 23 under €10M", "fast winger like Saka", "cheap striker with 10+ goals".
+  - Scout reports that explain each result.
+  - A shortlist.
+- **Done when:** a set of about 20 example queries returns the expected filters and players.
+
+#### Phase 7: Development and personalities
+- **Build:**
+  - Season-by-season growth toward potential, driven by age, minutes played and professionalism.
+  - Decline after the early thirties.
+  - Retirement.
+  - A youth intake of generated players each year, whose quality depends on the club's academy.
+  - Morale from playing time, results and promises.
+- **Done when:** after 20 simulated seasons, the spread of ratings and ages still looks like the real world: no inflation, no collapse.
+
+#### Phase 8: Finances and budgets
+- **Build:**
+  - Revenue: TV money by finishing position, prize money, Europe, matchday, commercial.
+  - Costs: wages and transfer fees.
+  - The board sets the transfer and wage budgets from revenue, finishing position and the owner's wealth.
+  - Relegation brings parachute payments.
+- **Done when:** clubs' finances change believably over several seasons, and a relegated club has to cut costs.
+
+#### Phase 9: Transfers and AI clubs
+- **Build:**
+  - Bids, counter-offers, contract negotiation, loans, free agents, release of players.
+  - AI clubs that identify squad gaps, bid within their budgets and sell surplus players.
+  - Transfer windows.
+  - Transfer requests from loyalty and ambition.
+  - The **relegation exodus**: stars and recent signings leave, while legends and academy products stay.
+- **Done when:** over a simulated season, AI transfers look plausible (fees in line with values, squads stay balanced), and relegation produces the Juventus-2006 pattern.
+
+#### Phase 10: News centre
+- **Build:**
+  - A sports-news-site layout: a lead story, a breaking ticker, and sections (Results, Transfers, Club, Injuries, Board, Real World).
+  - Match reports.
+  - Transfer stories.
+  - Weekly round-ups.
+- **Done when:** a simulated week produces a front page that reads like a real sports site.
+
+#### Phase 11: Live real-world feed
+- **Build:**
+  - A scheduled job (free) that reads football RSS feeds.
+  - Detection of specific event types with clear wording: points deductions, transfer bans, fines, takeovers, sackings, and rumours with their source reliability.
+  - A rule that a hard event needs **at least two outlets** reporting it.
+  - Events published as a small feed that every save reads and applies at its current date, each with a news story and a link to the original.
+- **Done when:** a known real event is detected, published, and applied to a test save exactly once.
+
+#### Phase 12: Lower divisions, cups and Europe
+- **Build:**
+  - Second tiers for each country, with promotion and relegation (and play-offs where they exist).
+  - Domestic cups.
+  - A continental competition with a league phase and knockouts.
+- **Done when:** a full season produces promoted and relegated clubs and cup winners, and the next season starts correctly.
+
+#### Phase 13: Cloud saves and data refresh
+- **Build:**
+  - Supabase sign-in.
+  - Uploading and downloading compressed saves.
+  - A scheduled job that rebuilds `world.json` weekly, so new saves start from current squads.
+- **Done when:** a save started on one device continues on another.
+
+#### Phase 14: Launch
+- **Build:**
+  - Vercel deployment.
+  - Connecting pitchsidegm.com.
+  - A performance pass (simulation in a background thread).
+  - A mobile layout.
+  - Final polish.
+- **Done when:** the site is live, loads quickly on a phone, and a fresh visitor can start a save without help.
+
+---
+
+## 7. Decisions log
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-10 | Name: **PitchsideGM** | Chosen by the owner |
+| 2026-12-10 | Real player and club names, and real badges | Non-commercial student project; the owner wants a real-world simulation |
+| 2026-12-10 | Our own ratings, calculated from real stats | Doesn't copy another game's ratings, and it's a selling point |
+| 2026-12-10 | Browser simulation and IndexedDB saves; Supabase later for accounts and cloud saves | Speed, zero cost, and the free database limits |
+| 2026-12-10 | Two start modes: Start of Season and Live | Same as recent FC and FIFA career modes, plus the live-world idea |
+| 2026-12-10 | After the save starts, no real transfers, injuries or results; real sanctions and events apply in full; rumours apply partly | The save stays your own world, but it still reacts to real news |
+| 2026-12-10 | Floodlit theme (dark pitch green `#0E1A14` with kit-orange accent `#FF6B2C`, broadcast-style condensed numbers) | Clearly different from the owner's other navy-based sites |
+| 2026-12-10 | Vercel Hobby for hosting | Free for non-commercial use |
+| 2026-12-10 | FotMob public pages instead of Transfermarkt | Transfermarkt and FotMob's API block automated requests; the public pages have everything we need |
+
+---
+
+## 8. Running it
+
+```powershell
+npm install          # once
+npm run dev          # start the game at http://localhost:5173
+npm test             # TypeScript tests
+npm run build        # production build (what Vercel will run)
+
+# Data pipeline (Python 3.13)
+pip install -r pipeline/requirements.txt
+python pipeline/build_world.py     # see the Phase 1 report for every step
+python -m pytest pipeline/tests
+```
+
+---
+
+## Progress
+
+| Phase | Status | Report |
+|---|---|---|
+| 0 | ✅ Done | [Phase 0 report](docs/Phase%200%20-%20Design%20and%20Setup%20Report.md) |
+| 1 | In progress | — |
+| 2 | In progress | — |
+| 3–14 | Not started | — |
