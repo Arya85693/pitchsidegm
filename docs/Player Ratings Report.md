@@ -2,7 +2,7 @@
 
 **Your questions:**
 - Some ratings looked wrong, for example Harry Kane with 83 pace. You asked for every attribute to be checked, not just pace.
-- Then: why was Grimaldo the best defender in the world?
+- Then: why was Grimaldo the best defender in the world? Why is Lamine Yamal only 89, and why are keepers rated so high?
 - Should Premier League players be dearer without being rated higher?
 - Should a rating at the start of a season differ from one today?
 - How do players age, and how should the few who defy it (Modrić, Ronaldo, Zlatan) be handled?
@@ -15,7 +15,7 @@
 4. **Defending and passing numbers are adjusted for possession.**
 5. **Match ratings are corrected for team strength and position.** A defender at a dominant side no longer looks great just because his team is.
 6. **League price inflation is taken out of the ratings but kept in the prices.** An 80 means the same in every league, but a Premier League 80 costs about twice a LaLiga 80.
-7. **League, age and keeper settings were fitted to the EA FC 27 launch ratings.** Only league-wide settings are fitted; no player is copied.
+7. **League and age settings were fitted to the EA FC 27 launch ratings.** Only league-wide settings are fitted; no player is copied. Keepers are deliberately not fitted to EA, and the very top is checked against the 2026 Ballon d'Or.
 8. **Two rating sets.** A Start of Season save uses ratings as they stood on 1 August 2026. A Live save uses what is known today.
 9. **Aging follows published research.** Each position declines on its own timetable, abilities fade in the order studies find, and every player has a longevity trait read from his own record.
 
@@ -135,16 +135,19 @@ A player's level blends two signals: his market value and his FotMob match ratin
 
 **Market value, with league inflation taken out.**
 - At the same FotMob rating, age and position, Premier League values run about ×3 those in LaLiga. That gap is mostly money, not quality.
-- Each league's values are divided by a deflator before conversion: Premier League 1.86, Serie A 1.17, Bundesliga 1.14, Ligue 1 1.13, LaLiga 0.91.
-- Second tiers get points added instead (Championship +1.8 up to LaLiga 2 +4.6). Their values are depressed by low visibility.
+- Each league's values are divided by a deflator before conversion: Premier League 2.03, Serie A 1.25, Bundesliga 1.22, Ligue 1 1.19, LaLiga 0.95.
+- Second tiers get points added instead (Championship +2.1 up to LaLiga 2 +4.9). Their values are depressed by low visibility.
 - **Age.** The market marks young players up for growth and old players down for resale. That is undone: −10 at 16, −2.4 at 23, +0.9 at 26–28, +5.2 at 30, +9.4 from 33.
   - This is not a rating for age. It removes the market's view of age, so a 33-year-old valued at €5m is read as the player he is now.
-- **Keepers.** Their values run low for their quality, so they get +1.2.
+- **Keepers.**
+  - Keepers age about three years later, so the market's age discount for a keeper is read three years younger. Oblak at 33 is corrected like a 30-year-old (+5.2, not +9.4).
+  - Their values run low for their quality, so they get +1.2.
 
 **FotMob match ratings, corrected.**
 - **Team strength.** A player's rating rises with his teammates'. Measured: +0.06 per +0.1 of team average for outfield players, +0.04 for keepers. Half of that lift is taken out (0.30 and 0.20 of the team's distance from the league average).
 - **Position.** FotMob rates attacking midfielders about 0.15 higher than strikers on average. Each position's average is set equal.
 - **Trust by position.** Ratings track quality best for strikers (correlation with value .55) and worst for keepers (.15). The weight on match ratings is scaled to match: strikers 1.0, wingers 0.86, midfielders 0.83, defenders 0.53, keepers 0.3.
+- **Young players.** A young player's value is mostly a bet on his future, so it says less about how good he is now. Up to 23, match ratings count twice as much, up to full weight. This fits EA slightly better, and it lifts a 19-year-old who already performs like the best in the world (Yamal's 8.29 average is the highest in the data).
 - **A gentler curve.** Rating → level is now 72 + 15 × tanh(rating − 6.75). A 7.8 average is worth 83.6 before the league bonus, not 89. With the old, steeper curve, a run of high FotMob scores could lift a player above where every other signal put him.
 
 **The blend.** Match ratings get up to 60% of the weight, less with few minutes and less for low-trust positions. The result is then spread out above 70 so the count of players at each level matches EA FC 27.
@@ -152,10 +155,10 @@ A player's level blends two signals: his market value and his FotMob match ratin
 | Rank | Ours | EA FC 27 |
 |---|---|---|
 | 1st | 91.0 | 91 |
-| 10th | 89.4 | 90 |
-| 91st | 85.6 | 85 |
-| 413th | 80.0 | 80 |
-| 800th | 76.9 | 77 |
+| 10th | 89.3 | 90 |
+| 91st | 85.1 | 85 |
+| 413th | 79.5 | 80 |
+| 800th | 76.3 | 77 |
 
 ### The benchmark
 
@@ -165,24 +168,49 @@ EA FC 27's launch ratings (3,172 players, all ten leagues) are used as a check a
 
 | | Before this work | Now |
 |---|---|---|
-| Rank agreement (Spearman) | 0.868 | 0.894 (Start of Season), 0.887 (Live) |
-| Largest league bias | 1.7 points (2. Bundesliga) | 0.35 |
-| Keepers | −1.7 | −0.1 |
-| Age 22–25 vs 29–30 | +1.3 / −1.1 | +0.2 / −0.2 |
+| Rank agreement (Spearman) | 0.868 | 0.884 (Start of Season), 0.874 (Live) |
+| Largest league bias | 1.7 points (2. Bundesliga) | 0.32 |
+| Keepers | −1.7 | −2.8, on purpose (below) |
+| Age 22–25 vs 29–30 | +1.3 / −1.1 | +0.3 / −0.2 |
 
-Remaining position biases are under half a point. Centre-backs run +0.5 against EA, midfielders and full-backs about −0.3.
+- **Keepers are about 3 points below EA, on purpose.**
+  - EA puts 13 keepers at 85+, and six of them sat in our top 15.
+  - The market prices them far lower: Oblak and Courtois are worth about €12M each.
+  - No keeper is in the 2026 Ballon d'Or top 30.
+  - So keepers are not fitted to EA. The fit would add +2.9 to undo the aging correction.
+  - Courtois is now the best keeper at 87 (32nd overall), then Oblak 86 and Kobel 85. Three keepers are at 85+.
+  - Without the keepers, rank agreement is about 0.89.
+- **Other positions.** Centre-backs run +0.7 against EA and strikers and attacking midfielders +0.5. Everyone else is within 0.1.
 
 **Top 100 by league:**
 
 | | LaLiga | Premier League | Bundesliga | Serie A | Ligue 1 |
 |---|---|---|---|---|---|
-| Ours | 34 | 29 | 17 | 13 | 7 |
+| Ours | 37 | 25 | 19 | 12 | 7 |
 | EA FC 27 | 27 | 31 | 16 | 15 | 11 |
 
-**Best players.**
-- Mbappé, Kane and Raphinha 91.
-- Rodri, Olise, Luis Díaz, Dembélé and Valverde 90.
-- Vinícius, Bellingham and Yamal 89.
+**Best players:** Mbappé 91.0, Kane 90.9, Raphinha 90.5, Olise 90.1, Rodri 90.0, Valverde 89.7, Vinícius 89.5, Yamal 89.4, Luis Díaz 89.4, Kimmich 89.3, Dembélé 89.3, Bellingham 89.1.
+
+### Check against the 2026 Ballon d'Or
+
+The Ballon d'Or (October 2026) is the consensus on who is best. It was used only as a check.
+
+| Ballon d'Or | Our rank |
+|---|---|
+| 1. Kane | 2 |
+| 2. Mbappé | 1 |
+| 3. Yamal | 8 (was 12) |
+| 4. Rodri | 5 |
+| 7. Dembélé | 11 |
+| 8. Haaland | 17 |
+| 9. Olise | 4 |
+| 11. Bellingham | 12 |
+
+- **Yamal is not the clear number one in either source.** He was third in the Ballon d'Or behind Kane and Mbappé, and EA rates him 90 against their 91 and 90. Our top 12 sit within 2 points.
+- **PSG's players are under-rated against both sources:** Kvaratskhelia 42nd, Pacho 87th, Marquinhos 135th, João Neves 189th.
+  - They rotate in Ligue 1 and play their biggest games in the Champions League, and the ratings only see league matches.
+  - Weakening the team-strength correction barely helps them and makes the overall fit worse.
+  - The fix is to add Champions League, Europa League and Conference League matches to the ratings. That needs the same data as playing those competitions in a Live save.
 
 **Best centre-backs.** Upamecano, Schlotterbeck, Tah and Bremer 88; Van Dijk and Rúben Dias 87.
 
@@ -211,16 +239,16 @@ Ratings are league-neutral; prices are not. The game's value formula (`src/engin
 
 | League | Price level |
 |---|---|
-| Premier League | ×2.17 |
-| Serie A | ×1.45 |
-| Ligue 1 | ×1.34 |
-| Bundesliga | ×1.29 |
-| Championship | ×1.24 |
-| LaLiga | ×1.07 |
-| Ligue 2 | ×0.70 |
-| Serie B | ×0.64 |
-| LaLiga 2 | ×0.56 |
-| 2. Bundesliga | ×0.51 |
+| Premier League | ×2.45 |
+| Serie A | ×1.56 |
+| Ligue 1 | ×1.39 |
+| Bundesliga | ×1.37 |
+| Championship | ×1.16 |
+| LaLiga | ×1.12 |
+| Ligue 2 | ×0.65 |
+| Serie B | ×0.60 |
+| LaLiga 2 | ×0.52 |
+| 2. Bundesliga | ×0.48 |
 
 - **The price level never fades.** The part of a real player's value the formula can't explain (fame, shirt sales) halves each summer as before.
 - **A transfer between leagues re-prices the player.** A move into the Premier League roughly doubles his value against LaLiga; a move out halves it.
@@ -300,11 +328,11 @@ Passing, vision and decision-making hold or improve into the early thirties.
 
 | Check | Before this work | Now | Real target |
 |---|---|---|---|
-| Goals per match | 2.17 | 2.13 | 2.6–2.9 (low before this work too) |
-| Home / draw / away % | 42.0 / 28.2 / 29.8 | 41.6 / 29.0 / 29.3 | 43–46 / 23–27 / 29–33 |
-| Better side wins at a 12+ strength gap | 77–83% | 81.5% | — |
-| Average champion points (all ten leagues) | 83.6 | 84.7 | 80–95 |
-| Average last-place points | — | 25.4 | 15–30 |
+| Goals per match | 2.17 | 2.14 | 2.6–2.9 (low before this work too) |
+| Home / draw / away % | 42.0 / 28.2 / 29.8 | 42.2 / 28.6 / 29.2 | 43–46 / 23–27 / 29–33 |
+| Better side wins at a 12+ strength gap | 77–83% | 78.6% | — |
+| Average champion points (all ten leagues) | 83.6 | 85.0 (one LaLiga 2 season reached 105 over 42 games) | 80–95 |
+| Average last-place points | — | 23.9 | 15–30 |
 
 - These runs use 3 simulated seasons with the real squads, 11,274 matches.
 - Pipeline tests: 79 pass. Game tests: 148 pass. The type check, the build and the world-file check pass.
@@ -317,6 +345,7 @@ Passing, vision and decision-making hold or improve into the early thirties.
 - **Distance covered is Premier League only.** Stamina elsewhere uses minutes played, recoveries and age.
 - **The benchmark is one outside opinion.** EA's ratings lean on reputation, so matching them exactly is not the goal. Only ten league offsets, a keeper offset, an age table, the rating-curve slope and the top-end spread were fitted.
 - **Single players can still be a few points off** when one signal is unusual, as with Grimaldo.
+- **Only league matches feed the ratings.** Players who shine mainly in Europe, like PSG's, read low until European matches are added.
 - **The world gets older over many seasons** (see section 8). This is a youth-supply problem, to be fixed in the careers update.
 
 ## 11. Adding more leagues

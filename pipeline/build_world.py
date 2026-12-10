@@ -436,7 +436,7 @@ def main() -> None:
             perf_league_id = LEAGUE_META[newest]["id"]
             v_level = R.value_level(value_of(pid), age, league_id, positions[0])
             p_level = R.perf_level(perf_rating.get(pid), minutes, perf_league_id)
-            level = R.blend_level(v_level, p_level, minutes, positions[0])
+            level = R.blend_level(v_level, p_level, minutes, positions[0], age)
             level = R.stretch_level(R.clamp(level, 40, 93))
 
             group = R.GROUP[positions[0]]

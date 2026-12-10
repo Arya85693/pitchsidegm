@@ -5,10 +5,10 @@
  * values of the 5,059 valued players in the 2026 snapshot, all ten leagues. It explains about
  * 94% of the variation in log value using overall, age, growth room and league:
  *
- *   ln(value) = 2.067 + 0.1789 * overall
- *             + 0.0097 * (age - 27)^2        young and old players move away from the prime
- *             - 0.3834 * max(0, age - 29)    ...but players past 29 lose value fast
- *             + 0.1058 * (potential - overall)
+ *   ln(value) = 2.495 + 0.1734 * overall
+ *             + 0.0055 * (age - 27)^2        young and old players move away from the prime
+ *             - 0.3245 * max(0, age - 29)    ...but players past 29 lose value fast
+ *             + 0.1223 * (potential - overall)
  *             + ln(league price level)
  *
  * Every 5 overall points multiply value by about 2.4. The stored value ignores the
@@ -27,18 +27,18 @@ import { ageOn, overall } from "./ratings";
 import type { Player } from "./types";
 
 export const VALUE_MODEL = {
-  intercept: 2.06724,
-  perOverall: 0.17887,
-  agePrimeSquared: 0.00974,
-  perYearOver29: -0.38342,
-  perGrowthPoint: 0.10584,
+  intercept: 2.49477,
+  perOverall: 0.17339,
+  agePrimeSquared: 0.00546,
+  perYearOver29: -0.32453,
+  perGrowthPoint: 0.12229,
   /** Values are softly capped here: nobody is worth more than about this much. */
   softCap: 250_000_000,
   floor: 50_000,
   /** Price level of each league against the average (multiplies value). */
   leaguePrice: {
-    eng1: 2.17, ita1: 1.45, fra1: 1.34, ger1: 1.29, esp1: 1.07,
-    eng2: 1.24, fra2: 0.7, ita2: 0.64, esp2: 0.56, ger2: 0.51,
+    eng1: 2.45, ita1: 1.56, fra1: 1.39, ger1: 1.37, esp1: 1.12,
+    eng2: 1.16, fra2: 0.65, ita2: 0.6, esp2: 0.52, ger2: 0.48,
   } as Record<string, number>,
 };
 

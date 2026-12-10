@@ -52,7 +52,7 @@ TEAM_RATING_SHARE_GK = 0.20  # half of the 0.04-per-0.1 effect measured on keepe
 # the age and keeper terms against the EA FC 27 launch ratings across all ten leagues. Only
 # league-wide settings are fitted; no player is copied. The price gap stays in the game's market
 # values (src/engine/value.ts leaguePrice), just not in the ratings.
-LEAGUE_VALUE_DEFLATOR = {"eng1": 1.86, "esp1": 0.91, "ger1": 1.14, "ita1": 1.17, "fra1": 1.13,
+LEAGUE_VALUE_DEFLATOR = {"eng1": 2.03, "esp1": 0.95, "ger1": 1.22, "ita1": 1.25, "fra1": 1.19,
                          "eng2": 1.25, "esp2": 1.0, "ger2": 1.0, "ita2": 1.0, "fra2": 1.0}
 # Market value -> level, by age: young players' values include future growth (marked down),
 # older players' values are depressed by resale and contract length (marked up). Fitted with the
@@ -62,9 +62,11 @@ AGE_VALUE_ADJ = {a: float({16: -10, 17: -9, 18: -8, 19: -6.5, 20: -5, 21: -4, 22
                            32: 8.0}.get(a, 9.4)) for a in range(16, 39)}
 # Keepers' market values run low for their quality.
 GK_VALUE_BONUS = 1.2
+# Keepers peak and decline about three years after outfield players (aging research).
+GK_AGE_OFFSET = 3
 # Second-tier market values are depressed relative to ability (less visibility, fewer buyers),
 # so second-tier players get points added to their value level. Top tiers: 0.
-LEAGUE_VALUE_BONUS = {"eng2": 1.8, "esp2": 4.6, "ger2": 4.2, "ita2": 3.7, "fra2": 2.7}
+LEAGUE_VALUE_BONUS = {"eng2": 2.1, "esp2": 4.9, "ger2": 4.5, "ita2": 4.0, "fra2": 3.0}
 
 # Position baselines: how far above (+) or below (-) the player's level an attribute
 # sits for an average player of that position group, before the stats shape it.
@@ -284,6 +286,10 @@ def value_level(value_eur: float, age: int, league_id: str, position: str = "") 
     """
     v = max(value_eur, 100_000) / LEAGUE_VALUE_DEFLATOR.get(league_id, 1.0)
     level = 63 + 11 * math.log10(v / 1_000_000)
+    # Keepers age about three years later, so the market's discount for an old keeper is
+    # smaller: read the table three years younger (Oblak at 33 is priced like a 30-year-old).
+    if position == "GK":
+        age -= GK_AGE_OFFSET
     age_adj = AGE_VALUE_ADJ[min(max(age, 16), 38)]
     gk = GK_VALUE_BONUS if position == "GK" else 0.0
     return level + age_adj + gk + LEAGUE_VALUE_BONUS.get(league_id, 0.0)
@@ -313,14 +319,25 @@ PERF_TRUST_GROUP = {"GK": "GK", "CB": "CB", "RB": "FB", "LB": "FB", "RWB": "FB",
                     "ST": "ST"}
 
 
-def blend_level(v_level: float, p_level: float | None, minutes: float, position: str = "ST") -> float:
+def blend_level(v_level: float, p_level: float | None, minutes: float, position: str = "ST",
+                age: int = 27) -> float:
     """Trust performance more with more minutes (up to ~0.45 of the level over a full season for a
-    striker) and less at positions where the rating says less about quality (PERF_TRUST)."""
+    striker) and less at positions where the rating says less about quality (PERF_TRUST).
+
+    A young player's market value is mostly a bet on his future, so it says less about how good
+    he is now: up to YOUNG_AGE, performance counts YOUNG_PERF_TRUST times as much (at most fully).
+    """
     if p_level is None:
         return v_level
-    w = 0.6 * minutes / (minutes + 900) * PERF_TRUST[PERF_TRUST_GROUP.get(position, "MID")]
+    trust = PERF_TRUST[PERF_TRUST_GROUP.get(position, "MID")]
+    if age <= YOUNG_AGE:
+        trust = min(1.0, trust * YOUNG_PERF_TRUST)
+    w = 0.6 * minutes / (minutes + 900) * trust
     return (1 - w) * v_level + w * p_level
 
+
+YOUNG_AGE = 23
+YOUNG_PERF_TRUST = 2.0
 
 STRETCH_FROM = 70.0
 STRETCH = 0.43
