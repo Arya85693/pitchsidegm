@@ -9,9 +9,12 @@ The idea in three steps
 2. SHAPE. What is the player good at, relative to others in the same position group?
    Each attribute gets a percentile (0..1) from the per-90 stats that describe it,
    shrunk towards 0.5 when the player has few minutes.
-3. COMBINE. attribute = level + position baseline + spread * (percentile - 0.5),
-   then all attributes are shifted together so that the overall rating, computed with
-   the same weights the game uses (src/engine/position-weights.json), equals the level.
+3. COMBINE. Skills: attribute = level + position baseline + spread * (percentile - 0.5).
+   Physical attributes are not tied to how good the player is: pace comes from measured
+   top speed (or an estimate of it), and strength, stamina and heading lean on body and
+   running data with only a weak link to the level. Then the skills (not the physical
+   attributes) are shifted together so that the overall rating, computed with the same
+   weights the game uses (src/engine/position-weights.json), equals the level.
 
 All constants are at the top of this file so they can be tuned in one place.
 """
@@ -74,27 +77,149 @@ POSITION_BASELINE = {
     "AM":  {"vision": 4, "tackling": -12, "positioning": -10, "finishing": 4},
     "RM":  {"crossing": 4}, "LM": {"crossing": 4},
     "RW":  {"crossing": 4}, "LW": {"crossing": 4},
-    "ST":  {"crossing": -10, "passing": -4, "aerial": 6, "strength": 6},
+    # Strikers: their level is mostly finishing; elite ones dribble well below it (FC26: Kane 83
+    # at 89, Haaland 80 at 91, Lautaro 85 at 88), so dribbling starts lower than for wingers.
+    "ST":  {"crossing": -10, "passing": -4, "aerial": 6, "strength": 6, "dribbling": -6},
 }
 # How far the stats can move an attribute away from its baseline (in rating points, full range).
-SPREAD = 22
+SPREAD = 26
+
+# Physical attributes: how much of the anchor is the player's level (the rest is a typical
+# top-flight player, REF_LEVEL). Data: top speed barely rises with level (+0.015 km/h per
+# point across 408 Premier League players), so pace has no link at all.
+PHYSICAL_ANCHOR = {"strength": 0.3, "stamina": 0.4, "aerial": 0.5}
+REF_LEVEL = 73.0
+# Most the skills are moved up (they hit the 99 ceiling) or down to bring the overall onto the level.
+MAX_SHIFT = 6.0
+MAX_SHIFT_DOWN = 14.0
+
+# Pace from top speed (km/h), one scale for every position: 33.0 km/h (a typical outfield
+# player) -> 70, each km/h is 8 points. Haaland 35.9 -> 93, Van Dijk 34.1 -> 79, Rodri 32.2 -> 64.
+PACE_AT_KMH = 33.0
+PACE_BASE = 70.0
+PACE_PER_KMH = 8.0
+# Measured top speed is trusted more with more minutes (it's a season's maximum, so short
+# spells under-read): weight minutes / (minutes + SPEED_TRUST).
+SPEED_TRUST = 600.0
+# Estimated top speed when it isn't measured (outside the Premier League): ridge regression on
+# 398 Premier League outfield players with 900+ minutes, 2025/26-2026/27. Cross-validated R2 0.22:
+# position, age and dribbling explain a fifth of the spread, so estimates stay near the middle.
+SPEED_MODEL = {"const": 33.31, "age": -0.108, "age2": -0.021, "over30": 0.236, "height": 0.009,
+               "dribbles": 0.26,
+               "pos": {"CB": -0.115, "FB": 0.372, "CM": -0.815, "AM": -0.305, "W": 0.512, "ST": 0.351}}
+SPEED_GROUP = {"CB": "CB", "RB": "FB", "LB": "FB", "RWB": "FB", "LWB": "FB", "DM": "CM", "CM": "CM",
+               "AM": "AM", "RM": "W", "LM": "W", "RW": "W", "LW": "W", "ST": "ST"}
+GK_SPEED = 27.3  # average Premier League keeper
+SPEED_POS_MEAN = {"CB": 33.31, "FB": 33.83, "CM": 32.66, "AM": 33.26, "W": 34.21, "ST": 33.9}  # height+dribbling part
+ESTIMATE_STRETCH = 2.0
+
+PEN_XG = 0.76          # FotMob's xG for a penalty
+PEN_CONVERSION = 0.78  # share of penalties scored in the top five leagues
+
+# Published top speeds outside England (pipeline/data/top_speeds.csv): the whole Bundesliga from
+# the league's own tracking (sportschau.de), and top-speed lists for LaLiga, Ligue 1 and Champions
+# League players. A full Bundesliga season sits on the Premier League scale (median 33.4 both); a
+# part season reads 0.7 km/h lower for the same player (fewer sprints to beat), so it is raised.
+SPEED_FILE = Path(__file__).resolve().parent / "data" / "top_speeds.csv"
+PART_SEASON_GAP = 0.7
+SPEED_LEAGUE = {"Bundesliga": "ger1", "LaLiga": "esp1", "Ligue 1": "fra1", "Serie A": "ita1"}
+# The speed lists' spelling -> FotMob's, where the two differ by more than accents or word order.
+SPEED_ALIASES = {"albert lokonga": "Albert Sambi Lokonga", "alex grimaldo": "Alejandro Grimaldo",
+                 "joe scally": "Joseph Scally", "luca waldschmidt": "Gian-Luca Waldschmidt",
+                 "marnon busch": "Marnon-Thomas Busch", "soufiane el faouzi": "Soufian El-Faouzi",
+                 "vinicius souza": "Vini Souza", "eric dina ebimbe": "Junior Dina Ebimbe",
+                 "junior adamu": "Chukwubuike Adamu"}
+
+
+def speed_name(name: str) -> str:
+    """Name key for matching speed lists: lower case, no accents, hyphens or dots, words sorted
+    (so "Kim Min-jae" matches "Min-jae Kim")."""
+    import unicodedata
+    s = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+    plain = " ".join(s.lower().replace("-", " ").replace(".", " ").split())
+    if plain in SPEED_ALIASES:
+        return speed_name(SPEED_ALIASES[plain])
+    return " ".join(sorted(plain.split()))
+
+
+def load_top_speeds(path: Path = SPEED_FILE) -> dict[tuple[str, str], tuple[float, float]]:
+    """(name key, league id) -> (km/h, trust). League tracking for a full season is trusted most;
+    a part season next; press lists and Champions League figures least."""
+    import csv
+    if not path.exists():
+        return {}
+    found: dict[tuple[str, str], dict[int, list[float]]] = {}
+    for r in csv.DictReader(path.open(encoding="utf-8")):
+        kmh, period = float(r["kmh"]), r["period"]
+        if period.startswith("2025/26") and ("full season" in period or period == "2025/26"
+                                             or "bundesliga.com" in period):
+            tier = 0
+        elif "MD13" in period or "ligue1.com" in period:
+            tier, kmh = 1, kmh + PART_SEASON_GAP
+        else:
+            tier = 2
+        key = (speed_name(r["name"]), SPEED_LEAGUE[r["league"]])
+        found.setdefault(key, {}).setdefault(tier, []).append(kmh)
+    trust = {0: 0.9, 1: 0.8, 2: 0.7}
+    out = {}
+    for key, tiers in found.items():
+        best = min(tiers)
+        # Each figure is the fastest sprint over some run of games, so the highest is the best
+        # read of a player's top speed when several lists have him.
+        out[key] = (max(tiers[best]), trust[best])
+    return out
 
 # Per-attribute recipe: list of (stat key, weight). Stat keys are computed in `per90_profile`.
 RECIPE = {
     "pace":        [("top_speed", 0.45), ("sprints", 0.25), ("dribbles", 0.15), ("youth", 0.15)],
     "finishing":   [("goals_p90", 0.35), ("xg_p90", 0.25), ("finish_over_xg", 0.25), ("xgot_over_xg", 0.15)],
-    "longShots":   [("shots_p90", 0.45), ("xgot_over_xg", 0.25), ("goals_p90", 0.30)],
+    # Long shots: shots from poor positions (low xG per shot) and how well they're struck;
+    # plain shot volume made box strikers (Haaland, Kane) the best long-range shooters.
+    "longShots":   [("long_shots", 0.55), ("xgot_over_xg", 0.30), ("shots_p90", 0.15)],
     "passing":     [("passes_p90", 0.40), ("pass_acc", 0.35), ("long_balls", 0.25)],
     "vision":      [("chances_p90", 0.35), ("xa_p90", 0.30), ("big_chances", 0.15), ("line_breaking", 0.20)],
     "crossing":    [("xa_p90", 0.45), ("chances_p90", 0.40), ("long_balls", 0.15)],
-    "dribbling":   [("dribbles", 0.75), ("chances_p90", 0.10), ("youth", 0.15)],
+    "dribbling":   [("dribbles", 0.85), ("chances_p90", 0.15)],
     "tackling":    [("tackles", 0.55), ("poss_won_final3", 0.20), ("recoveries", 0.25)],
     "positioning": [("interceptions", 0.35), ("blocks", 0.15), ("clearances", 0.20), ("def_actions", 0.30)],
     "aerial":      [("height", 0.55), ("aerials", 0.30), ("clearances", 0.15)],
     "strength":    [("height", 0.50), ("aerials", 0.20), ("age_prime", 0.30)],
-    "stamina":     [("distance", 0.55), ("minutes_share", 0.30), ("youth", 0.15)],
+    # Stamina: distance covered (Premier League only), how much he plays, how much ground he
+    # covers to win the ball back, and age (peaks around 25, falls after 30).
+    "stamina":     [("distance", 0.45), ("minutes_share", 0.30), ("recoveries", 0.10), ("age_stamina", 0.15)],
     "goalkeeping": [("save_pct", 0.35), ("goals_prevented", 0.40), ("rating", 0.25)],
 }
+
+
+# Profile keys about the body (compared across every position, trusted whatever the minutes).
+BODY_KEYS = ("height", "youth", "age_prime", "age_stamina")
+
+# Possession adjustment. Defensive counts are scaled to a 50% opponent share of the ball,
+# passing volume to a 50% own share; creation counts only half way (good teams also create
+# more because their players are better). Shares are estimated from team pass volume.
+DEFENSIVE_KEYS = ("tackles", "interceptions", "clearances", "blocks", "recoveries", "def_actions", "poss_won_final3")
+PASSING_KEYS = ("passes_p90", "long_balls")
+CREATION_KEYS = ("chances_p90", "xa_p90", "big_chances", "line_breaking")
+POSSESSION_RANGE = (0.36, 0.66)
+
+
+def possession_share(team_passes: float, league_mean: float) -> float:
+    """A team's share of the ball from its pass volume per 90 and its league's average team."""
+    share = team_passes / (team_passes + league_mean) if team_passes > 0 else 0.5
+    return min(POSSESSION_RANGE[1], max(POSSESSION_RANGE[0], share))
+
+
+def possession_adjust(profile: dict, share: float) -> None:
+    """Scale a profile's counts in place to what they'd be with an even share of the ball."""
+    for k in DEFENSIVE_KEYS:
+        if profile.get(k) is not None:
+            profile[k] = profile[k] * 0.5 / (1 - share)
+    for k in PASSING_KEYS:
+        if profile.get(k) is not None:
+            profile[k] = profile[k] * 0.5 / share
+    for k in CREATION_KEYS:
+        if profile.get(k) is not None:
+            profile[k] = profile[k] * math.sqrt(0.5 / share)
 
 
 def stable_noise(key: str, salt: str, span: float) -> float:
@@ -219,19 +344,26 @@ def per90_profile(stats_by_season: list[tuple[dict, float]], height: float | Non
             return None if r is None or r.get("sub") is None else float(r["sub"])
 
         per90 = lambda total: None if total is None else total * 90.0 / mins
-        goals = per90(v("goals"))
-        xg = v("expected_goals_per_90")
-        if xg is None and v("expected_goals") is not None:
-            xg = per90(v("expected_goals"))
-        put("goals_p90", goals, w)
-        put("xg_p90", xg, w)
+        # Penalties taken out of every shooting number: a penalty is 0.76 xG from 11 metres, so a
+        # penalty taker would otherwise look like a close-range-only shooter and a better finisher
+        # for the volume alone. FotMob gives penalty goals (the goals file's sub value); about 78%
+        # of penalties are scored, so penalties taken ~ penalty goals / 0.78.
+        pen_goals = s("goals") or 0.0
+        pens = pen_goals / PEN_CONVERSION
+        np_goals = None if v("goals") is None else max(0.0, v("goals") - pen_goals)
         xg_total = v("expected_goals")
-        if xg_total is not None and v("goals") is not None and xg_total > 0.5:
-            put("finish_over_xg", (v("goals") - xg_total) / max(xg_total, 1.0), w)
+        if xg_total is None and v("expected_goals_per_90") is not None:
+            xg_total = v("expected_goals_per_90") * mins / 90.0
+        np_xg = None if xg_total is None else max(0.0, xg_total - PEN_XG * pens)
+        put("goals_p90", per90(np_goals), w)
+        put("xg_p90", per90(np_xg), w)
+        if np_xg is not None and np_goals is not None and np_xg > 0.5:
+            put("finish_over_xg", (np_goals - np_xg) / max(np_xg, 1.0), w)
         xgot = v("expected_goalsontarget")
         if xgot is not None and xg_total and xg_total > 0.5:
             put("xgot_over_xg", (xgot - xg_total) / max(xg_total, 1.0), w)
-        put("shots_p90", v("total_scoring_att"), w)
+        shots90 = v("total_scoring_att")
+        put("shots_p90", None if shots90 is None else max(0.0, shots90 - pens * 90.0 / mins), w)
         put("passes_p90", v("accurate_pass"), w)
         put("pass_acc", s("accurate_pass"), w)
         put("long_balls", v("accurate_long_balls"), w)
@@ -264,6 +396,11 @@ def per90_profile(stats_by_season: list[tuple[dict, float]], height: float | Non
     profile["height"] = float(height) if height else None
     profile["youth"] = float(-abs(age - 21))  # peaks around 21: used for pace/dribbling/stamina hints
     profile["age_prime"] = float(-abs(age - 28))
+    profile["age_stamina"] = float(-abs(age - 25) - max(0, age - 30))
+    # Shots from poor positions: volume of shots weighted by how far below 0.12 xG per shot they are.
+    shots, xg90 = profile.get("shots_p90"), profile.get("xg_p90")
+    if shots and xg90 is not None and shots > 0:
+        profile["long_shots"] = shots * max(0.0, 1 - (xg90 / shots) / 0.12)
     profile["aerials"] = traits.get("aerials_won") if traits else None
     rating = None
     if rating_acc:
@@ -286,7 +423,7 @@ def attribute_percentiles(group: str, profile: dict, pcts: Percentiles, minutes:
         for key, w in recipe:
             if key in TRAIT_PERCENTILE_KEYS:
                 p = profile.get(key)
-            elif key in ("height", "youth", "age_prime"):
+            elif key in BODY_KEYS:
                 p = pcts.pct("ALL", key, profile.get(key))
             else:
                 p = pcts.pct(group, key, profile.get(key))
@@ -296,10 +433,41 @@ def attribute_percentiles(group: str, profile: dict, pcts: Percentiles, minutes:
             den += w
         raw = num / den if den > 0 else 0.5
         # Body-based recipes (height, age) are trusted regardless of minutes.
-        body_only = all(k in ("height", "youth", "age_prime", "aerials") for k, _ in recipe)
+        body_only = all(k in BODY_KEYS or k == "aerials" for k, _ in recipe)
         s = 1.0 if body_only else shrink
         out[attr] = 0.5 + (raw - 0.5) * s
     return out
+
+
+def estimated_speed(position: str, age: int, height: float | None, dribbles: float | None) -> float:
+    """Top speed (km/h) a player of this position, age, height and dribbling usually reaches."""
+    if position == "GK":
+        return GK_SPEED
+    m = SPEED_MODEL
+    a = age - 27
+    group = SPEED_GROUP.get(position, "CM")
+    age_part = m["age"] * a + m["age2"] * a * a + m["over30"] * max(0, age - 30)
+    rest = (m["const"] + m["height"] * ((height or 182) - 182) + m["dribbles"] * (dribbles or 0)
+            + m["pos"].get(group, 0))
+    # A regression estimate bunches everyone near his position's average (within a position it
+    # varies 0.3 km/h, real players 1.2). The height and dribbling part is widened 2x around the
+    # position's average, which keeps the order for under 2% more error; the age part is kept
+    # as fitted (widening it sent a 41-year-old to 27 km/h).
+    return age_part + SPEED_POS_MEAN[group] + ESTIMATE_STRETCH * (rest - SPEED_POS_MEAN[group])
+
+
+def pace_rating(position: str, age: int, profile: dict, minutes: float) -> float:
+    """Pace on one scale for every position: measured top speed where there is one, blended with
+    the estimate by minutes; the estimate alone elsewhere."""
+    guess = estimated_speed(position, age, profile.get("height"), profile.get("dribbles"))
+    measured = profile.get("top_speed")
+    if measured and (position == "GK" or measured >= 28):
+        w = minutes / (minutes + SPEED_TRUST)
+        guess = w * measured + (1 - w) * guess
+    elif profile.get("listed_speed"):
+        w = profile["listed_speed_trust"]
+        guess = w * profile["listed_speed"] + (1 - w) * guess
+    return PACE_BASE + (guess - PACE_AT_KMH) * PACE_PER_KMH
 
 
 def overall_at(attrs: dict[str, float], position: str) -> float:
@@ -307,19 +475,42 @@ def overall_at(attrs: dict[str, float], position: str) -> float:
     return sum(attrs[k] * wt for k, wt in w.items()) / sum(w.values())
 
 
-def build_attributes(level: float, position: str, percentiles: dict[str, float], key: str) -> dict[str, int]:
-    """Level + baseline + shape, then shift so overall(position) == level."""
+def raw_attributes(level: float, position: str, percentiles: dict[str, float], key: str,
+                   pace: float | None = None) -> dict[str, float]:
+    """Before the shift: skills sit around the level, physical attributes around a weak anchor."""
     group = GROUP[position]
     raw = {}
     for a in ATTRS:
         jitter = stable_noise(key, a, 2.5)  # small per-player variety so ties don't look copied
-        raw[a] = level + BASELINE[group][a] + POSITION_BASELINE.get(position, {}).get(a, 0) + SPREAD * (percentiles.get(a, 0.5) - 0.5) * 2 + jitter
-    # Shift every attribute (except goalkeeping for outfielders, and outfield skills for keepers)
-    # by the same amount so that the overall lands on the level.
-    for _ in range(3):
+        anchor = level
+        if a in PHYSICAL_ANCHOR:
+            k = PHYSICAL_ANCHOR[a]
+            anchor = k * level + (1 - k) * REF_LEVEL
+        raw[a] = anchor + BASELINE[group][a] + POSITION_BASELINE.get(position, {}).get(a, 0) + SPREAD * (percentiles.get(a, 0.5) - 0.5) * 2 + jitter
+    if pace is not None:
+        raw["pace"] = pace + stable_noise(key, "pace", 1.0)
+    return raw
+
+
+def build_attributes(level: float, position: str, percentiles: dict[str, float], key: str,
+                     pace: float | None = None) -> dict[str, int]:
+    """Skills around the level, physical attributes on their own scale; then shift the skills so
+    overall(position) == level."""
+    group = GROUP[position]
+    raw = raw_attributes(level, position, percentiles, key, pace)
+    # Shift the skills the position uses (not the physical attributes, which are measured or
+    # estimated on their own scale) by the same amount so the overall lands on the level.
+    # The shift is capped (MAX_SHIFT): a slow elite striker ends a point or so below his level
+    # rather than having every skill pushed to 99.
+    skills = [a for a in WEIGHTS[position] if a not in PHYSICAL_ANCHOR and a != "pace"]
+    moved = 0.0
+    for _ in range(4):
         diff = level - overall_at({a: clamp(raw[a]) for a in ATTRS}, position)
-        for a in WEIGHTS[position]:
-            raw[a] += diff
+        share = sum(WEIGHTS[position][a] for a in skills if raw[a] < 99) or 1
+        step = max(-MAX_SHIFT_DOWN - moved, min(MAX_SHIFT - moved, diff / share))
+        moved += step
+        for a in skills:
+            raw[a] += step
     out = {a: int(round(clamp(raw[a]))) for a in ATTRS}
     if group != "GK":
         out["goalkeeping"] = int(clamp(round(8 + stable_noise(key, "gk", 4)), 1, 20))

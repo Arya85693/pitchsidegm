@@ -40,8 +40,6 @@ FORMATION_ALIASES = {"4-4-1-1": "4-4-2", "4-1-2-1-2": "4-4-2", "3-4-2-1": "3-4-3
                      "5-4-1": "5-3-2", "4-3-1-2": "4-4-2", "4-5-1": "4-1-4-1", "4-2-2-2": "4-4-2",
                      "3-1-4-2": "3-5-2", "4-3-2-1": "4-3-3", "5-2-3": "3-4-3"}
 
-POSITION_PACE = {"RW": 4, "LW": 4, "RWB": 4, "LWB": 4, "RB": 2, "LB": 2, "RM": 2, "LM": 2,
-                 "CB": -3, "DM": -3, "CM": -1, "AM": 0, "ST": 1, "GK": 0}
 
 
 def hex_or(color: str | None, default: str) -> str:
@@ -300,18 +298,62 @@ def main() -> None:
                 seasons.append((rows, SEASON_WEIGHT[season]))
         prof, minutes, rating = R.per90_profile(seasons, m.get("height"), age, d.get("traits") or {})
         profiles[pid] = (prof, minutes, rating)
+
+    # Possession: a team's share of the ball, estimated from its players' pass volume against its
+    # league's average. Per-90 counts are then adjusted: defenders at dominant teams get few
+    # chances to tackle, and passers at possession teams pile up passes (see ratings.possession_adjust).
+    team_passes: dict[int, list[float]] = defaultdict(lambda: [0.0, 0.0])
+    for pid, (m, tid) in members.items():
+        prof, minutes, _ = profiles[pid]
+        if prof.get("passes_p90") is not None and minutes > 0:
+            team_passes[tid][0] += prof["passes_p90"] * minutes
+            team_passes[tid][1] += minutes
+    per_team = {tid: 11 * a / b for tid, (a, b) in team_passes.items() if b > 0}
+    league_mean: dict[int, float] = {}
+    for lid in set(team_league.values()):
+        vals = [v for tid, v in per_team.items() if team_league[tid] == lid]
+        if vals:
+            league_mean[lid] = sum(vals) / len(vals)
+    possession = {tid: R.possession_share(per_team[tid], league_mean[team_league[tid]]) for tid in per_team}
+    for pid, (m, tid) in members.items():
+        R.possession_adjust(profiles[pid][0], possession.get(tid, 0.5))
+
+    for pid, (m, tid) in members.items():
+        d = details.get(pid) or {}
+        prof, minutes, rating = profiles[pid]
         if not is_top[pid]:
             continue  # comparison pools are built from top-tier players only, so tier 1 is unchanged
         positions = (d.get("positions") or m["positions"]) if d else m["positions"]
         group = R.GROUP[positions[0]]
         if minutes >= 450:
             for key, val in prof.items():
-                if key in ("height", "youth", "age_prime"):
+                if key in R.BODY_KEYS:
                     continue
                 pcts.add(group, key, val)
-        for key in ("height", "youth", "age_prime"):
+        for key in R.BODY_KEYS:
             pcts.add("ALL", key, prof.get(key))
     pcts.freeze()
+
+    # ---------------- published top speeds (outside England): matched by name and league, or by
+    # name alone when one player in the world has it and one list has him (moved since).
+    listed = R.load_top_speeds()
+    name_count = Counter(R.speed_name(m["name"]) for m, _ in members.values())
+    by_name: dict[str, list] = defaultdict(list)
+    for (nk, _lg), val in listed.items():
+        by_name[nk].append(val)
+    matched_speed = 0
+    for pid, (m, tid) in members.items():
+        prof = profiles[pid][0]
+        if prof.get("top_speed"):
+            continue  # Premier League tracking already there
+        nk = R.speed_name(m["name"])
+        hit = listed.get((nk, LEAGUE_META[team_league[tid]]["id"]))
+        if hit is None and name_count[nk] == 1 and len(by_name.get(nk, [])) == 1:
+            hit = by_name[nk][0]
+        if hit:
+            prof["listed_speed"], prof["listed_speed_trust"] = hit
+            matched_speed += 1
+    print(f"published top speeds matched: {matched_speed} of {len(by_name)} listed players")
 
     # ---------------- players
     players = []
@@ -341,9 +383,11 @@ def main() -> None:
         if EXPLAIN and EXPLAIN.lower() in m["name"].lower():
             explain_player(m, age, league_id, perf_league_id, prof, minutes, rating, v_level, p_level, level,
                            positions, pct, key)
-        attrs = R.build_attributes(level, positions[0], pct, key)
-        attrs["pace"] = int(R.clamp(attrs["pace"] + POSITION_PACE.get(positions[0], 0)
-                                    - max(0, age - 30) * 1.5))
+        if DUMP is not None:
+            DUMP.append({"name": m["name"], "key": key, "pos": positions[0], "age": age, "league": league_id,
+                         "level": level, "minutes": minutes, "prof": prof, "pct": pct})
+        pace = R.pace_rating(positions[0], age, prof, minutes)
+        attrs = R.build_attributes(level, positions[0], pct, key, pace)
         ovr = R.overall_at(attrs, positions[0])
 
         years_at_club = 0.0
@@ -518,6 +562,8 @@ def main() -> None:
         "tables": tables,
         "adjustments": adjustments,
     }
+    if DUMP is not None:
+        Path(sys.argv[sys.argv.index("--dump") + 1]).write_text(json.dumps(DUMP), encoding="utf-8")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(world, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     size = OUT.stat().st_size / 1e6
@@ -526,6 +572,8 @@ def main() -> None:
 
 
 EXPLAIN = sys.argv[sys.argv.index("--explain") + 1] if "--explain" in sys.argv else None
+# --dump PATH: write every player's level, raw profile and percentiles (for fitting the rating model).
+DUMP: list | None = [] if "--dump" in sys.argv else None
 
 
 def explain_player(m, age, league_id, perf_league_id, prof, minutes, rating, v_level, p_level, level,
@@ -538,11 +586,12 @@ def explain_player(m, age, league_id, perf_league_id, prof, minutes, rating, v_l
     print(f"performance weight = {w:.3f}; blended level = {level:.2f}")
     print("raw per-90 profile:", {k: (round(v, 3) if isinstance(v, float) else v) for k, v in prof.items()})
     print("attribute percentiles (after shrinkage):", {k: round(v, 3) for k, v in pct.items()})
-    group = R.GROUP[positions[0]]
-    before = {a: round(level + R.BASELINE[group][a] + R.POSITION_BASELINE.get(positions[0], {}).get(a, 0)
-                       + R.SPREAD * (pct.get(a, 0.5) - 0.5) * 2, 1) for a in R.ATTRS}
-    print("before shift (level + baselines + shape):", before)
-    final = R.build_attributes(level, positions[0], pct, key)
+    pace = R.pace_rating(positions[0], age, prof, minutes)
+    print(f"top speed measured {prof.get('top_speed')}, listed {prof.get('listed_speed')}, estimated "
+          f"{R.estimated_speed(positions[0], age, prof.get('height'), prof.get('dribbles')):.1f} km/h; pace {pace:.1f}")
+    before = {a: round(v, 1) for a, v in R.raw_attributes(level, positions[0], pct, key, pace).items()}
+    print("before shift (anchor + baselines + shape):", before)
+    final = R.build_attributes(level, positions[0], pct, key, pace)
     print("final attributes:", final, "overall", round(R.overall_at(final, positions[0]), 2))
 
 

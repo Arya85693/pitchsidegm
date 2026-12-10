@@ -4,7 +4,7 @@
  * top-five-league numbers. Each season is scored on its own (champion, last place,
  * golden boot...) and those are then averaged, so the numbers mean "a typical season".
  *
- *   npx tsx scripts/real-calibration.ts [seasons=3]
+ *   npx tsx scripts/real-calibration.ts [seasons=3]   (WORLD=path to check another world file)
  */
 import { readFileSync } from "node:fs";
 import { buildTeamSheet, createMatch, finalize, simulateToEnd } from "../src/engine/match";
@@ -16,7 +16,7 @@ import { POSITION_GROUP } from "../src/engine/types";
 import type { Player, WorldSnapshot } from "../src/engine/types";
 
 const seasons = Number(process.argv[2] ?? 3);
-const snap = JSON.parse(readFileSync("public/data/world.json", "utf8")) as WorldSnapshot;
+const snap = JSON.parse(readFileSync(process.env.WORLD ?? "public/data/world.json", "utf8")) as WorldSnapshot;
 const byClub = new Map<string, Player[]>();
 const byId = new Map<string, Player>();
 for (const p of snap.players) {

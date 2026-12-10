@@ -124,7 +124,9 @@ def test_build_attributes_lands_on_level(position, level):
     attrs = R.build_attributes(level, position, pct, "p1")
     assert set(attrs) == set(R.ATTRS)
     assert all(1 <= v <= 99 for v in attrs.values())
-    assert abs(R.overall_at(attrs, position) - level) <= 1.0
+    # Physical attributes sit on their own scale, and the skills move at most a few points to
+    # make up the difference, so a very good player can land a little under his level.
+    assert abs(R.overall_at(attrs, position) - level) <= 1.5
 
 
 def test_shape_moves_the_right_attribute():
@@ -235,3 +237,79 @@ def test_second_tier_revenue_ranges_and_parachute():
     assert B.club_revenue("eng2", 55, 25_000, parachute=True) == pytest.approx(champ + B.PARACHUTE)
     for lg in ("esp2", "ger2", "ita2", "fra2"):
         assert 5e6 <= B.club_revenue(lg, 50, 15_000) <= 25e6
+
+
+def test_pace_is_one_scale_from_top_speed_for_every_position():
+    fast_cb = R.pace_rating("CB", 26, {"top_speed": 35.5, "height": 190}, 3000)
+    slow_winger = R.pace_rating("RW", 26, {"top_speed": 31.5, "height": 175}, 3000)
+    assert fast_cb > slow_winger + 25
+    assert abs(R.pace_rating("ST", 27, {"top_speed": R.PACE_AT_KMH}, 1e9) - R.PACE_BASE) < 0.1
+
+
+def test_pace_estimate_without_tracking_data_stays_near_the_middle_and_falls_with_age():
+    young = R.pace_rating("LW", 22, {"height": 178, "dribbles": 2.5}, 2500)
+    old = R.pace_rating("ST", 34, {"height": 188, "dribbles": 0.8}, 2500)
+    assert 70 < young < 85
+    assert old < young - 5
+    # A few minutes of tracking barely move the estimate; a full season settles it.
+    est = R.pace_rating("LW", 22, {"height": 178, "dribbles": 2.5}, 200)
+    short = R.pace_rating("LW", 22, {"height": 178, "dribbles": 2.5, "top_speed": 36.5}, 200)
+    full = R.pace_rating("LW", 22, {"height": 178, "dribbles": 2.5, "top_speed": 36.5}, 3000)
+    assert est < short < full
+
+
+def test_physical_attributes_are_not_tied_to_the_level():
+    pct = {a: 0.5 for a in R.ATTRS}
+    good = R.build_attributes(90, "CM", pct, "p4", pace=70)
+    poor = R.build_attributes(60, "CM", pct, "p4", pace=70)
+    assert good["pace"] == poor["pace"]
+    assert good["passing"] - poor["passing"] > 25
+    assert good["strength"] - poor["strength"] < 15
+
+
+def test_a_slow_elite_striker_keeps_his_level_without_every_skill_at_99():
+    pct = {**{a: 0.5 for a in R.ATTRS}, "finishing": 0.75, "vision": 0.75, "dribbling": 0.45}
+    attrs = R.build_attributes(92, "ST", pct, "p5", pace=72)
+    # Finishing is capped at 99 and the skill shift is capped, so he lands a couple of points
+    # under his level rather than being a 97 dribbler with 45th-percentile take-ons.
+    assert abs(R.overall_at(attrs, "ST") - 92) <= 2.5
+    assert attrs["dribbling"] <= 92 and attrs["dribbling"] < attrs["finishing"]
+
+
+def _row(value, sub=None, minutes=2700):
+    return {"value": value, "sub": sub, "minutes": minutes, "matches": 30}
+
+
+def test_penalties_are_taken_out_of_the_shooting_numbers():
+    base = {"expected_goals": _row(20.0), "total_scoring_att": _row(4.0), "mins_played": _row(2700)}
+    taker = {**base, "goals": _row(25.0, sub=8.0)}
+    other = {**base, "goals": _row(25.0, sub=0.0)}
+    p_taker = R.per90_profile([(taker, 1.0)], 185, 28, {})[0]
+    p_other = R.per90_profile([(other, 1.0)], 185, 28, {})[0]
+    # 8 penalty goals ~ 10.3 penalties ~ 7.8 xG and 10 shots removed
+    assert p_taker["goals_p90"] == pytest.approx(17 / 30)
+    assert p_taker["xg_p90"] == pytest.approx((20 - 0.76 * 8 / 0.78) / 30)
+    assert p_taker["shots_p90"] < p_other["shots_p90"]
+    assert p_taker["long_shots"] > p_other["long_shots"]  # his open-play shots are from further out
+
+
+def test_speed_lists_match_names_in_any_order_and_prefer_league_tracking(tmp_path):
+    f = tmp_path / "speeds.csv"
+    f.write_text("name,club,league,kmh,period,source\n"
+                 "Kim Min-jae,Bayern,Bundesliga,33.5,2025/26,x\n"
+                 "Kim Min-jae,Bayern,Bundesliga,34.9,2026/27 UCL so far (UEFA official),x\n"
+                 "A Winger,Club,Bundesliga,35.0,2026/27 to MD13,x\n"
+                 "Joe Scally,Gladbach,Bundesliga,34.0,2026/27 UCL so far (UEFA official),x\n"
+                 "Joe Scally,Gladbach,Bundesliga,34.6,2025/26 UCL league stage only (CIES/Gradient),x\n",
+                 encoding="utf-8")
+    speeds = R.load_top_speeds(f)
+    assert R.speed_name("Min-Jae Kim") == R.speed_name("Kim Min-jae")
+    assert speeds[(R.speed_name("Min-Jae Kim"), "ger1")] == (33.5, 0.9)  # full season beats a cup list
+    assert speeds[(R.speed_name("A Winger"), "ger1")] == (35.0 + R.PART_SEASON_GAP, 0.8)
+    assert speeds[(R.speed_name("Joseph Scally"), "ger1")] == (34.6, 0.7)  # fastest of the press lists
+
+
+def test_a_listed_speed_moves_pace_most_of_the_way():
+    guess = R.pace_rating("RW", 24, {}, 0)
+    fast = R.pace_rating("RW", 24, {"listed_speed": 36.5, "listed_speed_trust": 0.9}, 0)
+    assert fast > guess + 15

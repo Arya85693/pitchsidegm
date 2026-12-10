@@ -222,7 +222,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - 13 attributes, each 1 to 99, built from real per-90 statistics.
   - The overall is a position-weighted average of the attributes.
   - Out of position: 92% within the same group (defence, midfield, attack), 75% outside it, 35% for a keeper outfield or an outfielder in goal.
-  - The ratings are next on the list to be reworked (pace outside England, the spread of attributes).
+  - Pace comes from measured top speed wherever it is published (whole Premier League and Bundesliga, the fastest players in LaLiga, Ligue 1 and the Champions League); strength, stamina and aerial ability are only loosely tied to how good a player is. See the [player ratings report](Player%20Ratings%20Report.md).
 - **Development, every summer:**
 
   | Age | Expected change |
