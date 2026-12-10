@@ -340,4 +340,5 @@ python -m pytest pipeline/tests
 | 5 | ✅ Done | [Phase 5 report](docs/Phase%205%20-%20Live%20Match%20View%20Report.md) |
 | 6 | ✅ Done | [Phase 6 report](docs/Phase%206%20-%20Scouting%20Report.md) |
 | 7 | ✅ Done | [Phase 7 report](docs/Phase%207%20-%20Development%20and%20Personalities%20Report.md) |
-| 8–14 | Not started | — |
+| 8 | ✅ Done | [Phase 8 report](docs/Phase%208%20-%20Finances%20and%20Budgets%20Report.md) |
+| 9–14 | Not started | — |

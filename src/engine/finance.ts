@@ -1,0 +1,499 @@
+/**
+ * Phase 8: club finances and board budgets.
+ *
+ * Money moves through the season the way it does at a real club:
+ *
+ *   every home match   matchday income (tickets, hospitality)
+ *   1st of each month  wages and running costs go out; TV, commercial, European and
+ *                      parachute income come in, in ten instalments (August to May)
+ *   end of season      merit money for the final league position is paid, the season's
+ *                      books are closed, reputation and commercial income are updated,
+ *                      and the board sets next season's transfer and wage budgets
+ *
+ * Every figure is in euros. League money follows the published shape of each league's
+ * TV deal: the Premier League shares most equally with a merit payment per place; LaLiga,
+ * the Bundesliga and Serie A pay more to big, popular clubs; Ligue 1's deal is far smaller.
+ * The numbers are rounded approximations of recent published figures, not exact amounts.
+ */
+import { postNews } from "./news";
+import { seasonName, seasonStartYear } from "./calendar";
+import type { Club, Fixture, League, Player, TableRow } from "./types";
+import type { GameWorld, SeasonRecord } from "./world";
+
+const M = 1_000_000;
+
+export interface LeagueEconomy {
+  /** TV money every club gets. */
+  tvBase: number;
+  /** Extra TV money per league place above last. */
+  tvPerPlace: number;
+  /** Extra TV money for the most popular clubs (scaled by reputation). */
+  tvPopularity: number;
+  /** Average effective ticket price for a mid-table club, euros. */
+  ticket: number;
+}
+
+export const LEAGUE_ECONOMY: Record<string, LeagueEconomy> = {
+  eng1: { tvBase: 120 * M, tvPerPlace: 3.5 * M, tvPopularity: 0, ticket: 75 },
+  esp1: { tvBase: 45 * M, tvPerPlace: 2.0 * M, tvPopularity: 70 * M, ticket: 60 },
+  ger1: { tvBase: 28 * M, tvPerPlace: 2.2 * M, tvPopularity: 30 * M, ticket: 40 },
+  ita1: { tvBase: 25 * M, tvPerPlace: 1.5 * M, tvPopularity: 30 * M, ticket: 45 },
+  fra1: { tvBase: 12 * M, tvPerPlace: 1.0 * M, tvPopularity: 15 * M, ticket: 30 },
+};
+
+/** Second divisions (used once Phase 12 adds them). */
+export const SECOND_TIER_TV: Record<string, number> = { ENG: 9 * M, ESP: 6 * M, GER: 10 * M, ITA: 6 * M, FRA: 4 * M };
+
+/** Parachute payments after relegation, as shares of the top division's base TV money, per season down. */
+export const PARACHUTE: Record<string, number[]> = { ENG: [0.55, 0.45, 0.2], ESP: [0.4, 0.2], GER: [0.3], ITA: [0.4, 0.2], FRA: [0.4] };
+
+export const FINANCE_TUNING = {
+  /** Commercial income for a reputation-75 club in each league; ×1.65 for every 10 reputation points. */
+  commercialAt75: { eng1: 45 * M, esp1: 25 * M, ger1: 40 * M, ita1: 22 * M, fra1: 15 * M } as Record<string, number>,
+  commercialPerRep: 0.05,
+  /** Expected European income next season by competition: base plus an amount per reputation point over 70. */
+  europe: { ucl: { base: 45 * M, perRep: 1.5 * M }, uel: { base: 15 * M, perRep: 0.4 * M }, uecl: { base: 8 * M, perRep: 0.2 * M } },
+  /**
+   * Every club's other costs (staff, academy, travel, bonuses, instalments on past
+   * transfers) are a fixed share of its revenue. The share is worked out per club when a
+   * save starts, so that its first season roughly balances with the real squad's wages
+   * and the starting transfer budget; it is then kept within these limits.
+   */
+  costShareMin: 0.15,
+  costShareMax: 0.65,
+  /** The wage budget is this club's starting wages-to-revenue ratio, plus a little per owner-wealth level above 2. */
+  wageShareMin: 0.3,
+  wageShareMax: 0.75,
+  wageSharePerWealth: 0.03,
+  /** Owner money added to the transfer budget each summer, by owner wealth 1..5. */
+  ownerInvestment: [0, 0, 5 * M, 20 * M, 60 * M],
+  /** The board releases this share of the expected surplus, plus this share of cash above a reserve. */
+  fromSurplus: 0.85,
+  fromBalance: 0.1,
+  reserveShare: 0.1,
+  /** Share of a sale fee added to the seller's transfer budget straight away. */
+  reinvestShare: 0.5,
+  /** How far reputation moves towards the level of the finishing position each season. */
+  reputationPull: 0.2,
+  championBonus: 2,
+};
+
+/**
+ * Famous clubs whose commercial income is far bigger than their squad value suggests
+ * (euros per year at the start of a save, rounded from published club accounts).
+ */
+const BRAND_COMMERCIAL: Record<string, number> = {
+  c8633: 480 * M, // Real Madrid
+  c9823: 400 * M, // Bayern München
+  c9847: 400 * M, // Paris Saint-Germain
+  c8634: 380 * M, // Barcelona
+  c8456: 350 * M, // Manchester City
+  c10260: 330 * M, // Manchester United
+  c8650: 300 * M, // Liverpool
+  c9825: 250 * M, // Arsenal
+  c8455: 230 * M, // Chelsea
+  c8586: 230 * M, // Tottenham Hotspur
+  c9885: 200 * M, // Juventus
+  c8564: 170 * M, // Milan
+  c8636: 150 * M, // Inter
+  c9789: 150 * M, // Borussia Dortmund
+  c9906: 130 * M, // Atlético Madrid
+};
+
+/** How much the owners can and will put in, 1 (none) to 5 (state-backed). Default 2. */
+const OWNER_WEALTH: Record<string, number> = {
+  c8456: 5, // Manchester City
+  c9847: 5, // Paris Saint-Germain
+  c10261: 5, // Newcastle United
+  c8455: 4, // Chelsea
+  c10252: 4, // Aston Villa
+  c10171: 4, // Como
+  c6379: 4, // Paris FC
+  c10203: 3, // Nottingham Forest
+  c178475: 3, // RB Leipzig
+  c10260: 3, // Manchester United
+  c9825: 3, // Arsenal
+  c9848: 3, // Strasbourg
+};
+
+export interface Ledger {
+  season: string;
+  openingBalance: number;
+  income: { tv: number; merit: number; europe: number; matchday: number; commercial: number; parachute: number; transfers: number; owner: number };
+  expenses: { wages: number; operating: number; transfers: number };
+}
+
+export function emptyLedger(season: string, openingBalance: number): Ledger {
+  return {
+    season,
+    openingBalance,
+    income: { tv: 0, merit: 0, europe: 0, matchday: 0, commercial: 0, parachute: 0, transfers: 0, owner: 0 },
+    expenses: { wages: 0, operating: 0, transfers: 0 },
+  };
+}
+
+export function ledgerTotals(l: Ledger): { income: number; expenses: number; profit: number } {
+  const income = Object.values(l.income).reduce((a, b) => a + b, 0);
+  const expenses = Object.values(l.expenses).reduce((a, b) => a + b, 0);
+  return { income, expenses, profit: income - expenses };
+}
+
+/** Yearly plan for the season ahead: what the club expects to earn from each source. */
+export interface RevenuePlan {
+  tv: number;
+  europe: number;
+  matchday: number;
+  commercial: number;
+  parachute: number;
+  europeCompetition: "ucl" | "uel" | "uecl" | null;
+}
+
+// ---------------------------------------------------------------------------
+// Revenue pieces
+// ---------------------------------------------------------------------------
+
+function popularity(rep: number): number {
+  return Math.max(0, Math.min(1, (rep - 50) / 45)) ** 2;
+}
+
+/** Equal share plus popularity share of league TV money (merit is paid separately at season end). */
+export function tvShare(club: Club, league: League): number {
+  const e = LEAGUE_ECONOMY[league.id];
+  if (!e || league.tier > 1) return SECOND_TIER_TV[league.country] ?? 5 * M;
+  return e.tvBase + e.tvPopularity * popularity(club.reputation);
+}
+
+/** Merit money for a final league position (1-based). */
+export function meritPayment(position: number, league: League): number {
+  const e = LEAGUE_ECONOMY[league.id];
+  if (!e || league.tier > 1) return 0;
+  return e.tvPerPlace * (league.clubIds.length - position);
+}
+
+/** Matchday income for one home league match. */
+export function matchdayPerGame(club: Club, league: League): number {
+  const e = LEAGUE_ECONOMY[league.id] ?? { ticket: 20 };
+  const capacity = club.capacity ?? 20_000;
+  const occupancy = Math.min(0.98, 0.7 + club.reputation / 300);
+  const price = e.ticket * Math.max(0.5, 0.6 + 0.8 * ((club.reputation - 50) / 45));
+  return capacity * occupancy * price;
+}
+
+export function commercialFromReputation(rep: number, leagueId: string): number {
+  const t = FINANCE_TUNING;
+  return (t.commercialAt75[leagueId] ?? 10 * M) * Math.exp(t.commercialPerRep * (rep - 75));
+}
+
+export function europeIncome(comp: RevenuePlan["europeCompetition"], rep: number): number {
+  if (!comp) return 0;
+  const e = FINANCE_TUNING.europe[comp];
+  return e.base + e.perRep * Math.max(0, rep - 70);
+}
+
+/** Which European competition a final position qualifies for. */
+export function europeFor(position: number, league: League): RevenuePlan["europeCompetition"] {
+  if (league.europe.ucl.includes(position)) return "ucl";
+  if (league.europe.uel.includes(position)) return "uel";
+  if (league.europe.uecl.includes(position)) return "uecl";
+  return null;
+}
+
+export function revenuePlan(club: Club, league: League, europe: RevenuePlan["europeCompetition"]): RevenuePlan {
+  const homeGames = league.clubIds.length - 1;
+  const parachute = club.finances.parachute?.seasonsLeft ? club.finances.parachute.amount : 0;
+  return {
+    tv: tvShare(club, league),
+    europe: europeIncome(europe, club.reputation),
+    matchday: matchdayPerGame(club, league) * homeGames,
+    commercial: club.finances.commercial ?? commercialFromReputation(club.reputation, league.id),
+    parachute,
+    europeCompetition: europe,
+  };
+}
+
+export function planTotal(p: RevenuePlan, merit = 0): number {
+  return p.tv + p.europe + p.matchday + p.commercial + p.parachute + merit;
+}
+
+export function operatingCosts(club: Club, revenue: number): number {
+  return (club.finances.costShare ?? 0.3) * revenue;
+}
+
+export function yearlyWages(players: Player[]): number {
+  return players.reduce((sum, p) => sum + p.contract.wage, 0) * 52;
+}
+
+// ---------------------------------------------------------------------------
+// Setting up a save
+// ---------------------------------------------------------------------------
+
+/** Fill in the finance fields the snapshot doesn't carry. Budgets from the snapshot stay for season one. */
+export function initFinances(world: GameWorld): void {
+  const wages0 = wageBills(world);
+  for (const club of Object.values(world.clubs)) {
+    const league = world.leagues.find((l) => l.id === club.leagueId);
+    const f = club.finances;
+    f.ownerWealth ??= OWNER_WEALTH[club.id] ?? 2;
+    f.commercial ??= BRAND_COMMERCIAL[club.id] ?? commercialFromReputation(club.reputation, club.leagueId);
+    f.tier ??= league?.tier ?? 1;
+    f.ledger ??= emptyLedger(world.meta.season, f.balance);
+    if (!f.plan && league) {
+      // Europe this season: assume the best-known clubs in the league are the ones in it.
+      const rank = [...league.clubIds].sort((a, b) => world.clubs[b].reputation - world.clubs[a].reputation).indexOf(club.id) + 1;
+      f.plan = revenuePlan(club, league, europeFor(rank, league));
+      // Each club's cost structure, worked out so the first season roughly balances.
+      const revenue = planTotal(f.plan, meritPayment(rank, league));
+      const wages = wages0.get(club.id) ?? 0;
+      const t = FINANCE_TUNING;
+      f.costShare ??= clamp((revenue - wages - 0.8 * f.transferBudget) / revenue, t.costShareMin, t.costShareMax);
+      f.wageShare ??= clamp((wages * 1.05) / revenue, t.wageShareMin, t.wageShareMax);
+      // From now on the board's forecast is the game's own revenue model, not the snapshot's figure.
+      f.revenueBase = Math.round(revenue);
+    }
+  }
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.round(Math.max(lo, Math.min(hi, v)) * 1000) / 1000;
+}
+
+// ---------------------------------------------------------------------------
+// Day by day
+// ---------------------------------------------------------------------------
+
+/** Months in which TV, commercial and European money arrives: August to May. */
+function isPayMonth(month: number): boolean {
+  return month >= 8 || month <= 5;
+}
+
+/** Money for one game day: matchday income for today's home sides, and month-start payments. */
+export function financeDay(world: GameWorld, date: string, played: Fixture[]): void {
+  for (const f of played) {
+    const club = world.clubs[f.homeId];
+    const league = world.leagues.find((l) => l.id === f.competitionId);
+    if (!club?.finances.ledger || !league) continue;
+    const income = Math.round(matchdayPerGame(club, league));
+    club.finances.ledger.income.matchday += income;
+    club.finances.balance += income;
+  }
+
+  if (date.slice(8) === "01") monthStart(world, Number(date.slice(5, 7)));
+}
+
+/**
+ * Pay the month-start money for every 1st of the month strictly after `from` and up to
+ * `to`. The summer break jumps the calendar from late May to early August, and these
+ * months still have wages to pay.
+ */
+export function financeSkippedDays(world: GameWorld, from: string, to: string): void {
+  let y = Number(from.slice(0, 4));
+  let mo = Number(from.slice(5, 7)) + 1;
+  for (;;) {
+    if (mo > 12) {
+      mo = 1;
+      y++;
+    }
+    const first = `${y}-${String(mo).padStart(2, "0")}-01`;
+    if (first > to) break;
+    monthStart(world, mo);
+    mo++;
+  }
+}
+
+function monthStart(world: GameWorld, month: number): void {
+  const wages = wageBills(world);
+  for (const club of Object.values(world.clubs)) {
+    const f = club.finances;
+    const l = f.ledger;
+    if (!l) continue;
+    const monthlyWages = Math.round((wages.get(club.id) ?? 0) / 12);
+    const plan = f.plan;
+    const revenue = plan ? planTotal(plan) : f.revenueBase;
+    const operating = Math.round(operatingCosts(club, revenue) / 12);
+    l.expenses.wages += monthlyWages;
+    l.expenses.operating += operating;
+    f.balance -= monthlyWages + operating;
+    if (plan && isPayMonth(month)) {
+      const tv = Math.round(plan.tv / 10);
+      const commercial = Math.round(plan.commercial / 10);
+      const europe = Math.round(plan.europe / 10);
+      const parachute = Math.round(plan.parachute / 10);
+      l.income.tv += tv;
+      l.income.commercial += commercial;
+      l.income.europe += europe;
+      l.income.parachute += parachute;
+      f.balance += tv + commercial + europe + parachute;
+    }
+  }
+}
+
+function wageBills(world: GameWorld): Map<string, number> {
+  const bills = new Map<string, number>();
+  for (const p of Object.values(world.players)) {
+    if (!p.clubId || p.retired) continue;
+    bills.set(p.clubId, (bills.get(p.clubId) ?? 0) + p.contract.wage * 52);
+  }
+  return bills;
+}
+
+/** Record a transfer fee: the buyer pays from cash and budget, the seller banks it and may reinvest half. */
+export function bookTransfer(world: GameWorld, buyerId: string | null, sellerId: string | null, fee: number): void {
+  const buyer = buyerId ? world.clubs[buyerId] : undefined;
+  const seller = sellerId ? world.clubs[sellerId] : undefined;
+  if (buyer?.finances.ledger) {
+    buyer.finances.ledger.expenses.transfers += fee;
+    buyer.finances.balance -= fee;
+    buyer.finances.transferBudget = Math.max(0, buyer.finances.transferBudget - fee);
+  }
+  if (seller?.finances.ledger) {
+    seller.finances.ledger.income.transfers += fee;
+    seller.finances.balance += fee;
+    // Boards let managers reinvest part of what they raise.
+    seller.finances.transferBudget += Math.round(fee * FINANCE_TUNING.reinvestShare);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// End of season: merit money, books, reputation, budgets
+// ---------------------------------------------------------------------------
+
+export interface BoardReport {
+  clubId: string;
+  finish: number;
+  europe: RevenuePlan["europeCompetition"];
+  revenueForecast: number;
+  transferBudget: number;
+  wageBudget: number;
+  wagesNow: number;
+  cuts: boolean;
+  reputationChange: number;
+}
+
+/**
+ * Runs in the summer after development (so the wage bill reflects retirements and
+ * releases). Pays merit money, archives the ledger, moves reputation and commercial
+ * income, and sets budgets for the new season.
+ */
+export function closeSeasonFinances(world: GameWorld, record: SeasonRecord): BoardReport[] {
+  const t = FINANCE_TUNING;
+  const next = seasonName(seasonStartYear(record.season) + 1);
+  const wages = wageBills(world);
+  const reports: BoardReport[] = [];
+
+  for (const league of world.leagues) {
+    const table: TableRow[] = record.tables[league.id] ?? [];
+    // Reputation each finishing position "deserves": the league's reputations in order.
+    const repByRank = league.clubIds.map((id) => world.clubs[id].reputation).sort((a, b) => b - a);
+
+    table.forEach((row, i) => {
+      const club = world.clubs[row.clubId];
+      if (!club) return;
+      const f = club.finances;
+      const finish = i + 1;
+
+      // Merit money closes the season's books.
+      const merit = meritPayment(finish, league);
+      if (f.ledger) {
+        f.ledger.income.merit += merit;
+        f.balance += merit;
+        club.financeHistory = [...(club.financeHistory ?? []), f.ledger].slice(-10);
+      }
+
+      // Reputation drifts towards the level of where the club finished.
+      const before = club.reputation;
+      const target = repByRank[i] ?? before;
+      let rep = before + (target - before) * t.reputationPull + (finish === 1 ? t.championBonus : 0);
+      rep = Math.max(1, Math.min(100, Math.round(rep)));
+      club.reputation = rep;
+      f.commercial = Math.round((f.commercial ?? commercialFromReputation(before, league.id)) * Math.exp(t.commercialPerRep * (rep - before)));
+
+      // Parachute: one season used up.
+      if (f.parachute) {
+        const left = f.parachute.seasonsLeft - 1;
+        const schedule = f.parachute.schedule;
+        f.parachute = left > 0 ? { seasonsLeft: left, amount: schedule[schedule.length - left], schedule } : undefined;
+      }
+
+      // The board's plan for next season.
+      const europe = europeFor(finish, league);
+      const plan = revenuePlan(club, league, europe);
+      const expectedMerit = meritPayment(finish, league);
+      const revenue = planTotal(plan, expectedMerit);
+      const wagesNow = wages.get(club.id) ?? 0;
+      const wealth = f.ownerWealth ?? 2;
+      const surplus = revenue - operatingCosts(club, revenue) - wagesNow;
+      const cuts = f.balance < 0;
+      let transferBudget = cuts
+        ? t.ownerInvestment[wealth - 1] * 0.5
+        : t.fromSurplus * Math.max(0, surplus) + t.fromBalance * Math.max(0, f.balance - t.reserveShare * revenue) + t.ownerInvestment[wealth - 1];
+      transferBudget = Math.max(0, roundHalfMillion(transferBudget));
+      const allowed = revenue * ((f.wageShare ?? 0.55) + t.wageSharePerWealth * (wealth - 2));
+      const wageBudget = Math.round((cuts ? Math.min(allowed, wagesNow * 0.9) : allowed) / 52 / 1000) * 1000;
+
+      if (f.ledger) f.ledger = emptyLedger(next, f.balance);
+      if (t.ownerInvestment[wealth - 1] > 0 && !cuts && f.ledger) {
+        // Owner money arrives as cash so the budget is backed by real funds.
+        f.ledger.income.owner += t.ownerInvestment[wealth - 1];
+        f.balance += t.ownerInvestment[wealth - 1];
+      }
+      f.plan = plan;
+      f.transferBudget = transferBudget;
+      f.wageBudget = wageBudget;
+      f.revenueBase = Math.round(revenue);
+      reports.push({ clubId: club.id, finish, europe, revenueForecast: revenue, transferBudget, wageBudget, wagesNow, cuts, reputationChange: rep - before });
+    });
+  }
+
+  const mine = reports.find((r) => r.clubId === world.meta.userClubId);
+  if (mine) boardNews(world, mine, next);
+  return reports;
+}
+
+/** A club moved down a division (Phase 12): start parachute payments. */
+export function startParachute(club: Club, fromLeague: League): void {
+  const shares = PARACHUTE[fromLeague.country] ?? [];
+  const base = LEAGUE_ECONOMY[fromLeague.id]?.tvBase ?? 0;
+  if (!shares.length || !base) return;
+  club.finances.parachute = { seasonsLeft: shares.length, amount: Math.round(base * shares[0]), schedule: shares.map((s) => Math.round(base * s)) };
+}
+
+function roundHalfMillion(v: number): number {
+  return Math.round(v / 500_000) * 500_000;
+}
+
+function euros(v: number): string {
+  const a = Math.abs(v);
+  const s = a >= M ? `€${(a / M).toFixed(a >= 100 * M ? 0 : 1)}M` : `€${Math.round(a / 1000)}K`;
+  return v < 0 ? `-${s}` : s;
+}
+
+const EUROPE_NAMES = { ucl: "Champions League", uel: "Europa League", uecl: "Conference League" } as const;
+
+function boardNews(world: GameWorld, r: BoardReport, season: string): void {
+  const club = world.clubs[r.clubId];
+  const reasons: string[] = [`finishing ${ordinal(r.finish)}`];
+  if (r.europe) reasons.push(`${EUROPE_NAMES[r.europe]} football`);
+  if (r.reputationChange > 0) reasons.push("a growing reputation");
+  if (r.reputationChange < 0) reasons.push("a slipping reputation");
+  const over = r.wagesNow / 52 > r.wageBudget;
+  const body = r.cuts
+    ? `The board warns that ${club.name} are in the red (${euros(club.finances.balance)}). Wages must come down by about ${euros(Math.max(0, r.wagesNow / 52 - r.wageBudget))} a week, and only ${euros(r.transferBudget)} is available for transfers.`
+    : `After ${reasons.join(", ")}, the board expects revenue of about ${euros(r.revenueForecast)} in ${season}. ` +
+      `Transfer budget: ${euros(r.transferBudget)}. Wage budget: ${euros(r.wageBudget)} a week` +
+      (over ? `, below the current bill of ${euros(r.wagesNow / 52)} a week, so the squad's wages need trimming.` : ".");
+  postNews(world, {
+    date: world.meta.date,
+    category: "board",
+    headline: r.cuts ? `Board orders cost cutting at ${club.shortName}` : `Board sets ${season} budgets: ${euros(r.transferBudget)} for transfers`,
+    body,
+    clubIds: [club.id],
+    playerIds: [],
+    importance: 3,
+  });
+}
+
+function ordinal(n: number): string {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
