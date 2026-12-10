@@ -1,0 +1,61 @@
+/**
+ * UI check for Phase 9: start a save, bid for a player, look at Transfers.
+ *
+ *   npx tsx scripts/ui-transfers.ts [baseUrl] [outDir] [targetPlayerId]
+ */
+import { chromium } from "playwright-core";
+
+const [base = "http://localhost:4173", out = "test-results/ui-transfers", target = ""] = process.argv.slice(2);
+
+async function main() {
+  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && errors.push(`console: ${m.text()} ${m.location().url}`));
+  const shot = async (name: string) => {
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${out}/${name}.png`, fullPage: true });
+    console.log("screenshot", name);
+  };
+
+  await page.goto(`${base}/new`);
+  await page.getByText("Pick your club").waitFor();
+  await page.locator("button", { hasText: "Arsenal" }).first().click();
+  await page.getByRole("button", { name: "Take charge" }).click();
+  await page.waitForURL("**/dashboard", { timeout: 60_000 });
+
+  // Bid for a player at another club.
+  await page.goto(`${base}/player/${target}`);
+  await page.getByText(/Make an offer|Sign free agent/).first().waitFor();
+  await shot("01-player-offer-form");
+  await page.getByRole("button", { name: /Submit offer|Offer contract/ }).click();
+  await page.waitForTimeout(1200);
+  await shot("02-after-bid");
+
+  await page.getByRole("link", { name: "Transfers", exact: true }).click();
+  await shot("03-transfers-available");
+  await page.getByRole("button", { name: /Offers/ }).click();
+  await shot("04-transfers-offers");
+
+  // Own player: contract panel.
+  await page.getByRole("link", { name: "Squad", exact: true }).click();
+  await page.locator('a[href^="/player/"]').first().click();
+  await shot("05-own-player-contract");
+
+  // A week of market activity.
+  await page.getByRole("button", { name: "More options" }).click();
+  await page.getByText(/week/i).first().click();
+  await page.waitForTimeout(3000);
+  await page.getByRole("link", { name: "Transfers", exact: true }).click();
+  await page.getByRole("button", { name: "Done deals" }).click();
+  await shot("06-done-deals");
+
+  console.log(errors.length ? `ERRORS:\n${errors.join("\n")}` : "no page errors");
+  await browser.close();
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
