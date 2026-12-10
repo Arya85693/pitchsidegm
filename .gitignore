@@ -218,3 +218,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Scraped data (raw downloads and generated CSVs) stays local
+data/

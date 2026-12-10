@@ -1,220 +1,435 @@
 # Athlete Intelligence & Decision Engine
 
-A long-term software, data, and analytics project for soccer player evaluation, scouting, recruitment, and decision support.
+A soccer scouting and recruitment engine. It starts as a first Python script and grows into a website with a chatbot that can answer questions like:
 
-The working title is **Athlete Intelligence & Decision Engine**. “Athlete” names the broader analytical idea. The domain stays soccer, so the system can go deep instead of spreading thinly across every sport. A final product name can wait until branding and deployment matter.
+> "Find players with potential similar to Lamine Yamal, valued under $30M."
 
-This repository currently holds the project direction. Application code has not started. The authoritative plan is [Athlete Intelligence and Decision Engine.pdf](Athlete%20Intelligence%20and%20Decision%20Engine.pdf). The datasets to bring in, and what each one is for, are in [Datasets](#datasets).
+The engine searches a local database of players from Europe's top five leagues, ranks the candidates, and explains why each one came up. The chatbot is only the front door. It turns the question into calls to the engine and explains what comes back. **Every number in an answer comes from the database, never from the language model.**
 
-## Purpose
+The full direction is in the [project master brief](Athlete%20Intelligence%20and%20Decision%20Engine.pdf).
 
-Professional soccer produces large amounts of player information: appearances, minutes, goals, assists, shooting, passing, possession, defensive actions, physical data, age, position, team, competition, and season history. Having that information does not answer a recruitment decision.
+## Why this exists
 
-A club replacing a winger may face hundreds of players, a limited budget, an age range, tactical requirements, questions about whether performance translates between competitions, and a preference for development potential. A single leaderboard cannot resolve that.
+A statistics site tells you what a player has done. A club replacing a winger needs something else: a short, explained list of candidates who fit a budget, an age range, a role, and enough playing time to trust the numbers. One leaderboard can't answer that.
 
-The engine exists to close the gap between player data and useful decisions. The direction is **data → evidence → decision**. Raw soccer data goes in. Structured profiles, comparisons, rankings, recommendations, estimated value, fit assessments, and other decision-relevant outputs come out.
+This project moves from **data → evidence → decision**. Raw stats go in. Player profiles, similarity searches, rankings, and explanations come out. It supports a scout's judgment. It doesn't replace it, and no single score is presented as the truth.
 
-## What the system is for
+## How the finished system fits together
 
-The mature product is a lightweight internal recruitment and player-intelligence platform: a decision-support tool a soccer organization could plausibly use. It organizes evidence, identifies candidates, quantifies selected characteristics, reveals tradeoffs, and helps a person investigate a decision more systematically.
+```
+FotMob ────────┐
+Transfermarkt ─┼─► raw files ─► clean + match players ─► SQLite ─► analytics engine ─► API ─► website + chatbot
+3rd source ────┘
+```
 
-It supports human judgment. It does not replace scouts, and it does not treat a model score as proof that a player should be signed. A strong result says why a player surfaced, which information contributed, and where the limits are.
+## Data
 
-The work underneath the interface is the product. A conventional statistics site sorts players by goals, assists, pass completion, or progressive carries. This engine combines information and reasons over it: filter a population, normalize metrics, apply an interpretable weighting scheme, account for sample size, surface tradeoffs, compare profiles, rank candidates, and explain the result.
+**Scope:** Premier League, La Liga, Bundesliga, Serie A, and Ligue 1. Other leagues come after phase 15.
 
-### Questions it should eventually answer
+| Source | What it provides | Built in |
+| --- | --- | --- |
+| [FotMob](https://www.fotmob.com/) | About 40 league stats per season (goals, xG, xA, xGOT, chances created, dribbles, passing, tackles, interceptions, recoveries, ratings), plus player-page stats: duels, aerials, touches in the opposition box, crosses. Complete from 2020/21. No progressive carries | Phase 7 ([built](scrapers/fotmob.py)) |
+| [Transfermarkt](https://www.transfermarkt.com/) | Master player list: date of birth, position, foot, height, club, market value (€), value history, contract expiry | Phase 8 |
+| [Understat](https://understat.com/) or Sofascore | Longer xG history (Understat goes back to 2014/15) or wider match-level stats | Phase 9 |
 
-Features earn a place only when they serve a coherent decision.
+Understat has shown only a maintenance page since at least November 2026. Phase 9 uses it if it comes back, and Sofascore if not.
 
-- **Discovery.** Find players who meet concrete requirements, such as under-23 right wingers with enough minutes and strong progression and chance creation.
-- **Similarity.** Given a player a club cannot acquire, find others with a similar statistical profile.
-- **Role fit.** Distinguish profiles inside a position and match players to a set of responsibilities.
-- **Value.** Compare estimated contribution with a representation of cost, and flag players who look unusually strong relative to that cost, with uncertainty visible.
-- **Constrained recruitment.** Search combinations of signings under budget, age, position, and tactical limits.
-- **Projection.** Where the data and a real test exist, investigate future development or future performance.
+**Rules for collecting data**
 
-### Users
+- Raw responses are saved under `data/raw/` and **never committed**. Parsing always reads from those saved files, so fixing a parser never means scraping the site again.
+- One request every 2–3 seconds, with a clear User-Agent. A full refresh runs at most once a week.
+- Every stored row records its source and when it was fetched.
+- A missing stat stays missing. It is never stored as zero.
+- Raw data is not redistributed.
 
-The primary conceptual user is a soccer recruitment or analytics professional: a recruitment analyst building a shortlist, a scout choosing whom to watch, a sporting director comparing options under a budget, or a coach or analyst comparing styles. A public site could later serve technically interested fans, journalists, students, and researchers.
+**Not used:** FBref, because its advanced (Opta) stats were removed in January 2026. WhoScored, because it duplicates FotMob and is the hardest site to scrape. ESPN, because it is too shallow for scouting.
 
-Early versions do not need multiple user types. Roles and permissions appear only if a real workflow requires them.
+## Roadmap
 
-## Long-term capabilities
+Fifteen phases. Each one builds on the last and uses only Python concepts I've already learned in my curriculum.
 
-These arrive gradually. The final platform does not need every soccer-analysis idea.
+**A phase is finished when two things are true:** its "done when" check passes, and I can explain every line and rebuild a simplified version without help.
 
-| Area | Direction |
-| --- | --- |
-| Player representation | A multidimensional profile, not one overall number. Attacking, midfield, and defensive dimensions differ, and roles inside the same position can differ. Exact stats and roles follow the data and the soccer reasoning. |
-| Normalization and context | Rates, percentiles, standardization, position-specific comparison, minimum minutes, reliability, and competition context — each one only when it solves a specific comparison problem, with the method and its distortions explainable. |
-| Ranking | Early weighted scores, later role-specific and interpretable. Weights represent priorities. If a recruitment score exists, a user can inspect what contributed to it. |
-| Similarity | Rank other players by statistical profile. Decide features, scaling, position constraints, the similarity measure, missing values, and how little playing time affects confidence. Start with direct comparison. Euclidean distance, cosine similarity, or faster nearest-neighbor search only when they are appropriate and the data size requires them. |
-| Recruitment search | Hard constraints plus softer preferences, with explanations and tradeoffs. |
-| Valuation | Optional, and only with reliable information. Compare performance, age, role, development, comparables, and market information. Evaluate against history and expose uncertainty. The goal is relative strength versus cost, not an “objective” transfer price. |
-| Prediction | Optional. A simple statistical baseline comes first. A model is added only for a genuine predictive question, with a clear target, separated evaluation data, a metric, leakage checks, a baseline comparison, and an account of the errors. |
-| Validation | Historical tests for recommendations and predictions, using only information that would have been known at the time. |
-| Squad optimization | Choose several players under a shared budget and positional needs. Begin with exhaustive search on a tiny candidate set, then more efficient methods when the problem and the algorithms justify them. |
+| # | Phase | What gets built | Main skills |
+| --- | --- | --- | --- |
+| 1 | Hand-entered players | Three players, per-90 stats, a simple score | Variables, types, arithmetic, f-strings |
+| 2 | Decisions | Minutes threshold, age flags, scoring by position | Booleans, conditionals, logical operators |
+| 3 | Many players | 15 players, filtering, a top-5 ranking | Lists, dictionaries, loops, sorting |
+| 4 | Functions | `per_90`, `score_player`, `rank_players` | Functions, scope, first tests |
+| 5 | Files | Players loaded from CSV, rankings saved to CSV | File I/O, `csv`, exceptions |
+| 6 | Project structure | A package, a `Player` dataclass, a command-line tool | Modules, type hints, pytest, Git |
+| 7 | **Scraper 1: FotMob** ✅ built | 46 player stats per season, all five leagues | HTTP, JSON, DevTools, rate limiting, retries |
+| 8 | **Scraper 2: Transfermarkt** | Master player list with values | HTML parsing, BeautifulSoup, crawling |
+| 9 | **Scraper 3: Understat or Sofascore** | Longer xG history or extra stats | Shared fetch code, offline tests |
+| 10 | Matching players | One player ID across all three sources | Entity resolution, Unicode, validation |
+| 11 | Database | SQLite schema plus a pipeline that runs end to end | SQL, schema design, indexes, transactions |
+| 12 | Normalization and scoring | Percentiles and role scores with breakdowns | Statistics, pandas, explainability |
+| 13 | Similarity and potential | `find_similar`, age-matched comparison, a backtest | Distance metrics, heaps, data leakage |
+| 14 | API and website | FastAPI backend, Next.js frontend | REST, Pydantic, connecting frontend and API |
+| 15 | Chatbot and deployment | Chat answers backed by the engine, a live site | LLM tool calling, evals, deployment |
 
-## How the project evolves
+---
 
-The same project grows. It is not rebuilt from scratch at each stage. Architecture stays as simple as the current problem allows.
+### Phase 1: Hand-entered players
 
-1. **Beginner program.** A small command-line Python program. A few players entered by hand, a handful of statistics, a simple score, a comparison, and printed output. Only language features that are already understood.
-2. **Structured analysis.** Collections of players, calculated metrics, filters, rankings, and data read from files. Functions, then modules, as those tools are learned.
-3. **A more dependable program.** Validation, error handling, clearer abstractions, type hints, configuration, documentation, and tests.
-4. **Data processing.** Ingest public datasets, clean and standardize them, calculate derived metrics, and record where data came from, when it was collected, and what limits apply. Provenance is part of the design. Unavailable statistics are not invented.
-5. **Persistent storage.** Files first. A relational database such as PostgreSQL when structured, related data needs keys, constraints, joins, transactions, and indexes.
-6. **Deeper analysis.** Richer profiles, similarity, recruitment filtering, ranking explanations, and optimization. Predictive modeling only for a legitimate, testable question.
-7. **Backend.** A Python API, likely FastAPI, once the analytical engine is already useful on its own. Routes expose search, profiles, comparisons, similarity, and recommendations. Analysis stays outside the route handlers.
-8. **Website.** A deployable interface after the core is worth showing: directories, player pages, comparisons, similarity, recruitment search, shortlists, charts, and explanations. React and Next.js fit later, because they match existing web experience. Visuals should make an analytical question easier to answer.
-9. **Professional practice, as complexity requires it.** Testing, debugging, Git history, documentation, deployment, performance measurement, and security basics. Authentication only if users need private shortlists, custom profiles, or saved analyses.
+**Build**
+- `main.py` with three players stored as plain variables: name, position, age, minutes, goals, assists.
+- Calculate goals per 90 and assists per 90.
+- Calculate a simple score, for example `goals_p90 * 0.6 + assists_p90 * 0.4`.
+- Print one formatted line per player.
 
-### Data
+**What I learn**
+- Values, variables, and assignment
+- `int`, `float`, and `str`, and how they behave differently
+- Arithmetic operators and the order they're applied in
+- Why rates beat totals: 10 goals in 900 minutes is not the same as 10 goals in 3,000
+- f-strings and formatting numbers
+- Running a script from the terminal
 
-Which files and feeds to load, and in what order, is specified in [Datasets](#datasets). Early versions use players typed by hand. External data starts only when the program can already read a file or call an API.
+**Done when:** the script prints every player's per-90 numbers and score, and I can calculate one of them by hand and get the same answer.
 
-Once a real source arrives, processing is explicit: ingestion, validation, cleaning, transformation, feature calculation, and storage. Names, clubs, competitions, identifiers, units, and missing records are handled on purpose, and a pipeline can be rerun safely. A missing statistic stays missing. It is not stored as zero.
+---
 
-### Engineering practices
+### Phase 2: Decisions
 
-- **Algorithms** appear when a feature needs them: dictionaries for lookup, sets for uniqueness, heaps for top-k retrieval, binary search on sorted histories, graphs for relationships such as movement between teams, and search or optimization for constrained recruitment. Techniques are not imported just to demonstrate them.
-- **Testing** becomes serious once the foundations are in place. Calculations, transformations, ranking, filters, database operations, and API responses need checks, because a wrong formula can still print a plausible number. A discovered bug gets a test that would have caught it.
-- **Errors** are handled deliberately: missing files, failed requests, invalid values, thin samples, and database failures. Recoverable failures stay distinct from bad analytical assumptions.
-- **Performance** follows measurement. Profiling picks the bottleneck. Improvements might include a better algorithm, an index, vectorized work, caching, pagination, batching, or background processing, with the cost of each change understood.
-- **Deployment** stays local until a public version is useful. Hosting should stay free or genuinely low-cost. Paid tools are considered only when a free option cannot provide the same result.
-- **Documentation** grows with the software: how to run it, how the parts interact, where data comes from, model assumptions, schema, API use, tests, and known limits.
+**Build**
+- Skip players under 900 minutes because the sample is too small.
+- Flag players under 23 as "young".
+- Use different score weights for forwards and midfielders.
+- Compare two players and print who comes out ahead, and by how much.
+- Let the user type a position to filter by.
 
-## Portfolio context
+**What I learn**
+- Booleans and comparison operators
+- `and`, `or`, and `not`
+- `if` / `elif` / `else`, including nested conditions
+- `input()` and converting what the user types
+- Thinking about sample size, the first idea of reliability
 
-The project is built progressively from first principles. Ideas from an earlier soccer analytics effort — an ETL pipeline, normalized metrics, role-based scoring, and similarity — can inform the direction. This repository is a new system, developed as the implementation becomes understandable enough to change and defend.
+**Done when:** before changing a player's minutes or position, I can predict exactly how the output will change.
 
-It is meant to complement Hoops Stock Market. That project combines basketball with markets and full-stack product work. This one combines soccer with statistics, algorithms, decision support, data engineering, and software systems.
+---
 
-It belongs on a résumé only after the functionality exists and has been measured. Useful later evidence includes data scale, speed, leagues or seasons covered, validated model error, search latency, meaningful test coverage, and gains from indexing or other measured optimizations.
+### Phase 3: Many players
+
+**Build**
+- Store about 15 players in a list of dictionaries.
+- Loop over all of them to calculate scores.
+- Filter by position, age, and minutes.
+- Print a ranked top 5.
+- Write a sort by hand once (for example, selection sort), then switch to `sorted()` with a `key`.
+
+**What I learn**
+- Lists and dictionaries, and when to use each
+- `for` and `while` loops
+- The accumulator pattern: totals, maximums, best-so-far
+- Membership tests with `in`
+- How sorting works and what it costs, then `sorted()` with `key` and `lambda`
+- Why looking up a player by name in a dictionary is fast
+
+**Done when:** the ranking is correct for any combination of filters I enter.
+
+---
+
+### Phase 4: Functions
+
+**Build**
+- `per_90(stat, minutes)`
+- `score_player(player, weights)`
+- `passes_filters(player, filters)`
+- `rank_players(players, filters, weights, top_n)`
+- A `main()` that only calls those functions.
+- `assert` checks for `per_90` and `score_player`.
+
+**What I learn**
+- Defining functions: parameters, default values, keyword arguments, return values
+- Scope: which variables a function can see
+- Docstrings
+- Splitting a problem into small, testable pieces
+- Pure functions, which take inputs and return outputs without side effects
+- Edge cases, starting with what `per_90` should do when minutes is 0
+- First tests written with `assert`
+
+**Done when:** every calculation lives in a function, and the zero-minutes case is handled on purpose.
+
+---
+
+### Phase 5: Files
+
+**Build**
+- Move the players into `players.csv`: about 30 real players, typed in by hand from public pages.
+- Read the file with the `csv` module and convert each column to the right type.
+- Write the rankings to `output/rankings.csv`.
+- Handle a missing file and malformed rows.
+
+**What I learn**
+- Reading and writing files, and `with` statements
+- `csv.DictReader` and `csv.DictWriter`
+- Converting text to numbers safely
+- `try` / `except` for `FileNotFoundError` and `ValueError`
+- Why a missing value is different from zero
+
+**Done when:** a broken row prints a warning and gets skipped instead of crashing the program.
+
+---
+
+### Phase 6: Project structure
+
+**Build**
+
+```
+engine/
+  __init__.py
+  models.py     # Player dataclass
+  metrics.py    # per-90 and scoring
+  ranking.py    # filters and ranking
+  io.py         # reading and writing CSV
+  cli.py        # command-line entry point
+tests/
+requirements.txt
+```
+
+- `Player` becomes a dataclass with type hints.
+- Command-line tool: `python -m engine.cli rank --position RW --max-age 23`.
+- A virtual environment and `requirements.txt`.
+- `pytest` replaces the `assert` checks.
+- Every step committed to Git with a clear message.
+
+**What I learn**
+- Modules, imports, and packages
+- `if __name__ == "__main__":`
+- Dataclasses and type hints
+- `argparse` for command-line options
+- Virtual environments and `pip`
+- pytest basics: test files, test functions, running the suite
+- Git habits: small commits, clear messages, branches
+
+**Done when:** `pytest` passes, and someone could clone the repo, follow this README, and run the command-line tool.
+
+---
+
+### Phase 7: Scraper 1, FotMob ✅ built
+
+[`scrapers/fotmob.py`](scrapers/fotmob.py) was written first, as a worked example to study.
+
+**Build**
+- Fetch: league file → season IDs → season index → one JSON file per stat. Raw responses go in `data/raw/fotmob/<date>/<league>/<season>/`.
+- Parse: combine about 46 stat files per season into `data/clean/fotmob_player_seasons.csv`, one row per player, plus a data dictionary.
+- Backfill older seasons with `fetch --all-seasons`.
+
+**What I learn**
+- How HTTP works: requests, responses, status codes, headers
+- Using the browser's DevTools Network tab to find where a page gets its data
+- The `requests` library and sessions
+- Parsing JSON into Python dictionaries and lists
+- Extract first, transform later: save raw data, then parse it separately
+- Rate limiting, retries with backoff, and downloads that resume after a crash
+- Why a blank value isn't the same as zero
+
+**Done when:** I can rebuild the fetch step from memory.
+
+---
+
+### Phase 8: Scraper 2, Transfermarkt
+
+**Build**
+- Crawl from each league page to its club pages, then to each squad page.
+- For every player, collect: Transfermarkt ID, name, date of birth, position, preferred foot, height, nationality, club, market value, contract expiry.
+- Collect market value history for players under 25.
+
+**What I learn**
+- HTML structure and the DOM
+- CSS selectors
+- BeautifulSoup
+- Following links across pages without getting lost or looping
+- Polite crawling: User-Agent, delays, caching
+- Parsing messy strings, like "€1.50m" into `1500000` or written-out dates into `date` objects
+- Handling missing fields without crashing
+- `logging` in place of `print`
+
+**Done when:** every squad player in the five leagues has a row with a value and a date of birth, and every parse failure is logged with its URL.
+
+---
+
+### Phase 9: Scraper 3, Understat or Sofascore
+
+**Build**
+- If Understat is back online: xG, npxG, xA, xGChain, and xGBuildup back to 2014/15, which gives phase 13 a longer history than FotMob.
+- If not: Sofascore, for match-by-match player stats and a backup if FotMob changes.
+- Find the endpoints using DevTools.
+- Move the fetching code all three scrapers repeat into one shared helper.
+
+**What I learn**
+- Working with an API that has no documentation
+- Navigating deeply nested JSON
+- Timeouts, retries, and exponential backoff
+- Writing custom exceptions
+- Refactoring repeated code into a shared module
+- Testing against saved sample responses (fixtures) so tests never touch the network
+
+**Done when:** the third source is saved for all five leagues, all three scrapers use the shared helper, and the whole test suite runs offline.
+
+---
+
+### Phase 10: Matching players across sources
+
+**Build**
+- A master player table keyed on the Transfermarkt ID.
+- Link FotMob players (and the third source's players) to it using normalized name, date of birth, and club.
+- Use fuzzy matching for whatever is left over.
+- A manual override CSV for the hard cases.
+- A report listing unmatched players.
+- Validation checks, for example: minutes are never negative, and players aren't credited with more goals than shots.
+
+**What I learn**
+- Entity resolution: deciding that two records are the same person
+- Unicode normalization ("Gonçalo" vs "Goncalo")
+- Using sets and dictionaries to join data
+- Fuzzy string matching with `difflib`
+- Writing validation rules
+- Measuring the match rate
+- Why a wrong match is worse than no match
+
+**Done when:** at least 95% of players with 900+ minutes are matched across all three sources, and I have personally reviewed the unmatched list.
+
+---
+
+### Phase 11: Database
+
+**Build**
+- A SQLite database with these tables: `players`, `clubs`, `competitions`, `seasons`, `player_source_ids`, `understat_season_stats`, `fotmob_season_stats`, `market_values`, and `scrape_runs` (source, time, row counts).
+- A loader that upserts (inserts new rows, updates existing ones), so reruns are safe.
+- The engine reads from the database instead of CSV files.
+- One command that runs the whole pipeline: scrape → parse → match → load.
+
+**What I learn**
+- SQL: `SELECT`, `JOIN`, `GROUP BY`, subqueries
+- Schema design, primary and foreign keys, normalization
+- Constraints
+- Indexes, including measuring a query before and after adding one
+- Transactions
+- Upserts and pipelines that can be rerun safely
+- Recording where data came from (provenance)
+- Python's `sqlite3` module
+
+**Done when:** the full pipeline runs with one command, and running it twice in a row leaves the row counts unchanged.
+
+---
+
+### Phase 12: Normalization and explainable scoring
+
+**Build**
+- Per-90 rates for every counting stat.
+- A minimum-minutes rule.
+- Percentiles within each position group.
+- Role profiles (for example, "inverted winger" or "ball-progressing midfielder") defined as weight sets in a config file.
+- Every score comes with a breakdown of which stats contributed and by how much.
+- pandas and NumPy are introduced here.
+
+**What I learn**
+- Mean, standard deviation, z-scores, percentiles
+- Why normalize, and what each method distorts
+- Sample size and reliability, including pulling low-minute players toward the average
+- pandas DataFrames and operations on whole columns at once
+- Keeping settings in config files instead of in code
+- Designing output a person can check
+
+**Done when:** for any player, the engine prints a role score along with a breakdown that adds up to that score.
+
+---
+
+### Phase 13: Similarity and potential
+
+**Build**
+- `find_similar(player, filters)`: standardized stat vectors, a distance measure, and the top k results found with `heapq`.
+- Filters: maximum value, maximum age, position, league.
+- A "potential" mode that compares candidates' current numbers with the reference player's numbers at the same age, using past seasons from FotMob (and Understat, if phase 9 uses it).
+- A backtest: run the potential search using only data available in 2019, then check how those players had developed by 2024.
+
+**What I learn**
+- Representing a player as a vector of stats
+- Euclidean distance vs cosine similarity, and when each makes sense
+- Why stats must be standardized before measuring distance
+- Heaps and finding the top k in O(n log k)
+- When brute-force search is enough, and when it stops being enough
+- Data leakage, meaning accidentally using information from the future, and how to backtest honestly
+- Baselines: does this beat simply picking the youngest players with high xG?
+
+**Done when:** `find_similar("Lamine Yamal", max_value_eur=...)` returns ranked players with reasons, and the backtest result is written down, whether it's good or bad.
+
+---
+
+### Phase 14: API and website
+
+**Build**
+- A FastAPI backend with these endpoints:
+  - `GET /players` for search and filters
+  - `GET /players/{id}`
+  - `GET /players/{id}/similar`
+  - `GET /compare`
+- Pydantic models for every request and response.
+- Tests for the API.
+- A Next.js website with a search page, player profiles with percentile bars, side-by-side comparison, and similarity results.
+
+**What I learn**
+- How a web server handles requests
+- REST design, status codes, and returning useful errors
+- Validating and serializing data with Pydantic
+- Keeping analysis code out of route handlers so the engine works without the API
+- CORS (letting the website call the API from a different address)
+- Connecting a frontend to my own API
+- Choosing charts that answer a specific question
+
+**Done when:** every engine feature can be used from the website without touching the terminal.
+
+---
+
+### Phase 15: Chatbot and deployment
+
+**Build**
+- A chat panel on the website.
+- The language model gets the user's question plus four tools, each mapped to an API endpoint: `search_players`, `find_similar`, `get_player`, `compare_players`.
+- The loop: the model calls tools, the backend runs them, and the model writes an answer from the rows that came back. The same rows also appear as a player table.
+- Rules:
+  - No stat appears in an answer unless a tool returned it.
+  - Dollar amounts are converted to euros before searching.
+  - If a request is ambiguous, the bot asks a clarifying question.
+- An evaluation set of about 20 questions, each with an expected filter or expected players, checked automatically.
+- Deploy on a free tier, with API keys stored in environment variables and a daily request cap.
+
+**What I learn**
+- How tool calling with a language model works
+- Writing tool schemas and descriptions a model can use correctly
+- Grounding: keeping a model from inventing numbers
+- Writing prompts
+- Testing a language-model feature with a fixed set of questions
+- Keeping API keys and other secrets safe
+- Deployment basics: where code runs, configuration across environments, reading logs
+- Controlling cost
+
+**Done when:** on the live site, asking for "players like Lamine Yamal under $30M" returns the same players `find_similar` returns, with an explanation.
+
+---
+
+## After phase 15
+
+- **Squad optimization:** choose several signings under one budget, starting with exhaustive search and moving to smarter algorithms.
+- **Value vs. cost:** a model that compares expected contribution with market value and shows its uncertainty.
+- **More leagues:** FotMob and Transfermarkt already cover them.
+- **League strength:** adjust for competition level using [Club Elo](http://clubelo.com/).
+- **Backup source:** Sofascore, in case FotMob changes or breaks.
+- **Scheduled weekly scrapes**, and PostgreSQL if SQLite becomes a limit.
 
 ## Boundaries
 
-These limits are part of the design.
-
-- Technologies are added because they solve a current problem.
-- The interface presents analysis. Charts are there to explain a result.
-- Machine learning is used when a simpler, evaluated approach is not enough.
-- Python fundamentals stay ahead of framework and architecture work.
-- Important components stay explainable, including simplified versions that can be rebuilt without assistance.
-- Architecture stays small until scale requires more. A monolith can remain appropriate for a long time.
-- Claims about players, predictions, and valuations stay within what the data supports.
-- Private health, wearable, or other sensitive athlete data is outside the current scope.
-- The software stack stays free: Python, Git, SQLite or PostgreSQL, FastAPI, the scientific Python libraries, React, and Next.js. The one planned paid input is API-Football Pro, about $19 a month, and only once the program can call an API.
-
-## What success looks like
-
-The project is in good shape when these are true together:
-
-- It addresses a coherent recruitment and player-intelligence problem.
-- Outputs go beyond raw statistics, and the central claims have been checked.
-- The software is more than a notebook or a one-off script: tested, maintainable, and explainable.
-- Another person can explore it through a usable interface.
-- Performance fits the actual scale.
-- The important parts can be implemented, debugged, modified, and defended in a technical conversation.
-
-## Datasets
-
-Nothing in this list is downloaded or subscribed yet. The repository should store derived tables and provenance, not a redistributed copy of a provider’s feed. An API key belongs in an environment variable and stays out of Git.
-
-Bring sources in in this order. Later sources do not replace earlier ones, and their numbers are not blended into one score.
-
-### 1. Hand-entered players
-
-The first program uses a few players written directly in Python: name, position, and a handful of stats that the formula actually uses. No download, no key, and no file.
-
-### 2. football.csv — first real file
-
-Use this once the program can read a CSV. It is a file-handling exercise, not the live scouting feed.
-
-| | |
-| --- | --- |
-| Source | [football.csv England](https://github.com/footballcsv/england), licensed CC0 |
-| File to load | [Premier League 2020/21, `eng.1.csv`](https://raw.githubusercontent.com/footballcsv/england/master/2020s/2020-21/eng.1.csv) |
-| Size | About 380 matches |
-| Columns | `Round`, `Date`, `Team 1`, `FT`, `Team 2` |
-| Grain | One row per match. Score is in `FT`. There are no players, shots, or expected goals. |
-
-Keep the file in the local project. Record that it came from football.csv and the date it was saved.
-
-### 3. API-Football Pro — current player data
-
-This is the feed for how players are playing now. Subscribe to the Pro plan only when a Python program can call an HTTP API, save JSON, and read it back. The plan is about $19 for a prepaid month, 7,500 requests a day, and 300 requests a minute. It does not auto-renew. Documentation and signup: [api-football.com](https://www.api-football.com/). Base URL: `https://v3.football.api-sports.io/`. Send the key in the `x-apisports-key` header.
-
-Load these seven competitions. Confirm each ID against `/leagues` before the first import. The IDs below are the ones API-Football publishes for these competitions.
-
-| Competition | League ID |
-| --- | --- |
-| Premier League | 39 |
-| La Liga | 140 |
-| Serie A | 135 |
-| Bundesliga | 78 |
-| Ligue 1 | 61 |
-| UEFA Champions League | 2 |
-| UEFA Europa League | 3 |
-
-A season is the starting year. The 2026/27 season is `2026`.
-
-What to pull for the current season, then store locally with the fetch time:
-
-- **Player identity and season totals**, from `/players?league={id}&season={year}`. Responses are 20 players per page. Read `paging.total` and request every page. A full import of these seven competitions is a few hundred calls, so do it on a schedule, about once a day, not on every page view.
-- **Fixtures and results**, from `/fixtures?league={id}&season={year}`.
-- **League table**, from `/standings?league={id}&season={year}`.
-- **Per-match player numbers**, from `/fixtures/players?fixture={id}`, when a profile needs a single match rather than a season total.
-- **Lineups and formation**, from `/fixtures/lineups?fixture={id}`, only around kickoff or after the match. Lineups are usually absent until shortly before the game.
-
-For each player, keep the fields the API actually returns:
-
-- Identity: name, age, birth date, birth place, nationality, height, weight, position, current club, photo URL, and the injured flag.
-- Season totals: appearances, starts, minutes, goals, assists, shots, passes, key passes, pass accuracy, tackles, dribbles, fouls, yellow cards, red cards, penalties, and the 0–10 rating.
-- A single match, when that endpoint is used: minutes, position, rating, shots, goals, assists, passes, tackles, interceptions, duels, dribbles, fouls, cards, and penalties.
-
-Team totals for a match, when needed, come from `/fixtures/statistics`: shots, possession, corners, fouls, offsides, passes, cards, and saves. A match timeline of goals, cards, and substitutions comes from `/fixtures/events`.
-
-A null field means that number was not supplied. Do not invent expected goals, progressive passes, carries, pressures, tracking coordinates, wages, or transfer fees from this feed. Those fields are not part of the plan. Transfer history and injury lists exist as separate endpoints and can be added later if a feature truly needs them.
-
-The provider does not grant a license to republish its database. The site may show rankings, profiles, and explanations built from a local copy. It should not offer the raw responses as a public download.
-
-### 4. Wyscout public events — one historical season
-
-Add this when the program is ready for JSON, validation, and a real load into storage. Keep it in its own tables. Do not average it with API-Football.
-
-| | |
-| --- | --- |
-| Source | Wyscout events released by Pappalardo et al. |
-| Download | [Figshare collection](https://doi.org/10.6084/m9.figshare.c.4415000) |
-| Paper to cite | [Scientific Data, 2019](https://www.nature.com/articles/s41597-019-0247-7) |
-| License | CC BY 4.0. Attribution is required for any public use. |
-| Coverage | 1,941 matches, 3,251,294 events, 4,299 players. Top five leagues in 2017/18, the 2018 World Cup, and Euro 2016. Frozen. It does not update. |
-| Files | Competitions, matches, teams, players, events, referees, and coaches, as JSON. |
-| Player fields | Name, birth date, preferred foot, height, weight, role, birth area, and passport area. |
-| Event types | Pass, foul, shot, duel, free kick, offside, and touch, each with time, player, team, and pitch coordinates. |
-
-Shots are in the file. Vendor expected goals are not. Progressive passes can be derived later from pass coordinates, with the rule written down. There is no carry event and no pressure event.
-
-### 5. StatsBomb Open Data — separate historical events
-
-Add this after Wyscout, in a second schema. It is the source for event-level expected goals, pressures, and carries, inside the competitions StatsBomb has released. It is not the live view of the current season.
-
-| | |
-| --- | --- |
-| Source | [StatsBomb Open Data](https://github.com/statsbomb/open-data) on GitHub |
-| Format | JSON. `data/competitions.json` lists competition-seasons. Match files, event files, and lineup files are named by ID. Some matches also have 360 freeze-frame files. |
-| Spec | Event definitions, including `shot.statsbomb_xg`, are in the `doc/` folder of that repository. |
-| Terms | Custom terms for research and genuine interest in football analytics. Published analysis must name StatsBomb and use the logo from their media pack. |
-| What to load | The loader reads from that GitHub repository. Do not commit the raw JSON into this repository. |
-| Coverage warning | The competitions file lists 80 competition-seasons. Many older entries are samples, not full seasons. Count matches before treating a season as complete. The open Premier League rows are 2003/04 and 2015/16. |
-
-Use StatsBomb for historical profiling, similarity, and tests on the seasons it actually contains. A StatsBomb pressure is not a Wyscout duel, and neither is an API-Football tackle. Each provider’s metrics stay labeled with the provider.
-
-### Sources that stay out
-
-Do not scrape or import FBref, Understat, Transfermarkt, Sofascore, WhoScored, SoFIFA, Capology, ClubElo’s website, or the Fantasy Premier League API. Their terms do not allow this project to store and serve those pages. The `soccerdata` package scrapes several of those sites. Do not use it as the loader. TheSports is also out: its personal pricing starts far above what this project pays.
+- A technology gets added only when it solves a current problem.
+- Python fundamentals come before frameworks.
+- Machine learning comes only after a simple, evaluated approach turns out not to be enough.
+- Claims about players, predictions, and values stay within what the data supports.
+- Architecture stays as small as the problem allows.
+- Close to zero cost. The only planned paid item is language-model usage in phase 15, kept under a daily cap.
+- Code I can't explain doesn't count as done.
 
 ## Status
 
-Planning only. The first program — a small Python script over a handful of manually entered players — has not been written yet.
+Phase 7 (the FotMob scraper) was built early as a worked example to study. Phases 1–6 have not started.
