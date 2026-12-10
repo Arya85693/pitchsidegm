@@ -349,3 +349,4 @@ python -m pytest pipeline/tests
 | 13 | ✅ Done (cloud saves switch on once a Supabase project is connected) | [Phase 13 report](docs/Phase%2013%20-%20Cloud%20Saves%20and%20Data%20Refresh%20Report.md) |
 | 14 | ✅ Done (live once deployed to Vercel) | [Phase 14 report](docs/Phase%2014%20-%20Launch%20Report.md) |
 | Update | ✅ Done: transfer realism and loans | [Transfer realism and loans report](docs/Transfer%20Realism%20and%20Loans%20Report.md) |
+| Update | ✅ Done: January transfers and surprise seasons | [January transfers and surprise seasons report](docs/January%20Transfers%20and%20Surprise%20Seasons%20Report.md) |

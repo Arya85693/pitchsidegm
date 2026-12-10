@@ -177,6 +177,7 @@ function makePlayer(input: MatchPlayerInput, side: Side, slot: number, tactics: 
     baseY: s ? s.y : 50,
     condition: clamp(input.condition, 0, 100),
     morale: clamp(input.morale, 0, 100),
+    form: input.form ?? 1,
     mult: 1,
     onPitch: started,
     started,
@@ -281,7 +282,7 @@ function updateMultipliers(s: MatchState): void {
       const cond = 0.8 + 0.2 * (p.condition / 100);
       const morale = 0.97 + 0.06 * (p.morale / 100);
       const hurt = p.injured ? 0.85 : 1;
-      p.mult = cond * morale * home * hurt;
+      p.mult = cond * morale * home * hurt * p.form;
     }
   }
 }

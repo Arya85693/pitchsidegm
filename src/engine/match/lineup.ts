@@ -12,7 +12,7 @@ import { ratingInPosition } from "../ratings";
 import { FORMATIONS } from "./formations";
 import type { MatchPlayerInput, TeamSheet } from "./types";
 
-export type LineupCandidate = Pick<Player, "id" | "name" | "attrs" | "positions" | "condition" | "morale" | "injury">;
+export type LineupCandidate = Pick<Player, "id" | "name" | "attrs" | "positions" | "condition" | "morale" | "injury"> & { form?: number };
 
 export interface Lineup {
   starters: MatchPlayerInput[];
@@ -27,7 +27,7 @@ export function isAvailable(p: LineupCandidate, date?: string): boolean {
 }
 
 function toInput(p: LineupCandidate): MatchPlayerInput {
-  return { id: p.id, name: p.name, attrs: p.attrs, positions: p.positions, condition: p.condition, morale: p.morale };
+  return { id: p.id, name: p.name, attrs: p.attrs, positions: p.positions, condition: p.condition, morale: p.morale, form: p.form };
 }
 
 export function pickLineup(

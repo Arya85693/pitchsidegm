@@ -15,6 +15,8 @@ export interface MatchPlayerInput {
   positions: Position[];
   condition: number; // 0 to 100 at kick-off
   morale: number;    // 0 to 100
+  /** Hidden form: how well he has settled and the club's spirit. 1 = as rated. */
+  form?: number;
 }
 
 /** One side's team sheet: the XI in formation-slot order, the bench and the tactics. */
@@ -80,6 +82,8 @@ export interface MatchPlayer {
   baseY: number;
   condition: number;
   morale: number;
+  /** Hidden form at kick-off (1 = as rated). */
+  form: number;
   /** Multiplier applied to every attribute this tick: condition, morale, home advantage. */
   mult: number;
   onPitch: boolean;

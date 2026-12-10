@@ -1,6 +1,7 @@
 /**
  * Player profile: ratings, attributes, contract, season stats and a scout's note.
  */
+import { settlingNote } from "../../engine/settling";
 import { Link, useParams } from "react-router-dom";
 import { formatDay } from "../../engine/calendar";
 import { overallAt } from "../../engine/ratings";
@@ -29,6 +30,8 @@ export function PlayerScreen() {
   const isGk = p.positions[0] === "GK";
   const attrs = ATTRIBUTE_KEYS.filter((k) => (isGk ? true : k !== "goalkeeping"));
   const seasons = [...new Set(p.stats.map((s) => s.season))].sort().reverse();
+  const leagueApps = p.stats.filter((s) => s.season === world.meta.season && s.clubId === p.clubId && s.competitionId === club?.leagueId).reduce((n, s) => n + s.apps, 0);
+  const settling = settlingNote(p, world.meta.date, leagueApps);
 
   return (
     <div>
@@ -61,6 +64,7 @@ export function PlayerScreen() {
               On loan from <Link to={`/club/${p.loanFrom}`} className="hover:text-accent">{world.clubs[p.loanFrom].name}</Link> until {formatDay(p.loan.until)}
             </p>
           )}
+          {settling && <p className="mt-1 text-sm text-muted">{settling}</p>}
           {p.retired && (
             <p className="mt-1 text-sm font-semibold text-neg">
               {p.leftFor === "abroad" ? `Moved abroad in ${p.retired}` : `Retired in ${p.retired}`}

@@ -58,7 +58,7 @@ The rules are checked in this order. The first one that applies decides.
    - tier 3: 35% (pairs that have traded before, such as Arsenal–Manchester United after van Persie).
 5. **Listed or asked to leave:** the club will sell.
 6. **Notable squad player** (not in the first team): kept as cover, unless he is loan-listed or unsettled.
-7. **January:** no first-team player is sold.
+7. **January:** no first-team player is sold. *(Replaced later by rules fitted to real January windows: see the January Transfers and Surprise Seasons report.)*
 8. **One of the club's three best players:** sold only to a clearly bigger club, at least 4 reputation points bigger, or 7 if the seller is in a European place. A European club's star must also be ambitious enough to want the move.
 9. **Academy graduate who starts:** needs a buyer at least 10 reputation points bigger.
 10. **Any other starter:** needs a bigger club, at least 1 point bigger, or 3 for a European club.

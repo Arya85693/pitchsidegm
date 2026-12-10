@@ -5,6 +5,7 @@
  * window through January. Fees can only be agreed while a window is open; free agents
  * can be signed at any time, as in real football.
  */
+import { settleSigning } from "../settling";
 import { postNews } from "../news";
 import { seasonStartYear } from "../calendar";
 import { bookTransfer, weeklyWageBill } from "../finance";
@@ -118,6 +119,7 @@ export function completeTransfer(
   p.captain = false;
   p.loanFrom = null;
   p.loan = null;
+  settleSigning(world, p, buyer, `${seasonEndYear(world)}-06-30`);
   p.morale = Math.min(100, Math.max(p.morale, 70));
   const used = new Set(squad.map((q) => q.shirtNumber));
   p.shirtNumber = [...Array(98).keys()].map((n) => n + 1).find((n) => n >= 2 && !used.has(n)) ?? null;
@@ -194,6 +196,7 @@ export function startLoan(world: GameWorld, p: Player, borrower: Club, wageShare
   const used = new Set(squadOfClub(world, borrower.id).map((q) => q.shirtNumber));
   p.loanFrom = parent;
   p.loan = { until: loanEndDate(world), wageShare: share };
+  settleSigning(world, p, borrower, loanEndDate(world));
   p.clubId = borrower.id;
   p.transferStatus = "none";
   p.statusReason = undefined;

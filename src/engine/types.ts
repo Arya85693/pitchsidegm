@@ -136,6 +136,8 @@ export interface Player {
    * requested: he has asked to leave · unsettled: unhappy, may ask to leave.
    */
   transferStatus: "none" | "listed" | "loanListed" | "requested" | "unsettled";
+  /** Hidden: how well he has settled at his new club this season (settling.ts). */
+  settle?: { clubId: string; fit: number; until: string } | null;
   /** Why he is listed or wants out, in plain words ("Surplus at centre-back"). */
   statusReason?: string;
   stats: SeasonStats[];

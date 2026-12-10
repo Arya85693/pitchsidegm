@@ -6,6 +6,7 @@
  * it is given, which keeps it independent of the match engine. Tests pass a tiny fake
  * simulator; the game passes the real engine (see engineSimulator in sim-adapter.ts).
  */
+import { matchForm, settleSigning, surpriseStories } from "./settling";
 import { addDays, daysBetween, seasonName, seasonStartYear, weekday } from "./calendar";
 import { hashSeed } from "./rng";
 import { generateLeagueFixtures, standardCalendar } from "./schedule";
@@ -40,6 +41,8 @@ export interface MatchContext {
   userLineup: { side: "home" | "away"; lineup: UserLineup } | null;
   seed: number;
   date: string;
+  /** Hidden form multiplier for a player in this match (settling.ts). Defaults to 1. */
+  form?: (playerId: string) => number;
 }
 
 export interface SimulatedMatch {
@@ -177,6 +180,11 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   initFinances(world);
   // Cups and Europe (Phase 12) need the whole season, so a Live save joins them next season.
   if (opts.startMode === "season-start") createSeasonCompetitions(world, europeQualifiers(world, null));
+  // This summer's real signings get their hidden fit too, so a real window can go well or badly.
+  const startYear = seasonStartYear(world.meta.season);
+  for (const p of Object.values(world.players)) {
+    if (p.clubId && p.joined >= `${startYear}-06-01` && p.joined <= `${startYear + 1}-05-31`) settleSigning(world, p, world.clubs[p.clubId], `${startYear + 1}-06-30`);
+  }
   return world;
 }
 
@@ -276,6 +284,7 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   let userFixtureId: string | null = null;
 
   weeklyRoundups(world, date);
+  surpriseStories(world, date);
 
   if (todays.length > 0) {
     const byClub = playersByClub(world);
@@ -359,6 +368,7 @@ export function matchContext(world: GameWorld, fixture: Fixture, byClub = player
         : null,
     seed: hashSeed(world.meta.seed, fixture.id),
     date,
+    form: (id) => matchForm(world, world.players[id], date),
   };
 }
 

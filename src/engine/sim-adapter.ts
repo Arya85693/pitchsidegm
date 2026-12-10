@@ -13,8 +13,8 @@ import type { MatchContext, MatchSimulator, SimulatedMatch } from "./season";
 import type { Club, Player } from "./types";
 import type { UserLineup } from "./world";
 
-function toInput(p: Player): MatchPlayerInput {
-  return { id: p.id, name: p.name, attrs: p.attrs, positions: p.positions, condition: p.condition, morale: p.morale };
+function toInput(p: Player & { form?: number }): MatchPlayerInput {
+  return { id: p.id, name: p.name, attrs: p.attrs, positions: p.positions, condition: p.condition, morale: p.morale, form: p.form };
 }
 
 /**
@@ -67,7 +67,9 @@ export function sheetFromUserLineup(club: Club, squad: Player[], lineup: UserLin
 export function matchInput(ctx: MatchContext): MatchInput {
   const sheet = (side: "home" | "away"): TeamSheet => {
     const club = side === "home" ? ctx.home : ctx.away;
-    const squad = side === "home" ? ctx.homeSquad : ctx.awaySquad;
+    const raw = side === "home" ? ctx.homeSquad : ctx.awaySquad;
+    // The hidden form rides along on a copy, so the saved players are untouched.
+    const squad = ctx.form ? raw.map((p) => ({ ...p, form: ctx.form!(p.id) })) : raw;
     if (ctx.userLineup?.side === side) return sheetFromUserLineup(club, squad, ctx.userLineup.lineup);
     return buildTeamSheet(club.id, squad, club.tactics, { date: ctx.date });
   };
