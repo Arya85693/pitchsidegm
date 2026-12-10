@@ -1,6 +1,6 @@
 # PitchsideGM
 
-A free soccer management game that runs in your browser. Take charge of a real club from Europe's top five leagues, with player ratings calculated from real match statistics and a world that keeps reacting to real football news.
+A free soccer management game that runs in your browser. Take charge of a real club from Europe's top five leagues or their second divisions, with player ratings calculated from real match statistics and a world that keeps reacting to real football news.
 
 **Start with [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md).** It covers the full design, every phase, and the decisions behind them. Each finished phase has a detailed report in [`docs/`](docs/).
 
@@ -14,6 +14,14 @@ npm test
 
 The data pipeline is in [`pipeline/`](pipeline/) (Python 3.13). It builds `public/data/world.json`, the real-world snapshot each new save starts from.
 
+## Cloud saves (optional)
+
+The game works fully without them: saves live in the browser and can be exported to a file. To let players continue a save on another device:
+
+1. Create a free project at [supabase.com](https://supabase.com) and run [`supabase/migrations/20261210_cloud_saves.sql`](supabase/migrations/20261210_cloud_saves.sql) in its SQL Editor.
+2. Under Authentication → URL Configuration, add the site's address (and `http://localhost:5173`) as redirect URLs.
+3. Copy `.env.example` to `.env.local` (or set the same variables in Vercel) with the project URL and anon key.
+
 ## Stack
 
-TypeScript · React · Vite · Tailwind CSS · IndexedDB (Dexie) · Vitest · Python (requests, BeautifulSoup, pytest)
+TypeScript · React · Vite · Tailwind CSS · IndexedDB (Dexie) · Supabase (optional cloud saves) · Vitest · Playwright · Python (requests, pytest) · GitHub Actions

@@ -10,6 +10,7 @@ import { useGame, useWorld } from "../../game/GameContext";
 import { ClubBadge } from "../components/bits";
 import { userClub } from "../lib/select";
 import { Ticker } from "../components/Ticker";
+import { useAutoSync } from "../../cloud/useAutoSync";
 
 const NAV = [
   { to: "/dashboard", label: "Home" },
@@ -31,6 +32,7 @@ export function GameShell() {
   const navigate = useNavigate();
   const watching = useLocation().pathname.startsWith("/live/");
   const [menuOpen, setMenuOpen] = useState(false);
+  useAutoSync(world);
   const club = userClub(world);
   const next = nextUserFixture(world);
   const matchToday = userMatchToday(world);

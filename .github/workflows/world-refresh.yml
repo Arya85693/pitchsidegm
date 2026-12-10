@@ -1,0 +1,66 @@
+# Phase 13: rebuild public/data/world.json every week so new saves start from current
+# squads, ratings and tables. Existing saves are never touched: each save keeps the
+# snapshot it started from.
+#
+# The new file must pass two gates before it replaces the published one:
+#   pipeline/check_world.py  the data (leagues, squad sizes, attributes, fixtures)
+#   scripts/smoke-world.ts   the game (both save modes start and play five weeks)
+# Free on a public repository. A full download takes about two hours (one request
+# every ~2 seconds), well inside the 6-hour job limit.
+name: Weekly world refresh
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"   # Mondays 04:23 UTC, after the weekend's matches
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: world-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: pip install -r pipeline/requirements.txt
+      - run: npm ci
+      - run: python -m pytest pipeline/tests -q
+
+      - name: Download (top flights, then second tiers)
+        run: |
+          python pipeline/fetch.py all
+          python pipeline/fetch.py all --second-tier
+
+      - name: Build
+        run: python pipeline/build_world.py --with-second-tier --out public/data/world-next.json
+
+      - name: Gates
+        run: |
+          python pipeline/check_world.py public/data/world-next.json
+          npx tsx scripts/smoke-world.ts public/data/world-next.json
+
+      - name: Publish if changed
+        run: |
+          mv public/data/world-next.json public/data/world.json
+          if git diff --quiet -- public/data/world.json; then
+            echo "World unchanged."
+          else
+            git config user.name "pitchsidegm-data"
+            git config user.email "pitchsidegm-data@users.noreply.github.com"
+            git add public/data/world.json
+            git commit -m "Weekly world refresh"
+            git pull --rebase
+            git push
+          fi

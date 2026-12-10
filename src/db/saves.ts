@@ -3,6 +3,9 @@
  */
 import type { GameWorld } from "../engine/world";
 import { db, type SaveIndexRow } from "./db";
+import { decodeSave, encodeSave } from "./encoding";
+
+export { decodeSave, encodeSave };
 
 export async function listSaves(): Promise<SaveIndexRow[]> {
   return db.saveIndex.orderBy("updatedAt").reverse().toArray();
@@ -46,21 +49,12 @@ export async function requestPersistentStorage(): Promise<boolean> {
   return navigator.storage.persist();
 }
 
-const FILE_MAGIC = "pitchsidegm-save";
+/** Export a save as a .pitchside file. */
+export const exportSave = encodeSave;
 
-/** Export a save as a gzip-compressed JSON file (.pitchside). */
-export async function exportSave(world: GameWorld): Promise<Blob> {
-  const json = JSON.stringify({ format: FILE_MAGIC, version: 1, world });
-  const stream = new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
-  return new Response(stream).blob();
-}
-
-/** Read a .pitchside file back into a world. A save with the same id is overwritten. */
+/** Read a .pitchside file back into a world and store it. A save with the same id is overwritten. */
 export async function importSave(file: Blob): Promise<GameWorld> {
-  const stream = file.stream().pipeThrough(new DecompressionStream("gzip"));
-  const text = await new Response(stream).text();
-  const parsed = JSON.parse(text) as { format?: string; world?: GameWorld };
-  if (parsed.format !== FILE_MAGIC || !parsed.world?.meta) throw new Error("This file is not a PitchsideGM save.");
-  await writeWorld(parsed.world);
-  return parsed.world;
+  const world = await decodeSave(file);
+  await writeWorld(world);
+  return world;
 }

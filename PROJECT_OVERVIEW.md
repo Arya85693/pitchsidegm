@@ -345,4 +345,5 @@ python -m pytest pipeline/tests
 | 10 | ✅ Done | [Phase 10 report](docs/Phase%2010%20-%20News%20Centre%20Report.md) |
 | 11 | ✅ Done | [Phase 11 report](docs/Phase%2011%20-%20Real-World%20Feed%20Report.md) |
 | 12 | ✅ Done | [Phase 12 report](docs/Phase%2012%20-%20Lower%20Divisions%2C%20Cups%20and%20Europe%20Report.md) |
-| 13–14 | Not started | — |
+| 13 | ✅ Done (cloud saves switch on once a Supabase project is connected) | [Phase 13 report](docs/Phase%2013%20-%20Cloud%20Saves%20and%20Data%20Refresh%20Report.md) |
+| 14 | Not started | — |

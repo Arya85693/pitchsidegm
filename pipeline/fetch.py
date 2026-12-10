@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import sys
 import time
+from datetime import date
 from pathlib import Path
 
 import requests
@@ -174,7 +175,14 @@ def stat_links(league_id: int) -> dict[str, list[str]]:
     return out
 
 
-SEASONS = ["2026/2027", "2025/2026"]
+def seasons_for(today: date) -> list[str]:
+    """[current season, previous season] on `today`. A new season counts from 1 July, so the
+    weekly refresh moves on by itself each summer (in 2026/27: ["2026/2027", "2025/2026"])."""
+    y = today.year if today.month >= 7 else today.year - 1
+    return [f"{y}/{y + 1}", f"{y - 1}/{y}"]
+
+
+SEASONS = seasons_for(date.today())
 
 
 # Player-level stat files used by the rating model, plus three club-level files.

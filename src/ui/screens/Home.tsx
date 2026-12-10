@@ -7,6 +7,7 @@ import { deleteSave, importSave, listSaves, requestPersistentStorage } from "../
 import type { SaveIndexRow } from "../../db/db";
 import { formatDate } from "../../engine/calendar";
 import { useGame } from "../../game/GameContext";
+import { CloudPanel } from "../components/CloudPanel";
 
 export function Home() {
   const { run, busy } = useGame();
@@ -52,8 +53,8 @@ export function Home() {
             Your club. Real players.<br />A living world.
           </h1>
           <p className="mt-5 max-w-xl text-muted text-lg">
-            Manage a real club from Europe's top five leagues. Ratings come from real match statistics, and the
-            world keeps reacting to real football news.
+            Manage a real club from Europe's top five leagues or their second divisions. Ratings come from real match
+            statistics, and the world keeps reacting to real football news.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/new" className="btn btn-primary text-lg px-6 py-3">New game</Link>
@@ -107,6 +108,7 @@ export function Home() {
             ))}
           </div>
         )}
+        <CloudPanel localSaves={saves ?? []} onDownloaded={() => refresh()} />
       </main>
     </div>
   );
