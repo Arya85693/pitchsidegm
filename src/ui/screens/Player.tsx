@@ -2,7 +2,7 @@
  * Player profile: ratings, attributes, contract, season stats and a scout's note.
  */
 import { Link, useParams } from "react-router-dom";
-import { formatDate } from "../../engine/calendar";
+import { formatDay } from "../../engine/calendar";
 import { overallAt } from "../../engine/ratings";
 import { ATTRIBUTE_KEYS, type Attributes, type Player } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
@@ -77,7 +77,7 @@ export function PlayerScreen() {
 
       {p.injury && p.injury.until > world.meta.date && (
         <div className="card border-neg p-3 mb-5 text-sm">
-          <span className="text-neg font-semibold">Injured:</span> {p.injury.description}. Expected back {formatDate(p.injury.until)}.
+          <span className="text-neg font-semibold">Injured:</span> {p.injury.description}. Expected back {formatDay(p.injury.until)}.
         </div>
       )}
 

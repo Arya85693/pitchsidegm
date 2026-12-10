@@ -74,6 +74,8 @@ export interface Contract {
 export interface Injury {
   description: string; // e.g. "Hamstring injury"
   until: string;       // ISO date the player is expected back
+  since?: string;      // ISO date it happened (unknown for injuries carried over from real life)
+  fixtureId?: string;  // the match it happened in, for injuries picked up in the game
 }
 
 /** A player's totals for one season in one competition. */

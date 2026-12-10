@@ -444,7 +444,7 @@ function applyMatch(world: GameWorld, fixture: Fixture, sim: SimulatedMatch, byC
     const p = world.players[inj.playerId];
     if (!p) continue;
     const until = addDays(fixture.date, inj.days);
-    if (!p.injury || p.injury.until < until) p.injury = { description: inj.description, until };
+    if (!p.injury || p.injury.until < until) p.injury = { description: inj.description, until, since: fixture.date, fixtureId: fixture.id };
   }
 
   const keyTypes = new Set(["goal", "own_goal", "penalty_goal", "penalty_miss", "red", "sub", "injury"]);

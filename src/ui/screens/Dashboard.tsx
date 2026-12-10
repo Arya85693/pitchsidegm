@@ -3,7 +3,7 @@
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { formatDate } from "../../engine/calendar";
+import { formatDate, formatDay } from "../../engine/calendar";
 import { nextUserFixture } from "../../engine/season";
 import { useWorld } from "../../game/GameContext";
 import { ClubBadge, ClubLink, Empty, FormDots, Panel, PlayerLink, PosTag } from "../components/bits";
@@ -56,23 +56,42 @@ export function Dashboard() {
               </Link>
             )}
           </Panel>
-          <Panel title="Squad status">
+          <Panel
+            title="Squad status"
+            action={injured.length + suspended.length > 0 && <Link to="/injuries" className="link-accent text-sm whitespace-nowrap">Injury report</Link>}
+          >
             {injured.length + suspended.length + tired.length === 0 ? (
               <p className="text-pos text-sm">Everyone is fit and available.</p>
             ) : (
-              <ul className="space-y-1.5 text-sm">
+              <ul className="space-y-1 text-sm">
                 {injured.map((p) => (
-                  <li key={p.id} className="flex items-center gap-2">
-                    <span className="text-neg font-bold">+</span>
-                    <PlayerLink player={p} />
-                    <span className="text-muted truncate">{p.injury!.description}, back {formatDate(p.injury!.until)}</span>
+                  <li key={p.id}>
+                    <Link
+                      to={`/injuries#p-${p.id}`}
+                      title="Open the injury report"
+                      className="group -mx-2 flex items-start gap-2 rounded px-2 py-1 hover:bg-white/5"
+                    >
+                      <span className="text-neg font-bold leading-5">+</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline justify-between gap-3">
+                          <span className="truncate whitespace-nowrap group-hover:text-accent">{p.name}</span>
+                          <span className="num shrink-0 whitespace-nowrap text-muted">back {formatDay(p.injury!.until)}</span>
+                        </span>
+                        <span className="block truncate text-xs text-muted">{p.injury!.description}</span>
+                      </span>
+                    </Link>
                   </li>
                 ))}
                 {suspended.map((p) => (
-                  <li key={p.id} className="flex items-center gap-2">
-                    <span className="inline-block h-3 w-2 bg-neg rounded-[1px]" />
-                    <PlayerLink player={p} />
-                    <span className="text-muted">suspended ({p.suspendedMatches})</span>
+                  <li key={p.id}>
+                    <Link
+                      to={`/injuries#p-${p.id}`}
+                      className="group -mx-2 flex items-center gap-2 rounded px-2 py-1 hover:bg-white/5"
+                    >
+                      <span className="inline-block h-3 w-2 shrink-0 bg-neg rounded-[1px]" />
+                      <span className="truncate whitespace-nowrap group-hover:text-accent">{p.name}</span>
+                      <span className="ml-auto shrink-0 whitespace-nowrap text-muted">suspended ({p.suspendedMatches})</span>
+                    </Link>
                   </li>
                 ))}
                 {tired.slice(0, 4).map((p) => (

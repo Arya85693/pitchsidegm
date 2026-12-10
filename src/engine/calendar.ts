@@ -37,6 +37,11 @@ export function seasonName(startYear: number): string {
   return `${startYear}/${startYear + 1}`;
 }
 
+/** "12 Dec 2026": a date with no weekday. */
+export function formatDay(iso: string): string {
+  return toDate(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 /** "Sat 12 Dec 2026" */
 export function formatDate(iso: string): string {
   const d = toDate(iso);

@@ -123,6 +123,19 @@ describe("season loop", () => {
     expect(daysBetween(world.meta.date, injury.until)).toBe(40);
   });
 
+  it("injuries picked up in a match record when and where they happened", () => {
+    const world = newGame(syntheticSnapshot(1, 6, 4), { userClubId: "c13", startMode: "season-start", seed: 5 });
+    const hurt = () => Object.values(world.players).find((p) => p.injury?.since);
+    for (let i = 0; i < 200 && !hurt(); i++) playDay(world, fakeSimulator);
+    const p = hurt()!;
+    expect(p).toBeDefined();
+    const fixture = world.fixtures.find((f) => f.id === p.injury!.fixtureId)!;
+    expect(fixture.result).toBeTruthy();
+    expect([fixture.homeId, fixture.awayId]).toContain(p.clubId);
+    expect(p.injury!.since).toBe(fixture.date);
+    expect(p.injury!.until).toBe(addDays(fixture.date, 10));
+  });
+
   it("stops on the user's matchday so the UI can show the match first", () => {
     const world = newGame(syntheticSnapshot(1, 6, 4), { userClubId: "c13", startMode: "season-start", seed: 3 });
     playUntil(world, fakeSimulator, userMatchToday, 60);

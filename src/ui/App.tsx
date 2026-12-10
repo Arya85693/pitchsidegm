@@ -17,6 +17,7 @@ const MatchScreen = lazy(() => import("./screens/Match").then((m) => ({ default:
 const ClubScreen = lazy(() => import("./screens/Club").then((m) => ({ default: m.ClubScreen })));
 const PlayerScreen = lazy(() => import("./screens/Player").then((m) => ({ default: m.PlayerScreen })));
 const LeadersScreen = lazy(() => import("./screens/Leaders").then((m) => ({ default: m.LeadersScreen })));
+const InjuriesScreen = lazy(() => import("./screens/Injuries").then((m) => ({ default: m.InjuriesScreen })));
 const NewsScreen = lazy(() => import("./screens/News").then((m) => ({ default: m.NewsScreen })));
 const SaveScreen = lazy(() => import("./screens/SaveSettings").then((m) => ({ default: m.SaveScreen })));
 const LiveMatchScreen = lazy(() => import("./screens/LiveMatch").then((m) => ({ default: m.LiveMatchScreen })));
@@ -52,6 +53,7 @@ export function App() {
               <Route path="/finances" element={<FinancesScreen />} />
               <Route path="/transfers" element={<TransfersScreen />} />
               <Route path="/news" element={<NewsScreen />} />
+              <Route path="/injuries" element={<InjuriesScreen />} />
               <Route path="/save" element={<SaveScreen />} />
             </Route>
           </Route>
