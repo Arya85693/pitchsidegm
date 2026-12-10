@@ -1,0 +1,80 @@
+/**
+ * The game world: everything one save contains, held in memory while you play.
+ *
+ * A save is stored as one GameWorld object (see src/db). Keeping the whole world in
+ * one object makes saving, exporting to a file and (later) cloud saves simple: it is
+ * a single JSON document.
+ */
+import type {
+  Club, Fixture, League, MatchEvent, NewsItem, Player, SaveMeta, TableRow, TeamMatchStats,
+} from "./types";
+import type { TransferOffer, TransferRecord } from "./transfers/market";
+
+/** What we keep about a finished match. Full detail is kept only for the user's matches. */
+export interface MatchSummary {
+  fixtureId: string;
+  homeGoals: number;
+  awayGoals: number;
+  home: TeamMatchStats;
+  away: TeamMatchStats;
+  /** Goals, cards, subs and injuries only. */
+  keyEvents: MatchEvent[];
+  /** Player id → match rating, for the players who featured. */
+  ratings: Record<string, number>;
+  /** Starting XIs (player ids), for match pages. */
+  lineups?: { home: string[]; away: string[] };
+}
+
+/** One finished season, kept for the club and league history pages. */
+export interface SeasonRecord {
+  season: string;
+  tables: Record<string, TableRow[]>;
+  champions: Record<string, string>;   // league id → club id
+  topScorers: Record<string, { playerId: string; goals: number }[]>;
+  userFinish: number | null;
+}
+
+/** A line-up the user has chosen: player per formation slot, then the bench. */
+export interface UserLineup {
+  starters: string[]; // 11 player ids in formation-slot order
+  bench: string[];
+}
+
+export interface GameWorld {
+  meta: SaveMeta;
+  leagues: League[];
+  clubs: Record<string, Club>;
+  players: Record<string, Player>;
+  /** Fixtures of the current season, all competitions, sorted by date. */
+  fixtures: Fixture[];
+  results: Record<string, MatchSummary>;
+  news: NewsItem[];
+  history: SeasonRecord[];
+  userLineup: UserLineup | null;
+  /** Counter for ids of generated players and news items. */
+  nextId: number;
+  /** Real-world events (Phase 11) already applied to this save, so none is applied twice. */
+  appliedEvents: string[];
+  /** Players the user is tracking (Phase 6 scouting). */
+  shortlist?: string[];
+  /** Bids made by or to the user (Phase 9). */
+  offers?: TransferOffer[];
+  /** Every completed move, most recent last (Phase 9; the oldest are dropped after 3,000). */
+  transfers?: TransferRecord[];
+  /** Outcome of the user's last market action (bid, renewal, release), for the screen to show. */
+  notice?: { ok: boolean; text: string; playerId?: string };
+}
+
+export function leagueOf(world: GameWorld, clubId: string): League | undefined {
+  const leagueId = world.clubs[clubId]?.leagueId;
+  return world.leagues.find((l) => l.id === leagueId);
+}
+
+export function squadOf(world: GameWorld, clubId: string): Player[] {
+  return Object.values(world.players).filter((p) => p.clubId === clubId);
+}
+
+export function newId(world: GameWorld, prefix: string): string {
+  world.nextId += 1;
+  return `${prefix}${world.nextId}`;
+}

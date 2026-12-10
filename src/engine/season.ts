@@ -1,0 +1,577 @@
+/**
+ * The season loop: starting a save, playing each day's fixtures, looking after players
+ * between matches, and rolling over to the next season.
+ *
+ * The loop doesn't know how a match is simulated. It calls a MatchSimulator, a function
+ * it is given, which keeps it independent of the match engine. Tests pass a tiny fake
+ * simulator; the game passes the real engine (see engineSimulator in sim-adapter.ts).
+ */
+import { addDays, daysBetween, seasonName, seasonStartYear, weekday } from "./calendar";
+import { hashSeed } from "./rng";
+import { generateLeagueFixtures, standardCalendar } from "./schedule";
+import { buildTable } from "./table";
+import type {
+  Club, Fixture, League, MatchResult, NewsItem, Player, SaveMeta, SeasonStats, StartMode, TableRow,
+  WorldSnapshot,
+} from "./types";
+import type { GameWorld, MatchSummary, SeasonRecord, UserLineup } from "./world";
+import { ageOn } from "./ratings";
+import { developWorld } from "./development";
+import { playingTimeMorale } from "./morale";
+import { closeSeasonFinances, financeDay, initFinances } from "./finance";
+import { marketDay } from "./transfers/ai";
+import { expireContracts } from "./transfers/market";
+import { injuryNews, leagueMatchStory, postNews, tableFor, userMatchReport, weeklyRoundups } from "./news";
+
+// ---------------------------------------------------------------------------
+// Match simulator contract
+// ---------------------------------------------------------------------------
+
+export interface MatchContext {
+  fixture: Fixture;
+  home: Club;
+  away: Club;
+  /** Players available for selection: at the club, not injured, not suspended. */
+  homeSquad: Player[];
+  awaySquad: Player[];
+  /** The user's chosen line-up, when one of the two clubs is the user's. */
+  userLineup: { side: "home" | "away"; lineup: UserLineup } | null;
+  seed: number;
+  date: string;
+}
+
+export interface SimulatedMatch {
+  result: MatchResult;
+  lineups: { home: string[]; away: string[] };
+  /** Condition of each player at the final whistle, if the simulator tracks fatigue. */
+  conditions?: { playerId: string; condition: number }[];
+}
+
+export type MatchSimulator = (ctx: MatchContext) => SimulatedMatch;
+
+// ---------------------------------------------------------------------------
+// Tunable constants (explained in the Phase 3 report)
+// ---------------------------------------------------------------------------
+
+export const SEASON_TUNING = {
+  /** Condition lost over 90 minutes = base − stamina / staminaDivisor. */
+  conditionLossBase: 26,
+  conditionLossStaminaDivisor: 8,
+  /** Condition regained per day = base + (stamina − 50) / 20, less with age past 30. */
+  recoveryPerDay: 9,
+  /** Every this-many yellow cards brings a one-match ban. */
+  yellowsPerBan: 5,
+  /** Matches banned for a red card. */
+  redCardBan: 1,
+  /** Morale change for players who featured, by result. */
+  moraleWin: 3,
+  moraleDraw: 0,
+  moraleLoss: -3,
+  /** Days before the first matchday that a "Start of Season" save begins. */
+  preseasonDays: 3,
+};
+
+// ---------------------------------------------------------------------------
+// Starting a save
+// ---------------------------------------------------------------------------
+
+export interface NewGameOptions {
+  userClubId: string;
+  startMode: StartMode;
+  seed: number;
+  name?: string;
+  /** Real-world timestamp; passed in so tests are deterministic. */
+  now?: string;
+}
+
+export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorld {
+  const clone = structuredClone(snapshot);
+  const startDate =
+    opts.startMode === "live" ? clone.version : addDays(clone.seasonStart, -SEASON_TUNING.preseasonDays);
+
+  const clubs: Record<string, Club> = {};
+  for (const c of clone.clubs) {
+    clubs[c.id] = { ...c, pointsAdjustment: clone.adjustments[c.id] ?? c.pointsAdjustment ?? 0 };
+  }
+
+  const players: Record<string, Player> = {};
+  for (const p of clone.players) {
+    players[p.id] = {
+      ...p,
+      // A Live save keeps the real stats of the season so far. A Start of Season save
+      // begins before a ball is kicked, so this season's real numbers are dropped.
+      stats: (p.stats ?? []).filter((s) => opts.startMode === "live" || s.season !== clone.season),
+      morale: p.morale ?? 65,
+      condition: p.condition ?? 100,
+      suspendedMatches: 0,
+      seasonYellows: 0,
+      // Real injuries are kept at the start of every save. In a Start of Season save,
+      // the time left on each injury counts from the save's start date.
+      injury: p.injury ? shiftInjury(p.injury, clone.version, startDate, opts.startMode) : null,
+    };
+  }
+
+  let fixtures: Fixture[];
+  if (opts.startMode === "season-start") {
+    fixtures = clone.fixtures.map((f) => ({ ...f, result: null, real: false }));
+  } else {
+    // Live: keep real results. A match whose date has passed without a result
+    // (postponed in real life) is moved to the next free Wednesday.
+    let wednesday = startDate;
+    while (weekday(wednesday) !== 3) wednesday = addDays(wednesday, 1);
+    fixtures = clone.fixtures.map((f) => {
+      if (f.result) return { ...f, real: true };
+      if (f.date < startDate) return { ...f, date: wednesday, real: false };
+      return { ...f, real: false };
+    });
+  }
+  fixtures.sort(byDate);
+
+  const meta: SaveMeta = {
+    id: `save-${hashSeed(opts.seed, opts.userClubId, opts.now ?? "").toString(36)}`,
+    name: opts.name ?? `${clubs[opts.userClubId]?.name ?? "My club"} · ${clone.season}`,
+    userClubId: opts.userClubId,
+    startMode: opts.startMode,
+    season: clone.season,
+    date: startDate,
+    createdAt: opts.now ?? new Date(0).toISOString(),
+    worldVersion: clone.version,
+    seed: opts.seed,
+  };
+
+  const world: GameWorld = {
+    meta,
+    leagues: clone.leagues,
+    clubs,
+    players,
+    fixtures,
+    results: {},
+    news: [],
+    history: [],
+    userLineup: null,
+    nextId: 0,
+    appliedEvents: [],
+  };
+
+  addNews(world, {
+    date: startDate,
+    category: "board",
+    headline: `${clubs[opts.userClubId]?.name ?? "The club"} appoint new manager`,
+    body:
+      opts.startMode === "live"
+        ? `You take over mid-season with the real league table as it stands on ${startDate}. Every result from here on is yours.`
+        : `You take charge for the start of the ${clone.season} season with the real squad.`,
+    clubIds: [opts.userClubId],
+    playerIds: [],
+    importance: 3,
+  });
+  initFinances(world);
+  return world;
+}
+
+function shiftInjury(injury: NonNullable<Player["injury"]>, snapshotDate: string, startDate: string, mode: StartMode) {
+  if (mode === "live") return injury;
+  const daysLeft = Math.max(1, daysBetween(snapshotDate, injury.until));
+  return { ...injury, until: addDays(startDate, daysLeft) };
+}
+
+function byDate(a: Fixture, b: Fixture): number {
+  return a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1;
+}
+
+// ---------------------------------------------------------------------------
+// Playing days
+// ---------------------------------------------------------------------------
+
+export interface DayReport {
+  date: string;
+  played: string[];          // fixture ids played today
+  userFixtureId: string | null;
+  seasonEnded: boolean;
+  /** Bids for the user's players that arrived today (Phase 9). */
+  offersToUser?: number;
+}
+
+/** True when a player can be picked today. */
+export function isAvailable(p: Player, date: string): boolean {
+  if (p.injury && p.injury.until > date) return false;
+  if ((p.suspendedMatches ?? 0) > 0) return false;
+  return true;
+}
+
+export function fixturesOn(world: GameWorld, date: string): Fixture[] {
+  return world.fixtures.filter((f) => f.date === date && !f.result);
+}
+
+export function nextUserFixture(world: GameWorld): Fixture | undefined {
+  const id = world.meta.userClubId;
+  return world.fixtures.find((f) => !f.result && (f.homeId === id || f.awayId === id));
+}
+
+/**
+ * Play today's fixtures, then let players recover overnight and move to tomorrow.
+ * If the last fixture of the season has been played, the season rolls over.
+ */
+export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
+  // The season rolls over the day after its last match, so the final tables can be
+  // seen (and celebrated) before the next season's fixtures replace them.
+  if (seasonComplete(world)) {
+    const date = world.meta.date;
+    endSeason(world);
+    return { date, played: [], userFixtureId: null, seasonEnded: true };
+  }
+  const date = world.meta.date;
+  const todays = fixturesOn(world, date);
+  const userId = world.meta.userClubId;
+  let userFixtureId: string | null = null;
+
+  weeklyRoundups(world, date);
+
+  if (todays.length > 0) {
+    const byClub = playersByClub(world);
+    const userLeague = world.clubs[userId]?.leagueId;
+    const tableBefore = userLeague && todays.some((f) => f.competitionId === userLeague) ? tableFor(world, userLeague) : [];
+    let userMatch: { fixture: Fixture; result: MatchResult } | null = null;
+    for (const fixture of todays) {
+      const ours = fixture.homeId === userId || fixture.awayId === userId;
+      if (ours) userFixtureId = fixture.id;
+      const ctx = matchContext(world, fixture, byClub);
+      const sim = simulate(ctx);
+      applyMatch(world, fixture, sim, byClub);
+      if (ours) userMatch = { fixture, result: sim.result };
+      else if (fixture.competitionId === userLeague) leagueMatchStory(world, fixture, sim.result, tableBefore);
+      injuryNews(world, fixture, sim.result);
+    }
+    // The user's report comes last, so the league position it quotes counts every game of the day.
+    if (userMatch) userMatchReport(world, userMatch.fixture, userMatch.result);
+  }
+
+  financeDay(world, date, todays);
+  const market = marketDay(world, date);
+  recoverOvernight(world, date);
+  world.meta.date = addDays(date, 1);
+  return { date, played: todays.map((f) => f.id), userFixtureId, seasonEnded: false, offersToUser: market.offersToUser };
+}
+
+/** Every fixture of the current season has been played. */
+export function seasonComplete(world: GameWorld): boolean {
+  return world.fixtures.length > 0 && world.fixtures.every((f) => f.result);
+}
+
+/**
+ * Play day after day until `stop` returns true (checked before each day), the season
+ * ends, `stopAfter` returns true for a day just played (say, a bid for one of the user's
+ * players arrived), or `maxDays` pass.
+ */
+export function playUntil(
+  world: GameWorld,
+  simulate: MatchSimulator,
+  stop: (world: GameWorld) => boolean,
+  maxDays = 400,
+  stopAfter?: (report: DayReport) => boolean,
+): DayReport[] {
+  const reports: DayReport[] = [];
+  for (let i = 0; i < maxDays; i++) {
+    if (stop(world)) break;
+    const report = playDay(world, simulate);
+    reports.push(report);
+    if (report.seasonEnded || stopAfter?.(report)) break;
+  }
+  return reports;
+}
+
+/** Stop condition: the user's next match is today (so the UI can show it before kick-off). */
+export function userMatchToday(world: GameWorld): boolean {
+  const f = nextUserFixture(world);
+  return !!f && f.date === world.meta.date;
+}
+
+/**
+ * Everything a simulator needs for one fixture. The live match viewer calls this too,
+ * so a watched match uses exactly the same squads and seed as a simulated one.
+ */
+export function matchContext(world: GameWorld, fixture: Fixture, byClub = playersByClub(world)): MatchContext {
+  const date = world.meta.date;
+  const userId = world.meta.userClubId;
+  const isUser = fixture.homeId === userId || fixture.awayId === userId;
+  return {
+    fixture,
+    home: world.clubs[fixture.homeId],
+    away: world.clubs[fixture.awayId],
+    homeSquad: (byClub.get(fixture.homeId) ?? []).filter((p) => isAvailable(p, date)),
+    awaySquad: (byClub.get(fixture.awayId) ?? []).filter((p) => isAvailable(p, date)),
+    userLineup:
+      isUser && world.userLineup
+        ? { side: fixture.homeId === userId ? "home" : "away", lineup: world.userLineup }
+        : null,
+    seed: hashSeed(world.meta.seed, fixture.id),
+    date,
+  };
+}
+
+function playersByClub(world: GameWorld): Map<string, Player[]> {
+  const map = new Map<string, Player[]>();
+  for (const p of Object.values(world.players)) {
+    if (!p.clubId) continue;
+    let list = map.get(p.clubId);
+    if (!list) map.set(p.clubId, (list = []));
+    list.push(p);
+  }
+  return map;
+}
+
+// ---------------------------------------------------------------------------
+// Applying a result
+// ---------------------------------------------------------------------------
+
+function applyMatch(world: GameWorld, fixture: Fixture, sim: SimulatedMatch, byClub: Map<string, Player[]>): void {
+  const { result } = sim;
+  fixture.result = { homeGoals: result.homeGoals, awayGoals: result.awayGoals };
+  const endConditions = new Map((sim.conditions ?? []).map((c) => [c.playerId, c.condition]));
+  const t = SEASON_TUNING;
+
+  // Bans are served by every suspended player of both clubs who sat this match out.
+  for (const clubId of [fixture.homeId, fixture.awayId]) {
+    for (const p of byClub.get(clubId) ?? []) {
+      if ((p.suspendedMatches ?? 0) > 0) p.suspendedMatches = (p.suspendedMatches ?? 0) - 1;
+    }
+  }
+
+  for (const line of result.players) {
+    const p = world.players[line.playerId];
+    if (!p) continue;
+    const clubId = line.side === "home" ? fixture.homeId : fixture.awayId;
+    const s = seasonStatsFor(p, fixture.season, clubId, fixture.competitionId);
+    if (line.minutes > 0) {
+      s.apps += 1;
+      if (line.started) s.starts += 1;
+      s.minutes += line.minutes;
+      s.goals += line.goals;
+      s.assists += line.assists;
+      s.shots += line.shots;
+      s.shotsOnTarget += line.shotsOnTarget;
+      s.xg = round2(s.xg + line.xg);
+      s.keyPasses += line.keyPasses;
+      s.tackles += line.tackles;
+      s.interceptions += line.interceptions;
+      s.saves += line.saves;
+      s.ratingSum = round2(s.ratingSum + line.rating);
+      const conceded = line.side === "home" ? result.awayGoals : result.homeGoals;
+      if (p.positions[0] === "GK" && line.minutes >= 60 && conceded === 0) s.cleanSheets += 1;
+
+      // Condition: use the engine's final-whistle value when it has one; otherwise a full
+      // match costs 26 − stamina/8 points (a stamina-80 player loses 16).
+      const tracked = endConditions.get(p.id);
+      const loss = (t.conditionLossBase - p.attrs.stamina / t.conditionLossStaminaDivisor) * (line.minutes / 90);
+      p.condition = Math.max(30, Math.round(tracked ?? p.condition - loss));
+
+      // Morale follows the result for everyone who featured.
+      const us = line.side === "home" ? result.homeGoals : result.awayGoals;
+      const delta = us > conceded ? t.moraleWin : us === conceded ? t.moraleDraw : t.moraleLoss;
+      p.morale = clamp(p.morale + delta + (line.rating >= 8 ? 2 : 0), 0, 100);
+    }
+    if (line.yellow > 0 && line.red === 0) {
+      s.yellow += line.yellow;
+      p.seasonYellows = (p.seasonYellows ?? 0) + line.yellow;
+      if (p.seasonYellows % t.yellowsPerBan === 0) p.suspendedMatches = (p.suspendedMatches ?? 0) + 1;
+    }
+    if (line.red > 0) {
+      s.red += 1;
+      p.suspendedMatches = (p.suspendedMatches ?? 0) + t.redCardBan;
+    }
+  }
+
+  // Playing time: regulars left out lose morale, everyone else drifts back to content.
+  const featured = new Set(result.players.filter((l) => l.minutes > 0).map((l) => l.playerId));
+  for (const clubId of [fixture.homeId, fixture.awayId]) {
+    playingTimeMorale(byClub.get(clubId) ?? [], featured, (p) => isAvailable(p, fixture.date));
+  }
+
+  for (const inj of result.injuries) {
+    const p = world.players[inj.playerId];
+    if (!p) continue;
+    const until = addDays(fixture.date, inj.days);
+    if (!p.injury || p.injury.until < until) p.injury = { description: inj.description, until };
+  }
+
+  const keyTypes = new Set(["goal", "own_goal", "penalty_goal", "penalty_miss", "red", "sub", "injury"]);
+  const ratings: Record<string, number> = {};
+  for (const line of result.players) if (line.minutes > 0) ratings[line.playerId] = line.rating;
+  const summary: MatchSummary = {
+    fixtureId: fixture.id,
+    homeGoals: result.homeGoals,
+    awayGoals: result.awayGoals,
+    home: result.home,
+    away: result.away,
+    keyEvents: result.events.filter((e) => keyTypes.has(e.type) || (e.type === "yellow")),
+    ratings,
+    lineups: sim.lineups,
+  };
+  world.results[fixture.id] = summary;
+
+}
+
+function seasonStatsFor(p: Player, season: string, clubId: string, competitionId: string): SeasonStats {
+  let s = p.stats.find((x) => x.season === season && x.clubId === clubId && x.competitionId === competitionId);
+  if (!s) {
+    s = {
+      season, clubId, competitionId,
+      apps: 0, starts: 0, minutes: 0, goals: 0, assists: 0, shots: 0, shotsOnTarget: 0, xg: 0,
+      keyPasses: 0, tackles: 0, interceptions: 0, saves: 0, cleanSheets: 0, yellow: 0, red: 0, ratingSum: 0,
+    };
+    p.stats.push(s);
+  }
+  return s;
+}
+
+function recoverOvernight(world: GameWorld, date: string): void {
+  const t = SEASON_TUNING;
+  for (const p of Object.values(world.players)) {
+    if (p.injury && p.injury.until <= date) {
+      p.injury = null;
+    }
+    if (p.condition < 100) {
+      const age = ageOn(p.birthDate, date);
+      const ageSlow = age > 30 ? (age - 30) * 0.4 : 0;
+      const gain = Math.max(4, t.recoveryPerDay + (p.attrs.stamina - 50) / 20 - ageSlow);
+      p.condition = Math.min(100, Math.round(p.condition + gain));
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Tables
+// ---------------------------------------------------------------------------
+
+/** La Liga and Serie A separate clubs level on points by head-to-head record. */
+export function tiebreakFor(league: League): "gd" | "h2h" {
+  return league.country === "ESP" || league.country === "ITA" ? "h2h" : "gd";
+}
+
+export function leagueTable(world: GameWorld, leagueId: string): TableRow[] {
+  const league = world.leagues.find((l) => l.id === leagueId);
+  if (!league) return [];
+  const adjustments: Record<string, number> = {};
+  for (const id of league.clubIds) adjustments[id] = world.clubs[id]?.pointsAdjustment ?? 0;
+  return buildTable(
+    league.clubIds,
+    world.fixtures.filter((f) => f.competitionId === leagueId),
+    { adjustments, tiebreak: tiebreakFor(league) },
+  );
+}
+
+// ---------------------------------------------------------------------------
+// End of season
+// ---------------------------------------------------------------------------
+
+/**
+ * Hooks later phases add to the season rollover (development, finances, transfers,
+ * promotion and relegation). Each runs after the final tables are recorded and before
+ * the next season's fixtures are made.
+ */
+export type EndOfSeasonHook = (world: GameWorld, record: SeasonRecord) => void;
+export const endOfSeasonHooks: EndOfSeasonHook[] = [];
+
+export function endSeason(world: GameWorld): SeasonRecord {
+  const season = world.meta.season;
+  const tables: Record<string, TableRow[]> = {};
+  const champions: Record<string, string> = {};
+  const topScorers: SeasonRecord["topScorers"] = {};
+  for (const league of world.leagues) {
+    const table = leagueTable(world, league.id);
+    tables[league.id] = table;
+    champions[league.id] = table[0]?.clubId;
+    topScorers[league.id] = Object.values(world.players)
+      .map((p) => ({
+        playerId: p.id,
+        goals: p.stats
+          .filter((s) => s.season === season && s.competitionId === league.id)
+          .reduce((sum, s) => sum + s.goals, 0),
+      }))
+      .filter((x) => x.goals > 0)
+      .sort((a, b) => b.goals - a.goals)
+      .slice(0, 10);
+  }
+  const userLeague = world.leagues.find((l) => l.clubIds.includes(world.meta.userClubId));
+  const userFinish = userLeague
+    ? tables[userLeague.id].findIndex((r) => r.clubId === world.meta.userClubId) + 1
+    : null;
+  const record: SeasonRecord = { season, tables, champions, topScorers, userFinish };
+  world.history.push(record);
+
+  for (const league of world.leagues) {
+    const champ = world.clubs[champions[league.id]];
+    if (!champ) continue;
+    addNews(world, {
+      date: world.meta.date,
+      category: "results",
+      headline: `${champ.name} crowned ${league.name} champions`,
+      body: `${champ.name} finish ${season} top of the ${league.name} with ${tables[league.id][0].points} points.`,
+      clubIds: [champ.id],
+      playerIds: [],
+      importance: league.clubIds.includes(world.meta.userClubId) ? 3 : 2,
+    });
+  }
+
+  // Summer: development, aging, retirements and the youth intake (Phase 7).
+  developWorld(world, record);
+  // Contracts ending this summer: computer clubs renew who they want, the rest leave (Phase 9).
+  const endYear = seasonStartYear(season) + 1;
+  expireContracts(world, endYear);
+  // Merit money, closed books, reputation and next season's budgets (Phase 8).
+  closeSeasonFinances(world, record);
+  for (const hook of endOfSeasonHooks) hook(world, record);
+
+  for (const p of Object.values(world.players)) {
+    p.seasonYellows = 0;
+    p.suspendedMatches = 0;
+  }
+  for (const club of Object.values(world.clubs)) club.pointsAdjustment = 0;
+
+  startNextSeason(world);
+  return record;
+}
+
+function startNextSeason(world: GameWorld): void {
+  const nextYear = seasonStartYear(world.meta.season) + 1;
+  const season = seasonName(nextYear);
+  const fixtures: Fixture[] = [];
+  for (const league of world.leagues) {
+    const rounds = (league.clubIds.length - 1) * 2;
+    const cal = standardCalendar(nextYear, rounds);
+    fixtures.push(
+      ...generateLeagueFixtures({
+        competitionId: league.id,
+        season,
+        clubIds: league.clubIds,
+        firstMatchday: cal.firstMatchday,
+        breaks: cal.breaks,
+        midweekRounds: cal.midweekRounds,
+        seed: world.meta.seed,
+      }),
+    );
+  }
+  fixtures.sort(byDate);
+  world.fixtures = fixtures;
+  world.results = {};
+  world.meta.season = season;
+  // The calendar carries on through the summer: the transfer window is open, wages are
+  // paid, and the first match of the new season is in August.
+  for (const p of Object.values(world.players)) p.condition = 100;
+}
+
+// ---------------------------------------------------------------------------
+// News (Phase 10 builds the full news centre on top of this)
+// ---------------------------------------------------------------------------
+
+export function addNews(world: GameWorld, item: Omit<NewsItem, "id">): NewsItem {
+  return postNews(world, item);
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function clamp(n: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, n));
+}
