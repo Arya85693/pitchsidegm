@@ -1,0 +1,87 @@
+/**
+ * Picking a team: the best XI for a formation plus a bench.
+ *
+ * Every (player, slot) pair gets a score: how well the player rates in that slot's
+ * position, lowered a little if they are tired. Pairs are taken best-first, skipping a
+ * pair if the player or the slot is already used. This greedy matching is not always
+ * the mathematical optimum, but with 11 slots it is fast and picks what a manager
+ * would: the obvious starters in their natural positions first.
+ */
+import type { Player, Position, Tactics } from "../types";
+import { ratingInPosition } from "../ratings";
+import { FORMATIONS } from "./formations";
+import type { MatchPlayerInput, TeamSheet } from "./types";
+
+export type LineupCandidate = Pick<Player, "id" | "name" | "attrs" | "positions" | "condition" | "morale" | "injury">;
+
+export interface Lineup {
+  starters: MatchPlayerInput[];
+  bench: MatchPlayerInput[];
+}
+
+/** Is the player fit to be picked on `date`? Injured players are left out. */
+export function isAvailable(p: LineupCandidate, date?: string): boolean {
+  if (!p.injury) return true;
+  if (!date) return false;
+  return p.injury.until <= date;
+}
+
+function toInput(p: LineupCandidate): MatchPlayerInput {
+  return { id: p.id, name: p.name, attrs: p.attrs, positions: p.positions, condition: p.condition, morale: p.morale };
+}
+
+export function pickLineup(
+  players: LineupCandidate[], tactics: Tactics, opts: { date?: string; benchSize?: number } = {},
+): Lineup {
+  const slots = FORMATIONS[tactics.formation];
+  const pool = players.filter((p) => isAvailable(p, opts.date));
+  const pairs: { p: LineupCandidate; i: number; score: number }[] = [];
+  for (const p of pool) {
+    for (let i = 0; i < slots.length; i++) {
+      const fit = ratingInPosition(p, slots[i].pos);
+      pairs.push({ p, i, score: fit * (0.8 + 0.2 * (p.condition / 100)) });
+    }
+  }
+  pairs.sort((a, b) => b.score - a.score);
+  const bySlot: (LineupCandidate | null)[] = slots.map(() => null);
+  const used = new Set<string>();
+  for (const { p, i } of pairs) {
+    if (used.has(p.id) || bySlot[i]) continue;
+    bySlot[i] = p;
+    used.add(p.id);
+  }
+  // A squad with fewer than 11 fit players: fill with injured players as a last resort.
+  for (let i = 0; i < slots.length; i++) {
+    if (bySlot[i]) continue;
+    const spare = players.find((p) => !used.has(p.id));
+    if (!spare) throw new Error("Not enough players to name a team");
+    bySlot[i] = spare;
+    used.add(spare.id);
+  }
+  const benchSize = opts.benchSize ?? 9;
+  const rest = pool.filter((p) => !used.has(p.id));
+  rest.sort((a, b) => ratingInPosition(b, b.positions[0]) - ratingInPosition(a, a.positions[0]));
+  const bench: LineupCandidate[] = [];
+  const spareKeeper = rest.find((p) => p.positions[0] === "GK");
+  if (spareKeeper) bench.push(spareKeeper);
+  for (const p of rest) {
+    if (bench.length >= benchSize) break;
+    if (p === spareKeeper) continue;
+    if (p.positions[0] === "GK" && bench.some((b) => b.positions[0] === "GK")) continue;
+    bench.push(p);
+  }
+  return { starters: bySlot.map((p) => toInput(p!)), bench: bench.map(toInput) };
+}
+
+/** pickLineup plus the club id and tactics: a ready-to-use team sheet. */
+export function buildTeamSheet(
+  clubId: string, players: LineupCandidate[], tactics: Tactics, opts: { date?: string; benchSize?: number } = {},
+): TeamSheet {
+  const { starters, bench } = pickLineup(players, tactics, opts);
+  return { clubId, tactics, starters, bench };
+}
+
+/** The position each starter plays, in slot order (handy for the UI). */
+export function slotPositions(tactics: Tactics): Position[] {
+  return FORMATIONS[tactics.formation].map((s) => s.pos);
+}

@@ -13,6 +13,7 @@
  * - Attributes and ratings run from 1 to 99.
  * - Personality traits run from 1 to 20.
  */
+import type { Ledger, RevenuePlan } from "./finance";
 
 /** A detailed playing position. Players can have several, best first. */
 export type Position =
@@ -129,6 +130,15 @@ export interface Player {
   /** Transfer-listed by their club, or asked to leave. */
   transferStatus: "none" | "listed" | "requested" | "unsettled";
   stats: SeasonStats[];
+  /** League matches still to sit out for cards. Filled in by the season loop. */
+  suspendedMatches?: number;
+  /** Yellow cards this season (every 5th brings a one-match ban). */
+  seasonYellows?: number;
+  /** Overall, potential and value at the end of each season (Phase 7 development). */
+  history?: { season: string; clubId: string | null; overall: number; potential: number; value: number }[];
+  /** Season the player left the game in (retired or moved abroad). They stay in the world for their records. */
+  retired?: string;
+  leftFor?: "retirement" | "abroad";
   /** Where the real numbers came from (for players taken from real data). */
   source?: { fotmobId: number; realRating: number | null; realMinutes: number | null };
 }
@@ -152,7 +162,16 @@ export interface ClubFinances {
   balance: number;        // cash in euros
   transferBudget: number; // euros available for fees this season
   wageBudget: number;     // euros per week the board allows on wages
-  revenueBase: number;    // yearly non-prize revenue (commercial + matchday), euros
+  revenueBase: number;    // expected yearly revenue, euros (the board's forecast from Phase 8 on)
+  /** Phase 8 fields, filled in when a save starts. */
+  ownerWealth?: number;   // 1 (no money) to 5 (state-backed)
+  commercial?: number;    // yearly sponsorship and merchandise income, euros
+  tier?: number;          // division the club played in last season
+  costShare?: number;     // other costs as a share of revenue (fixed per club when the save starts)
+  wageShare?: number;     // wages as a share of revenue the board accepts
+  plan?: RevenuePlan;     // what the board expects to earn this season, by source
+  ledger?: Ledger;        // this season's income and spending so far
+  parachute?: { seasonsLeft: number; amount: number; schedule: number[] };
 }
 
 export interface Club {
@@ -174,6 +193,8 @@ export interface Club {
   pointsAdjustment: number;
   /** Banned from registering new players until this date (ISO), if any. */
   transferBanUntil: string | null;
+  /** Closed books of past seasons (most recent last, at most 10). */
+  financeHistory?: Ledger[];
   source?: { fotmobId: number };
 }
 
@@ -212,6 +233,8 @@ export type MatchEventType =
 
 export interface MatchEvent {
   minute: number;
+  /** Minutes into added time, e.g. 2 for "45+2" (minute is then 45 or 90). */
+  addedTime?: number;
   type: MatchEventType;
   side: "home" | "away" | null;
   playerId: string | null;
