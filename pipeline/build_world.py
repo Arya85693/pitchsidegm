@@ -16,7 +16,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import academy as A  # noqa: E402
+import injury_history as IH  # noqa: E402
 import legacy as LG  # noqa: E402
+import rotation as RT  # noqa: E402
 import ratings as R  # noqa: E402
 from fetch import EUROPE, HISTORY_SEASON, LEAGUES, SECOND_TIER, SEASONS, europe_seasons, team_path  # noqa: E402
 from parse import (LEAGUE_META, all_team_ids, injury_until, load_stat_files, parse_league,  # noqa: E402
@@ -701,6 +703,25 @@ def main() -> None:
         club["prestige"] = rec["prestige"]
     top = sorted(clubs, key=lambda c: -c["prestige"])[:8]
     print("prestige: " + ", ".join(f"{c['shortName']} {c['prestige']}" for c in top))
+
+    # ---------------- injury records: fragility, recent injuries and the record (injury_history.py)
+    club_names = {c["id"]: c["name"] for c in clubs}
+    tier_of = {c["id"]: next(lg["tier"] for lg in leagues if lg["id"] == c["leagueId"]) for c in clubs}
+    medical = IH.medical_for(players, club_names, today, date.fromisoformat(fixtures[0]["date"]), tier_of)
+    for p in players:
+        if p["id"] in medical:
+            p["medical"] = medical[p["id"]]
+    print(f"injury records: {len(medical)} of {len(players)} players")
+
+    # ---------------- rotation: how much each club rotates, from three seasons of real minutes (rotation.py)
+    league_ids = {meta["id"]: fid for fid, meta in LEAGUE_META.items()}
+    rot = RT.habits(clubs, players, league_ids, CURRENT, today)
+    for c in clubs:
+        if c["id"] in rot:
+            c["rotation"] = rot[c["id"]]["rotation"]
+    by_rot = sorted((c for c in clubs if "rotation" in c), key=lambda c: c["rotation"])
+    print("rotate least: " + ", ".join(c["shortName"] for c in by_rot[:6]) + "; most: "
+          + ", ".join(c["shortName"] for c in by_rot[-6:]))
 
     # ---------------- checks
     print_checks(players, clubs)

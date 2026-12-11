@@ -94,6 +94,7 @@ A save **does not expire**. Someone can stop playing for months and pick up wher
 | FotMob images | Club badges | Image links shown in the game, not stored in the repository |
 | Public revenue figures (Phase 8) | Revenue levels, TV distribution by finishing position, European prize money | Published figures |
 | News RSS feeds (Phase 11) | Real-world sanctions, takeovers, managerial changes, rumours | RSS headlines and links only, never full articles |
+| Published injury records | Each player's past injuries (type, dates, days out), for injury-proneness | Open research datasets, downloaded once and kept locally (`pipeline/data/raw/injuries/`); news searches for key players missing from them (`pipeline/data/injuries_news.json`) |
 
 **Rules for collecting data:**
 - One request about every 2 seconds.
@@ -354,3 +355,4 @@ python -m pytest pipeline/tests
 | Update | ✅ Done: player ratings from measured data, league inflation, benchmark, Live vs Start of Season ratings, aging and longevity | [Player ratings report](docs/Player%20Ratings%20Report.md) |
 | Update | ✅ Done: careers part 1, youth academies rated from real records, prospects, moves abroad, veterans, ratings kept on a stable scale | [Youth and academies report](docs/Youth%20and%20Academies%20Report.md) |
 | Update | ✅ Done: club prestige and transfer pull, offers a club respects, prime stars kept by the great clubs, January breakout sales | [Transfer pull report](docs/Transfer%20Pull%20Report.md) |
+| Update | ✅ Done: injuries from real records (proneness that changes, about 80 real diagnoses, illness, overuse, re-injury, long-term effects), careers shaped by injuries and luck, real rotation habits | [Injury report](docs/Injury%20Report.md) |

@@ -271,6 +271,40 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - Released prospects good enough for a second-tier squad become free agents.
   - The user runs their own academy from the Academy screen: promote or release any prospect. Only the 21-year-olds are decided for them.
   - See the [Youth and Academies Report](Youth%20and%20Academies%20Report.md).
+- **Injuries.** See the [Injury Report](Injury%20Report.md).
+  - **How often:** about 45 time-loss injuries per club a season, as in the UEFA Elite Club Injury Study. About half happen in matches and half in training.
+    - In a match, contact injuries come from tackles and fouls.
+    - Muscle injuries can strike any minute, more often as a player tires.
+  - **Which ones:** about 80 real diagnoses in 16 kinds, from a tight hamstring to a cruciate ligament tear, a broken metatarsal or concussion.
+    - Each has its real share and length, measured from about 100,000 recorded injuries since 2018.
+    - Lay-offs: about 37% are a week or less, 43% one to four weeks, 20% longer.
+  - **Illness** (flu, viruses, now and then appendicitis) keeps players out too, twice as often in winter. It doesn't count towards injury-proneness.
+  - **Proneness.** Every player has two parts:
+    - **Fragility:** his build, 0.4 to 4 times the typical risk. Real players get it from their own injury record since 2016/17, with recent seasons counting more and the player compared with others of similar fame in his division. 4,927 of 5,456 players have a record; the rest get a typical value that varies from player to player.
+    - **Recent injuries:** these add risk, and halve each year he stays fit. A bad spell can end (Pedri) and a fragile player can have a clean season.
+  - **What raises the risk:**
+    - fatigue during the match;
+    - a match two or three days after the last one;
+    - a heavy run of games (recent minutes, halving every 10 days);
+    - age over 29;
+    - coming back from a muscle injury: for two months the same injury is likelier, and a recurrence lasts longer.
+  - **Coming back:** a player returns short of match fitness.
+  - **After a long injury (120+ days):**
+    - Most players return as good as before.
+    - Some lose a little pace and stamina (10% at 26, more with age).
+    - A joint injury can stay a weak spot.
+    - A few are "never the same": 3 to 7 points lower and an earlier decline (3% at 26, up to 12%).
+    - Forced retirement after a terrible injury, or for a medical condition, is extremely rare: about one player in the whole game a season.
+  - **Young players:**
+    - Time out injured costs growth: a whole season out costs 90% of the year's progress.
+    - A long injury at 24 or under can lower his ceiling.
+    - Some prospects stall with no injury at all (about 1% a year, likelier with low professionalism).
+  - **Seasons:** each summer a player's season can turn out a little better or worse than his ratings say. A few slump (3–5% below themselves) or fly; a slump is twice as likely after a long injury.
+  - **Rotation:** computer managers rest a player who played three days ago or carries a heavy workload, if the alternative is nearly as good.
+    - How much each club rotates comes from three seasons of real league minutes: of the games each of his best eleven was fit for, how many he played. Squad depth is taken out.
+    - PSG, Atlético and Bayern rotate a lot; Real Madrid, Liverpool, Arsenal and Barcelona much less.
+    - Clubs that rotate least get more injuries to the players they overuse.
+  - **Cover:** computer clubs don't count a player out for 60 or more days when they look for gaps, so a long injury to a starter leads them to sign cover.
 - **Morale (0 to 100, 60 is content):**
   - A win adds 3, a loss takes 3, and a match rating of 8 or more adds 2.
   - Being left out costs more for ambitious players.

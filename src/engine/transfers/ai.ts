@@ -58,6 +58,11 @@ export const AI_TUNING = {
   /** Computer clubs may run their wage bill this far over the board's budget. */
   wageTolerance: 1.1,
   releaseAbove: 31,
+  /** Outside the windows: emergency signings of free agents (allowed in all five countries; Spain
+   *  and France also let a club replace a long-term injured player). A club signs one when fewer
+   *  than `minFit` players are fit, a group has fewer fit than `minFitGroup`, or a starter is out
+   *  `longOutDays` or more; at most one a month. */
+  emergency: { minFit: 16, minFitGroup: { GK: 1, DEF: 4, MID: 4, ATT: 2 } as Record<PositionGroup, number>, longOutDays: 150, gapDays: 30 },
   /** Minimum players per position group, and starters wanted per group come from the formation. */
   minGroup: { GK: 2, DEF: 7, MID: 7, ATT: 4 } as Record<PositionGroup, number>,
   /** Daily chance that an unhappy player hands in a transfer request. */
@@ -82,6 +87,9 @@ export const AI_TUNING = {
   loanChance: 0.6,
   /** Listing for other reasons when a window opens. */
   longInjuryDays: 100,
+  /** A player out at least this many more days doesn't count when the club looks for gaps:
+   *  a long injury to a starter is a reason to sign cover. */
+  coverInjuryDays: 60,
   longInjuryChance: 0.35,
   windDownAge: 33,
   windDownChance: 0.35,
@@ -231,7 +239,10 @@ export interface MarketDayReport {
 export function marketDay(world: GameWorld, date: string): MarketDayReport {
   const report: MarketDayReport = { signings: 0, abroad: 0, offersToUser: 0, requests: 0, loans: 0 };
   expireOffers(world, date);
-  if (!windowOpen(date)) return report;
+  if (!windowOpen(date)) {
+    report.signings += emergencySignings(world, date);
+    return report;
+  }
   const rng = createRng(hashSeed(world.meta.seed, "market", date));
   const kind = windowKind(date);
   const ctx = marketContext(world, date);
@@ -281,7 +292,8 @@ export function marketDay(world: GameWorld, date: string): MarketDayReport {
       continue;
     }
     if ((signedThisWindow.get(club.id) ?? 0) >= AI_TUNING.maxSignings[kind]) continue;
-    const need = squadNeed(squad, club.tactics.formation, ovrOf, norms);
+    const fit = squad.filter((p) => !p.injury || daysUntil(date, p.injury.until) < AI_TUNING.coverInjuryDays);
+    const need = squadNeed(fit, club.tactics.formation, ovrOf, norms);
     if (club.reputation < AI_TUNING.abroadFirstBelowRep && next(rng) < AI_TUNING.abroadFirstChance && importFor(club, need)) {
       report.abroad++;
       count(club.id);
@@ -318,6 +330,60 @@ export function marketDay(world: GameWorld, date: string): MarketDayReport {
     }
   }
   return report;
+}
+
+/**
+ * Emergency signings outside the windows: a computer club with too few fit players (or a starter
+ * out for months) signs the best free agent it can afford for the gap, as real clubs do in an
+ * injury crisis. At most one a month per club.
+ */
+export function emergencySignings(world: GameWorld, date: string): number {
+  const t = AI_TUNING.emergency;
+  const user = world.meta.userClubId;
+  const fitToday = (p: Player) => !p.injury || p.injury.until <= date;
+  const bySquad = new Map<string, Player[]>();
+  const free: Player[] = [];
+  for (const p of Object.values(world.players)) {
+    if (p.retired) continue;
+    if (!p.clubId) free.push(p);
+    else (bySquad.get(p.clubId) ?? bySquad.set(p.clubId, []).get(p.clubId)!).push(p);
+  }
+  if (!free.length) return 0;
+  let signed = 0;
+  for (const [clubId, squad] of bySquad) {
+    const club = world.clubs[clubId];
+    if (!club || clubId === user) continue;
+    if (club.transferBanUntil && club.transferBanUntil > date) continue;
+    if (club.lastEmergencySigning && daysUntil(club.lastEmergencySigning, date) < t.gapDays) continue;
+    const fit = squad.filter(fitToday);
+    const fitIn = (g: PositionGroup) => fit.filter((p) => POSITION_GROUP[p.positions[0]] === g).length;
+    let group: PositionGroup | null = GROUPS.find((g) => fitIn(g) < t.minFitGroup[g]) ?? null;
+    if (!group && fit.length < t.minFit) {
+      group = [...GROUPS].sort((a, b) => fitIn(a) / AI_TUNING.minGroup[a] - fitIn(b) / AI_TUNING.minGroup[b])[0];
+    }
+    if (!group) {
+      const ranked = [...squad].sort((a, b) => overall(b) - overall(a));
+      const out = ranked.slice(0, 11).find((p) => p.injury && daysUntil(date, p.injury.until) >= t.longOutDays);
+      if (out) group = POSITION_GROUP[out.positions[0]];
+    }
+    if (!group) continue;
+    const bill = squad.reduce((n, p) => n + weeklyWageFor(p, club.id), 0);
+    const wageRoom = club.finances.wageBudget * AI_TUNING.wageTolerance - bill;
+    let best: { p: Player; wage: number } | null = null;
+    for (const p of free) {
+      if (POSITION_GROUP[p.positions[0]] !== group || p.clubId) continue;
+      if (retireAge(p, ageOn(p.birthDate, date)) > 36) continue;
+      const wage = wageDemand(p, club, date, null);
+      if (wage > Math.max(wageRoom, 0) + club.finances.wageBudget * 0.02) continue;
+      if (refusesToJoin(p, club, null, date)) continue;
+      if (!best || overall(p) > overall(best.p)) best = { p, wage };
+    }
+    if (!best) continue;
+    completeTransfer(world, best.p, club, 0, best.wage, 1);
+    club.lastEmergencySigning = date;
+    signed++;
+  }
+  return signed;
 }
 
 function expireOffers(world: GameWorld, date: string): void {

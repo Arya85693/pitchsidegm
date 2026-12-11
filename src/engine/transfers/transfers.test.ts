@@ -12,7 +12,7 @@ import { endLoans } from "./market";
 import { POLICY_TUNING, sellerBlock, sellerTerms, type MarketContext } from "./policy";
 import { askingPrice, contractYears, marketWage, wageDemand } from "./pricing";
 import { RIVALRIES } from "./rivals";
-import { signFromAbroad } from "./ai";
+import { emergencySignings, signFromAbroad } from "./ai";
 import { createRng } from "../rng";
 
 function world(seed = 1, clubs = 6) {
@@ -469,5 +469,33 @@ describe("imports from abroad", () => {
     const rng = createRng(1);
     expect(signFromAbroad(w, club, { group: "GK", target: 90, score: 1, weakest: 88, thin: false }, rng, "2026-07-10")).toBe(false);
     expect(signFromAbroad(w, club, { group: "GK", target: 70, score: 1, weakest: 68, thin: false }, rng, "2026-07-10")).toBe(true);
+  });
+});
+
+describe("emergency signings outside the windows", () => {
+  it("a computer club with its defence injured signs a free agent in October, but not twice in a month", () => {
+    const w = world(4);
+    w.meta.date = "2026-10-10";
+    const clubId = w.leagues[0].clubIds[2];
+    const defenders = squad(w, clubId).filter((p) => POSITION_GROUP[p.positions[0]] === "DEF");
+    for (const p of defenders.slice(0, defenders.length - 2)) p.injury = { description: "Knee injury", until: "2026-12-01" };
+    const spare = squad(w, w.leagues[0].clubIds[3]).find((p) => POSITION_GROUP[p.positions[0]] === "DEF")!;
+    spare.clubId = null;
+    spare.birthDate = "1996-01-01";
+    expect(emergencySignings(w, w.meta.date)).toBeGreaterThanOrEqual(1);
+    expect(spare.clubId).toBe(clubId);
+    const another = squad(w, w.leagues[0].clubIds[4]).find((p) => POSITION_GROUP[p.positions[0]] === "DEF")!;
+    another.clubId = null;
+    w.meta.date = "2026-10-20";
+    emergencySignings(w, w.meta.date);
+    expect(another.clubId).not.toBe(clubId);
+  });
+
+  it("a club with a fit squad signs nobody outside the window", () => {
+    const w = world(5);
+    w.meta.date = "2026-10-10";
+    const spare = squad(w, w.leagues[0].clubIds[3])[5];
+    spare.clubId = null;
+    expect(emergencySignings(w, w.meta.date)).toBe(0);
   });
 });

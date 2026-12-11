@@ -300,32 +300,41 @@ function weeksText(days: number): string {
 
 /** Stories for injuries to the user's players and to stars elsewhere in their league. */
 export function injuryNews(world: GameWorld, fixture: Fixture, result: MatchResult): void {
+  for (const inj of result.injuries) injuryStory(world, inj.playerId, inj.days, inj.description, fixture.date, !!inj.recurrence);
+}
+
+/** One injury's story, if it is news: any of the user's players out a week or more, or a
+ *  star in the user's league out three weeks or more. */
+export function injuryStory(
+  world: GameWorld, playerId: string, days: number, description: string, date: string,
+  recurrence = false, training = false,
+): void {
   const t = NEWS_TUNING;
   const userId = world.meta.userClubId;
-  for (const inj of result.injuries) {
-    const p = world.players[inj.playerId];
-    if (!p) continue;
-    const club = world.clubs[p.clubId ?? ""];
-    if (!club) continue;
-    const ours = club.id === userId;
-    if (!ours && club.leagueId !== world.clubs[userId]?.leagueId) continue;
-    if (ours ? inj.days < t.userInjuryDays : overall(p) < t.starOverall || inj.days < t.starInjuryDays) continue;
-    const back = addDays(fixture.date, inj.days);
-    const squad = Object.values(world.players).filter((x) => x.clubId === club.id).sort((x, y) => overall(y) - overall(x));
-    const key = squad.indexOf(p) < 3;
-    const headline = inj.days >= 42
-      ? `${club.shortName} blow as ${p.name} faces ${weeksText(inj.days)} out`
-      : `${p.name} out for ${weeksText(inj.days)} with ${inj.description.toLowerCase()}`;
-    postNews(world, {
-      date: fixture.date,
-      category: "injuries",
-      headline,
-      body: `${p.name} picked up ${/^[aeiou]/i.test(inj.description) ? "an" : "a"} ${inj.description.toLowerCase()} and is expected back around ${dayMonth(back)}.${key ? ` As one of ${club.name}'s most important players, it is a big loss.` : ""}`,
-      clubIds: [club.id],
-      playerIds: [p.id],
-      importance: ours && key && inj.days >= 42 ? 3 : ours ? 2 : 1,
-    });
-  }
+  const p = world.players[playerId];
+  if (!p) return;
+  const club = world.clubs[p.clubId ?? ""];
+  if (!club) return;
+  const ours = club.id === userId;
+  if (!ours && club.leagueId !== world.clubs[userId]?.leagueId) return;
+  if (ours ? days < t.userInjuryDays : overall(p) < t.starOverall || days < t.starInjuryDays) return;
+  const back = addDays(date, days);
+  const squad = Object.values(world.players).filter((x) => x.clubId === club.id).sort((x, y) => overall(y) - overall(x));
+  const key = squad.indexOf(p) < 3;
+  const headline = days >= 42
+    ? `${club.shortName} blow as ${p.name} faces ${weeksText(days)} out`
+    : `${p.name} out for ${weeksText(days)} with ${description.toLowerCase()}`;
+  const what = `${/^[aeiou]/i.test(description) ? "an" : "a"} ${description.toLowerCase()}`;
+  const how = recurrence ? `has suffered ${what} again, soon after coming back from the same problem,` : `picked up ${what}${training ? " in training" : ""}`;
+  postNews(world, {
+    date,
+    category: "injuries",
+    headline,
+    body: `${p.name} ${how} and is expected back around ${dayMonth(back)}.${key ? ` As one of ${club.name}'s most important players, it is a big loss.` : ""}`,
+    clubIds: [club.id],
+    playerIds: [p.id],
+    importance: ours && key && days >= 42 ? 3 : ours ? 2 : 1,
+  });
 }
 
 // ---------------------------------------------------------------------------

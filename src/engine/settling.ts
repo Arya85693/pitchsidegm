@@ -128,7 +128,7 @@ export function signingFit(p: Player, date: string): number {
 
 /** Multiplier on a player's attributes in a match: 1 + fit + spirit. */
 export function matchForm(world: GameWorld, p: Player, date: string): number {
-  return 1 + signingFit(p, date) + (p.clubId ? clubSpirit(world, p.clubId) : 0);
+  return (p.seasonForm ?? 1) + signingFit(p, date) + (p.clubId ? clubSpirit(world, p.clubId) : 0);
 }
 
 /** What the player page says about a recent signing, once he has played enough. */

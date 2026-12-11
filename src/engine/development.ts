@@ -18,6 +18,7 @@
  * the same save always develops the same way.
  */
 import { postNews } from "./news";
+import { daysInjuredBetween, medicalOf } from "./injuries";
 import { addDays, seasonStartYear } from "./calendar";
 import { ageOn, clampRating, overall, overallAt } from "./ratings";
 import { createRng, hashSeed, int, next, normal, pick, weightedIndex, type Rng } from "./rng";
@@ -50,6 +51,25 @@ export const DEVELOPMENT_TUNING = {
    *  (e.g. +0.07 = 7% better in matches) times this many overall points. A sharp window's signings
    *  become better players and are worth more, the way real over-achievers' squads gain value. */
   fitCarry: 40,
+  /** Time out injured costs a young player (23 and under) this share of his growth: a whole
+   *  season out costs 90% of it. */
+  injuryGrowthLoss: 0.9,
+  /** A young player (24 and under) out 120+ days in one go may have his ceiling lowered:
+   *  this chance, by 2 to 5 points. */
+  youngInjuryCeiling: 0.45,
+  /** Busts with no injury: each summer a prospect (18 to 24, still 4+ below potential) may
+   *  stall for good (focus, attitude, life off the pitch): this chance at professionalism 10,
+   *  twice as likely at 0, half at 20. His ceiling drops to about where he is now. */
+  bustChance: 0.012,
+  /** Retiring on medical grounds without an injury (a heart condition, say): yearly chance,
+   *  so about one player in the whole game every two seasons. */
+  medicalRetireChance: 0.0001,
+  /** The season's hidden form (a slump or a flying season, apart from ratings): most players
+   *  vary a little; a few slump or fly. A long injury last season makes a slump likelier. */
+  seasonForm: {
+    spread: 0.012, slump: 0.07, slumpSize: [0.03, 0.05] as [number, number],
+    hot: 0.05, hotSize: [0.02, 0.035] as [number, number], slumpAfterInjuryDays: 90, slumpAfterInjury: 2,
+  },
   /** Spread of the yearly change (luck): young players are less predictable. */
   noiseYoung: 1.8,
   noiseOld: 1.0,
@@ -250,7 +270,7 @@ export function eliteFactor(ovr: number): number {
 }
 
 /** The overall change one player is due this summer, before luck. */
-export function plannedChange(p: Player, age: number, share: number, avg: number | null): number {
+export function plannedChange(p: Player, age: number, share: number, avg: number | null, injuredShare = 0): number {
   const t = DEVELOPMENT_TUNING;
   const ovr = overall(p);
   let change = expectedChange(age);
@@ -266,6 +286,7 @@ export function plannedChange(p: Player, age: number, share: number, avg: number
   if (change > 0) {
     const room = Math.max(0, Math.min(1, (p.potential - ovr) / t.fullSpeedRoom));
     change *= room * eliteFactor(ovr);
+    if (age <= 23) change *= 1 - t.injuryGrowthLoss * Math.min(1, injuredShare);
   }
   return change;
 }
@@ -549,7 +570,10 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
     (p.history ??= []).push({ season, clubId: p.clubId, overall: before, potential: p.potential, value: p.value });
 
     const league = p.clubId ? world.clubs[p.clubId]?.leagueId ?? null : null;
-    const reason = leaves(p, age, endYear, rng);
+    if (!p.medical?.retiring && p.clubId && next(rng) < t.medicalRetireChance) medicalOf(p).retiring = "condition";
+    const forced = p.medical?.retiring;
+    const reason = forced ? "retirement" : leaves(p, age, endYear, rng);
+    if (forced) medicalRetirementNews(world, p, forced, age, date);
     if (reason) {
       p.retired = season;
       p.leftFor = reason;
@@ -563,10 +587,21 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
 
     // Back towards the save's rating scale first (players at clubs and free agents alike).
     shiftScale(p, rescale(before), rng);
-    const planned = plannedChange(p, curveAge(p, age), minutesShare(world, p, season), averageRating(p, season)) + settledFit(p, endYear);
+    const seasonFrom = `${endYear - 1}-07-01`;
+    const injuredShare = daysInjuredBetween(p, seasonFrom, date) / 300;
+    const planned = plannedChange(p, curveAge(p, age), minutesShare(world, p, season), averageRating(p, season), injuredShare) + settledFit(p, endYear);
     const noise = normal(rng, 0, age <= 23 ? t.noiseYoung : t.noiseOld);
     applyChange(p, planned + noise, rng);
+    // "Never the same" after a long injury: a few points gone, and the decline comes sooner.
+    const setback = p.medical?.setback ?? 0;
+    if (setback > 0) {
+      applyChange(p, -setback, rng);
+      p.longevity = Math.round(((p.longevity ?? 0) - setback / 4) * 10) / 10;
+      p.medical!.setback = 0;
+    }
     p.potential = reestimatePotential(p, curveAge(p, age), rng);
+    lowerCeiling(p, age, seasonFrom, date, rng);
+    p.seasonForm = drawSeasonForm(p, seasonFrom, date, rng);
     p.value = revalue(p, date, { overall: before, potential: beforePotential, age: age - 1 }, league);
     changes.push({ playerId: p.id, before, after: overall(p) });
 
@@ -719,6 +754,54 @@ function summerNews(world: GameWorld, report: SummerReport, changes: Development
       importance: p.history!.some((h) => h.clubId === userClub) ? 3 : 1,
     });
   }
+}
+
+/**
+ * A young player's ceiling can drop: after a long injury (out 120+ days in one go, 24 and
+ * under), or as a bust with no injury at all, likelier with low professionalism.
+ */
+function lowerCeiling(p: Player, age: number, from: string, to: string, rng: Rng): void {
+  const t = DEVELOPMENT_TUNING;
+  if (age > 24) return;
+  const ovr = overall(p);
+  const long = (p.medical?.log ?? []).some((r) => r.from >= from && r.from < to && r.days >= 120);
+  if (long && next(rng) < t.youngInjuryCeiling) {
+    p.potential = clampRating(Math.max(ovr, p.potential - int(rng, 2, 5)));
+  }
+  if (age >= 18 && p.potential - ovr >= 4) {
+    const attitude = Math.max(0.5, Math.min(2, 1 + (10 - p.personality.professionalism) / 10));
+    if (next(rng) < t.bustChance * attitude) p.potential = clampRating(ovr + int(rng, 0, 2));
+  }
+}
+
+/** Next season's hidden form: 1 for most, a slump or a flying season for a few. */
+function drawSeasonForm(p: Player, from: string, to: string, rng: Rng): number {
+  const f = DEVELOPMENT_TUNING.seasonForm;
+  const injured = daysInjuredBetween(p, from, to) >= f.slumpAfterInjuryDays;
+  const roll = next(rng);
+  const slump = f.slump * (injured ? f.slumpAfterInjury : 1);
+  let form = 1 + normal(rng, 0, f.spread);
+  if (roll < slump) form -= f.slumpSize[0] + next(rng) * (f.slumpSize[1] - f.slumpSize[0]);
+  else if (roll < slump + f.hot) form += f.hotSize[0] + next(rng) * (f.hotSize[1] - f.hotSize[0]);
+  return Math.round(form * 1000) / 1000;
+}
+
+function medicalRetirementNews(world: GameWorld, p: Player, why: "injury" | "condition", age: number, date: string): void {
+  const club = p.clubId ? world.clubs[p.clubId] : null;
+  if (!club) return;
+  const ours = club.id === world.meta.userClubId;
+  if (!ours && overall(p) < 72) return;
+  pushNews(world, {
+    date,
+    category: "club",
+    headline: `${p.name} forced to retire at ${age}`,
+    body: why === "injury"
+      ? `${p.name} has retired after failing to recover from a serious injury. ${club.name} paid tribute to him.`
+      : `${p.name} has retired on medical advice after a condition was found in tests. ${club.name} paid tribute to him.`,
+    clubIds: [club.id],
+    playerIds: [p.id],
+    importance: ours ? 3 : 2,
+  });
 }
 
 function pushNews(world: GameWorld, item: Omit<GameWorld["news"][number], "id">): void {

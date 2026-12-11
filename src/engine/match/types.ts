@@ -2,7 +2,7 @@
  * Types used only inside the match engine (and by the match viewer that draws it).
  * The finished match is reported with the shared MatchResult type from ../types.
  */
-import type { Attributes, MatchEvent, Position, Tactics } from "../types";
+import type { Attributes, InjuryType, MatchEvent, MatchInjury, Position, Tactics } from "../types";
 import type { Rng } from "../rng";
 
 export type Side = "home" | "away";
@@ -17,6 +17,20 @@ export interface MatchPlayerInput {
   morale: number;    // 0 to 100
   /** Hidden form: how well he has settled and the club's spirit. 1 = as rated. */
   form?: number;
+  /** Injury risk today (injuries.ts injuryRisk): 1 = typical. Missing = typical. */
+  risk?: InjuryRisk;
+}
+
+/** How likely a player is to get hurt today, and for how long, against a typical player. */
+export interface InjuryRisk {
+  /** Hurt in a tackle or a foul. */
+  contact: number;
+  /** A muscle or joint giving way with no contact (fatigue raises it in the match). */
+  muscle: number;
+  /** Lay-off length (older players take longer to come back). */
+  layoff: number;
+  /** Recently back from this injury: a new one is often the same again. */
+  reinjury?: { type: InjuryType; share: number } | null;
 }
 
 /** One side's team sheet: the XI in formation-slot order, the bench and the tactics. */
@@ -95,6 +109,7 @@ export interface MatchPlayer {
   yellow: number;
   red: boolean;
   injured: boolean;
+  risk: InjuryRisk;
   /** Current spot on the pitch, absolute frame (home attacks towards x = 100). */
   x: number;
   y: number;
@@ -188,7 +203,7 @@ export interface MatchState {
   maxSubs: number;
   /** -100 (away on top) to +100 (home on top): recent territory and threat. */
   momentum: number;
-  injuries: { playerId: string; days: number; description: string }[];
+  injuries: MatchInjury[];
   /** Goals, cards, subs and injuries this half: each adds to the added time. */
   stoppageCredit: number;
   /** A defender who just lost the ball near his own goal; blamed if a goal follows quickly. */

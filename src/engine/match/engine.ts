@@ -24,6 +24,7 @@ import { POSITION_GROUP } from "../types";
 import { ratingInPosition, overallAt } from "../ratings";
 import { chance, createRng, int, next, normal, range, weightedIndex } from "../rng";
 import { FORMATIONS } from "./formations";
+import { INJURY_TUNING, musclePerMinute, rollInjury, type InjuryCause } from "../injuries";
 import type {
   ActionInfo, ActionType, MatchInput, MatchPlayer, MatchPlayerInput, MatchState, PlayerCounters,
   Side, StepResult, TeamSheet, TeamState,
@@ -99,7 +100,6 @@ export const TUNING = {
   marking: 0.45,
   /** Chance per open-play action that the press ends in a foul (scaled by pressure). */
   pressFoul: 0.0135,
-  injuryPerDuel: 0.0022,
   /** Condition lost per minute by a player with 65 stamina at normal tempo and pressing. */
   fatiguePerMin: 0.24,
 };
@@ -186,6 +186,7 @@ function makePlayer(input: MatchPlayerInput, side: Side, slot: number, tactics: 
     yellow: 0,
     red: false,
     injured: false,
+    risk: input.risk ?? { contact: 1, muscle: 1, layoff: 1 },
     x: 50,
     y: 50,
     c: emptyCounters(),
@@ -296,6 +297,17 @@ function applyFatigue(s: MatchState, seconds: number): void {
       p.condition = Math.max(0, p.condition - (seconds / 60) * TUNING.fatiguePerMin * staminaF * tempo * press / 0.7);
     }
   }
+  // Non-contact injuries: a muscle or joint gives way, more often as a player tires.
+  // Keepers sprint far less, so they carry a fifth of the risk.
+  const hurt: MatchPlayer[] = [];
+  for (const t of [s.home, s.away]) {
+    for (const p of t.pitch) {
+      if (p.injured) continue;
+      const keeper = p.role === "GK" ? 0.2 : 1;
+      if (chance(s.rng, musclePerMinute(p.risk, p.condition) * keeper * seconds / 60)) hurt.push(p);
+    }
+  }
+  for (const p of hurt) injure(s, p, "muscle");
 }
 
 /**
@@ -839,6 +851,7 @@ function commitFoul(s: MatchState, offender: MatchPlayer, victim: MatchPlayer, a
   ot.fouls++;
   let secs = TUNING.secs.foul;
   let text = `Foul by ${nameOf(offender)} on ${nameOf(victim)}`;
+  if (!victim.injured && chance(s.rng, INJURY_TUNING.contactPerDuel * victim.risk.contact)) injure(s, victim, "contact");
   if (chance(s.rng, TUNING.card.red)) {
     sendOff(s, offender);
     secs += TUNING.secs.card;
@@ -897,23 +910,17 @@ function removeFromPitch(s: MatchState, p: MatchPlayer): void {
   if (s.carrierId === p.id) s.carrierId = null;
 }
 
-const INJURIES = [
-  "Hamstring strain", "Ankle sprain", "Knee injury", "Calf strain", "Groin strain", "Thigh strain",
-  "Concussion", "Back injury", "Foot injury", "Muscle injury",
-];
-
 function duelInjuries(s: MatchState, a: MatchPlayer, b: MatchPlayer): void {
   for (const p of [a, b]) {
-    if (!p.injured && chance(s.rng, TUNING.injuryPerDuel)) injure(s, p);
+    if (!p.injured && chance(s.rng, INJURY_TUNING.contactPerDuel * p.risk.contact)) injure(s, p, "contact");
   }
 }
 
-function injure(s: MatchState, p: MatchPlayer): void {
+/** Hurt in a tackle, a foul or a sprint: injuries.ts decides what it is and for how long. */
+function injure(s: MatchState, p: MatchPlayer, cause: InjuryCause): void {
   p.injured = true;
-  const roll = next(s.rng);
-  const days = roll < 0.6 ? int(s.rng, 3, 14) : roll < 0.9 ? int(s.rng, 15, 45) : int(s.rng, 46, 200);
-  const description = INJURIES[int(s.rng, 0, INJURIES.length - 1)];
-  s.injuries.push({ playerId: p.id, days, description });
+  const inj = rollInjury(s.rng, cause, p.risk);
+  s.injuries.push({ playerId: p.id, days: inj.days, description: inj.description, type: inj.type, ...(inj.recurrence ? { recurrence: true } : {}) });
   s.events.push(ev(s, "injury", p.side, p.id));
   s.stoppageCredit++;
   const t = team(s, p.side);

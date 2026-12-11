@@ -142,7 +142,7 @@ describe("season loop", () => {
 
   it("injuries picked up in a match record when and where they happened", () => {
     const world = newGame(syntheticSnapshot(1, 6, 4), { userClubId: "c13", startMode: "season-start", seed: 5 });
-    const hurt = () => Object.values(world.players).find((p) => p.injury?.since);
+    const hurt = () => Object.values(world.players).find((p) => p.injury?.fixtureId);
     for (let i = 0; i < 200 && !hurt(); i++) playDay(world, fakeSimulator);
     const p = hurt()!;
     expect(p).toBeDefined();

@@ -1,0 +1,2038 @@
+[
+ {
+  "name": "Ayyoub Bouaddi",
+  "born": "2007-10-02",
+  "injuries": [
+   {
+    "type": "knee",
+    "from": "2026-04",
+    "days": null,
+    "note": "carrying knee problem for two weeks, injury scare vs Nice; absence length unclear"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.moroccoworldnews.com/2026/04/287717/genesio-gives-update-on-ayyoub-bouaddi-after-injury-scare-against-nice/",
+   "https://au.soccerway.com/player/bouaddi-ayyoub/dpoNasPg/injury-history"
+  ]
+ },
+ {
+  "name": "Yehor Yarmoliuk",
+  "born": "2004-03-01",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2025-10",
+    "days": 7,
+    "note": "knock 6-13 Oct 2025"
+   },
+   {
+    "type": "other",
+    "from": "2026-05",
+    "days": null,
+    "note": "unknown injury from 23 May 2026 (aggregator only)"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://uk.soccerway.com/player/yarmolyuk-yegor/8noY4nKo/injury-history",
+   "https://www.sportsdunia.com/football-players/yegor-yarmolyuk-injuries"
+  ]
+ },
+ {
+  "name": "Sean Steur",
+  "born": "2008-01-11",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.livesport.com/en/player/steur-sean/M7pUtmE7/",
+   "https://www.3addedminutes.com/sport/football/newcastle-united/livramento-steur-dedic-newcastle-injury-news-update-return-dates-9141735"
+  ]
+ },
+ {
+  "name": "Pote",
+  "born": "1998-06-28",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2025-11",
+    "days": 20,
+    "note": "muscle injury 9-29 Nov 2025"
+   },
+   {
+    "type": "muscle",
+    "from": "2025-12",
+    "days": 46,
+    "note": "muscle injury 8 Dec 2025 - 23 Jan 2026"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.nl/speler/goncalves-pedro/U9pOGrHb/blessuregeschiedenis/"
+  ]
+ },
+ {
+  "name": "Giannis Konstantelias",
+  "born": "2003-03-05",
+  "injuries": [
+   {
+    "type": "ACL",
+    "from": "2026-08",
+    "days": 210,
+    "note": "torn ACL left knee on Dortmund debut vs Hamburg, out several months, surgery"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.bundesliga.com/en/bundesliga/news/borussia-dortmund-giannis-konstantelias-acl-injury-hamburg-kovac-38907",
+   "https://www.bvb.de/de/en/news/news-overview/news.html/2026/8/30/Konstantelias-suffers-a-torn-cruciate-ligament.html"
+  ]
+ },
+ {
+  "name": "Khalis Merah",
+  "born": "2007-02-24",
+  "injuries": [
+   {
+    "type": "ankle",
+    "from": "2026-06",
+    "days": 35,
+    "note": "big ankle sprain in training 30 June, out a month, back early August"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://info.fr/khalis-merah-ol-blessure-entorse-cheville-absent-mois/",
+   "https://www.rotowire.com/soccer/headlines/khalis-merah-injury-recovering-faster-than-expected-523691"
+  ]
+ },
+ {
+  "name": "Tylel Tati",
+  "born": "2008-01-19",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2025-10",
+    "days": 7,
+    "note": "missed 0-0 draw vs Brest through injury"
+   },
+   {
+    "type": "hamstring",
+    "from": "2026-04",
+    "days": 80,
+    "note": "thigh lesion in reserve match, season over; 21 Apr - 10 Jul 2026"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://apps.rotowire.com/soccer/player/tylel-tati-46760",
+   "https://ie.soccerway.com/player/tati-tylel/Qawy1b2m/injury-history"
+  ]
+ },
+ {
+  "name": "Tidiam Gomis",
+  "born": "2006-08-08",
+  "injuries": [
+   {
+    "type": "ankle",
+    "from": "2025-08",
+    "days": 28,
+    "note": "ankle injury, out five to six weeks; 20 Aug - 17 Sep 2025"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.rotowire.com/soccer/headlines/tidiam-gomis-injury-heading-to-sidelines-467783",
+   "https://us.soccerway.com/player/gomis-tidiam/byAFdWP0/injury-history"
+  ]
+ },
+ {
+  "name": "Caspar Jander",
+  "born": "2003-03-23",
+  "injuries": [
+   {
+    "type": "knee",
+    "from": "2025-07",
+    "days": 28,
+    "note": "knee injury 18 Jul - 15 Aug 2025"
+   },
+   {
+    "type": "other",
+    "from": "2026-08",
+    "days": null,
+    "note": "only absentee for Championship opener and first home game"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.com/player/jander-caspar/zsLgxeCo/injury-history",
+   "https://www.southamptonfc.com/en/news/article/jander-still-sidelined-for-stoke-despite-good-progress"
+  ]
+ },
+ {
+  "name": "Wael Mohya",
+  "born": "2008-12-31",
+  "injuries": [
+   {
+    "type": "knee",
+    "from": "2025-08",
+    "days": 36,
+    "note": "partial rupture of internal knee ligament vs Valencia; 3 Aug - 8 Sep 2025"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://ground.news/article/bundesliga-gladbach-talent-mohya-suffers-internal-band-injury",
+   "https://ie.soccerway.com/player/mohya-wael/6L9YSg6g/injury-history"
+  ]
+ },
+ {
+  "name": "Valentín Gómez",
+  "born": "2003-06-26",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2024-07",
+    "days": 17,
+    "note": "injury 16 Jul - 2 Aug 2024"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://ca.soccerway.com/player/gomez-valentin/faBFjCzE/injury-history"
+  ]
+ },
+ {
+  "name": "Believe Munongo",
+  "born": "2009-11-23",
+  "injuries": [
+   {
+    "type": "knee",
+    "from": "2026-04",
+    "days": 25,
+    "note": "knee injury 6 Apr - 1 May 2026, missed several matches"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.rotowire.com/soccer/player/believe-munongo-47395",
+   "https://us.soccerway.com/player/munongo-believe/tGyclddm/injury-history"
+  ]
+ },
+ {
+  "name": "Andrija Maksimović",
+  "born": "2007-06-05",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2025-08",
+    "days": 10,
+    "note": "strain, out of Bayern opener; 20-29 Aug 2025"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.rotowire.com/soccer/player/andrija-maksimovic-44194",
+   "https://uk.soccerway.com/player/maksimovic-andrija/0APcPBQR/injury-history"
+  ]
+ },
+ {
+  "name": "Valde",
+  "born": "2006-10-20",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2026-02",
+    "days": 30,
+    "note": "muscle injury 21 Feb at Real Madrid Castilla, return mid/late March 2026"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.fotmob.com/it/players/1712399/valde",
+   "https://www.beinsports.com/en-au/football/serie-a/articles/valde-thrilled-to-move-to-fiorentina-from-madrid-2026-07-31"
+  ]
+ },
+ {
+  "name": "Petar Ratkov",
+  "born": "2003-08-18",
+  "injuries": [
+   {
+    "type": "knee",
+    "from": "2025-02",
+    "days": null,
+    "note": "knee injury Feb 2025"
+   },
+   {
+    "type": "muscle",
+    "from": "2024-10",
+    "days": null,
+    "note": "muscle injury Oct-Nov 2024"
+   },
+   {
+    "type": "other",
+    "from": "2023-07",
+    "days": null,
+    "note": "thigh injury Jul-Sep 2023"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://gr.soccerway.com/player/ratkov-petar/A5KiWQQ9/injury-history",
+   "https://www.comuniate.com/de/noticias/39491/luis-castro-kuendigt-die-moegliche-rueckkehr-von-ratkov-an-oeffnet-die-tuer-fuer-ein-zusammenspiel-mit-ivan-romero-und-hebt-die-entwicklung-von-requena-hervor"
+  ]
+ },
+ {
+  "name": "Yacine Titraoui",
+  "born": "2003-07-26",
+  "injuries": [
+   {
+    "type": "hamstring",
+    "from": "2026-09",
+    "days": 31,
+    "note": "right hamstring strain vs Lorient; 6 Sep - 7 Oct 2026"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.com/player/titraoui-yacine/00dnOh4E/",
+   "https://africasoccer.com/yacine-titraoui-returns-injury-lens-lyon/"
+  ]
+ },
+ {
+  "name": "Bara Ndiaye",
+  "born": "2007-12-31",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2026-01",
+    "days": 25,
+    "note": "capsule injury in training, three to four weeks"
+   },
+   {
+    "type": "other",
+    "from": "2026-10",
+    "days": 21,
+    "note": "appendicitis surgery, back around mid-November"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://bulinews.com/bayern-january-signing-suffers-injury-setback",
+   "https://africasoccer.com/bayern-munich-youngster-bara-sapoko-ndiaye-ruled-out-until-mid-november-after-surgery/"
+  ]
+ },
+ {
+  "name": "Jacobo Ortega",
+  "born": "2006-05-29",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.espn.com/story/_/id/49639618"
+  ]
+ },
+ {
+  "name": "Zavier Gozo",
+  "born": "2007-03-22",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2024-05",
+    "days": 145,
+    "note": "undisclosed injury in US Open Cup with RSL; 28 May - 19 Oct 2024"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://foxsports.com/soccer/zavier-gozo-player",
+   "https://www.sportsdunia.com/football-players/z-gozo-injuries"
+  ]
+ },
+ {
+  "name": "Rafik Belghali",
+  "born": "2002-06-07",
+  "injuries": [
+   {
+    "type": "knee",
+    "from": "2026-11",
+    "days": null,
+    "note": "persistent knee pain/inflammation on Algeria duty, missed several Torino games"
+   },
+   {
+    "type": "other",
+    "from": "2026-12",
+    "days": null,
+    "note": "right shoulder trauma vs Genoa, back in 2027"
+   }
+  ],
+  "prone": true,
+  "confidence": "high",
+  "sources": [
+   "https://www.ysscores.com/en/news/14115248/injuries-haunt-rafik-belghali-at-torino",
+   "https://www.fantacalcio.it/news/calcio-italia/08_12_2026/torino-stop-belghali-torna-nel-2027-501718",
+   "https://www.fantamaster.it/infortunio-belghali-torino-algeria-ginocchio-condizioni/"
+  ]
+ },
+ {
+  "name": "Jorge Domínguez",
+  "born": "2009-12-21",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://jp.soccerway.com/player/dominguez-jorge/QsKafZMH/injury-history"
+  ]
+ },
+ {
+  "name": "Orlando Gill",
+  "born": "2000-06-11",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://soccerway.com/players/-/590231"
+  ]
+ },
+ {
+  "name": "Bil Nsongo",
+  "born": "2004-09-21",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.livesport.com/player/nsongo-bil/6sH42cba/"
+  ]
+ },
+ {
+  "name": "Matías Orozco",
+  "born": "2007-12-01",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.fotmob.com/players/1805134/matias-orozco"
+  ]
+ },
+ {
+  "name": "Javi Hernández",
+  "born": "2004-01-30",
+  "injuries": [
+   {
+    "type": "fracture",
+    "from": "2025-07",
+    "days": 60,
+    "note": "fracture in right foot, recovering in August, back on bench September 2025"
+   },
+   {
+    "type": "muscle",
+    "from": "2026-09",
+    "days": null,
+    "note": "left Spain U21 camp with muscle discomfort"
+   },
+   {
+    "type": "other",
+    "from": "2024-01",
+    "days": null,
+    "note": "injury Jan-Feb 2024"
+   },
+   {
+    "type": "muscle",
+    "from": "2022-12",
+    "days": null,
+    "note": "muscle injury Dec 2022 - Jan 2023"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.rotowire.com/soccer/headlines/javi-hernandez-news-will-miss-espanyol-game-459720",
+   "https://www.comuniate.com/en/noticias/38155/javi-hernandez-leaves-the-sub-21-camp-due-to-muscle-discomfort",
+   "https://es.soccerway.com/jugador/hernandez-javier/6NFqRQVg/historial-de-lesiones"
+  ]
+ },
+ {
+  "name": "Ifeanyi Ndukwe",
+  "born": "2008-03-03",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.gambling.com/betbuilderai/leagues/team/levante/ifeanyi-ndukwe"
+  ]
+ },
+ {
+  "name": "Nathan Mbala",
+  "born": "2008-02-19",
+  "injuries": [
+   {
+    "type": "knee",
+    "from": "2026-05",
+    "days": null,
+    "note": "knee injury since 11 May 2026, 15 matches missed, no return date"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.fotmob.com/nb/players/1797446/nathan-mbala",
+   "https://www.soccerway.com/player/mbala-nathan/lbvDCXdc/injury-history/"
+  ]
+ },
+ {
+  "name": "Thiago Fernández",
+  "born": "2004-04-03",
+  "injuries": [
+   {
+    "type": "ACL",
+    "from": "2024-12",
+    "days": 180,
+    "note": "torn ACL right knee with Velez vs Sarmiento, about six months"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://espndeportes.espn.com/futbol/argentina/nota/_/id/14522366/velez-sarsfield-thiago-fernandez-lesion-ligamento-cruzado-anterior",
+   "https://www.elgoldigital.com/futbol/levante-ud/thiago-fernandez-luis-castro-levante-octubre/"
+  ]
+ },
+ {
+  "name": "Carlos Maciá",
+  "born": "2008-09-01",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://global.espn.com/football/player/_/id/415438/carlos-macia"
+  ]
+ },
+ {
+  "name": "Gonzalo Petit",
+  "born": "2006-09-21",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2026-07",
+    "days": null,
+    "note": "preseason marked by a muscle injury, Cadiz debut delayed"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.es/noticias/futbol-laliga-oficial-gonzalo-petit-jugara-cadiz-temporada-26-27/naN1uE8K/"
+  ]
+ },
+ {
+  "name": "Felipe Loyola",
+  "born": "2000-11-09",
+  "injuries": [
+   {
+    "type": "ankle",
+    "from": "2026-02",
+    "days": 10,
+    "note": "ankle discomfort vs Fiorentina, missed next match"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.encancha.cl/chilenos-por-el-mundo/2026/02/25/alerta-en-pisa-y-la-seleccion-chilena-dt-confirma-cual-es-la-lesion-de-felipe-loyola/",
+   "https://www.flashscore.com/player/loyola-felipe/xzJUnWFL/injury-history"
+  ]
+ },
+ {
+  "name": "Rockson Yeboah",
+  "born": "2004-08-02",
+  "injuries": [
+   {
+    "type": "knee",
+    "from": "2026-11",
+    "days": 28,
+    "note": "sprained medial collateral ligament right knee in training, out several weeks"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.uniindia.com/sports/sports-football-osasuna-yeboah-injury/256224",
+   "https://www.foxsports.com/soccer/rockson-yeboah-player"
+  ]
+ },
+ {
+  "name": "Pablo Durán",
+  "born": "2001-05-25",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2025-12",
+    "days": 21,
+    "note": "ligament injury left shoulder, three weeks out"
+   },
+   {
+    "type": "knee",
+    "from": "2026-02",
+    "days": 15,
+    "note": "knee injury 23 Feb - 10 Mar 2026"
+   },
+   {
+    "type": "other",
+    "from": "2026-05",
+    "days": 70,
+    "note": "left shoulder surgery, back in group training after almost three months"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.comuniate.com/noticias/34984/parte-medico-oficial-y-tiempo-de-baja-de-pablo-duran",
+   "https://www.infobae.com/espana/agencias/2026/08/06/pablo-duran-vuelve-a-entrenar-con-el-grupo-casi-tres-meses-despues/",
+   "https://pe.soccerway.com/jugador/duran-pablo/b7lKkJBn"
+  ]
+ },
+ {
+  "name": "Daniel Bîrligea",
+  "born": "2000-04-19",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2026-10",
+    "days": 8,
+    "note": "thigh problem 5-13 Oct 2026"
+   },
+   {
+    "type": "muscle",
+    "from": "2026-11",
+    "days": 25,
+    "note": "thigh muscle injury at Milan, may not return until next year"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.ro/stiri/fotbal-serie-a-daniel-birligea-risca-sa-nu-mai-joace-in-2026-frosinone-a-anuntat-diagnosticul-atacantului-roman/p4l5gKGE/",
+   "https://www.rotowire.com/soccer/player/daniel-birligea-43396",
+   "https://www.sportsdunia.com/football-players/daniel-birligea-injuries"
+  ]
+ },
+ {
+  "name": "Shuto Machino",
+  "born": "1999-09-30",
+  "injuries": [
+   {
+    "type": "calf",
+    "from": "2025-08",
+    "days": 19,
+    "note": "calf injury, missed season opener; 4-23 Aug 2025"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.rotowire.com/soccer/headlines/shuto-machino-injury-will-miss-season-opener-470949",
+   "https://us.soccerway.com/player/machino-shuto/lMBnrtYr/injury-history"
+  ]
+ },
+ {
+  "name": "Federico Redondo",
+  "born": "2003-01-18",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2024-03",
+    "days": 69,
+    "note": "injury 17 Mar - 25 May 2024 (Inter Miami)"
+   },
+   {
+    "type": "hamstring",
+    "from": "2025-04",
+    "days": 7,
+    "note": "hamstring 17-24 Apr 2025"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://ve.soccerway.com/jugador/redondo-federico/zujWmxCn/historial-de-lesiones"
+  ]
+ },
+ {
+  "name": "Nico O'Reilly",
+  "born": "2005-03-21",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.com/player/o-reilly-nico/xOrYaNWc/injury-history",
+   "https://www.fourfourtwo.com/team/is-nico-oreilly-injured-manchester-city-star-fitness-latest"
+  ]
+ },
+ {
+  "name": "Kerim Alajbegović",
+  "born": "2007-09-21",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2025-12",
+    "days": 21,
+    "note": "injury 14 Dec 2025 to 4 Jan 2026 (tracker)"
+   },
+   {
+    "type": "muscle",
+    "from": "2026-11",
+    "days": null,
+    "note": "left-leg muscle overload after Venezia match, not serious"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.sportsdunia.com/football-players/kerim-alajbegovic-injuries",
+   "https://karlobag.eu/en/sports/kerim-alajbegovic-avoids-serious-injury-as-turin-tests-reveal-left-leg-muscle-ov-1a8gy/"
+  ]
+ },
+ {
+  "name": "Christos Mouzakitis",
+  "born": "2006-12-25",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://onsidearena.com/player/mouzakitis-645"
+  ]
+ },
+ {
+  "name": "Samuele Inácio",
+  "born": "2008-04-02",
+  "injuries": [
+   {
+    "type": "knee",
+    "from": "2026-11",
+    "days": 90,
+    "note": "meniscus injury on Italy U21 duty, surgery, out several months"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.bvb.de/de/de/aktuelles/news/news.html/2026/11/20/Inacio-erleidet-Meniskusverletzung.html",
+   "https://bulinews.com/dortmund-dealt-injury-blow-promising-youngster-faces-months-the-sidelines"
+  ]
+ },
+ {
+  "name": "Ewen Jaouen",
+  "born": "2005-12-29",
+  "injuries": [
+   {
+    "type": "hamstring",
+    "from": "2026-10",
+    "days": 60,
+    "note": "hamstring, set to miss two months"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://roundtable.io/sports/soccer/premier-league/newcastle-united/news/ewen-jaouen-set-to-miss-two-months-due-to-hamstring-injury",
+   "https://onefpl.com/players/ewen-jaouen"
+  ]
+ },
+ {
+  "name": "Lucas Herrington",
+  "born": "2007-09-05",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.yorkshirepost.co.uk/sport/football/bournemouth-v-hull-city-lucas-herrington-on-learning-to-do-the-simples-9442213"
+  ]
+ },
+ {
+  "name": "Dro Fernández",
+  "born": "2008-01-12",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2026-01",
+    "days": 16,
+    "note": "injury 8-24 Jan 2026 (Soccerway)"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://ca.soccerway.com/player/fernandez-pedro/21vHgloE/injury-history"
+  ]
+ },
+ {
+  "name": "César Palacios",
+  "born": "2004-11-11",
+  "injuries": [
+   {
+    "type": "ACL",
+    "from": "2023-07",
+    "days": 270,
+    "note": "cruciate ligament injury in pre-season vs AC Milan, out about nine months"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.fulhamish.co.uk/p/where-does-cesar-palacios-fit-in",
+   "https://www.rotowire.com/soccer/player/cesar-palacios-47650"
+  ]
+ },
+ {
+  "name": "Kacper Potulski",
+  "born": "2007-10-19",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2026-11",
+    "days": null,
+    "note": "serious thigh injury, Mainz without him for longer"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.de/news/schwere-oberschenkelverletzung-mainz-muss-langer-auf-potulski-verzichten/dnAUNIrn/"
+  ]
+ },
+ {
+  "name": "Ngal Ayel Mukau",
+  "born": "2004-11-03",
+  "injuries": [
+   {
+    "type": "ankle",
+    "from": "2024-09",
+    "days": 43,
+    "note": "ankle injury 5 Sep to 18 Oct 2024"
+   },
+   {
+    "type": "foot",
+    "from": "2025-08",
+    "days": 18,
+    "note": "bone bruise to foot and sprained ankle, stretchered off vs Monaco"
+   },
+   {
+    "type": "other",
+    "from": "2025-10",
+    "days": null,
+    "note": "undisclosed injury, missed Nantes match"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.soccerway.com/player/mukau-ngal-ayel/2Nyle1h2/injury-history",
+   "https://foot-africa.com/en/news/lille-news-on-ngalayel-mukau-after-his-injury-855471/"
+  ]
+ },
+ {
+  "name": "Kaiki",
+  "born": "2003-03-08",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2024-01",
+    "days": 68,
+    "note": "muscle injury 26 Jan to 3 Apr 2024 at Cruzeiro"
+   },
+   {
+    "type": "other",
+    "from": "2024-10",
+    "days": null,
+    "note": "injury listed 25.10.2024, no details"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.sportsdunia.com/football-players/kaiki-injuries",
+   "https://www.flashscore.co.uk/player/kaiki/lh7XKPT1/injury-history/"
+  ]
+ },
+ {
+  "name": "Kauã Prates",
+  "born": "2008-08-12",
+  "injuries": [
+   {
+    "type": "hamstring",
+    "from": "2026-05",
+    "days": 99,
+    "note": "right thigh/hamstring, out for weeks, 1 May to 8 Aug 2026"
+   },
+   {
+    "type": "muscle",
+    "from": "2026-10",
+    "days": null,
+    "note": "muscular problems made first half-season at BVB difficult"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://sport.sky.de/fussball/artikel/bvb-neuzugang-kaua-prates-faellt-wochenlang-aus/13540048/34942",
+   "https://www.ligainsider.de/kaua-prates_38741/prates-befindet-sich-beim-bvb-in-schwieriger-lage-420862/"
+  ]
+ },
+ {
+  "name": "Peio Canales",
+  "born": "2005-01-17",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2026-02",
+    "days": null,
+    "note": "injured playing for Racing (Deia report)"
+   },
+   {
+    "type": "calf",
+    "from": "2026-09",
+    "days": 17,
+    "note": "moderate left soleus muscle injury, two to three weeks"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.comuniate.com/en/noticias/37651/official-medical-report-and-estimated-time-out-for-peio-canales",
+   "https://www.deia.eus/athletic/2026/02/09/peio-canales-lesiona-racing-10680215.html"
+  ]
+ },
+ {
+  "name": "Paul Mendy",
+  "born": "2007-01-13",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.thescore.com/news/3533021/related",
+   "https://www.rotowire.com/soccer/player/paul-mendy-47805"
+  ]
+ },
+ {
+  "name": "Mikel Amondarain",
+  "born": "2005-01-06",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.sportsdunia.com/football-players/mikel-amondarain-injuries"
+  ]
+ },
+ {
+  "name": "Pape Moussa Fall",
+  "born": "2004-07-04",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.soccerway.com/player/fall-pape-moussa/UaYbvXsE/injury-history"
+  ]
+ },
+ {
+  "name": "Costantino Favasuli",
+  "born": "2004-04-26",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2026-10",
+    "days": 45,
+    "note": "second-degree rectus femoris tear, right thigh, on U21 duty; back after November break"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.fantacalcio.it/news/calcio-italia/04_10_2026/napoli-infortunio-serio-per-favasuli-i-tempi-di-recupero-498713",
+   "https://www.tuttomercatoweb.com/serie-a/napoli-rientro-allegri-perde-favasuli-punto-infortunati-2279593"
+  ]
+ },
+ {
+  "name": "Richard Kone",
+  "born": "2003-07-15",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2025-01",
+    "days": 30,
+    "note": "injury late Jan to late Feb 2025 (Soccerway)"
+   },
+   {
+    "type": "other",
+    "from": "2026-09",
+    "days": null,
+    "note": "injured in Championship match, then limped off in development squad game"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.soccerway.com/player/kone-richard/EwNqZ2oP/injury-history",
+   "https://fanbanter.co.uk/qpr-fans-concerned-after-richard-kone-gets-injured-playing-for-qprs-development-side/"
+  ]
+ },
+ {
+  "name": "Amorim",
+  "born": "2005-05-18",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2023-07",
+    "days": 190,
+    "note": "injury 2 Jul 2023 to 8 Jan 2024 (Soccerway)"
+   },
+   {
+    "type": "ankle",
+    "from": "2026-10",
+    "days": 7,
+    "note": "ankle injury 9-16 Oct 2026"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.com/player/amorim/zB4mmvek/injury-history",
+   "https://it.soccerway.com/giocatore/amorim/zB4mmvek/storico-infortuni"
+  ]
+ },
+ {
+  "name": "Mohamadou Kanté",
+  "born": "2005-09-20",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2026-08",
+    "days": 6,
+    "note": "injury 9-15 Aug 2026, no details"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.com/player/kante-mohamadou/YF5m5ItO/"
+  ]
+ },
+ {
+  "name": "Pablo García",
+  "born": "2006-06-13",
+  "injuries": [
+   {
+    "type": "hamstring",
+    "from": "2026-12",
+    "days": 30,
+    "note": "left hamstring muscle injury in Copa del Rey tie, out for rest of 2026"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.comuniate.com/en/noticias/39485/medical-bulletin-and-estimated-lay-off-for-pablo-garcia",
+   "https://www.elgoldigital.com/futbol/racing-de-santander/pablo-garcia-lesion-racing-santander-isquiotibiales-betis/"
+  ]
+ },
+ {
+  "name": "Exequiel Zeballos",
+  "born": "2002-04-24",
+  "injuries": [
+   {
+    "type": "knee",
+    "from": "2023-10",
+    "days": 280,
+    "note": "knee injury Oct 2023 to Jul 2024 at Boca"
+   },
+   {
+    "type": "ankle",
+    "from": "2025-09",
+    "days": 16,
+    "note": "ankle injury 18 Sep to 4 Oct 2025"
+   },
+   {
+    "type": "hamstring",
+    "from": "2026-02",
+    "days": 65,
+    "note": "grade 2-3 left biceps femoris tear, 12 matches missed"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.sportsdunia.com/football-players/exequiel-zeballos-injuries",
+   "https://www.soccerway.com/player/zeballos-oscar/SWGenxpQ/injury-history",
+   "https://www.elgrafico.com.ar/articulo/primera-division/97379/boca-confirmo-la-lesion-de-zeballos-cuantos-partidos-se-perdera"
+  ]
+ },
+ {
+  "name": "Sion Oppong",
+  "born": "2007-09-25",
+  "injuries": [],
+  "prone": null,
+  "confidence": "low",
+  "sources": [
+   "https://starting11.com/player/oppong",
+   "https://www.gambling.com/betbuilderai/leagues/team/toulouse/s-oppong"
+  ]
+ },
+ {
+  "name": "Albion Rrahmani",
+  "born": "2000-08-31",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2024-12",
+    "days": 60,
+    "note": "muscle injury Dec 2024 to Feb 2025"
+   },
+   {
+    "type": "other",
+    "from": "2025-11",
+    "days": null,
+    "note": "injury listed Nov 2025"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://uk.soccerway.com/player/rrahmani-albion/MFxmdSEG/injury-history",
+   "https://www.livesport.com/player/rrahmani-albion/MFxmdSEG/"
+  ]
+ },
+ {
+  "name": "Love Arrhov",
+  "born": "2008-05-17",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://ca.soccerway.com/player/arrhov-love/hxYu2G23/injury-history"
+  ]
+ },
+ {
+  "name": "Malik Pimpong",
+  "born": "2008-01-01",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2026-10",
+    "days": 16,
+    "note": "knock 1-16 Oct 2026, three matches missed"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.sportsdunia.com/football-players/malik-pimpong-injuries",
+   "https://www.rotowire.com/soccer/player/malik-pimpong-47707"
+  ]
+ },
+ {
+  "name": "Mateo Del Blanco",
+  "born": "2003-10-31",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2024-03",
+    "days": 89,
+    "note": "peroneus tendon injury at Unión Santa Fe, 89 days"
+   },
+   {
+    "type": "other",
+    "from": "2025-08",
+    "days": null,
+    "note": "injury from late Aug 2025 (Soccerway)"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.sportsdunia.com/football-players/m-del-blanco-injuries",
+   "https://www.soccerway.com/player/del-blanco-mateo/0UiXzeqS/injury-history"
+  ]
+ },
+ {
+  "name": "Moussa Kounfolo Yeo",
+  "born": "2004-06-01",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2025-02",
+    "days": 11,
+    "note": "injury 3-14 Feb 2025"
+   },
+   {
+    "type": "knee",
+    "from": "2025-04",
+    "days": 109,
+    "note": "knee injury 28 Apr to 15 Aug 2025"
+   },
+   {
+    "type": "knee",
+    "from": "2026-03",
+    "days": 19,
+    "note": "knee injury 21 Mar to 9 Apr 2026"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.pl/zawodnik/yeo-moussa/80rQviC2/historia-kontuzji/"
+  ]
+ },
+ {
+  "name": "Elijah Just",
+  "born": "2000-05-01",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2026-03",
+    "days": null,
+    "note": "injury entry 15 Mar 2026 at Motherwell, end date unknown"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://ca.soccerway.com/player/just-elijah/CxtyLmOd/injury-history"
+  ]
+ },
+ {
+  "name": "Nacho Pérez",
+  "born": "2008-08-29",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://ca.soccerway.com/player/perez-nacho/bkV3I6el/injury-history"
+  ]
+ },
+ {
+  "name": "Joseph Liteta",
+  "born": "2006-02-22",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2025-10",
+    "days": 21,
+    "note": "thigh/quad injury 31 Oct to 21 Nov 2025"
+   },
+   {
+    "type": "hamstring",
+    "from": "2026-05",
+    "days": 30,
+    "note": "hamstring injury 2 May to 1 Jun 2026 (tracker)"
+   },
+   {
+    "type": "knee",
+    "from": "2026-11",
+    "days": null,
+    "note": "left knee trauma on Zambia duty (date uncertain)"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.soccerway.com/player/liteta-joseph/Qc2o2Tug/injury-history",
+   "https://www.sportsdunia.com/football-players/joseph-liteta-injuries",
+   "https://www.tuttomercatoweb.com/serie-a/cagliari-guaio-liteta-comunicato-infortunio-trauma-ginocchio-2296231"
+  ]
+ },
+ {
+  "name": "Max Arfsten",
+  "born": "2001-04-19",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.gambling.com/betbuilderai/leagues/team/middlesbrough/m-arfsten"
+  ]
+ },
+ {
+  "name": "Jocelin Ta Bi",
+  "born": "2005-02-09",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2025-10",
+    "days": 40,
+    "note": "injury 19 Oct to 28 Nov 2025"
+   },
+   {
+    "type": "ankle",
+    "from": "2025-12",
+    "days": 60,
+    "note": "ankle injury 16 Dec 2025 to 14 Feb 2026"
+   },
+   {
+    "type": "ankle",
+    "from": "2026-02",
+    "days": 70,
+    "note": "ankle surgery, 10 to 12 weeks out, back in squad 2 May 2026"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.com/player/bi-jocelin-ta/bmQQNvto/injury-history",
+   "https://www.rotowire.com/soccer/player/jocelin-ta-bi-47734",
+   "https://hayters.com/le-bris-confirms-several-sunderland-injury-blows/amp/"
+  ]
+ },
+ {
+  "name": "Giorgi Guliashvili",
+  "born": "2001-09-05",
+  "injuries": [
+   {
+    "type": "fracture",
+    "from": "2026-05",
+    "days": 100,
+    "note": "fibula fracture needing surgery, missed opening two matches of new season"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.sportsdunia.com/football-players/giorgi-guliashvili-injuries",
+   "https://www.rotowire.com/soccer/headlines/giorgi-guliashvili-injury-not-training-with-group-yet-523507"
+  ]
+ },
+ {
+  "name": "Souleymane Faye",
+  "born": "2003-02-08",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.com.ng/player/faye-souleymane/CG07qq5l/"
+  ]
+ },
+ {
+  "name": "Lucas Cepeda",
+  "born": "2002-10-31",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.24horas.cl/deportes/futbol-internacional/lucas-cepeda-pierde-terreno-en-elche-el-motivo-por-el-que-fue-relegado"
+  ]
+ },
+ {
+  "name": "Franco Mastantuono",
+  "born": "2007-08-14",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2025-10",
+    "days": null,
+    "note": "muscle overload in his left thigh, sent back from Argentina duty"
+   },
+   {
+    "type": "groin",
+    "from": "2025-11",
+    "days": 35,
+    "note": "diagnosed with pubalgia, expected to miss several weeks"
+   },
+   {
+    "type": "other",
+    "from": "2026-10",
+    "days": null,
+    "note": "surgery on left hand after injury in Fiorentina v Genoa"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.goal.com/en/lists/real-madrid-confirm-franco-mastantuono-injury-ahead-of-liverpool-champions-league-clash/blta8725aa2b31a5e67",
+   "https://www.football-espana.net/2025/11/04/real-madrid-star-ruled-out-with-return-date-due-to-groin-issue",
+   "https://www.si.com/soccer/real-madrid-star-withdraws-international-duty-muscle-injury",
+   "https://foot-africa.com/en/news/fiorentina-franco-mastantuono-undergoes-hand-surgery-1387151/"
+  ]
+ },
+ {
+  "name": "Karim Coulibaly",
+  "born": "2007-05-23",
+  "injuries": [],
+  "prone": null,
+  "confidence": "low",
+  "sources": [
+   "https://www.soccerway.com/player/coulibaly-karim/hvZLXkvg/"
+  ]
+ },
+ {
+  "name": "Anan Khalaili",
+  "born": "2004-09-03",
+  "injuries": [
+   {
+    "type": "knee",
+    "from": "2024-04",
+    "days": 27,
+    "note": "torn knee ligament at Maccabi Haifa, 27 days out"
+   },
+   {
+    "type": "other",
+    "from": "2024-08",
+    "days": 18,
+    "note": "leg injury 14.08.2024 to 01.09.2024"
+   },
+   {
+    "type": "other",
+    "from": "2025-11",
+    "days": 11,
+    "note": "injury 10.11.2025 to 21.11.2025"
+   },
+   {
+    "type": "foot",
+    "from": "2026-02",
+    "days": 8,
+    "note": "foot injury, 8 days and 2 matches missed"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.sportsdunia.com/football-players/anan-khalaili-injuries",
+   "https://www.footmercato.net/joueur/anan-khalaili/blessures",
+   "https://au.soccerway.com/player/khalaili-anan/I5przTNI/injury-history"
+  ]
+ },
+ {
+  "name": "Promise David",
+  "born": "2001-07-03",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2026-02",
+    "days": 100,
+    "note": "ruptured hip tendon v Antwerp, surgery; back for World Cup squad"
+   },
+   {
+    "type": "muscle",
+    "from": null,
+    "days": null,
+    "note": "suspected thigh muscle injury, no return timeline (date unclear)"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.tsn.ca/soccer/fifa-world-cup/article/david-facing-surgery-for-ruptured-hip-tendon/",
+   "https://rusg.brussels/en/news/promise-david-undergo-hip-surgery",
+   "https://deadspin.com/promise-david-recovers-from-injury-to-make-canadas-world-cup-roster/",
+   "https://www.tsn.ca/soccer/article/canadas-david-also-dealing-with-suspected-thigh-muscle-injury/"
+  ]
+ },
+ {
+  "name": "Yassir Zabiri",
+  "born": "2005-02-23",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2024-11",
+    "days": 60,
+    "note": "absence late November 2024 to late January 2025"
+   },
+   {
+    "type": "muscle",
+    "from": "2026-01",
+    "days": 30,
+    "note": "muscle injury 18 Jan to 18 Feb 2026; minor thigh injury delayed Rennes debut"
+   }
+  ],
+  "prone": null,
+  "confidence": "low",
+  "sources": [
+   "https://www.flashscore.com/player/zabiri-yassir/CzE3mWTC/injury-history",
+   "https://www.moroccoworldnews.com/2026/02/277802/minor-injury-delays-zabiris-rennes-debut/",
+   "https://www.footboom1.com/fi/football/players/zabiri-yassir"
+  ]
+ },
+ {
+  "name": "Montrell Culbreath",
+  "born": "2007-08-29",
+  "injuries": [
+   {
+    "type": "foot",
+    "from": "2026-08",
+    "days": 60,
+    "note": "foot injury v Sevilla friendly, missed start of season (tracker: 9 Aug to 13 Oct)"
+   },
+   {
+    "type": "other",
+    "from": "2026-10",
+    "days": 12,
+    "note": "second injury 14 to 26 October 2026"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.bayer04.de/en-us/news/bayer04/culbreath-to-miss-the-start-of-the-season-andrich-in-luck",
+   "https://www.bundesliga.com/en/bundesliga/news/bayer-leverkusen-robert-andrich-montrell-culbreath-injuries-38542",
+   "https://www.sportsdunia.com/football-players/montrell-culbreath-injuries"
+  ]
+ },
+ {
+  "name": "Tiago Gabriel",
+  "born": "2004-12-26",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2026-10",
+    "days": null,
+    "note": "exited Juventus match with apparent muscular injury"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.sosfanta.com/squadra/lecce/lecce-tiago-gabriel-infortunio-juve-muscolare-fantacalcio-tempi-recupero/",
+   "https://fc.gradientsports.com/rankings/player/37737620/news"
+  ]
+ },
+ {
+  "name": "Juan Rodríguez",
+  "born": "2005-05-30",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2025-04",
+    "days": 15,
+    "note": "muscle injury 20.04.2025 to 05.05.2025"
+   },
+   {
+    "type": "muscle",
+    "from": "2025-10",
+    "days": 14,
+    "note": "thigh injury 03.10.2025 to 17.10.2025"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.soccerway.com/player/rodriguez-juan/b93N2zEt/injury-history"
+  ]
+ },
+ {
+  "name": "Adam Daghim",
+  "born": "2005-09-28",
+  "injuries": [
+   {
+    "type": "back",
+    "from": "2025-11",
+    "days": 38,
+    "note": "back injury on Denmark duty, out until mid-December"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://web7.rotowire.com/soccer/headlines/adam-daghim-injury-suffers-back-injury-485841",
+   "https://www.sportsdunia.com/football-players/adam-daghim-injuries"
+  ]
+ },
+ {
+  "name": "Mert Kömür",
+  "born": "2005-07-17",
+  "injuries": [
+   {
+    "type": "fracture",
+    "from": "2025-09",
+    "days": 11,
+    "note": "broken toe with Germany U21, Sep 2 to Sep 13"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.getfootballnewsgermany.com/2025/augsburgs-mert-komur-departs-germany-u21-camp-injured-wolfsburgs-aaron-zehnter-called-up-as-replacement/",
+   "https://www.soccerway.com/player/komur-mert/MJKnNcMj/injury-history"
+  ]
+ },
+ {
+  "name": "Soufian El-Faouzi",
+  "born": "2002-07-13",
+  "injuries": [
+   {
+    "type": "fracture",
+    "from": "2026-10",
+    "days": null,
+    "note": "nasal bone fracture and forehead laceration v Köln; returned with face mask"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://bulinews.com/schalke-duo-suffer-nasal-bone-fracture-and-lacerations-after-horror-head-clash",
+   "https://www.flashscore.de/news/wieder-fit-el-faouzi-mit-gesichtsmaske-gosens-musste-genaht-werden/U1HBe6H0/"
+  ]
+ },
+ {
+  "name": "Louey Ben Farhat",
+  "born": "2006-07-19",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2025-08",
+    "days": 11,
+    "note": "injury Aug 11 to Aug 22, 2025"
+   },
+   {
+    "type": "fracture",
+    "from": "2025-08",
+    "days": 138,
+    "note": "broken leg Aug 24, 2025 to Jan 09, 2026"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.soccerway.com/player/ben-farhat-louey/bgXd7vcB/injury-history"
+  ]
+ },
+ {
+  "name": "Ayoube Amaimouni-Echghouyab",
+  "born": "2004-11-30",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.com/player/amaimouni-echghouyab-ayoube/8S0XsmOl/injury-history"
+  ]
+ },
+ {
+  "name": "Rémi Himbert",
+  "born": "2008-02-29",
+  "injuries": [
+   {
+    "type": "ankle",
+    "from": "2026-03",
+    "days": 50,
+    "note": "significant ankle injury v Celta Vigo, six to eight weeks out"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.rotowire.com/soccer/player/remi-himbert-47218",
+   "https://ligue1.com/en/articles/l1_article_5498-"
+  ]
+ },
+ {
+  "name": "Modou Kéba Cissé",
+  "born": "2005-08-04",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2026-02",
+    "days": 8,
+    "note": "unknown injury 13 to 21 February 2026 at LASK"
+   },
+   {
+    "type": "other",
+    "from": "2026-08",
+    "days": 60,
+    "note": "undisclosed injury, approximately two months on the sidelines at Aston Villa"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.rotowire.com/soccer/player/modou-keba-cisse-46711",
+   "https://www.sportsdunia.com/football-players/modou-keba-cisse-injuries"
+  ]
+ },
+ {
+  "name": "Dastan Satpaev",
+  "born": "2008-08-12",
+  "injuries": [
+   {
+    "type": "muscle",
+    "from": "2025-10",
+    "days": null,
+    "note": "left thigh muscle strain with minor tears, missed Kazakhstan matches"
+   },
+   {
+    "type": "hamstring",
+    "from": "2026-09",
+    "days": 33,
+    "note": "hamstring injury v Middlesbrough, rehab at Chelsea, back 8 October"
+   },
+   {
+    "type": "hamstring",
+    "from": "2026-10",
+    "days": null,
+    "note": "another hamstring injury, return date uncertain"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://kz.kursiv.media/en/2026-11-02/engk-nknk-burnley-head-coach-speaks-on-dastan-satpayevs-new-injury/",
+   "https://qazinform.com/news/dastan-satpaev-to-miss-kazakhstans-national-team-matches-due-to-injury-817018",
+   "https://www.ysscores.com/en/news/14040954/chelsea-forward-returns-to-continue-rehabilitation-programme"
+  ]
+ },
+ {
+  "name": "Nelson Deossa",
+  "born": "2000-02-06",
+  "injuries": [
+   {
+    "type": "ankle",
+    "from": "2025-07",
+    "days": null,
+    "note": "ankle injury July-August 2025"
+   },
+   {
+    "type": "ankle",
+    "from": "2025-09",
+    "days": 30,
+    "note": "still suffering from ankle, mid-September to mid-October 2025"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.rotowire.com/soccer/headlines/nelson-deossa-injury-still-suffering-from-ankle-475413",
+   "https://www.soccerway.com/player/deossa-nelson/xYV9A9yU/injury-history",
+   "https://www.eluniversal.com.co/deportes/2025/09/17/el-colombiano-nelson-deossa-sigue-sin-entrenar-y-enciende-alarmas-en-el-betis/"
+  ]
+ },
+ {
+  "name": "Jeyland Mitchell",
+  "born": "2004-09-29",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2024-11",
+    "days": 20,
+    "note": "injury late November to mid-December 2024"
+   },
+   {
+    "type": "muscle",
+    "from": "2025-06",
+    "days": 80,
+    "note": "muscle injury late June to mid-September 2025"
+   }
+  ],
+  "prone": null,
+  "confidence": "low",
+  "sources": [
+   "https://www.flashscore.com/player/mitchell-jeyland/pQkoPlhJ/injury-history"
+  ]
+ },
+ {
+  "name": "Keita Kosugi",
+  "born": "2006-03-18",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://ca.soccerway.com/player/kosugi-keita/Wht4WInL/injury-history"
+  ]
+ },
+ {
+  "name": "Kento Shiogai",
+  "born": "2005-03-26",
+  "injuries": [
+   {
+    "type": "hamstring",
+    "from": "2026-11",
+    "days": null,
+    "note": "serious left hamstring muscle injury v Holstein Kiel, out for foreseeable future"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://bulinews.com/shiogai-sidelined-indefinitely-muscle-injury-wolfsburg",
+   "https://www.sportsdunia.com/football-players/kento-shiogai-injuries"
+  ]
+ },
+ {
+  "name": "Djylian N'Guessan",
+  "born": "2008-08-30",
+  "injuries": [
+   {
+    "type": "hamstring",
+    "from": "2025-07",
+    "days": 80,
+    "note": "muscle (hamstring) injury early July to late September 2025 at Saint-Étienne"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://us.soccerway.com/player/n-guessan-djyilian/WGEwWFag/injury-history",
+   "https://www.sportsdunia.com/football-players/djylian-nguessan-injuries"
+  ]
+ },
+ {
+  "name": "Franz-Ethan Meichtry",
+  "born": "2005-07-08",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2026-04",
+    "days": 7,
+    "note": "unspecified injury from 29 April 2026, about a week"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.sportsdunia.com/football-players/franz-ethan-meichtry-injuries",
+   "https://www.flashscore.com/player/meichtry-franz-ethan/AghrVcil/injury-history"
+  ]
+ },
+ {
+  "name": "Rafael Pinto Pedrosa",
+  "born": "2007-09-30",
+  "injuries": [],
+  "prone": null,
+  "confidence": "low",
+  "sources": [
+   "https://www.livesport.com/en/player/pinto-pedrosa-rafael/za6eaoT4/"
+  ]
+ },
+ {
+  "name": "Yanis Musuayi",
+  "born": "2007-06-26",
+  "injuries": [],
+  "prone": null,
+  "confidence": "low",
+  "sources": [
+   "https://www.rotowire.com/soccer/player/yanis-musuayi-48912"
+  ]
+ },
+ {
+  "name": "Cyriaque Irié",
+  "born": "2005-06-20",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2025-09",
+    "days": 67,
+    "note": "illness (malaria), 11 September to 17 November 2025"
+   },
+   {
+    "type": "other",
+    "from": "2026-09",
+    "days": 12,
+    "note": "injury 20.09.2026 to 02.10.2026"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.soccerway.com/player/irie-cyriaque/jqI1zNGn/injury-history",
+   "https://www.sportsdunia.com/football-players/cyriaque-irie-injuries"
+  ]
+ },
+ {
+  "name": "Mario Mitaj",
+  "born": "2003-08-06",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.livesoccertv.com/it/player/m-mitaj/419447/"
+  ]
+ },
+ {
+  "name": "Kareem Tunde",
+  "born": "2005-08-19",
+  "injuries": [
+   {
+    "type": "groin",
+    "from": "2026-04",
+    "days": 14,
+    "note": "left long adductor muscle injury v Sevilla, missed Villarreal"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.comuniate.com/en/noticias/35858/tunde-substituted-in-the-first-half-possible-adductor-injury",
+   "https://www.afrik-foot.com/en-ng/sup-eagles-kareem-tunde-levante-villarreal"
+  ]
+ },
+ {
+  "name": "Thierno Ballo",
+  "born": "2002-01-02",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2023-09",
+    "days": 38,
+    "note": "injury 13.09.2023 to 21.10.2023"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.livesport.com/en/player/ballo-thierno/bL4wwdGs/"
+  ]
+ },
+ {
+  "name": "Roy Revivo",
+  "born": "2003-05-22",
+  "injuries": [
+   {
+    "type": "knee",
+    "from": "2024-09",
+    "days": 60,
+    "note": "knee injury September to November 2024"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.soccerway.com/player/revivo-roy/ncIonLFn/injury-history",
+   "https://www.futbolfantasy.com/laliga/noticias/152075-roy-revivo-vuelve-a-elche-tras-notar-molestias-con-israel"
+  ]
+ },
+ {
+  "name": "Marezi",
+  "born": "2003-08-04",
+  "injuries": [
+   {
+    "type": "calf",
+    "from": "2026-09",
+    "days": null,
+    "note": "calf injury September 2026 (stats site)"
+   },
+   {
+    "type": "muscle",
+    "from": "2026-11",
+    "days": 84,
+    "note": "quad injury, 12 weeks, no surgery needed"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.portsmouth.co.uk/sport/football/portsmouth-fc/portsmouth-fc-news-injury-latest-marko-milovanovic-iyad-mohamed-9336654",
+   "https://www.diretta.it/giocatore/marezi/Y9vWlK55/storico-infortuni/"
+  ]
+ },
+ {
+  "name": "Deniz Ofli",
+  "born": "2007-03-29",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.flashscore.com/player/ofli-deniz/K4BZeO2P/"
+  ]
+ },
+ {
+  "name": "Thalys",
+  "born": "2005-02-22",
+  "injuries": [
+   {
+    "type": "other",
+    "from": "2026-01",
+    "days": 7,
+    "note": "injury Jan 02 to Jan 09, 2026"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.soccerway.com/player/thalys/QN7BEH4h/injury-history"
+  ]
+ },
+ {
+  "name": "Hugo Picard",
+  "born": "2003-05-09",
+  "injuries": [],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://www.rotowire.com/soccer/player/hugo-picard-46843"
+  ]
+ },
+ {
+  "name": "Moussa N'Diaye",
+  "born": "2002-06-18",
+  "injuries": [
+   {
+    "type": "groin",
+    "from": null,
+    "days": null,
+    "note": "pubic/groin surgery in 2024 at Anderlecht, prolonged absence"
+   },
+   {
+    "type": "other",
+    "from": "2025-03",
+    "days": 30,
+    "note": "hip injury March-April 2025"
+   },
+   {
+    "type": "groin",
+    "from": "2026-08",
+    "days": 150,
+    "note": "persistent groin problems, no Bremen debut before end of 2026"
+   }
+  ],
+  "prone": true,
+  "confidence": "high",
+  "sources": [
+   "https://africasoccer.com/?p=670639",
+   "https://africasoccer.com/?p=54600",
+   "https://www.90min.de/werder-hoffnung-fallt-weiter-aus-erster-einsatz-erst-im-neuen-jahr",
+   "https://www.soccerway.com/player/n-diaye-moussa/C2RhJKi0/injury-history"
+  ]
+ },
+ {
+  "name": "Álvaro Núñez",
+  "born": "2000-07-07",
+  "injuries": [
+   {
+    "type": "groin",
+    "from": "2026-01",
+    "days": null,
+    "note": "pubalgia/groin injury when joining Celta, estimated return 02.03.2026"
+   },
+   {
+    "type": "groin",
+    "from": "2026-10",
+    "days": 35,
+    "note": "torn muscle fibre in adductor, 35 days and 6 matches missed"
+   },
+   {
+    "type": "other",
+    "from": "2026-12",
+    "days": null,
+    "note": "operated for appendicitis, no recovery timeframe given"
+   }
+  ],
+  "prone": null,
+  "confidence": "high",
+  "sources": [
+   "https://purple-rain.rotowire.com/soccer/headlines/alvaro-nunez-injury-completes-celta-move-498540",
+   "https://www.comuniate.com/en/noticias/34766/alvaro-nunez-talks-about-his-injury-and-explains-his-signing-with-celta",
+   "https://www.sportsdunia.com/football-players/alvaro-nunez-injuries",
+   "https://www.comuniate.com/en/noticias/39567/aspas-awaiting-tests-and-alvaro-nunez-operated-on-double-setback-for-celta"
+  ]
+ }
+]

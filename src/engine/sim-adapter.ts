@@ -6,15 +6,19 @@
  * and each player's condition at the final whistle.
  */
 import { buildTeamSheet, createMatch, finalConditions, finalize, simulateToEnd } from "./match";
+import { clubRotation } from "./match/lineup";
 import { FORMATIONS } from "./match/formations";
 import type { MatchInput, MatchPlayerInput, TeamSheet } from "./match/types";
 import { ratingInPosition } from "./ratings";
 import type { MatchContext, MatchSimulator, SimulatedMatch } from "./season";
 import type { Club, Player } from "./types";
 import type { UserLineup } from "./world";
+import { daysBetween } from "./calendar";
+import { INJURY_TUNING, injuryRisk, medicalOf } from "./injuries";
+import type { InjuryRisk } from "./match/types";
 
-function toInput(p: Player & { form?: number }): MatchPlayerInput {
-  return { id: p.id, name: p.name, attrs: p.attrs, positions: p.positions, condition: p.condition, morale: p.morale, form: p.form };
+function toInput(p: Player & { form?: number; risk?: InjuryRisk }): MatchPlayerInput {
+  return { id: p.id, name: p.name, attrs: p.attrs, positions: p.positions, condition: p.condition, morale: p.morale, form: p.form, ...(p.risk ? { risk: p.risk } : {}) };
 }
 
 /**
@@ -68,10 +72,19 @@ export function matchInput(ctx: MatchContext): MatchInput {
   const sheet = (side: "home" | "away"): TeamSheet => {
     const club = side === "home" ? ctx.home : ctx.away;
     const raw = side === "home" ? ctx.homeSquad : ctx.awaySquad;
-    // The hidden form rides along on a copy, so the saved players are untouched.
-    const squad = ctx.form ? raw.map((p) => ({ ...p, form: ctx.form!(p.id) })) : raw;
+    // Hidden form and injury risk ride along on a copy, so the saved players are untouched.
+    const squad = raw.map((p) => {
+      const m = medicalOf(p);
+      return {
+        ...p,
+        ...(ctx.form ? { form: ctx.form(p.id) } : {}),
+        risk: injuryRisk(p, ctx.date, true),
+        // Played three days ago or less, or carrying a heavy workload: a candidate for a rest.
+        congested: (!!m.lastMatch && daysBetween(m.lastMatch, ctx.date) <= 3) || (m.load ?? 0) > INJURY_TUNING.loadFrom + 100,
+      };
+    });
     if (ctx.userLineup?.side === side) return sheetFromUserLineup(club, squad, ctx.userLineup.lineup);
-    return buildTeamSheet(club.id, squad, club.tactics, { date: ctx.date });
+    return buildTeamSheet(club.id, squad, club.tactics, { date: ctx.date, rotation: clubRotation(club) });
   };
   const home = sheet("home");
   const away = sheet("away");

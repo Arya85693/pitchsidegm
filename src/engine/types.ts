@@ -71,11 +71,51 @@ export interface Contract {
   expires: number;     // the year the contract ends (on 30 June of that year)
 }
 
+/** Kinds of injury the game knows (injuries.ts holds how common and how long each is). */
+export type InjuryType =
+  | "hamstring" | "groin" | "calf" | "thigh" | "muscle" | "knock" | "ankle" | "knee" | "acl"
+  | "meniscus" | "achilles" | "foot" | "back" | "fracture" | "head" | "upper"
+  /** Not an injury, but it keeps him out the same way. */
+  | "illness";
+
 export interface Injury {
   description: string; // e.g. "Hamstring injury"
   until: string;       // ISO date the player is expected back
   since?: string;      // ISO date it happened (unknown for injuries carried over from real life)
   fixtureId?: string;  // the match it happened in, for injuries picked up in the game
+  type?: InjuryType;   // unknown for injuries carried over from real life
+}
+
+/** One past injury, for the re-injury window and the player page. */
+export interface InjuryRecord {
+  type: InjuryType | "other";
+  description: string;
+  from: string;        // ISO date
+  days: number;
+}
+
+/**
+ * Hidden medical profile (injuries.ts). Proneness has two parts: `fragility`, the stable
+ * build (1 = typical; from the player's real record), and `recent`, injury days lately,
+ * which rises with every injury and halves each year he stays fit.
+ */
+export interface Medical {
+  fragility: number;
+  recent: number;
+  log: InjuryRecord[];
+  /** Last match he played in (congestion). */
+  lastMatch?: string;
+  /** Recent match minutes, halving every 10 days: overuse raises his risk (injuries.ts). */
+  load?: number;
+  /** The injury he last came back from, and when (re-injury window). */
+  returned?: { type: InjuryType | "other"; date: string } | null;
+  /** Overall points a long injury will cost him this summer ("never the same"). */
+  setback?: number;
+  /** Must retire this summer: a career-ending injury or a medical condition (very rare). */
+  retiring?: "injury" | "condition";
+  /** In the world file only: recent injury days as they stood when the season began
+   *  (a Start of Season save uses this and drops later injuries from the record). */
+  atSeasonStart?: { recent: number };
 }
 
 /** A player's totals for one season in one competition. */
@@ -118,6 +158,11 @@ export interface Player {
   contract: Contract;
   value: number;               // market value in euros
   injury: Injury | null;
+  /** Hidden injury proneness and record. Missing for older saves: injuries.ts fills a default. */
+  medical?: Medical;
+  /** Hidden: how the player's season is going apart from his ratings (1 = normal; a slump
+   *  is below 1). Drawn each summer (development.ts). */
+  seasonForm?: number;
   morale: number;              // 0 to 100, 60 = content
   condition: number;           // 0 to 100 match fitness
   /** Date the player joined the current club (ISO). */
@@ -197,6 +242,11 @@ export interface Club {
   shortName: string;
   abbrev: string;          // three letters, e.g. "MCI"
   leagueId: string;
+  /** Last emergency signing outside a window (transfers/ai.ts: at most one a month). */
+  lastEmergencySigning?: string;
+  /** How much the manager rotates: a player who played three days ago (or is overworked)
+   *  counts this much less when the team is picked. From real minutes (pipeline/rotation.py). */
+  rotation?: number;
   country: string;         // country code
   colors: ClubColors;
   badgeUrl: string | null; // remote image; the UI falls back to a monogram
@@ -302,7 +352,16 @@ export interface MatchResult {
   events: MatchEvent[];
   players: PlayerMatchLine[];
   /** Injuries picked up in this match: player id and days out. */
-  injuries: { playerId: string; days: number; description: string }[];
+  injuries: MatchInjury[];
+}
+
+export interface MatchInjury {
+  playerId: string;
+  days: number;
+  description: string;
+  type?: InjuryType;
+  /** Same injury again soon after coming back. */
+  recurrence?: boolean;
 }
 
 export interface Fixture {

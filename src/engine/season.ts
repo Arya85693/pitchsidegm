@@ -10,7 +10,8 @@ import { estimateOpeningBooks } from "./fairplay-books";
 import { fairPlayReview } from "./fairplay";
 import { driftRecruitment, initRecruitment, matchForm, settleSigning, surpriseStories } from "./settling";
 import { addDays, daysBetween, seasonName, seasonStartYear, weekday } from "./calendar";
-import { hashSeed } from "./rng";
+import { chance, createRng, hashSeed } from "./rng";
+import { addMatchLoad, fadeRecent, INJURY_TUNING, injuryRisk, recordIllness, recordInjury, returnFromInjury, rollIllness, rollInjury } from "./injuries";
 import { generateLeagueFixtures, standardCalendar } from "./schedule";
 import { buildTable } from "./table";
 import type {
@@ -26,7 +27,7 @@ import { playingTimeMorale } from "./morale";
 import { closeSeasonFinances, financeDay, initFinances } from "./finance";
 import { marketDay } from "./transfers/ai";
 import { endLoans, expireContracts } from "./transfers/market";
-import { injuryNews, leagueMatchStory, postNews, tableFor, userMatchReport, weeklyRoundups } from "./news";
+import { injuryNews, injuryStory, leagueMatchStory, postNews, tableFor, userMatchReport, weeklyRoundups } from "./news";
 import { advanceCompetitions, competitionsComplete, createSeasonCompetitions } from "./competitions";
 import { promoteAndRelegate, startPlayoffs } from "./pyramid";
 
@@ -127,6 +128,7 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
       // Real injuries are kept at the start of every save. In a Start of Season save,
       // the time left on each injury counts from the save's start date.
       injury: p.injury ? shiftInjury(p.injury, clone.version, startDate, opts.startMode) : null,
+      ...(p.medical ? { medical: startMedical(p.medical, clone.seasonStart, opts.startMode) } : {}),
     };
   }
 
@@ -240,6 +242,13 @@ export function europeQualifiers(world: GameWorld, record: SeasonRecord | null):
   return out;
 }
 
+/** A Start of Season save forgets injuries from after the season began. */
+function startMedical(m: NonNullable<Player["medical"]>, seasonStart: string, mode: StartMode): NonNullable<Player["medical"]> {
+  const { atSeasonStart, ...rest } = m;
+  if (mode === "live" || !atSeasonStart) return rest;
+  return { ...rest, recent: atSeasonStart.recent, log: rest.log.filter((r) => r.from < seasonStart) };
+}
+
 function shiftInjury(injury: NonNullable<Player["injury"]>, snapshotDate: string, startDate: string, mode: StartMode) {
   if (mode === "live") return injury;
   const daysLeft = Math.max(1, daysBetween(snapshotDate, injury.until));
@@ -321,6 +330,7 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
     startPlayoffs(world, (id) => leagueTable(world, id));
   }
 
+  trainingInjuries(world, date);
   financeDay(world, date, todays);
   const market = marketDay(world, date);
   recoverOvernight(world, date);
@@ -373,8 +383,8 @@ export function matchContext(world: GameWorld, fixture: Fixture, byClub = player
     fixture,
     home: world.clubs[fixture.homeId],
     away: world.clubs[fixture.awayId],
-    homeSquad: (byClub.get(fixture.homeId) ?? []).filter((p) => isAvailable(p, date)),
-    awaySquad: (byClub.get(fixture.awayId) ?? []).filter((p) => isAvailable(p, date)),
+    homeSquad: matchSquad(byClub.get(fixture.homeId) ?? [], date),
+    awaySquad: matchSquad(byClub.get(fixture.awayId) ?? [], date),
     userLineup:
       isUser && world.userLineup
         ? { side: fixture.homeId === userId ? "home" : "away", lineup: world.userLineup }
@@ -383,6 +393,18 @@ export function matchContext(world: GameWorld, fixture: Fixture, byClub = player
     date,
     form: (id) => matchForm(world, world.players[id], date),
   };
+}
+
+/**
+ * The players a club can pick from today. In an injury crisis with fewer than eleven fit, the
+ * ones closest to coming back are added (and play only if needed to make up the eleven).
+ */
+function matchSquad(all: Player[], date: string): Player[] {
+  const fit = all.filter((p) => isAvailable(p, date));
+  if (fit.length >= 11) return fit;
+  const back = (p: Player) => p.injury?.until ?? "";
+  const rest = all.filter((p) => !fit.includes(p)).sort((a, b) => (back(a) < back(b) ? -1 : back(a) > back(b) ? 1 : 0));
+  return [...fit, ...rest.slice(0, 11 - fit.length)];
 }
 
 function playersByClub(world: GameWorld): Map<string, Player[]> {
@@ -457,17 +479,22 @@ function applyMatch(world: GameWorld, fixture: Fixture, sim: SimulatedMatch, byC
     }
   }
 
+  for (const line of result.players) {
+    const p = line.minutes > 0 ? world.players[line.playerId] : undefined;
+    if (p) addMatchLoad(p, fixture.date, line.minutes);
+  }
+
   // Playing time: regulars left out lose morale, everyone else drifts back to content.
   const featured = new Set(result.players.filter((l) => l.minutes > 0).map((l) => l.playerId));
   for (const clubId of [fixture.homeId, fixture.awayId]) {
     playingTimeMorale(byClub.get(clubId) ?? [], featured, (p) => isAvailable(p, fixture.date));
   }
 
+  const injuryRng = createRng(hashSeed(world.meta.seed, "injury", fixture.id));
   for (const inj of result.injuries) {
     const p = world.players[inj.playerId];
     if (!p) continue;
-    const until = addDays(fixture.date, inj.days);
-    if (!p.injury || p.injury.until < until) p.injury = { description: inj.description, until, since: fixture.date, fixtureId: fixture.id };
+    recordInjury(p, inj, fixture.date, injuryRng, fixture.id);
   }
 
   const keyTypes = new Set(["goal", "own_goal", "penalty_goal", "penalty_miss", "red", "sub", "injury"]);
@@ -500,12 +527,37 @@ function seasonStatsFor(p: Player, season: string, clubId: string, competitionId
   return s;
 }
 
+/**
+ * Injuries in training and illness: each fit player at a club runs a small daily risk (about
+ * half of all injuries come from training). Nobody trains in the June break.
+ */
+export function trainingInjuries(world: GameWorld, date: string): void {
+  const md = date.slice(5);
+  if (md >= "06-01" && md < "07-05") return;
+  const rng = createRng(hashSeed(world.meta.seed, "training", date));
+  const base = INJURY_TUNING.trainingPerDay;
+  const winter = md >= "12-01" || md < "03-01";
+  const illness = INJURY_TUNING.illnessPerDay * (winter ? 2 : 1);
+  for (const p of Object.values(world.players)) {
+    if (!p.clubId || p.retired || (p.injury && p.injury.until > date)) continue;
+    if (chance(rng, illness)) {
+      const ill = rollIllness(rng);
+      recordIllness(p, ill, date);
+      continue;
+    }
+    const risk = injuryRisk(p, date);
+    if (!chance(rng, base * (risk.muscle * (1 - INJURY_TUNING.trainingContact) + risk.contact * INJURY_TUNING.trainingContact))) continue;
+    const inj = rollInjury(rng, "training", risk);
+    recordInjury(p, inj, date, rng);
+    injuryStory(world, p.id, inj.days, inj.description, date, inj.recurrence, true);
+  }
+}
+
 function recoverOvernight(world: GameWorld, date: string): void {
   const t = SEASON_TUNING;
   for (const p of Object.values(world.players)) {
-    if (p.injury && p.injury.until <= date) {
-      p.injury = null;
-    }
+    if (p.injury && p.injury.until <= date) returnFromInjury(p, date);
+    if (p.medical) fadeRecent(p.medical);
     if (p.condition < 100) {
       const age = ageOn(p.birthDate, date);
       const ageSlow = age > 30 ? (age - 30) * 0.4 : 0;
