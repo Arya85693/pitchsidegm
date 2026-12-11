@@ -17,6 +17,7 @@
  * Everything draws from a random generator seeded by the save seed and the season, so
  * the same save always develops the same way.
  */
+import { generatedName } from "./names";
 import { postNews } from "./news";
 import { daysInjuredBetween, medicalOf } from "./injuries";
 import { addDays, seasonStartYear } from "./calendar";
@@ -428,14 +429,6 @@ export function academyNation(world: GameWorld, club: Club, pools: NamePools, rn
   return options.length ? pick(rng, options) : club.country;
 }
 
-export function uniqueName(pool: { first: string[]; last: string[] }, taken: Set<string>, rng: Rng): string {
-  for (let i = 0; i < 20; i++) {
-    const name = `${pick(rng, pool.first)} ${pick(rng, pool.last)}`;
-    if (!taken.has(name)) return name;
-  }
-  return `${pick(rng, pool.first)} ${pick(rng, pool.last)}`;
-}
-
 export function youthPlayer(
   world: GameWorld,
   club: Club,
@@ -462,7 +455,7 @@ export function youthPlayer(
   // Athletic Club's squad is filled from the Basque Country (academy.ts).
   const nation = isAthletic(club) && pools.byNation.ESP ? "ESP" : academyNation(world, club, pools, rng);
   const pool = pools.byNation[nation] ?? Object.values(pools.byNation)[0];
-  const name = uniqueName(pool, taken, rng);
+  const name = generatedName(nation, pool, taken, rng, isAthletic(club) ? "basque" : undefined);
   taken.add(name);
 
   const player: Player = {

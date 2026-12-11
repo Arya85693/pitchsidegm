@@ -11,7 +11,9 @@
  *
  * Animation: the engine moves in steps of a few game seconds. Between two steps every
  * dot and the ball glide from where they were to where they are now, so the motion is
- * smooth at any speed.
+ * smooth at any speed. At 1× a match lasts about five minutes; attacks in the box, shots and
+ * penalties play slower, and a goal holds the picture for a moment. At 4× and 8× the
+ * commentary keeps only chances, cards, goals and changes.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -25,9 +27,21 @@ import { ClubBadge, Empty } from "../components/bits";
 import { GoalList, isGoal } from "../components/GoalList";
 import { ovr } from "../lib/select";
 
-/** Game seconds that pass per real second at 1× (90 minutes ≈ 3 minutes). */
-const BASE_RATE = 30;
+/** Game seconds that pass per real second at 1× (90 minutes ≈ 5 minutes). */
+const BASE_RATE = 18;
 const SPEEDS = [1, 2, 4, 8] as const;
+type Speed = (typeof SPEEDS)[number];
+
+/** Big moments: how fast they play at each speed, and how long a goal holds the picture. */
+const MOMENTS = {
+  /** Speed multiplier during a big moment: 1× plays at 60%, faster speeds at half speed. */
+  rate: (speed: Speed) => (speed === 1 ? 0.6 : speed / 2),
+  /** Real seconds the picture stays still after a goal. */
+  goalHold: (speed: Speed) => (speed <= 2 ? 2 : 1),
+  /** Points of the ball's recent path drawn behind it. */
+  trail: 8,
+};
+const BIG_ACTIONS = new Set(["shot", "header", "penalty", "through_ball", "cross"]);
 
 interface Dot { id: string; side: Side; x: number; y: number; px: number; py: number }
 
@@ -51,7 +65,13 @@ export function LiveMatchScreen() {
   }
 
   const [paused, setPaused] = useState(true);
-  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(2);
+  const [speed, setSpeed] = useState<Speed>(1);
+  const speedRef = useRef<Speed>(1);
+  speedRef.current = speed;
+  const [hover, setHover] = useState<{ id: string; left: number; top: number } | null>(null);
+  const bigMoment = useRef(false); // the step being animated is a big moment
+  const holdUntil = useRef(0); // performance.now() until which the picture holds after a goal
+  const trail = useRef<{ x: number; y: number }[]>([]);
   const [, setFrame] = useState(0); // forces the scoreboard to re-render
   const [feed, setFeed] = useState<{ key: number; minute: string; text: string; side: Side | null; kind: string }[]>([]);
   const [panel, setPanel] = useState<"subs" | "tactics" | null>(null);
@@ -68,6 +88,16 @@ export function LiveMatchScreen() {
   const home = fixture ? world.clubs[fixture.homeId] : null;
   const away = fixture ? world.clubs[fixture.awayId] : null;
   const colours = useMemo(() => (home && away ? kitColours(home, away) : null), [home, away]);
+  // Shirt numbers, for the dots.
+  const numbers = useMemo(() => {
+    const out = new Map<string, number>();
+    const s = stateRef.current;
+    if (s) for (const p of [...s.home.players, ...s.away.players]) {
+      const n = world.players[p.id]?.shirtNumber;
+      if (n != null) out.set(p.id, n);
+    }
+    return out;
+  }, [world.players]);
 
   const pushFeed = useCallback((items: { minute: string; text: string; side: Side | null; kind: string }[]) => {
     if (items.length === 0) return;
@@ -114,13 +144,16 @@ export function LiveMatchScreen() {
     }
     tickLength.current = Math.max(1.5, Math.min(8, res.action?.seconds ?? 3));
     tickProgress.current = 0;
+    bigMoment.current = (!!res.action && BIG_ACTIONS.has(res.action.type)) || inBox(s.ball.x, s.ball.y);
+    if (res.events.some(isGoal)) holdUntil.current = performance.now() + MOMENTS.goalHold(speedRef.current) * 1000;
+    const quiet = speedRef.current >= 4; // at 4× and 8× keep only the key moments
     const items = res.events
       .map((e) => {
         const d = describe(e);
         return d ? { minute: e.addedTime ? `${e.minute}+${e.addedTime}'` : `${e.minute}'`, side: e.side, ...d } : null;
       })
       .filter((x): x is NonNullable<typeof x> => !!x);
-    if (items.length === 0 && res.action && (res.action.type === "shot" || res.action.type === "header" || res.action.type === "through_ball" || res.action.type === "cross") && res.action.text) {
+    if (!quiet && items.length === 0 && res.action && (res.action.type === "shot" || res.action.type === "header" || res.action.type === "through_ball" || res.action.type === "cross") && res.action.text) {
       const mm = matchMinute(s);
       items.push({ minute: mm.added ? `${mm.minute}+${mm.added}'` : `${mm.minute}'`, side: res.action.side, text: res.action.text, kind: "play" });
     }
@@ -160,8 +193,9 @@ export function LiveMatchScreen() {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const s = stateRef.current;
-      if (s && !paused && s.phase !== "full_time") {
-        tickProgress.current += (dt * BASE_RATE * speed) / tickLength.current;
+      if (s && !paused && s.phase !== "full_time" && now >= holdUntil.current) {
+        const rate = bigMoment.current ? MOMENTS.rate(speed) : speed;
+        tickProgress.current += (dt * BASE_RATE * rate) / tickLength.current;
         let guard = 0;
         while (tickProgress.current >= 1 && guard++ < 20) {
           const carry = tickProgress.current - 1;
@@ -171,12 +205,12 @@ export function LiveMatchScreen() {
         }
         setFrame((f) => (f + 1) % 1_000_000);
       }
-      draw(canvasRef.current, dots.current, ball.current, Math.min(1, tickProgress.current), colours, stateRef.current);
+      draw(canvasRef.current, dots.current, ball.current, Math.min(1, tickProgress.current), colours, stateRef.current, numbers, trail.current);
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [paused, speed, advance, colours]);
+  }, [paused, speed, advance, colours, numbers]);
 
   if (!fixture || !home || !away || !colours) return <Empty>Match not found.</Empty>;
   if (fixture.result) return <Empty>This match has already been played.</Empty>;
@@ -282,7 +316,18 @@ export function LiveMatchScreen() {
           </div>
         </div>
 
-        <canvas ref={canvasRef} width={1050} height={680} className="w-full rounded-lg border border-line-strong bg-pitch" />
+        <div className="relative">
+          <canvas
+            ref={canvasRef}
+            width={1050}
+            height={680}
+            className="w-full rounded-lg border border-line-strong bg-pitch"
+            onMouseMove={(e) => setHover(dotAt(e, canvasRef.current, dots.current, tickProgress.current))}
+            onClick={(e) => setHover(dotAt(e, canvasRef.current, dots.current, tickProgress.current))}
+            onMouseLeave={() => setHover(null)}
+          />
+          {hover && <DotInfo s={s} id={hover.id} left={hover.left} top={hover.top} />}
+        </div>
 
         {/* Controls */}
         <div className="card flex flex-wrap items-center gap-2 px-3 py-2">
@@ -482,13 +527,67 @@ function syncDots(s: MatchState, map: Map<string, Dot>) {
   for (const id of [...map.keys()]) if (!seen.has(id)) map.delete(id);
 }
 
-/** Kit colours: home primary; away primary unless it clashes, then away secondary. */
+/** Kit colours: home primary; away primary unless it clashes, then away secondary. Each
+ *  goalkeeper wears a colour far from both outfield kits. */
 function kitColours(home: Club, away: Club) {
   const h = home.colors.primary;
   let a = away.colors.primary;
   if (colourDistance(h, a) < 120) a = away.colors.secondary;
   if (colourDistance(h, a) < 120) a = "#f2f2f2";
-  return { home: h, away: a };
+  const keepers = ["#f4d03f", "#39d0a8", "#b26df2", "#1b1b1b", "#ff7ab6", "#7fd8ff"]
+    .map((c) => ({ c, d: Math.min(colourDistance(c, h), colourDistance(c, a)) }))
+    .sort((x, y) => y.d - x.d);
+  return { home: h, away: a, homeKeeper: keepers[0].c, awayKeeper: keepers[1].c };
+}
+type Colours = ReturnType<typeof kitColours>;
+
+/** Black or white text, whichever reads better on a colour. */
+function inkOn(c: string): string {
+  const [r, g, b] = hex(c);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#111" : "#fff";
+}
+
+/** Inside either penalty area. */
+function inBox(x: number, y: number): boolean {
+  return (x <= 15.7 || x >= 84.3) && y >= 20.3 && y <= 79.7;
+}
+
+// Canvas layout shared by draw() and dotAt().
+const PAD = 25;
+const DOT = 14;
+
+/** The dot under the pointer, with where to show its card (CSS pixels within the canvas box). */
+function dotAt(
+  e: React.MouseEvent<HTMLCanvasElement>, canvas: HTMLCanvasElement | null, dots: Map<string, Dot>, t: number,
+): { id: string; left: number; top: number } | null {
+  if (!canvas) return null;
+  const box = canvas.getBoundingClientRect();
+  const scale = canvas.width / box.width;
+  const cx = (e.clientX - box.left) * scale;
+  const cy = (e.clientY - box.top) * scale;
+  const e2 = ease(Math.min(1, t));
+  let best: { id: string; d: number } | null = null;
+  for (const d of dots.values()) {
+    const x = PAD + ((d.px + (d.x - d.px) * e2) / 100) * (canvas.width - 2 * PAD);
+    const y = PAD + ((d.py + (d.y - d.py) * e2) / 100) * (canvas.height - 2 * PAD);
+    const dist = Math.hypot(x - cx, y - cy);
+    if (dist <= DOT * 1.8 && (!best || dist < best.d)) best = { id: d.id, d: dist };
+  }
+  return best ? { id: best.id, left: e.clientX - box.left, top: e.clientY - box.top } : null;
+}
+
+/** A small card for the dot under the pointer: name, position, rating so far and fitness. */
+function DotInfo({ s, id, left, top }: { s: MatchState; id: string; left: number; top: number }) {
+  const p = s.home.pitch.find((x) => x.id === id) ?? s.away.pitch.find((x) => x.id === id);
+  if (!p) return null;
+  return (
+    <div className="pointer-events-none absolute z-10 rounded border border-line-strong bg-raised px-2.5 py-1.5 text-xs shadow-lg" style={{ left: left + 14, top: top + 14 }}>
+      <p className="font-semibold text-sm">{p.name}</p>
+      <p className="num text-muted">
+        {p.role} · rating {liveRating(s, p).toFixed(1)} · fitness {Math.round(p.condition)}%{p.yellow ? " · booked" : ""}
+      </p>
+    </div>
+  );
 }
 
 function colourDistance(a: string, b: string): number {
@@ -510,16 +609,18 @@ function draw(
   dots: Map<string, Dot>,
   ball: { x: number; y: number; px: number; py: number },
   t: number,
-  colours: { home: string; away: string } | null,
+  colours: Colours | null,
   s: MatchState | null,
+  numbers: Map<string, number>,
+  trail: { x: number; y: number }[],
 ) {
   if (!canvas || !colours || !s) return;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const W = canvas.width;
   const H = canvas.height;
-  const px = (x: number) => 25 + (x / 100) * (W - 50);
-  const py = (y: number) => 25 + (y / 100) * (H - 50);
+  const px = (x: number) => PAD + (x / 100) * (W - 2 * PAD);
+  const py = (y: number) => PAD + (y / 100) * (H - 2 * PAD);
 
   // Grass with mowing stripes.
   ctx.fillStyle = "#1d6a3d";
@@ -544,26 +645,62 @@ function draw(
     ctx.fillRect(side ? px(100) : px(0) - 8, py(44.6), 8, py(55.4) - py(44.6));
   }
 
-  // Players.
+  // Players: kit colour (keepers in their own colour), shirt number inside, the ball carrier
+  // ringed and named.
   const carrier = s.carrierId;
+  const e = ease(t);
+  const roles = new Map<string, { gk: boolean; name: string }>();
+  for (const team of [s.home, s.away]) for (const p of team.pitch) roles.set(p.id, { gk: p.role === "GK", name: p.name });
+  let carrierAt: { x: number; y: number; name: string } | null = null;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
   for (const d of dots.values()) {
-    const e = ease(t);
-    const x = d.px + (d.x - d.px) * e;
-    const y = d.py + (d.y - d.py) * e;
+    const x = px(d.px + (d.x - d.px) * e);
+    const y = py(d.py + (d.y - d.py) * e);
+    const info = roles.get(d.id);
+    const fill = info?.gk ? (d.side === "home" ? colours.homeKeeper : colours.awayKeeper) : d.side === "home" ? colours.home : colours.away;
     ctx.beginPath();
-    ctx.arc(px(x), py(y), 11, 0, Math.PI * 2);
-    ctx.fillStyle = d.side === "home" ? colours.home : colours.away;
+    ctx.arc(x, y, DOT, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
     ctx.fill();
     ctx.lineWidth = d.id === carrier ? 3 : 1.5;
     ctx.strokeStyle = d.id === carrier ? "#FF6B2C" : "rgba(0,0,0,0.55)";
     ctx.stroke();
+    const n = numbers.get(d.id);
+    if (n != null) {
+      ctx.font = "700 16px 'Barlow Condensed', sans-serif";
+      ctx.fillStyle = inkOn(fill);
+      ctx.fillText(String(n), x, y + 1);
+    }
+    if (d.id === carrier && info) carrierAt = { x, y, name: info.name };
   }
+  if (carrierAt) {
+    const label = carrierAt.name.split(" ").slice(-1)[0];
+    ctx.font = "600 15px 'Barlow Condensed', sans-serif";
+    const w = ctx.measureText(label).width + 10;
+    ctx.fillStyle = "rgba(14,26,20,0.7)";
+    ctx.fillRect(carrierAt.x - w / 2, carrierAt.y - DOT - 22, w, 18);
+    ctx.fillStyle = "#EEF3EC";
+    ctx.fillText(label, carrierAt.x, carrierAt.y - DOT - 12);
+  }
+  ctx.textAlign = "start";
+  ctx.textBaseline = "alphabetic";
 
-  // Ball and its shadow.
-  const e = ease(t);
+  // Ball, with a fading trail of where it has just been, and its shadow.
   const bx = ball.px + (ball.x - ball.px) * e;
   const by = ball.py + (ball.y - ball.py) * e;
   const lift = Math.sin(Math.PI * t) * Math.min(14, Math.hypot(ball.x - ball.px, ball.y - ball.py) * 0.5);
+  const lastPoint = trail[trail.length - 1];
+  if (!lastPoint || Math.hypot(lastPoint.x - bx, lastPoint.y - by) > 0.8) {
+    trail.push({ x: bx, y: by });
+    if (trail.length > MOMENTS.trail) trail.shift();
+  }
+  for (let i = 0; i < trail.length; i++) {
+    ctx.beginPath();
+    ctx.arc(px(trail[i].x), py(trail[i].y), 2 + (3 * i) / trail.length, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${(0.35 * (i + 1)) / trail.length})`;
+    ctx.fill();
+  }
   ctx.beginPath();
   ctx.ellipse(px(bx), py(by) + 3, 6, 3, 0, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(0,0,0,0.35)";

@@ -219,10 +219,13 @@ def real_youth(players: list[dict], clubs: list[dict], leagues: list[dict], prof
                 continue
         except ValueError:
             continue
+        name = re.sub(r"\s*\(\d+\)$", "", r["player_name"] or "").strip()
+        if not name:  # a few records carry no name
+            continue
         nat = code_of(r["citizenship"], club)
         height = float(r["height"] or 0) or None
         out[f"r{r['player_id']}"] = {
-            "id": f"yr{r['player_id']}", "name": re.sub(r"\s*\(\d+\)$", "", r["player_name"]).strip(),
+            "id": f"yr{r['player_id']}", "name": name,
             "birthDate": r["date_of_birth"], "nationality": nat, "position": POSITIONS.get(r["position"]),
             "height": round(height) if height and height > 140 else None, "clubId": club, "level": 0,
             "basque": basque_place(r["place_of_birth"]) or club == club_by_name.get("Athletic Club"),

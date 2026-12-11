@@ -80,6 +80,10 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - The bottom tenth sit deep.
   - Everyone else plays balanced.
 - **Substitutions:** tired players come off at 58, 68, 76 and 84 minutes, and a losing side adds an attacker. A side can make 5 substitutions.
+- **Watching your match:** at 1× a match lasts about 5 minutes (2× about 3, 4× about 1½, 8× about 45 seconds, or skip to the end).
+  - Big moments play slower: attacks in the box, crosses, through balls, shots and penalties run at 60% at 1× and at half speed otherwise. After a goal the picture holds for 2 seconds (1 second at 4× and 8×).
+  - At 4× and 8× the commentary keeps only chances, cards, goals, injuries and substitutions.
+  - Each dot shows the shirt number; keepers wear their own colour; the player on the ball is ringed and named; the ball leaves a short fading trail. Point at a dot (or tap it) for his name, position, rating so far and fitness.
 - **The assistant (your matches):** when you pause and open Subs or Tactics, the assistant lists up to three suggestions, each with its reason and a button that makes the change. It reads only the match so far and never changes a result.
   - **Injuries:** an injured player plays at 85%, so he is replaced first, a keeper with a keeper. The match pauses and opens Subs when one of your players is hurt.
   - **Booked players** who are struggling or keep fouling.
@@ -290,6 +294,8 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - The academy rating (37 to 83) comes from real records: how many of today's top-flight players came through the club, and how good they are. Best: Real Madrid 83, Manchester City, Chelsea and Barcelona 82. It drifts a little each season with the players the academy produces.
   - A save starts with the real academy players: about 1,500 found in player records and press reports, 920 of them placed (the rest of each squad is generated). Real youth the press rates highly start with a higher potential.
   - Academies keep 16 to 20 prospects. Each summer a year group joins at 15, and places left by early promotions are filled with 16-year-olds. Generated prospects take the academy's nationality mix and are born early in the year more often (the relative-age effect).
+  - **The nationality mix** comes from each academy's real youth players and graduates, such as Juventus about half Italian, or Lyon with Portuguese, Ivorian and Guinean boys. The rest is mostly the home country, with an occasional boy from any nation in that league (an Argentine at Barcelona is possible but rare).
+  - **Names** sound like the nationality: a heritage group is drawn first (an English boy may have a South Asian, West African or Caribbean name; a Spanish boy a Latin American or Maghrebi one), then a first name and surname by how common they really are, from official birth and surname statistics. Part of the time the name comes instead from real players of that nation, for the rarer names. Athletic Club's and other Basque academies use Basque names. Data covers England, Wales, Scotland, Ireland, Northern Ireland, France, Belgium, Spain, Portugal, Italy, Germany, the Netherlands, Austria and Switzerland (sources and which figures are estimates are listed in `pipeline/data/names/`); other nations use their real players' names. Heritage shares in France and Belgium lean towards what their academies look like rather than the whole population.
   - Potential: 36 + 0.48 × the academy rating on average, with a 2% chance of a gem; never above 96. Scouts show a range that narrows each year.
   - Computer clubs promote prospects who would make the squad, or who fill a thin position, and decide at the last academy age: first team, first team and out on loan, or released. Second-division clubs promote earlier.
   - Strong academies sign the best 16- and 17-year-olds from weaker ones, paying FIFA training compensation, within FIFA's rules on minors.

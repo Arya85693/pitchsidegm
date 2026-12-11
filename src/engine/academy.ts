@@ -26,10 +26,11 @@
  * The user runs their own academy: they promote or release prospects themselves; only players at
  * the last age are decided for them.
  */
+import { generatedName } from "./names";
 import { addDays, seasonName, seasonStartYear } from "./calendar";
 import {
   DEVELOPMENT_TUNING, applyChange, clampTrait, freeShirtNumber, namePools, plannedChange,
-  positionProfiles, reestimatePotential, uniqueName, type NamePools,
+  positionProfiles, reestimatePotential, type NamePools,
 } from "./development";
 import { postNews } from "./news";
 import { isEu } from "./registration";
@@ -270,16 +271,16 @@ export function newProspect(
   let basque = false;
   if (real) {
     nation = real.nationality;
-    name = real.name;
+    name = real.name.trim() || generatedName(nation, ctx.pools.byNation[nation] ?? ctx.pools.byNation[club.country], ctx.taken, rng);
     basque = !!real.basque || isAthletic(club);
-  } else if (basqueAcademy && ctx.basque && (isAthletic(club) || next(rng) < 0.7)) {
+  } else if (basqueAcademy && (isAthletic(club) || next(rng) < 0.7)) {
     // Athletic only takes Basque boys; the other Basque academies mostly do.
     nation = next(rng) < 0.05 ? "FRA" : "ESP";
-    name = uniqueName(ctx.basque, ctx.taken, rng);
+    name = generatedName("ESP", ctx.basque ?? ctx.pools.byNation.ESP, ctx.taken, rng, "basque");
     basque = true;
   } else {
     nation = prospectNation(world, club, ctx, rng);
-    name = uniqueName(ctx.pools.byNation[nation] ?? ctx.pools.byNation[club.country] ?? Object.values(ctx.pools.byNation)[0], ctx.taken, rng);
+    name = generatedName(nation, ctx.pools.byNation[nation] ?? ctx.pools.byNation[club.country] ?? Object.values(ctx.pools.byNation)[0], ctx.taken, rng);
   }
   ctx.taken.add(name);
   const pool = ctx.pools.byNation[nation];

@@ -21,7 +21,8 @@
  *
  * On the last day of a window, clubs still over the squad limit release players.
  */
-import { keepScore, namePools, positionProfiles, retireAge, uniqueName, clampTrait, freeShirtNumber } from "../development";
+import { keepScore, namePools, positionProfiles, retireAge, clampTrait, freeShirtNumber } from "../development";
+import { generatedName } from "../names";
 import { ageOn, clampRating, overall, overallAt } from "../ratings";
 import { isAthletic, mayField } from "../academy";
 import { signingBlock, wouldBeLeftOut } from "../registration";
@@ -836,7 +837,7 @@ export function signFromAbroad(world: GameWorld, club: Club, need: SquadNeed, rn
   const year = Number(date.slice(0, 4)) - age;
   const p: Player = {
     id: newId(world, "g"),
-    name: uniqueName(pool, taken, rng),
+    name: generatedName(nation, pool, taken, rng),
     birthDate: `${year}-${String(int(rng, 1, 12)).padStart(2, "0")}-${String(int(rng, 1, 28)).padStart(2, "0")}`,
     nationality: nation,
     nationalityName: pool.name,
