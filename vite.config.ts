@@ -7,5 +7,6 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts"],
     environment: "node",
+    setupFiles: ["src/engine/testing/names-from-disk.ts"],
   },
 } as Parameters<typeof defineConfig>[0]);

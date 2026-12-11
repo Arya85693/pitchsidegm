@@ -303,7 +303,18 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - A save starts with the real academy players: about 1,500 found in player records and press reports, 920 of them placed (the rest of each squad is generated). Real youth the press rates highly start with a higher potential.
   - Academies keep 16 to 20 prospects. Each summer a year group joins at 15, and places left by early promotions are filled with 16-year-olds. Generated prospects take the academy's nationality mix and are born early in the year more often (the relative-age effect).
   - **The nationality mix** comes from each academy's real youth players and graduates, such as Juventus about half Italian, or Lyon with Portuguese, Ivorian and Guinean boys. The rest is mostly the home country, with an occasional boy from any nation in that league (an Argentine at Barcelona is possible but rare).
-  - **Names** sound like the nationality: a heritage group is drawn first (an English boy may have a South Asian, West African or Caribbean name; a Spanish boy a Latin American or Maghrebi one), then a first name and surname by how common they really are, from official birth and surname statistics. Part of the time the name comes instead from real players of that nation, for the rarer names. Athletic Club's and other Basque academies use Basque names. Data covers England, Wales, Scotland, Ireland, Northern Ireland, France, Belgium, Spain, Portugal, Italy, Germany, the Netherlands, Austria and Switzerland (sources and which figures are estimates are listed in `pipeline/data/names/`); other nations use their real players' names. Heritage shares in France and Belgium lean towards what their academies look like rather than the whole population.
+  - **Names** sound like the nationality, for all 201 nations in the data (every nationality in the game and the rest of FIFA's members):
+    - **Heritage group first.** An English boy may have a South Asian, West African or Caribbean name; a Spanish boy a Latin American or Maghrebi one; a Nigerian a Hausa, Yoruba or Igbo one. Heritage shares in France, Belgium and a few others lean towards what their academies look like rather than the whole population.
+    - **Then a first name and surname** by how common they really are. Where official birth and surname statistics exist they are used (e.g. ONS, INSEE, INE, ISTAT, SCB, SSB, Statistics Iceland, RENAPER, US Social Security and Census); elsewhere the weights are careful estimates. Each source file in `pipeline/data/names/` says which figures are which.
+    - **Rarer names:** part of the time (at most half the surnames and a fifth of the first names, native names only) the name comes from real players of that nation instead.
+    - **Customs:**
+      - Korean, Chinese, Taiwanese, Hong Kong, Vietnamese and Cambodian names are written family name first ("Kim Ji-ho").
+      - Dutch prefixes are written in lower case ("Jurre de Jong"), while Belgians keep the capital.
+      - Some Brazilians are a Júnior, Neto or Filho, or go by one name.
+      - Icelanders are -son, and Gulf names take "Al-".
+      - Nobody is called "Ahmed Ahmed".
+    - Athletic Club's and other Basque academies use Basque names.
+    - The game loads the names once (`public/data/names.json`). Without them, generated players take real players' names of their nation.
   - Potential: 36 + 0.48 × the academy rating on average, with a 2% chance of a gem; never above 96. Scouts show a range that narrows each year.
   - Computer clubs promote prospects who would make the squad, or who fill a thin position, and decide at the last academy age: first team, first team and out on loan, or released. Second-division clubs promote earlier.
   - Strong academies sign the best 16- and 17-year-olds from weaker ones, paying FIFA training compensation, within FIFA's rules on minors.

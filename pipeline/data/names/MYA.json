@@ -1,0 +1,370 @@
+{
+ "code": "MYA",
+ "sources": [
+  "Burmese naming conventions (Wikipedia: Burmese names)",
+  "Myanmar National League squad name forms (general knowledge)"
+ ],
+ "notes": "Burmese have no family names. Names are split as first = first element and last = remaining one or two syllables (e.g. 'Aung' + 'Kyaw Htet'), which recombines into realistic full names. All weights are my estimates.",
+ "groups": [
+  {
+   "id": "native",
+   "share": 1.0,
+   "first": [
+    [
+     "Aung",
+     1000
+    ],
+    [
+     "Kyaw",
+     595
+    ],
+    [
+     "Min",
+     439
+    ],
+    [
+     "Htet",
+     354
+    ],
+    [
+     "Zaw",
+     299
+    ],
+    [
+     "Win",
+     261
+    ],
+    [
+     "Myo",
+     232
+    ],
+    [
+     "Naing",
+     210
+    ],
+    [
+     "Thant",
+     192
+    ],
+    [
+     "Ye",
+     178
+    ],
+    [
+     "Hein",
+     166
+    ],
+    [
+     "Nyein",
+     155
+    ],
+    [
+     "Zin",
+     146
+    ],
+    [
+     "Phyo",
+     138
+    ],
+    [
+     "Wai",
+     131
+    ],
+    [
+     "Thet",
+     125
+    ],
+    [
+     "Soe",
+     119
+    ],
+    [
+     "Than",
+     114
+    ],
+    [
+     "Tun",
+     110
+    ],
+    [
+     "Hlaing",
+     106
+    ],
+    [
+     "Khant",
+     102
+    ],
+    [
+     "Pyae",
+     98
+    ],
+    [
+     "Sithu",
+     95
+    ],
+    [
+     "Thura",
+     92
+    ],
+    [
+     "Nay",
+     89
+    ],
+    [
+     "Kaung",
+     87
+    ],
+    [
+     "Maung",
+     84
+    ],
+    [
+     "Lin",
+     82
+    ],
+    [
+     "Zayar",
+     80
+    ],
+    [
+     "Myat",
+     78
+    ],
+    [
+     "Thiha",
+     76
+    ],
+    [
+     "Swan",
+     74
+    ],
+    [
+     "Yan",
+     73
+    ],
+    [
+     "Htoo",
+     71
+    ],
+    [
+     "Paing",
+     69
+    ],
+    [
+     "Moe",
+     68
+    ],
+    [
+     "Wunna",
+     67
+    ],
+    [
+     "Thein",
+     65
+    ],
+    [
+     "Zwe",
+     64
+    ],
+    [
+     "Sai",
+     63
+    ],
+    [
+     "Saw",
+     62
+    ],
+    [
+     "Hlwan",
+     61
+    ]
+   ],
+   "last": [
+    [
+     "Kyaw Htet",
+     1000
+    ],
+    [
+     "Min Thu",
+     555
+    ],
+    [
+     "Zaw Oo",
+     393
+    ],
+    [
+     "Thu Aung",
+     308
+    ],
+    [
+     "Htet Aung",
+     255
+    ],
+    [
+     "Ko Ko",
+     218
+    ],
+    [
+     "Naing Oo",
+     191
+    ],
+    [
+     "Paing Soe",
+     171
+    ],
+    [
+     "Lin Aung",
+     154
+    ],
+    [
+     "Myat Thu",
+     141
+    ],
+    [
+     "Win Htet",
+     130
+    ],
+    [
+     "Zin Ko",
+     121
+    ],
+    [
+     "Aung Kyaw",
+     113
+    ],
+    [
+     "Thant Zin",
+     106
+    ],
+    [
+     "Phyo Wai",
+     100
+    ],
+    [
+     "Hein Htet",
+     95
+    ],
+    [
+     "Kyaw Zin",
+     90
+    ],
+    [
+     "Min Khant",
+     86
+    ],
+    [
+     "Ye Yint",
+     82
+    ],
+    [
+     "Lwin Oo",
+     78
+    ],
+    [
+     "Naing Win",
+     75
+    ],
+    [
+     "Htet Naing",
+     72
+    ],
+    [
+     "Myo Win",
+     70
+    ],
+    [
+     "Soe Moe",
+     67
+    ],
+    [
+     "Tun Naing",
+     65
+    ],
+    [
+     "Aung Min",
+     63
+    ],
+    [
+     "Bo Bo",
+     61
+    ],
+    [
+     "Zaw Min",
+     59
+    ],
+    [
+     "Kaung Htet",
+     57
+    ],
+    [
+     "Wai Yan",
+     56
+    ],
+    [
+     "Sithu Aung",
+     54
+    ],
+    [
+     "Thiha Zaw",
+     53
+    ],
+    [
+     "Swan Htet",
+     51
+    ],
+    [
+     "Nyein Chan",
+     50
+    ],
+    [
+     "Pyae Phyo",
+     49
+    ],
+    [
+     "Yan Naing",
+     48
+    ],
+    [
+     "Htoo Myat",
+     46
+    ],
+    [
+     "Moe Kyaw",
+     45
+    ],
+    [
+     "Tin Win",
+     44
+    ],
+    [
+     "Than Htike",
+     43
+    ],
+    [
+     "Oo",
+     43
+    ],
+    [
+     "Aung",
+     42
+    ],
+    [
+     "Kyaw",
+     41
+    ],
+    [
+     "Htet",
+     40
+    ],
+    [
+     "Thu",
+     39
+    ],
+    [
+     "Lwin",
+     39
+    ]
+   ]
+  }
+ ]
+}

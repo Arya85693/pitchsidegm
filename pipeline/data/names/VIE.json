@@ -1,0 +1,527 @@
+{
+ "code": "VIE",
+ "sources": [
+  "Wikipedia: List of most common surnames in Asia (Vietnam percentages, ranks 1-14)",
+  "V.League / national team squad name forms (general knowledge)"
+ ],
+ "notes": "Family name first; 'first' is middle + given name as Vietnamese players are named. Surname shares for the top 14 are the published percentages (Hoàng/Huỳnh and Vũ/Võ splits are my estimates); the rest and all given-name weights are my estimates. 'Văn' middle names are weighted up as they are very common among male footballers.",
+ "order": "family_first",
+ "groups": [
+  {
+   "id": "native",
+   "share": 1.0,
+   "first": [
+    [
+     "Văn Toàn",
+     1000
+    ],
+    [
+     "Văn Hậu",
+     595
+    ],
+    [
+     "Văn Thanh",
+     439
+    ],
+    [
+     "Văn Đức",
+     354
+    ],
+    [
+     "Văn Quyết",
+     299
+    ],
+    [
+     "Văn Lâm",
+     261
+    ],
+    [
+     "Văn Trường",
+     232
+    ],
+    [
+     "Văn Khang",
+     210
+    ],
+    [
+     "Văn Tùng",
+     192
+    ],
+    [
+     "Văn Cường",
+     178
+    ],
+    [
+     "Văn Hùng",
+     166
+    ],
+    [
+     "Văn Hiếu",
+     155
+    ],
+    [
+     "Văn Tài",
+     146
+    ],
+    [
+     "Văn Nam",
+     138
+    ],
+    [
+     "Văn Long",
+     131
+    ],
+    [
+     "Văn Huy",
+     125
+    ],
+    [
+     "Văn Minh",
+     119
+    ],
+    [
+     "Văn Phúc",
+     114
+    ],
+    [
+     "Văn Thắng",
+     110
+    ],
+    [
+     "Văn Tú",
+     106
+    ],
+    [
+     "Văn Dũng",
+     102
+    ],
+    [
+     "Văn Sơn",
+     98
+    ],
+    [
+     "Văn Đạt",
+     95
+    ],
+    [
+     "Văn Vĩ",
+     92
+    ],
+    [
+     "Quang Hải",
+     89
+    ],
+    [
+     "Quang Huy",
+     87
+    ],
+    [
+     "Quang Vinh",
+     84
+    ],
+    [
+     "Quang Minh",
+     82
+    ],
+    [
+     "Minh Khoa",
+     80
+    ],
+    [
+     "Minh Quân",
+     78
+    ],
+    [
+     "Minh Tuấn",
+     76
+    ],
+    [
+     "Minh Đức",
+     74
+    ],
+    [
+     "Minh Trí",
+     73
+    ],
+    [
+     "Minh Hiếu",
+     71
+    ],
+    [
+     "Minh Phúc",
+     69
+    ],
+    [
+     "Đức Huy",
+     68
+    ],
+    [
+     "Đức Chinh",
+     67
+    ],
+    [
+     "Đức Anh",
+     65
+    ],
+    [
+     "Đức Minh",
+     64
+    ],
+    [
+     "Đức Thắng",
+     63
+    ],
+    [
+     "Hoàng Nam",
+     62
+    ],
+    [
+     "Hoàng Anh",
+     61
+    ],
+    [
+     "Hoàng Long",
+     60
+    ],
+    [
+     "Hoàng Phúc",
+     59
+    ],
+    [
+     "Thành Chung",
+     58
+    ],
+    [
+     "Thành Long",
+     57
+    ],
+    [
+     "Thành Đạt",
+     56
+    ],
+    [
+     "Tiến Linh",
+     55
+    ],
+    [
+     "Tiến Dũng",
+     54
+    ],
+    [
+     "Tuấn Anh",
+     53
+    ],
+    [
+     "Tuấn Hải",
+     52
+    ],
+    [
+     "Tuấn Kiệt",
+     52
+    ],
+    [
+     "Gia Huy",
+     51
+    ],
+    [
+     "Gia Bảo",
+     50
+    ],
+    [
+     "Gia Hưng",
+     50
+    ],
+    [
+     "Bảo Long",
+     49
+    ],
+    [
+     "Bảo Khang",
+     48
+    ],
+    [
+     "Anh Tuấn",
+     48
+    ],
+    [
+     "Anh Đức",
+     47
+    ],
+    [
+     "Ngọc Hải",
+     46
+    ],
+    [
+     "Xuân Trường",
+     46
+    ],
+    [
+     "Xuân Mạnh",
+     45
+    ],
+    [
+     "Công Phượng",
+     45
+    ],
+    [
+     "Hữu Thắng",
+     44
+    ],
+    [
+     "Hữu Tuấn",
+     44
+    ],
+    [
+     "Thanh Bình",
+     43
+    ],
+    [
+     "Thanh Tùng",
+     43
+    ],
+    [
+     "Duy Mạnh",
+     42
+    ],
+    [
+     "Trọng Hoàng",
+     42
+    ],
+    [
+     "Hùng Dũng",
+     41
+    ],
+    [
+     "Đình Trọng",
+     41
+    ],
+    [
+     "Đình Bắc",
+     40
+    ],
+    [
+     "Nhật Minh",
+     40
+    ],
+    [
+     "Khánh Duy",
+     40
+    ],
+    [
+     "Phúc Lâm",
+     39
+    ],
+    [
+     "Đăng Khoa",
+     39
+    ],
+    [
+     "Thái Sơn",
+     38
+    ],
+    [
+     "Công Vinh",
+     38
+    ]
+   ],
+   "last": [
+    [
+     "Nguyễn",
+     3800
+    ],
+    [
+     "Trần",
+     1100
+    ],
+    [
+     "Lê",
+     950
+    ],
+    [
+     "Phạm",
+     710
+    ],
+    [
+     "Hoàng",
+     280
+    ],
+    [
+     "Huỳnh",
+     230
+    ],
+    [
+     "Phan",
+     450
+    ],
+    [
+     "Vũ",
+     220
+    ],
+    [
+     "Võ",
+     170
+    ],
+    [
+     "Đặng",
+     210
+    ],
+    [
+     "Bùi",
+     200
+    ],
+    [
+     "Đỗ",
+     140
+    ],
+    [
+     "Hồ",
+     130
+    ],
+    [
+     "Ngô",
+     130
+    ],
+    [
+     "Dương",
+     100
+    ],
+    [
+     "Lý",
+     50
+    ],
+    [
+     "Đinh",
+     60
+    ],
+    [
+     "Trương",
+     55
+    ],
+    [
+     "Đào",
+     50
+    ],
+    [
+     "Đoàn",
+     50
+    ],
+    [
+     "Trịnh",
+     48
+    ],
+    [
+     "Lương",
+     45
+    ],
+    [
+     "Mai",
+     42
+    ],
+    [
+     "Cao",
+     40
+    ],
+    [
+     "Hà",
+     40
+    ],
+    [
+     "Lâm",
+     35
+    ],
+    [
+     "Vương",
+     30
+    ],
+    [
+     "Phùng",
+     28
+    ],
+    [
+     "Tô",
+     25
+    ],
+    [
+     "Tạ",
+     22
+    ],
+    [
+     "Lưu",
+     22
+    ],
+    [
+     "Thái",
+     20
+    ],
+    [
+     "Châu",
+     20
+    ],
+    [
+     "Triệu",
+     18
+    ],
+    [
+     "Quách",
+     15
+    ],
+    [
+     "Đàm",
+     15
+    ],
+    [
+     "Tống",
+     12
+    ],
+    [
+     "Thân",
+     12
+    ],
+    [
+     "Nghiêm",
+     10
+    ],
+    [
+     "Kiều",
+     10
+    ],
+    [
+     "Lại",
+     10
+    ],
+    [
+     "Lục",
+     8
+    ],
+    [
+     "Hứa",
+     8
+    ],
+    [
+     "Mạc",
+     7
+    ],
+    [
+     "Khúc",
+     6
+    ],
+    [
+     "Từ",
+     6
+    ],
+    [
+     "Thạch",
+     6
+    ],
+    [
+     "Kim",
+     5
+    ],
+    [
+     "Diệp",
+     5
+    ]
+   ]
+  }
+ ]
+}

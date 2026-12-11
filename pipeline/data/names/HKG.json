@@ -1,0 +1,407 @@
+{
+ "code": "HKG",
+ "sources": [
+  "Hong Kong surname frequency rankings as reported in local press (Chan, Wong, Lee, Cheung, Lau leading)",
+  "Hong Kong Premier League squad name conventions (general knowledge)"
+ ],
+ "notes": "Cantonese Hong Kong-government romanisation, family name first as HK players are listed (\"Chan Siu Kwan\"). Surname order follows published HK frequency rankings; weights are my estimates scaled to Chan ~8%. Given names are common two-syllable Cantonese male names; weights estimated.",
+ "order": "family_first",
+ "groups": [
+  {
+   "id": "native",
+   "share": 1.0,
+   "first": [
+    [
+     "Chun Hei",
+     1000
+    ],
+    [
+     "Tsz Hin",
+     595
+    ],
+    [
+     "Ho Yin",
+     439
+    ],
+    [
+     "Ka Ho",
+     354
+    ],
+    [
+     "Chun Lok",
+     299
+    ],
+    [
+     "Wai Kit",
+     261
+    ],
+    [
+     "Pak Hei",
+     232
+    ],
+    [
+     "Tsz Chun",
+     210
+    ],
+    [
+     "Chun Hin",
+     192
+    ],
+    [
+     "Chun Yin",
+     178
+    ],
+    [
+     "Ka Lok",
+     166
+    ],
+    [
+     "Hei Yin",
+     155
+    ],
+    [
+     "Long Hin",
+     146
+    ],
+    [
+     "Cheuk Hin",
+     138
+    ],
+    [
+     "Lok Yin",
+     131
+    ],
+    [
+     "Yat Long",
+     125
+    ],
+    [
+     "Ching Hei",
+     119
+    ],
+    [
+     "Hiu Fung",
+     114
+    ],
+    [
+     "Wai Lun",
+     110
+    ],
+    [
+     "Kin Wai",
+     106
+    ],
+    [
+     "Ka Chun",
+     102
+    ],
+    [
+     "Siu Kwan",
+     98
+    ],
+    [
+     "Man Chun",
+     95
+    ],
+    [
+     "Wing Kin",
+     92
+    ],
+    [
+     "Chi Fung",
+     89
+    ],
+    [
+     "Yiu Wing",
+     87
+    ],
+    [
+     "Ho Lun",
+     84
+    ],
+    [
+     "Tsz Kit",
+     82
+    ],
+    [
+     "Chi Ho",
+     80
+    ],
+    [
+     "Kai Hin",
+     78
+    ],
+    [
+     "Ho Fung",
+     76
+    ],
+    [
+     "Sun Ho",
+     74
+    ],
+    [
+     "Pui Hin",
+     73
+    ],
+    [
+     "Ho Chun",
+     71
+    ],
+    [
+     "Shing Hin",
+     69
+    ],
+    [
+     "Wang Kit",
+     68
+    ],
+    [
+     "Lok Hang",
+     67
+    ],
+    [
+     "Chak Hin",
+     65
+    ],
+    [
+     "Long Yin",
+     64
+    ],
+    [
+     "Cheuk Yin",
+     63
+    ],
+    [
+     "Hei Chun",
+     62
+    ],
+    [
+     "Yik Long",
+     61
+    ],
+    [
+     "Ka Kit",
+     60
+    ],
+    [
+     "Ka Wai",
+     59
+    ],
+    [
+     "Tsz Ho",
+     58
+    ],
+    [
+     "Wing Hei",
+     57
+    ]
+   ],
+   "last": [
+    [
+     "Chan",
+     540000
+    ],
+    [
+     "Wong",
+     410000
+    ],
+    [
+     "Lee",
+     300000
+    ],
+    [
+     "Cheung",
+     250000
+    ],
+    [
+     "Lau",
+     220000
+    ],
+    [
+     "Ho",
+     160000
+    ],
+    [
+     "Ng",
+     150000
+    ],
+    [
+     "Leung",
+     150000
+    ],
+    [
+     "Lam",
+     140000
+    ],
+    [
+     "Tsang",
+     80000
+    ],
+    [
+     "Chow",
+     80000
+    ],
+    [
+     "Yeung",
+     80000
+    ],
+    [
+     "Tang",
+     70000
+    ],
+    [
+     "Lai",
+     70000
+    ],
+    [
+     "Kwok",
+     65000
+    ],
+    [
+     "Tse",
+     60000
+    ],
+    [
+     "Ma",
+     55000
+    ],
+    [
+     "Fung",
+     55000
+    ],
+    [
+     "Lo",
+     55000
+    ],
+    [
+     "Chu",
+     50000
+    ],
+    [
+     "Choi",
+     48000
+    ],
+    [
+     "Mak",
+     45000
+    ],
+    [
+     "Yip",
+     45000
+    ],
+    [
+     "Lui",
+     42000
+    ],
+    [
+     "Cheng",
+     42000
+    ],
+    [
+     "Hui",
+     40000
+    ],
+    [
+     "So",
+     38000
+    ],
+    [
+     "Siu",
+     36000
+    ],
+    [
+     "Tam",
+     36000
+    ],
+    [
+     "Kwan",
+     34000
+    ],
+    [
+     "Law",
+     33000
+    ],
+    [
+     "Chung",
+     32000
+    ],
+    [
+     "Fong",
+     30000
+    ],
+    [
+     "Poon",
+     30000
+    ],
+    [
+     "Tsui",
+     28000
+    ],
+    [
+     "Yuen",
+     28000
+    ],
+    [
+     "Ip",
+     26000
+    ],
+    [
+     "Au",
+     25000
+    ],
+    [
+     "Kong",
+     24000
+    ],
+    [
+     "Shek",
+     20000
+    ],
+    [
+     "Sin",
+     20000
+    ],
+    [
+     "Pang",
+     20000
+    ],
+    [
+     "Chiu",
+     19000
+    ],
+    [
+     "Tong",
+     19000
+    ],
+    [
+     "Wan",
+     18000
+    ],
+    [
+     "Yu",
+     18000
+    ],
+    [
+     "Ko",
+     17000
+    ],
+    [
+     "Chau",
+     17000
+    ],
+    [
+     "Kwong",
+     16000
+    ],
+    [
+     "Mok",
+     16000
+    ],
+    [
+     "Sze",
+     14000
+    ]
+   ]
+  }
+ ]
+}

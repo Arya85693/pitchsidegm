@@ -9,6 +9,7 @@
 import { writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
+import "../src/engine/testing/names-from-disk";
 import { newGame, playDay, playUntil, seasonComplete } from "../src/engine/season";
 import { engineSimulator } from "../src/engine/sim-adapter";
 import { fakeSimulator } from "../src/engine/testing/synthetic";

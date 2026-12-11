@@ -13,6 +13,7 @@ import {
 import { userLoanBid } from "../engine/transfers/loans";
 import { releasePlayer, renewContract, respondToOffer, setListed, userBid } from "../engine/transfers/market";
 import { applyRealEvents, type EventFeed } from "../engine/realworld";
+import { setNameData } from "../engine/names";
 import type { WorldSnapshot } from "../engine/types";
 import type { GameWorld } from "../engine/world";
 import type { Envelope, Reply } from "./protocol";
@@ -37,6 +38,19 @@ async function refreshFeed(): Promise<void> {
     // Offline or no feed yet: the game works without it.
   }
 }
+/** Name statistics for generated players (names.ts), fetched once. Without them, generated
+ *  players take the names of real players of their nation. */
+let namesLoaded = false;
+async function loadNames(): Promise<void> {
+  if (namesLoaded) return;
+  namesLoaded = true;
+  try {
+    const res = await fetch("/data/names.json");
+    if (res.ok) setNameData(await res.json());
+  } catch {
+    // Offline: generated players use real players' names.
+  }
+}
 /** Wraps a stop condition so real events are applied at the start of every simulated day. */
 const withEvents = (stop: (x: GameWorld) => boolean) => (x: GameWorld) => {
   applyRealEvents(x, feed);
@@ -50,7 +64,7 @@ function post(reply: Reply) {
 self.onmessage = async (event: MessageEvent<Envelope>) => {
   const { requestId, command } = event.data;
   try {
-    if (command.type !== "close" && command.type !== "deleteOpen") await refreshFeed();
+    if (command.type !== "close" && command.type !== "deleteOpen") await Promise.all([refreshFeed(), loadNames()]);
     switch (command.type) {
       case "new": {
         const res = await fetch(command.snapshotUrl);

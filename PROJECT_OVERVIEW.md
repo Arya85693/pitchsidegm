@@ -361,3 +361,4 @@ python -m pytest pipeline/tests
 
 | Update | ✅ Done: live matches at a watchable pace (about 5 minutes at 1×, slower for big moments, a pause on goals, a calmer feed at 4× and 8×), numbered dots with keeper colours, the ball carrier named, a ball trail and player cards on hover; academy names that sound like their nationality, from official name statistics for 14 countries | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: the chief scout's transfer recommendations (squad needs by depth, quality, form, how the team is playing, age and contracts, with affordable targets within the transfer and wage budgets) | [How the world works](docs/How%20the%20World%20Works.md) |
+| Update | ✅ Done: names for generated players from every nation (201), with heritage groups, real name frequencies and naming customs; the injury pause checked live | [How the world works](docs/How%20the%20World%20Works.md) |

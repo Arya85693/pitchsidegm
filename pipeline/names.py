@@ -1,4 +1,4 @@
-"""Name data for generated players: data/names/<CODE>.json -> src/engine/data/names.json.
+"""Name data for generated players: data/names/<CODE>.json -> public/data/names.json.
 
 Each source file holds a nation's heritage groups with boys' first names and surnames weighted by
 how common they are (official birth and surname statistics where they exist; see each file's
@@ -15,7 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "data" / "names"
-OUT = ROOT.parent / "src" / "engine" / "data" / "names.json"
+OUT = ROOT.parent / "public" / "data" / "names.json"
+
+# Nations whose players write Dutch surname prefixes in lower case after a first name ("Daan de Jong").
+LOWER_PREFIX = {"NED", "SUR", "CUW", "ARU"}
 
 # Groups whose names belong to the nation's own population; they take part of their names from
 # the nation's real players (the rest of a group's names are its own lists).
@@ -32,7 +35,17 @@ COVERAGE = {
     "GER": (0.75, 0.20), "NED": (0.70, 0.25), "AUT": (0.75, 0.15), "SUI": (0.70, 0.15),
 }
 DEFAULT_COVERAGE = (0.75, 0.25)
+# At most this share of names comes from real players: more would make made-up players look like
+# relatives of real ones. Nations that write the family name first use their lists alone (their
+# real players' names don't split the same way, and their surnames are few and concentrated).
+TAIL_CAP = (0.2, 0.5)
 SCALE = 100_000  # the heaviest name in a list
+
+# Surnames left out: where a hand-made list leans on heads of state or a famous player, a
+# made-up teenager shouldn't carry the name.
+EXCLUDE = {
+    "CTA": {"Kolingba", "Dologuélé", "Ziguélé", "Touadéra", "Patassé", "Dacko", "Bozizé", "Kondogbia"},
+}
 
 
 def is_native(group_id: str) -> bool:
@@ -67,8 +80,9 @@ def tidy(entries: list) -> list[list]:
 
 def build_nation(raw: dict) -> dict:
     groups = []
+    drop = EXCLUDE.get(raw["code"], set())
     for g in raw["groups"]:
-        first, last = tidy(g.get("first", [])), tidy(g.get("last", []))
+        first, last = tidy(g.get("first", [])), [x for x in tidy(g.get("last", [])) if x[0] not in drop]
         if len(first) < 10 or len(last) < 10 or g.get("share", 0) <= 0:
             continue
         groups.append({"id": g["id"], "share": float(g["share"]), "native": is_native(g["id"]), "first": first, "last": last})
@@ -81,7 +95,22 @@ def build_nation(raw: dict) -> dict:
     if not any(g["native"] for g in groups):
         groups[0]["native"] = True
     first, last = COVERAGE.get(raw["code"], DEFAULT_COVERAGE)
-    return {"groups": groups, "tail": {"first": round(1 - first, 2), "last": round(1 - last, 2)}}
+    family_first = raw.get("order") == "family_first"
+    tail = {"first": round(min(TAIL_CAP[0], 1 - first), 2), "last": round(min(TAIL_CAP[1], 1 - last), 2)}
+    out = {"groups": groups, "tail": {"first": 0, "last": 0} if family_first else tail}
+    if family_first:
+        out["order"] = "family_first"
+    if raw["code"] in LOWER_PREFIX:
+        out["lowerPrefix"] = True
+    suffix = [[clean_name(w), float(c)] for w, c in raw.get("suffix", []) if clean_name(w) and 0 < float(c) < 0.2]
+    if suffix:
+        out["suffix"] = suffix
+    nick = raw.get("nick")
+    if nick and 0 < float(nick.get("share", 0)) < 0.3:
+        names = tidy(nick.get("names", []))
+        if len(names) >= 20:
+            out["nick"] = {"share": float(nick["share"]), "names": names}
+    return out
 
 
 def build(source: Path = SOURCE) -> dict[str, dict]:
