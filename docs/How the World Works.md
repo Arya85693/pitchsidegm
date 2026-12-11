@@ -434,3 +434,11 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - board budgets;
   - surprise seasons;
   - financial-rule sanctions.
+- **The inbox** is the manager's own mail: only what concerns your club.
+  - Injuries, with how long the player is out, when he is expected back and about how many matches he misses. "Fit again" follows absences of more than a week.
+  - Bids and loan requests for your players, with whether each is still waiting for an answer.
+  - Unhappy players and transfer requests.
+  - Signings (with the deal grade) and departures.
+  - Contracts ending in June, once from January.
+  - The board and the club's own stories.
+- **Season review.** When the season ends you get a review: the league finish, record, goals and clean sheets, each competition and how far you went, home and away, the player of the season (best average with at least 40% of the matches), top scorer, assists, biggest win, heaviest defeat, longest unbeaten run, every match with its scorers, each player's numbers and how his rating moved over the summer, and the season's transfers. Every season's review is kept.

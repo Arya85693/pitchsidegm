@@ -6,6 +6,7 @@
  * it is given, which keeps it independent of the match engine. Tests pass a tiny fake
  * simulator; the game passes the real engine (see engineSimulator in sim-adapter.ts).
  */
+import { buildReview, inboxDay, postReview, reviewDevelopment } from "./inbox";
 import { estimateOpeningBooks } from "./fairplay-books";
 import { fairPlayReview } from "./fairplay";
 import { driftRecruitment, initRecruitment, matchForm, settleSigning, surpriseStories } from "./settling";
@@ -341,6 +342,7 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   const market = marketDay(world, date);
   talksDay(world, date);
   if (weekday(date) === 1) checkPromises(world, date);
+  inboxDay(world, date);
   recoverOvernight(world, date);
   world.meta.date = addDays(date, 1);
   return { date, played: todays.map((f) => f.id), userFixtureId, seasonEnded: false, offersToUser: market.offersToUser };
@@ -636,6 +638,8 @@ export function endSeason(world: GameWorld): SeasonRecord {
   for (const c of world.competitions ?? []) if (c.season === season && c.winnerId && c.kind !== "playoff") cups[c.id] = c.winnerId;
   const record: SeasonRecord = { season, tables, champions, topScorers, userFinish, cups };
   world.history.push(record);
+  // The user's season review, before fixtures, results and loans are cleared.
+  const review = buildReview(world, record);
 
   for (const league of world.leagues) {
     const champ = world.clubs[champions[league.id]];
@@ -656,11 +660,17 @@ export function endSeason(world: GameWorld): SeasonRecord {
   // Summer: development, aging, retirements and the youth intake (Phase 7).
   driftRecruitment(world);
   developWorld(world, record);
+  reviewDevelopment(world, review);
   // Contracts ending this summer: computer clubs renew who they want, the rest leave (Phase 9).
   const endYear = seasonStartYear(season) + 1;
   expireContracts(world, endYear);
   // Promotion and relegation (Phase 12), before the budgets so they use the new division.
   record.moves = promoteAndRelegate(world, record);
+  const move = record.moves.find((m) => m.clubId === world.meta.userClubId);
+  if (move) {
+    const tier = (id: string) => world.leagues.find((l) => l.id === id)?.tier ?? 0;
+    review.move = tier(move.to) < tier(move.from) ? "promoted" : "relegated";
+  }
   // Merit money, closed books, reputation and next season's budgets (Phase 8).
   closeSeasonFinances(world, record);
   // Legacies: this season's finishes and trophies, old ones fading (legacy.ts).
@@ -676,6 +686,7 @@ export function endSeason(world: GameWorld): SeasonRecord {
   fairPlayReview(world, record);
 
   startNextSeason(world);
+  postReview(world, review);
   return record;
 }
 

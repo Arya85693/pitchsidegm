@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { formatDate, formatDay } from "../../engine/calendar";
 import { nextUserFixture } from "../../engine/season";
 import { useWorld } from "../../game/GameContext";
+import { KIND_LABEL } from "../lib/inbox";
 import { ClubBadge, ClubLink, Empty, FormDots, Panel, PlayerLink, PosTag } from "../components/bits";
 import { clubForm, seasonTotals, squad, table, teamStrength, userClub, userLeague, fixtureLabel } from "../lib/select";
 
@@ -105,6 +106,26 @@ export function Dashboard() {
             )}
           </Panel>
         </div>
+
+        <Panel title="Inbox" action={<Link to="/inbox" className="link-accent text-sm">Open inbox</Link>}>
+          {(world.inbox ?? []).length === 0 ? (
+            <Empty>No messages yet.</Empty>
+          ) : (
+            <ul className="divide-y divide-line">
+              {(world.inbox ?? []).slice(0, 5).map((m) => (
+                <li key={m.id}>
+                  <Link to={m.link && m.kind === "season" ? m.link.to : "/inbox"} className="flex items-start gap-3 py-2 hover:text-accent">
+                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${m.read ? "bg-line" : "bg-accent"}`} />
+                    <span className="min-w-0 flex-1">
+                      <span className={`block leading-snug ${m.read ? "" : "font-semibold"}`}>{m.title}</span>
+                      <span className="block text-xs text-muted">{KIND_LABEL[m.kind].text} · {formatDate(m.date)}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
 
         <Panel title="Latest news" action={<Link to="/news" className="link-accent text-sm">All news</Link>}>
           {world.news.length === 0 ? (

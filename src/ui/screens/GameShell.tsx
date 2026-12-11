@@ -14,6 +14,7 @@ import { useAutoSync } from "../../cloud/useAutoSync";
 
 const NAV = [
   { to: "/dashboard", label: "Home" },
+  { to: "/inbox", label: "Inbox" },
   { to: "/squad", label: "Squad" },
   { to: "/academy", label: "Academy" },
   { to: "/fixtures", label: "Fixtures" },
@@ -38,6 +39,7 @@ export function GameShell() {
   const next = nextUserFixture(world);
   const matchToday = userMatchToday(world);
   const complete = seasonComplete(world);
+  const unread = (world.inbox ?? []).filter((m) => !m.read).length;
   const pendingOffers = (world.offers ?? []).filter((o) => o.status === "pending" && o.sellerId === club.id).length;
   const opponent = next ? world.clubs[next.homeId === club.id ? next.awayId : next.homeId] : null;
 
@@ -132,6 +134,9 @@ export function GameShell() {
               }
             >
               {n.label}
+              {n.to === "/inbox" && unread > 0 && (
+                <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] text-bg num">{unread > 99 ? "99+" : unread}</span>
+              )}
               {n.to === "/transfers" && pendingOffers > 0 && (
                 <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] text-bg num">{pendingOffers}</span>
               )}

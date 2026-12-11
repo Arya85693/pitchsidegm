@@ -19,6 +19,8 @@ const ClubScreen = lazy(() => import("./screens/Club").then((m) => ({ default: m
 const PlayerScreen = lazy(() => import("./screens/Player").then((m) => ({ default: m.PlayerScreen })));
 const LeadersScreen = lazy(() => import("./screens/Leaders").then((m) => ({ default: m.LeadersScreen })));
 const InjuriesScreen = lazy(() => import("./screens/Injuries").then((m) => ({ default: m.InjuriesScreen })));
+const InboxScreen = lazy(() => import("./screens/Inbox").then((m) => ({ default: m.InboxScreen })));
+const SeasonReviewScreen = lazy(() => import("./screens/SeasonReview").then((m) => ({ default: m.SeasonReviewScreen })));
 const NewsScreen = lazy(() => import("./screens/News").then((m) => ({ default: m.NewsScreen })));
 const SaveScreen = lazy(() => import("./screens/SaveSettings").then((m) => ({ default: m.SaveScreen })));
 const LiveMatchScreen = lazy(() => import("./screens/LiveMatch").then((m) => ({ default: m.LiveMatchScreen })));
@@ -56,6 +58,9 @@ export function App() {
               <Route path="/transfers" element={<TransfersScreen />} />
               <Route path="/news" element={<NewsScreen />} />
               <Route path="/injuries" element={<InjuriesScreen />} />
+              <Route path="/inbox" element={<InboxScreen />} />
+              <Route path="/review" element={<SeasonReviewScreen />} />
+              <Route path="/review/:season" element={<SeasonReviewScreen />} />
               <Route path="/save" element={<SaveScreen />} />
             </Route>
           </Route>

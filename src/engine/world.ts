@@ -13,6 +13,7 @@ import type {
 } from "./types";
 import type { TransferOffer, TransferRecord } from "./transfers/market";
 import type { Negotiation, Payment } from "./transfers/negotiation";
+import type { InboxMessage, SeasonReview } from "./inbox";
 
 /** What we keep about a finished match. Full detail is kept only for the user's matches. */
 export interface MatchSummary {
@@ -84,6 +85,10 @@ export interface GameWorld {
   lastSquadReview?: string;
   /** Each club's league and Champions League lists (registration.ts). */
   registration?: Record<string, ClubRegistration>;
+  /** The manager's inbox, newest first (inbox.ts). */
+  inbox?: InboxMessage[];
+  /** The user's club, one review per finished season (inbox.ts). */
+  reviews?: SeasonReview[];
   /** Outcome of the user's last market action (bid, renewal, release), for the screen to show. */
   notice?: { ok: boolean; text: string; playerId?: string };
 }

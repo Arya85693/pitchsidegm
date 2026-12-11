@@ -6,6 +6,7 @@
 import { deleteSave, writeWorld, loadWorld } from "../db/saves";
 import { dualRegister, initAcademies, promoteProspect, releaseProspect, sendToAcademy, setDual } from "../engine/academy";
 import { engineSimulator } from "../engine/sim-adapter";
+import { inboxDay, markRead } from "../engine/inbox";
 import {
   newGame, playDay, playUntil, seasonComplete, userMatchToday,
   type DayReport, type MatchSimulator, type SimulatedMatch,
@@ -172,6 +173,9 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         w.notice = { ok: r.ok, text: r.reason, playerId: command.playerId };
         break;
       }
+      case "readInbox":
+        markRead(need(), command.ids);
+        break;
       case "setDual": {
         const w = need();
         const r = setDual(w, command.playerId, command.on);
@@ -248,6 +252,8 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
       // Anything dated up to today that the day-by-day check did not catch (a new save,
       // a loaded save, a single day played) is applied here.
       applyRealEvents(world, feed);
+      // The user's own moves (a signing, a sale) reach the inbox straight away.
+      inboxDay(world, world.meta.date);
       await writeWorld(world);
     }
     post({ type: "world", requestId, world });

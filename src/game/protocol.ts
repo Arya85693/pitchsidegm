@@ -41,6 +41,7 @@ export type Command =
   | { type: "dualRegister"; playerId: string }
   | { type: "sendToAcademy"; playerId: string }
   | { type: "setDual"; playerId: string; on: boolean }
+  | { type: "readInbox"; ids: string[] | "all" }
   | { type: "setListed"; playerId: string; listed: boolean; kind?: "listed" | "loanListed" }
   /** Ask to borrow a player, paying this share (0.25–1) of his wages. */
   | { type: "loanBid"; playerId: string; wageShare: number; buy?: { fee: number; obligation: boolean } | null }
