@@ -15,6 +15,7 @@ import type { TransferOffer, TransferRecord } from "./transfers/market";
 import type { Negotiation, Payment } from "./transfers/negotiation";
 import type { InboxMessage, SeasonReview } from "./inbox";
 import type { Manager, ManagerMove } from "./managers";
+import type { Rumour } from "./rumours";
 
 /** What we keep about a finished match. Full detail is kept only for the user's matches. */
 export interface MatchSummary {
@@ -74,6 +75,8 @@ export interface GameWorld {
   ratingScale?: number[];
   /** Players the user is tracking (Phase 6 scouting). */
   shortlist?: string[];
+  /** Transfer rumours the papers ran (rumours.ts), most recent last. */
+  rumours?: Rumour[];
   /** Bids made by or to the user (Phase 9). */
   offers?: TransferOffer[];
   /** The user's transfer and contract talks (negotiation.ts). */

@@ -95,19 +95,6 @@ def test_fine_converted_to_euros():
     assert e["type"] == "fine" and e["amount"] == 2_340_000
 
 
-def test_rumour_is_soft_and_keeps_reliability():
-    out = feed.build([item("Chelsea eye move for Gyökeres", "Football365", 3)], INDEX, None, "2026-12-12")
-    assert len(out["events"]) == 1
-    e = out["events"][0]
-    assert (e["type"], e["kind"], e["playerId"], e["clubId"], e["toClubId"], e["reliability"]) == ("rumour", "soft", "p1", "c9825", "c8455", 3)
-
-
-def test_cheap_player_surname_alone_does_not_match():
-    # "Smith" is not a €30M+ player, so a surname-only headline is ignored.
-    out = feed.build([item("Arsenal eye Smith")], INDEX, None, "2026-12-12")
-    assert out["events"] == []
-
-
 def test_milan_inside_inter_milan_is_inter():
     assert INDEX.clubs_in("Inter Milan beat Napoli") == ["c8636"]
     assert INDEX.clubs_in("AC Milan and Inter draw") == ["c8564", "c8636"]

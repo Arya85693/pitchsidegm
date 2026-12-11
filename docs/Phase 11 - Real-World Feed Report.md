@@ -1,7 +1,7 @@
 # Phase 11: Real-World Feed Report
 
 **Date:** 10 December 2026
-**Changed since (11 December 2026):** real points deductions, transfer bans and fines at your own club are reported but not applied (your club answers only to the game's financial rules), and real news from an earlier season than the save's date is skipped. See [How the World Works](How%20the%20World%20Works.md).
+**Changed since (11 December 2026):** real points deductions, transfer bans and fines at your own club are reported but not applied (your club answers only to the game's financial rules), and real news from an earlier season than the save's date is skipped. Rumours are no longer read from the feed: the game writes its own (rumours.ts). See [How the World Works](How%20the%20World%20Works.md).
 
 **Result:** Done. A Python script reads football RSS feeds, spots a small set of real club events, and publishes them to `public/data/events.json`. A scheduled GitHub Actions job runs it every six hours. Every save reads that file and applies each event once, on its date, with a news story linking to the original report. The "Done when" check passes on a real event: Everton's 10-point deduction from November 2023 was detected from two outlets, published, and applied to a test save exactly once (Everton 18 → 8 points). All tests pass.
 

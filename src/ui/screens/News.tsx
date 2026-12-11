@@ -20,6 +20,7 @@ import { userLeague } from "../lib/select";
 const SECTIONS: { id: NewsCategory; label: string }[] = [
   { id: "results", label: "Results" },
   { id: "transfers", label: "Transfers" },
+  { id: "rumours", label: "Rumours" },
   { id: "club", label: "Club" },
   { id: "injuries", label: "Injuries" },
   { id: "board", label: "Boardroom" },

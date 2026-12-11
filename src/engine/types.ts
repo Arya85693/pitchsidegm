@@ -432,7 +432,7 @@ export interface TableRow {
   points: number;
 }
 
-export type NewsCategory = "results" | "transfers" | "club" | "real-world" | "injuries" | "board";
+export type NewsCategory = "results" | "transfers" | "rumours" | "club" | "real-world" | "injuries" | "board";
 
 export interface NewsItem {
   id: string;

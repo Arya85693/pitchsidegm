@@ -76,39 +76,16 @@ describe("real-world events", () => {
     expect(w.clubs[c].finances.transferBudget).toBe(budget + 5_000_000);
   });
 
-  it("lets a reliable rumour unsettle an ambitious player, and a weak one only dent morale", () => {
+  it("ignores rumours in the feed (the game writes its own)", () => {
     const w = liveGame();
     w.meta.date = "2026-12-15";
-    const ids = w.leagues[0].clubIds;
-    const small = ids[8];
-    const big = ids[0];
-    w.clubs[small].reputation = 60;
-    w.clubs[big].reputation = 85;
-    const [p, q] = Object.values(w.players).filter((x) => x.clubId === small);
-    for (const x of [p, q]) {
-      x.personality.ambition = 16;
-      x.transferStatus = "none";
-      x.morale = 70;
-    }
-    applyRealEvents(w, feedOf([
-      event({ id: "r1", type: "rumour", kind: "soft", clubId: small, playerId: p.id, toClubId: big, sources: [src("Sky Sports")], reliability: 1 }),
-      event({ id: "r2", type: "rumour", kind: "soft", clubId: small, playerId: q.id, toClubId: big, sources: [src("Football365", 3)], reliability: 3 }),
-    ]));
-    expect(p.transferStatus).toBe("unsettled");
-    expect(p.morale).toBe(38);
-    expect(q.transferStatus).toBe("none");
-    expect(q.morale).toBe(68);
-  });
-
-  it("skips a rumour once the player already plays for the linked club", () => {
-    const w = liveGame();
-    w.meta.date = "2026-12-15";
-    const [x, y] = w.leagues[0].clubIds;
-    const p = Object.values(w.players).find((pl) => pl.clubId === y)!;
+    const [small, big] = [w.leagues[0].clubIds[8], w.leagues[0].clubIds[0]];
+    const p = Object.values(w.players).find((x) => x.clubId === small)!;
     const morale = p.morale;
-    applyRealEvents(w, feedOf([event({ id: "r", type: "rumour", kind: "soft", clubId: x, playerId: p.id, toClubId: y, sources: [src("ESPN", 2)], reliability: 2 })]));
+    const feed = feedOf([event({ id: "r1", type: "rumour", kind: "soft", clubId: small, playerId: p.id, toClubId: big, sources: [src("Sky Sports")], reliability: 1 })]);
+    expect(dueEvents(w, feed)).toHaveLength(0);
+    applyRealEvents(w, feed);
     expect(p.morale).toBe(morale);
-    expect(w.appliedEvents).toContain("r");
   });
 });
 

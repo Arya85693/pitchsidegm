@@ -42,6 +42,7 @@ import { LOAN_TUNING, wouldPlay } from "./loans";
 import { isFirstTeam, marketContext, sellerTerms, type MarketContext } from "./policy";
 import { askingPrice, contractYears, refusesToJoin, startersByGroup, wageDemand } from "./pricing";
 import { agreedFee, buyerLimit, releaseClauseOf, stance } from "./negotiation";
+import { RUMOUR_TUNING, rumouredTargets } from "../rumours";
 
 export const AI_TUNING = {
   /** Chance a computer club looks at the market on a given window day. */
@@ -75,7 +76,11 @@ export const AI_TUNING = {
   /** Daily chance that an unhappy player hands in a transfer request. */
   requestChance: 0.08,
   /** Chance a club that wants one of the user's (happy) players bids anyway. */
-  poachUserChance: 0.25,
+  poachUserChance: 0.6,
+  /** The user decides whom to sell, so the selling rules (policy.ts) don't stop a bid for his
+   *  players; a bid a computer club's rules would have turned away is a long shot and opens
+   *  this far below his worth to the user (a share of the floor), where others open 0.92-1.04. */
+  longShotOpen: [0.8, 0.92] as [number, number],
   /** Keepers are changed less readily than outfield players: their gap counts this much. */
   keeperStability: 0.5,
   /** Most a club pays for a player who won't start (unless he's a real prospect). */
@@ -236,6 +241,8 @@ interface DayCache {
   ovr: Map<string, number>;
   squads: Map<string, Player[]>;
   active: Player[];
+  /** "club|player" for true rumoured links (rumours.ts): the club favours him. */
+  linked: Set<string>;
 }
 
 function buildCache(world: GameWorld): DayCache {
@@ -252,7 +259,7 @@ function buildCache(world: GameWorld): DayCache {
       s.push(p);
     }
   }
-  return { ovr, squads, active };
+  return { ovr, squads, active, linked: rumouredTargets(world, world.meta.date) };
 }
 
 export interface MarketDayReport {
@@ -667,7 +674,7 @@ function tryToSign(
   const starters = startersByGroup(club.tactics.formation)[need.group];
   const groupOvrs = squad.filter((p) => POSITION_GROUP[p.positions[0]] === need.group).map((p) => cache.ovr.get(p.id) ?? overall(p));
 
-  type Option = { p: Player; fee: number; wage: number; score: number; valuation: number };
+  type Option = { p: Player; fee: number; wage: number; score: number; valuation: number; longShot: boolean };
   const options: Option[] = [];
   for (const p of cache.active) {
     if (p.clubId === club.id || p.loanFrom) continue;
@@ -699,7 +706,9 @@ function tryToSign(
     const wage = wageDemand(p, club, date, seller);
     if (wage > wageRoom) continue;
     const terms = seller ? sellerTerms(world, p, sellerSquad, seller, club, ctx) : null;
-    if (terms?.block) continue;
+    // The user decides whether to sell: for his players the rules only make it a long shot.
+    if (terms?.block && seller?.id !== user) continue;
+    const longShot = !!terms?.block;
     // A buyer that isn't big enough pays the seller's premium. The clubs then settle on a fee
     // between the seller's floor and its ask (negotiation.ts), so fees spread around value.
     const pos = seller ? stance(world, p, club, seller, asking * (terms?.premium ?? 1), isFirstTeam(p, sellerSquad), date) : null;
@@ -710,7 +719,7 @@ function tryToSign(
     if (refusesToJoin(p, club, seller, date)) continue;
     if (seller?.id === user && p.transferStatus === "none" && next(rng) >= AI_TUNING.poachUserChance) continue;
     const growth = age <= 23 ? (p.potential - o) * 0.3 : 0;
-    const status = p.transferStatus === "none" ? 0 : 1.5;
+    const status = (p.transferStatus === "none" ? 0 : 1.5) + (cache.linked.has(`${club.id}|${p.id}`) ? RUMOUR_TUNING.linkedBonus : 0);
     // The manager wants players who suit his system (managers.ts): a perfect fit counts like 3 points.
     // …and knock a little off a player who is often injured (his record, as a medical shows it).
     const fit = (world.managers ? systemFit(world, p, club.id, false) * 3 : 0) - injuryRecord(p, date).penalty;
@@ -719,7 +728,7 @@ function tryToSign(
     const score = need.role
       ? o + fit - (fee / Math.max(1, budget)) * 8 - (wage / Math.max(1, wageRoom)) * 4 + (need.role === "veteran" ? Math.min(4, age - 28) * 0.5 : 0) + normal(rng, 0, 0.7)
       : o + growth + status + fit - (fee / Math.max(1, budget)) * 3 + normal(rng, 0, 1);
-    options.push({ p, fee, wage, score, valuation: pos?.valuation ?? 0 });
+    options.push({ p, fee, wage, score, valuation: pos?.valuation ?? 0, longShot });
   }
   const choice = pickAllowed(world, club, options, rng);
   if (!choice) return { result: "none" };
@@ -740,8 +749,10 @@ function tryToSign(
       completeTransfer(world, choice.p, club, clause, choice.wage, contractYears(age));
       return { result: "signed", player: choice.p };
     }
-    // Buyers open near the seller's floor and will go higher if the user counters.
-    const fee = roundMoney(choice.fee * (0.92 + next(rng) * 0.12));
+    // Buyers open near the seller's floor and will go higher if the user counters; a long
+    // shot (a smaller club, mid-season, a star) opens lower.
+    const [lo, hi] = choice.longShot ? AI_TUNING.longShotOpen : [0.92, 1.04];
+    const fee = roundMoney(choice.fee * (lo + next(rng) * (hi - lo)));
     const offer: TransferOffer = {
       id: newId(world, "o"),
       playerId: choice.p.id,

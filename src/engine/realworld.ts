@@ -12,8 +12,7 @@
  *     takeover          → a richer owner: owner wealth +1 and a cash injection
  *     manager_sacked    → the manager's name is cleared
  *     manager_appointed → news only (the feed does not reliably carry the name)
- *   soft events (rumours) only nudge: the player's morale dips, and an ambitious
- *   player linked with a bigger club by a reliable outlet becomes unsettled.
+ *   rumours in older feeds are ignored: the game writes its own (rumours.ts).
  *
  * Events dated on or before the save's world snapshot are skipped: the snapshot
  * already contains them. So are events from an earlier season than the save's date: a
@@ -23,7 +22,6 @@
  * transfer ban or fine there is reported, but in the save the club answers only to the
  * game's own financial rules (fairplay.ts), which judge how the user ran it.
  */
-import { pull } from "./legacy";
 import { addDays } from "./calendar";
 import { FINANCE_TUNING } from "./finance";
 import { postNews } from "./news";
@@ -72,16 +70,6 @@ export const REALWORLD_TUNING = {
   minOutlets: 2,
   /** Days a transfer ban lasts per window. */
   daysPerWindow: 183,
-  /** Morale lost when linked with another club, by outlet tier 1, 2, 3. */
-  rumourMorale: [6, 4, 2],
-  /** A rumour unsettles a player with at least this ambition... */
-  unsettleAmbition: 13,
-  /** ...when the linked club's reputation is at least this much higher... */
-  unsettleRepGap: 3,
-  /** ...and the best outlet's tier is this or better. */
-  unsettleTier: 2,
-  /** Morale of a player the rumours unsettle, at most. */
-  unsettledMorale: 38,
 };
 
 function outletCount(e: RealEvent): number {
@@ -113,6 +101,7 @@ export function dueEvents(world: GameWorld, feed: EventFeed): RealEvent[] {
       e.date > world.meta.worldVersion &&
       e.date <= world.meta.date &&
       seasonOf(e.date) === season &&
+      e.type !== "rumour" &&
       !!world.clubs[e.clubId] &&
       (e.kind !== "hard" || outletCount(e) >= REALWORLD_TUNING.minOutlets))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1));
@@ -209,40 +198,6 @@ function applyOne(world: GameWorld, e: RealEvent): void {
     }
     case "manager_appointed": {
       news(`${club.name} appoint a new manager`, ours ? "In this save, you stay in charge." : "", ours ? 2 : 1);
-      break;
-    }
-    case "rumour": {
-      const p = e.playerId ? world.players[e.playerId] : undefined;
-      const to = e.toClubId ? world.clubs[e.toClubId] : undefined;
-      if (!p || !to || p.retired || p.clubId === to.id) {
-        // The player has moved on in this save, so the rumour means nothing here.
-        break;
-      }
-      const tier = Math.min(3, Math.max(1, e.reliability));
-      p.morale = Math.max(0, p.morale - t.rumourMorale[tier - 1]);
-      const current = p.clubId ? world.clubs[p.clubId] : undefined;
-      const unsettle =
-        !!current &&
-        p.transferStatus === "none" &&
-        p.personality.ambition >= t.unsettleAmbition &&
-        pull(to) >= pull(current) + t.unsettleRepGap &&
-        tier <= t.unsettleTier;
-      if (unsettle) {
-        p.transferStatus = "unsettled";
-        // Unsettled players are unhappy: low enough that the next good week doesn't
-        // settle them again straight away (morale.ts settles a player above 45).
-        p.morale = Math.min(p.morale, t.unsettledMorale);
-      }
-      const playerOurs = p.clubId === world.meta.userClubId;
-      news(
-        `Rumour: ${to.name} linked with ${p.name}`,
-        unsettle
-          ? `In this save, ${p.name} has been unsettled by the talk.`
-          : `In this save, the talk has knocked ${p.name}'s morale a little.`,
-        playerOurs ? 2 : 1,
-        [p.id],
-        [to.id, ...(p.clubId ? [p.clubId] : [])],
-      );
       break;
     }
   }

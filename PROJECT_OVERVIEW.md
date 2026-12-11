@@ -19,14 +19,14 @@ It belongs to the same genre as Basketball GM (a fast, browser-based management 
 | Price and platform | Paid app for PC and console | Part of a paid 3D game | **Free, in any browser, nothing to install** |
 | Depth | Very deep and slow | Shallow | **In between: a season in about an hour** |
 | Player ratings | Their scouts' opinions | Their own ratings | **Calculated from real match statistics** |
-| Real world after you start | Frozen | Frozen | **Live: real sanctions (never against your club), takeovers and rumours reach your save** |
+| Real world after you start | Frozen | Frozen | **Live: real sanctions (never against your club) and takeovers reach your save; the game writes its own rumours** |
 | Scouting | Menus and filters | Basic | **Plain-English search ("LB under 23 under €10M") and similar-player search** |
 | Match view | 2D/3D engine | 3D game or a simple sim | **2D tactical view: watch, skip, pause, make subs on a team screen** |
 
 ### The core ideas
 
 1. **Real data, our own ratings.** Squads, ages, positions, contracts, market values and injuries come from public sources. Player ratings are not copied from any game. They are calculated from each player's real per-90 statistics (see Phase 1).
-2. **A living world.** When you start a save, it takes a snapshot of the real world. After that, **real transfers, injuries and results don't affect your save**, but **real club events still do**: points deductions, transfer bans, fines, takeovers, and manager changes at AI clubs. **Rumours** have softer effects: a player linked with a big club may become unsettled.
+2. **A living world.** When you start a save, it takes a snapshot of the real world. After that, **real transfers, injuries and results don't affect your save**, but **real club events still do**: points deductions, transfer bans, fines, takeovers, and manager changes at AI clubs (never a sanction against your own club). **Rumours** are written by the game: reliable sources are usually right, tabloids usually not, and a player linked with a bigger club may be flattered, knocked or unsettled.
 3. **Players act like people.** Every player has hidden **loyalty**, **ambition** and **professionalism** traits. When a club is relegated, recent signings and ambitious stars ask to leave, while club legends and academy products tend to stay. Juventus in 2006 is the model: Buffon and Del Piero stayed, Cannavaro and Zambrotta left.
 4. **Realistic money.** Budgets come from real-world revenue levels and change with where you finish: league position, European qualification, relegation.
 
@@ -93,7 +93,7 @@ A save **does not expire**. Someone can stop playing for months and pick up wher
 | FotMob stats files | About 40 per-season stats for every player: goals, xG, xA, chances created, passing, dribbles, tackles, interceptions, aerials, saves and more. Current and previous season | Public JSON files |
 | FotMob images | Club badges | Image links shown in the game, not stored in the repository |
 | Public revenue figures (Phase 8) | Revenue levels, TV distribution by finishing position, European prize money | Published figures |
-| News RSS feeds (Phase 11) | Real-world sanctions, takeovers, managerial changes, rumours | RSS headlines and links only, never full articles |
+| News RSS feeds (Phase 11) | Real-world sanctions, takeovers, managerial changes (rumours were read until December 2026; the game now writes its own) | RSS headlines and links only, never full articles |
 | Published injury records | Each player's past injuries (type, dates, days out), for injury-proneness | Open research datasets, downloaded once and kept locally (`pipeline/data/raw/injuries/`); news searches for key players missing from them (`pipeline/data/injuries_news.json`) |
 
 **Rules for collecting data:**
@@ -311,6 +311,7 @@ Each phase ends with a check that has to pass ("Done when"), a detailed report i
 | 2026-12-10 | Floodlit theme (dark pitch green `#0E1A14` with kit-orange accent `#FF6B2C`, broadcast-style condensed numbers) | Clearly different from the owner's other navy-based sites |
 | 2026-12-10 | Vercel Hobby for hosting | Free for non-commercial use |
 | 2026-12-10 | FotMob public pages instead of Transfermarkt | Transfermarkt and FotMob's API block automated requests; the public pages have everything we need |
+| 2026-12-11 | The game writes its own rumours instead of reading them from RSS | Rumours that fit the save's own world (who would really go where) and don't depend on outside feeds |
 | 2026-12-11 | Real sanctions never hit the user's club, and real news only applies in the season it happened | A user who followed the rules shouldn't pay for what the real club did; the game's own financial rules judge your club |
 
 ---
@@ -373,3 +374,4 @@ python -m pytest pipeline/tests
 | Update | ✅ Done: system fit in the scout's recommendations from the first cut, in his fee advice (worth up to 15% more or less to you) and in the scout search | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: the season a player had counts in his summer rating change at any age (measured against players of his position and rating, so a 31-goal season at 30 no longer ends in a drop; a rise from 29 is at most +2), and the scout never suggests a Poor or Bad fit | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: real-world sanctions (points, transfer bans, fines) at your own club are reported but never applied, and real news from an earlier season than the save is skipped | [How the world works](docs/How%20the%20World%20Works.md) |
+| Update | ✅ Done: the game writes its own transfer rumours (links, exits, contract talk from reliable, national and tabloid sources; reliable links usually come true) that lift, knock, unsettle or don't touch a player by his personality, in a Rumours section of the news; clubs bid for your players whether or not they're listed, with long-shot bids opening low | [How the world works](docs/How%20the%20World%20Works.md) |

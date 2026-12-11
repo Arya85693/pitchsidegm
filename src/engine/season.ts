@@ -29,6 +29,7 @@ import { rankPrestige, updateLegacies } from "./legacy";
 import { playingTimeMorale } from "./morale";
 import { closeSeasonFinances, financeDay, initFinances } from "./finance";
 import { marketDay } from "./transfers/ai";
+import { rumourDay } from "./rumours";
 import { endLoans, expireContracts, windowOpen } from "./transfers/market";
 import { talksDay } from "./transfers/negotiation";
 import { checkPromises } from "./transfers/promises";
@@ -353,6 +354,7 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   trainingInjuries(world, date);
   financeDay(world, date, todays);
   const market = marketDay(world, date);
+  rumourDay(world, date);
   talksDay(world, date);
   if (weekday(date) === 1) checkPromises(world, date);
   boardDay(world, date);

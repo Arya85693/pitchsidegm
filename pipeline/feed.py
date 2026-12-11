@@ -12,8 +12,7 @@ Event types and how sure we must be before publishing:
     takeover           "Takeover of Burnley completed"
     manager_sacked     "Tottenham sack Ange Postecoglou"
     manager_appointed  "Thomas Frank appointed Tottenham head coach"
-  soft (one outlet is enough; the outlet's reliability tier travels with it):
-    rumour             "Arsenal linked with Viktor Gyökeres"
+Transfer rumours are not read: the game writes its own (src/engine/rumours.ts).
 
 Only headlines, the short RSS description and links are kept, never full articles.
 A candidate seen by just one outlet waits in "pending" for up to PENDING_DAYS days in
@@ -134,11 +133,6 @@ RULES: dict[str, list[re.Pattern]] = {
     "manager_appointed": [
         re.compile(r"(appoint|appoints|appointed|names|named|confirm|confirms|confirmed|unveil|unveils|unveiled)\b[\w .'-]*\b(as )?(new |the )?(manager|head coach|coach|boss)\b", re.I),
     ],
-    "rumour": [
-        re.compile(r"\b(linked with|eye|eyes|eyeing|monitor|monitoring|interest in|interested in|target|targets|"
-                   r"considering a move|in talks|close to signing|set to sign|want|wants|keen on|weigh up|"
-                   r"weighing up|chase|chasing|move for|bid for|plot|plotting|scout|scouting)\b", re.I),
-    ],
 }
 # A sacking story needs to be about a manager.
 MANAGER_WORDS = re.compile(r"\b(manager|head coach|coach|boss)\b", re.I)
@@ -249,7 +243,6 @@ class WorldIndex:
     def __init__(self, world: dict):
         self.version: str = world["version"]
         self.clubs = {c["id"]: c for c in world["clubs"]}
-        self.players = {p["id"]: p for p in world["players"]}
         # (club id, pattern, case-sensitive?)
         self.club_patterns: list[tuple[str, re.Pattern, bool]] = []
         for c in world["clubs"]:
@@ -260,22 +253,6 @@ class WorldIndex:
                 exact = n in CASE_SENSITIVE
                 body = re.escape(n if exact else fold(n))
                 self.club_patterns.append((c["id"], re.compile(r"(?<![\w-])" + body + r"(?![\w-])"), exact))
-        # Players: full names only (surnames alone are too ambiguous).
-        self.player_patterns = [
-            (p["id"], re.compile(r"(?<![\w-])" + re.escape(fold(p["name"])) + r"(?![\w-])"))
-            for p in world["players"] if " " in p["name"] and len(p["name"]) >= 8
-        ]
-        # Headlines often use only a surname ("Arsenal eye Gyökeres"). Allow that for
-        # players worth €30M+ whose surname nobody else in the game shares, with a capital.
-        surnames: dict[str, list[dict]] = {}
-        for p in world["players"]:
-            if " " in p["name"]:
-                surnames.setdefault(plain(p["name"].split()[-1]), []).append(p)
-        self.surname_patterns = [
-            (ps[0]["id"], re.compile(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])"))
-            for name, ps in surnames.items()
-            if len(ps) == 1 and len(name) >= 5 and name[0].isupper() and ps[0].get("value", 0) >= 30_000_000
-        ]
 
     def clubs_in(self, text: str) -> list[str]:
         """Clubs mentioned, in order of first appearance. A name inside a longer club name
@@ -295,14 +272,6 @@ class WorldIndex:
             if cid not in found:
                 found.append(cid)
         return found
-
-    def players_in(self, text: str) -> list[str]:
-        folded = fold(text)
-        full = [pid for pid, pat in self.player_patterns if pat.search(folded)]
-        if full:
-            return full
-        kept = plain(text)
-        return [pid for pid, pat in self.surname_patterns if pat.search(kept)]
 
 
 def to_number(s: str) -> int:
@@ -357,15 +326,6 @@ def detect(item: Item, index: WorldIndex) -> list[Candidate]:
         elif any(p.search(title) for p in RULES["manager_appointed"]):
             out.append(cand("manager_appointed", clubs[0]))
 
-    # Rumours: a player in the game, a club that isn't his, and transfer-talk words,
-    # all in the headline.
-    if not out and any(p.search(title) for p in RULES["rumour"]):
-        players = index.players_in(title)
-        for pid in players[:1]:
-            player = index.players[pid]
-            targets = [c for c in title_clubs if c != player.get("clubId")]
-            if targets:
-                out.append(cand("rumour", player.get("clubId") or targets[0], playerId=pid, toClubId=targets[0]))
     return out
 
 

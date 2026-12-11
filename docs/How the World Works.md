@@ -246,7 +246,7 @@ The selling club's valuation is the market value adjusted for age (above), contr
 - **Why:** the market rate for his rating and age at your club, what players within 2 points of him in your squad earn, whether he'd be your best-paid player, whether it breaks the wage budget, and how long is left.
 - **Reminders in the inbox:** each contract ending on 30 June is flagged 6 months, 3 months and 1 month before, with the advice and a link to his page; they stop once he signs. In August, one message names up to eight players worth renewing who have a year left after this season.
 
-**Bids for your players.** Computer clubs open near your walk-away price. Counter with a fee: within their limit (98–120% of your valuation, within their budget) they agree; up to 25% above it they improve their offer, twice at most; further, they walk away.
+**Bids for your players.** They come whether or not a player is listed: a club that wants him bids 60% of the time (always if he's listed or asked to leave), and the selling rules above don't stop it, because you decide whom to sell. A bid those rules would have turned away (a smaller club, mid-season, one of your stars) is a long shot and opens at 80–92% of your walk-away price. He must still want the move. In a simulated season Brighton received 2 bids, Bologna 3, Barcelona 4, Freiburg 11 and Betis 19. Otherwise computer clubs open near your walk-away price. Counter with a fee: within their limit (98–120% of your valuation, within their budget) they agree; up to 25% above it they improve their offer, twice at most; further, they walk away.
 
 **Deal grades.** Every transfer is graded A+ to F: what was paid (the fee, half of any add-on, a signing-on fee, and wages more than 10% above the market rate over the contract) against what such a player usually costs. That is the fees paid in the game for similar players (same position group, overall and age within 2, last three seasons, on the selling league's price level) blended with his value adjusted as above. Paid ÷ usual: 0.55 or under A+, 0.70 A, 0.85 A-, 1.00 B+, 1.15 B, 1.30 B-, 1.50 C+, 1.75 C, 2.10 D, above that F. The grade shows as you bid, in the news and in Done deals.
 
@@ -336,7 +336,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - income: commercial, matchday, TV popularity and Europe;
   - AI tactics;
   - transfers: who counts as a bigger club, through pull (below);
-  - whether rumours unsettle players.
+  - whether a rumour links a player with a bigger club.
 - **It never affects a match directly.**
 
 **Prestige and pull.** A club's history counts in the market too. Each club has a legacy with two parts, both fitted on real transfers (see the [Transfer Pull Report](Transfer%20Pull%20Report.md)):
@@ -472,17 +472,30 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - takeovers, which make the owner richer;
   - managers sacked at computer clubs.
 
-  Transfer rumours dent the named player's morale and can unsettle him if a bigger club is linked.
 
   Two limits keep it fair:
   - **Your club is never punished for the real club.** A real points deduction, transfer ban or fine at your club is reported, but nothing changes: in the save it answers only to the game's own financial rules, which judge how you ran it.
   - **Only this season's news.** An event from an earlier season than the save's date is skipped, so a save that has moved on, or a news file refreshed later, doesn't pick up old real news.
+- **Rumours.** The game writes its own; the real feed's rumours are not used. Every Tuesday and Friday the papers run a few (4 a run in a window, 2 in December and May, 1 otherwise), and one about your players about every other run in a window. That comes to about 245 a year, 30 of them about your players.
+  - **Links** (70%), **exits** (15%: his club would sell) and **contract talk** (15%).
+  - **Sources:** a well-connected reporter (a quarter of rumours, 80–85% true), the national press (40%, about half true) and the tabloids or social media (about a third, 20% true). A true link means the club has a place he'd start in, can afford him and he'd go. The club remembers it for 120 days and favours him when it shops, so reliable rumours tend to come true. False links usually put a star with one of the biggest clubs.
+  - **What it does to him:**
+
+    | Rumour | Effect |
+    |---|---|
+    | Linked with a bigger club | Ambitious (13+): morale down 6/4/2 by source, and a reliable report can unsettle him (60%, or 30% from the national press). Middling ambition: flattered, up 3/2/1. Loyal (16+), or very professional (17+) unless it's a reliable report: no effect |
+    | Linked with a similar or smaller club | No effect, unless he wants out (then up a little) |
+    | His club would sell | Down 6/4/2 (half as much again if loyal), unless he's listed already |
+    | Contract talk | A computer club's player: up 4/3/1. Yours ("his camp want talks", only with two years or less left): no effect |
+
+  - Stories about your players say how he took it.
 - **The News page** carries:
   - match reports;
   - shocks and hat-tricks around the league;
   - injuries;
   - Monday round-ups;
   - transfer round-ups;
+  - rumours (their own section);
   - promotion and relegation;
   - cup draws;
   - academy graduates;
