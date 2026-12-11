@@ -418,7 +418,7 @@ export function LiveMatchScreen() {
           <SubPlanner
             key={myTeam.subsUsed}
             s={s} side={userSide} advice={subAdvice} focus={focus} onFocus={setFocus}
-            onConfirm={applyPlan} onCancel={() => { setPanel(null); setFocus(null); }}
+            onConfirm={applyPlan} onCancel={() => { setPanel(null); setFocus(null); setMessage(null); }}
           />
         )}
 

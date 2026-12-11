@@ -5,11 +5,12 @@
  * change (engine: reshape in match/engine.ts).
  *
  * Each player shows his rating in the spot he is in (green in his own position, amber a little
- * out of it, red well out of it) and his fitness. The assistant's suggestion is marked but never
+ * out of it, red well out of it) and his fitness, with a dot for how he is playing; under the
+ * pitch, the assistant's line on each player, his rating so far and fitness. The assistant's suggestion is marked but never
  * made for you; "Best positions" moves the players you have chosen to the spots that suit them.
  */
 import { useMemo, useState } from "react";
-import { FORMATIONS, MAX_STOPPAGES, available, bestSeats, liveRating, playerNote, stoppages, type Advice } from "../../engine/match";
+import { FORMATIONS, MAX_STOPPAGES, available, bestSeats, liveRating, playerNote, stoppages, type Advice, type PlayerNote } from "../../engine/match";
 import type { MatchPlayer, MatchState, Side } from "../../engine/match/types";
 import { ratingInPosition } from "../../engine/ratings";
 import type { Position } from "../../engine/types";
@@ -167,10 +168,12 @@ export function SubPlanner({
             const isSel = selected === p.id;
             const isNew = !original.has(p.id);
             const hint = focusOut === p.id || (!focus && suggestedOut.has(p.id));
+            const n = isNew ? null : playerNote(s, p);
             return (
               <button key={i} onClick={() => click(p.id)} style={style} title={`${p.name}: ${fit.rating} at ${slot.pos} (best ${ratingInPosition(p, p.positions[0])} at ${p.positions[0]})`}
                 className={`absolute -translate-x-1/2 -translate-y-1/2 w-[76px] rounded px-1 py-1 text-center bg-bg/85 border-2
                   ${isSel ? "border-accent" : hint ? "border-dashed border-warn" : isNew ? "border-pos" : "border-transparent"}`}>
+                {n?.text && <span className={`absolute right-1 top-1 h-2 w-2 rounded-full ${dotTone(n.tone)}`} title={n.text} />}
                 <span className="block num text-[10px] text-muted">{slot.pos}{p.yellow ? " 🟨" : ""}{p.injured ? " ✚" : ""}</span>
                 <span className="block truncate text-xs font-semibold">{surname(p.name)}</span>
                 <span className="flex items-center justify-center gap-1 text-[11px] num">
@@ -247,15 +250,44 @@ export function SubPlanner({
           </div>
         </div>
       </div>
+
+      {/* How each player on the pitch is doing: the assistant's line on him, his rating so far and fitness. */}
+      <div>
+        <p className="label mb-1">How they're playing</p>
+        <ul className="grid gap-x-4 gap-y-0.5 md:grid-cols-2">
+          {t.pitch.map((p) => {
+            const n = playerNote(s, p);
+            const slot = inDraft.get(p.id);
+            return (
+              <li key={p.id}>
+                <button onClick={() => click(p.id)}
+                  className={`w-full flex items-start justify-between gap-2 rounded px-2 py-1 text-left text-sm border ${selected === p.id ? "border-accent bg-accent-soft" : "border-transparent hover:bg-card-hover"}`}>
+                  <span className="min-w-0">
+                    <span className="block truncate"><span className="num text-xs mr-1.5 opacity-70">{slot != null ? slots[slot].pos : "off"}</span>{p.name}</span>
+                    {n.text && <span className={`block text-xs ${textTone(n.tone)}`}>{n.text}</span>}
+                  </span>
+                  <span className="num text-xs shrink-0">
+                    <span title="Rating so far" className="mr-2 font-semibold">{liveRating(s, p).toFixed(1)}</span>
+                    {Math.round(p.condition)}%{p.yellow ? " 🟨" : ""}{p.injured ? " ✚" : ""}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }
+
+const textTone = (t: PlayerNote["tone"]) => (t === "good" ? "text-pos" : t === "bad" ? "text-neg" : t === "warn" ? "text-warn" : "text-muted");
+const dotTone = (t: PlayerNote["tone"]) => (t === "good" ? "bg-pos" : t === "bad" ? "bg-neg" : t === "warn" ? "bg-warn" : "bg-dim");
 
 /** The selected player: how he is playing so far. */
 function Selected({ s, p }: { s: MatchState; p: MatchPlayer }) {
   const played = p.onPitch || p.leftAt >= 0;
   const n = played ? playerNote(s, p) : null;
-  const tone = n?.tone === "good" ? "text-pos" : n?.tone === "bad" ? "text-neg" : n?.tone === "warn" ? "text-warn" : "text-muted";
+  const tone = n ? textTone(n.tone) : "text-muted";
   return (
     <div className="rounded border border-line px-2 py-1.5 text-xs">
       <p className="font-semibold text-sm">{p.name}</p>
