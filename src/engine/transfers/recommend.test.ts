@@ -28,9 +28,12 @@ describe("chief scout's recommendations", () => {
     // Every keeper but one leaves.
     for (const p of keepers(w, me).slice(1)) p.clubId = null;
     const rec = recommendSignings(w);
-    const gk = rec.needs.find((n) => n.unit === "GK");
-    expect(gk).toBeDefined();
-    expect(gk!.reasons.join(" ")).toMatch(/fit player/);
+    const gk = rec.needs.filter((n) => n.unit === "GK");
+    expect(gk.length).toBeGreaterThan(0);
+    expect(gk.flatMap((n) => n.reasons).join(" ")).toMatch(/fit player|No cover at goalkeeper/);
+    // Cover is bought for value: a keeper who can do the job, not the best one going.
+    const cover = gk.find((n) => n.role === "cover");
+    if (cover) for (const x of cover.targets) expect(w.players[x.playerId].positions).toContain("GK");
   });
 
   it("suggests players of the right position whom the club can afford", () => {

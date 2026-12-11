@@ -7,6 +7,7 @@ import { ClubBadge, Empty, FormDots, Panel, PlayerLink, PosTag, Rating } from ".
 import { money } from "../lib/format";
 import { age, clubForm, ovr, squad, table, teamStrength } from "../lib/select";
 import { AcademyPanel } from "./Academy";
+import { ManagerPanel } from "./Managers";
 
 export function ClubScreen() {
   const world = useWorld();
@@ -32,7 +33,7 @@ export function ClubScreen() {
             <p className="text-muted mt-1">
               {club.stadium ?? "Stadium unknown"}
               {club.capacity ? ` · ${club.capacity.toLocaleString()} seats` : ""}
-              {club.managerName ? ` · Manager: ${club.id === world.meta.userClubId ? "You" : club.managerName}` : ""}
+              {club.id === world.meta.userClubId ? " · Manager: You" : club.managerName ? ` · Manager: ${club.managerName}` : world.managers ? " · Caretaker in charge" : ""}
             </p>
           </div>
           <dl className="ml-auto grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-1 text-right">
@@ -63,6 +64,7 @@ export function ClubScreen() {
           </table>
         </Panel>
         <div className="grid gap-5 content-start">
+          <ManagerPanel club={club} />
           <Panel title="Form"><FormDots results={clubForm(world, club.id, 6)} /></Panel>
           <Panel title="Recent results">
             {results.length === 0 ? <Empty>No matches yet.</Empty> : (

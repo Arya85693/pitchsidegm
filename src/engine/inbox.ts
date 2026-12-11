@@ -10,6 +10,8 @@
  * and a key is only ever posted once.
  */
 import { addDays, daysBetween, seasonStartYear } from "./calendar";
+import { fitLabel, systemFit } from "./managers";
+import { wageAdvice } from "./transfers/advice";
 import { ageOn, overall } from "./ratings";
 import type { SeasonRecord } from "./world";
 import type { GameWorld } from "./world";
@@ -47,6 +49,10 @@ export const INBOX_TUNING = {
   fitAfterDays: 7,
   /** Contracts ending in the summer are flagged from this month on (1 = January). */
   contractsMonth: 1,
+  /** Reminders for a contract ending on 30 June: [months left, from this month]. */
+  contractReminders: [[6, 1], [3, 4], [1, 6]] as [number, number][],
+  /** Players named in the "a year left" reminder, best first. */
+  yearLeftMax: 8,
   /** Season review: players listed, by minutes. */
   reviewPlayers: 30,
   /** Player of the season needs this share of the league games. */
@@ -219,7 +225,8 @@ export function inboxDay(world: GameWorld, date: string): void {
         title: `${p.name} joins ${how}`,
         body: `${p.name} (${ageOn(p.birthDate, date)}, ${p.positions[0]}, rated ${overall(p)}) arrives${fromClub ? ` from ${fromClub.name}` : t.kind === "abroad" ? " from abroad" : ""} ${how}`
           + (t.kind !== "loan" ? ` on ${money(t.wage)} a week.` : ".")
-          + (t.grade ? ` Deal grade: ${t.grade}.` : ""),
+          + (t.grade ? ` Deal grade: ${t.grade}.` : "")
+          + (world.managers ? ` System fit: ${fitLabel(systemFit(world, p, user, false))}.` : ""),
         playerIds: [p.id],
         clubIds: t.fromClubId ? [t.fromClubId] : [],
         link: { to: `/player/${p.id}`, label: "Player" },
@@ -244,22 +251,47 @@ export function inboxDay(world: GameWorld, date: string): void {
     }
   }
 
-  // Contracts that end in the summer, once a season.
+  // Contracts: each player whose deal ends this summer (from January), with the scout's advice
+  // and a link to his page to offer terms; and once a season, the players worth renewing who
+  // have a year left after this one, before their value starts to fall.
   const endYear = seasonStartYear(season) + 1;
-  if (date.slice(0, 4) === String(endYear) && Number(date.slice(5, 7)) >= INBOX_TUNING.contractsMonth && Number(date.slice(5, 7)) <= 6) {
-    const ending = squad.filter((p) => p.contract.expires <= endYear && !p.loanFrom).sort((a, b) => overall(b) - overall(a));
-    if (ending.length > 0) {
-      post({
-        key: `con:${season}`,
-        date,
-        kind: "contracts",
-        title: `${ending.length} ${ending.length === 1 ? "contract ends" : "contracts end"} this summer`,
-        body: `Out of contract on 30 June: ${ending.map((p) => `${p.name} (${overall(p)})`).join(", ")}. Offer new deals on their pages or let them go.`,
-        playerIds: ending.map((p) => p.id),
-        clubIds: [user],
-        link: { to: "/squad", label: "Squad" },
-      });
+  const month = Number(date.slice(5, 7));
+  const thisSummer = date.slice(0, 4) === String(endYear) && month >= INBOX_TUNING.contractsMonth && month <= 6;
+  const yearLeft: { p: (typeof squad)[number]; text: string }[] = [];
+  for (const p of [...squad].sort((a, b) => overall(b) - overall(a))) {
+    if (p.loanFrom) continue;
+    const ending = p.contract.expires <= endYear;
+    if (ending ? !thisSummer : p.contract.expires !== endYear + 1 || month < 8) continue;
+    const advice = wageAdvice(world, p);
+    if (!advice) continue;
+    if (!ending) {
+      if (advice.verdict === "renew" || advice.verdict === "short") yearLeft.push({ p, text: advice.text });
+      continue;
     }
+    // Reminders 6, 3 and 1 months before 30 June; only the latest one due is posted.
+    const left = [...INBOX_TUNING.contractReminders].reverse().find(([, from]) => month >= from)![0];
+    post({
+      key: `con:${season}:${p.id}:${left}`,
+      date,
+      kind: "contracts",
+      title: left === 1 ? `Last month on ${p.name}'s contract` : `${left} months left on ${p.name}'s contract`,
+      body: `${p.name} (${overall(p)}, ${ageOn(p.birthDate, date)}) is out of contract on 30 June and can leave for nothing${left === 1 ? ": this is the last chance to keep him" : ""}. Scout: ${advice.text}`,
+      playerIds: [p.id],
+      clubIds: [user],
+      link: { to: `/player/${p.id}`, label: "Offer a contract" },
+    });
+  }
+  const worth = yearLeft.slice(0, INBOX_TUNING.yearLeftMax);
+  if (worth.length) {
+    post({
+      key: `con:${season}:year`,
+      date,
+      kind: "contracts",
+      title: `${worth.length} ${worth.length === 1 ? "player" : "players"} worth renewing have a year left after this season`,
+      body: `Renew before their value starts to fall. ${worth.map((x) => `${x.p.name} (${overall(x.p)}): ${x.text.replace(/^Renew(, but short)?: /, "")}`).join(" ")}`,
+      playerIds: worth.map((x) => x.p.id),
+      clubIds: [user],
+    });
   }
 
   // The board and the club's own stories (budgets, promises, academy intake, fair play).

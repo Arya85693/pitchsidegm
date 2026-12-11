@@ -7,6 +7,7 @@ import { deleteSave, writeWorld, loadWorld } from "../db/saves";
 import { dualRegister, initAcademies, promoteProspect, releaseProspect, sendToAcademy, setDual } from "../engine/academy";
 import { engineSimulator } from "../engine/sim-adapter";
 import { inboxDay, markRead } from "../engine/inbox";
+import { initManagers, setManagerData } from "../engine/managers";
 import {
   newGame, playDay, playUntil, seasonComplete, userMatchToday,
   type DayReport, type MatchSimulator, type SimulatedMatch,
@@ -53,6 +54,18 @@ async function loadNames(): Promise<void> {
     // Offline: generated players use real players' names.
   }
 }
+/** Real managers (managers.ts), fetched once. Without them every manager is made up. */
+let managersLoaded = false;
+async function loadManagers(): Promise<void> {
+  if (managersLoaded) return;
+  managersLoaded = true;
+  try {
+    const res = await fetch("/data/managers.json");
+    if (res.ok) setManagerData(await res.json());
+  } catch {
+    // Offline: made-up managers.
+  }
+}
 /** Wraps a stop condition so real events are applied at the start of every simulated day. */
 const withEvents = (stop: (x: GameWorld) => boolean) => (x: GameWorld) => {
   applyRealEvents(x, feed);
@@ -66,7 +79,7 @@ function post(reply: Reply) {
 self.onmessage = async (event: MessageEvent<Envelope>) => {
   const { requestId, command } = event.data;
   try {
-    if (command.type !== "close" && command.type !== "deleteOpen") await Promise.all([refreshFeed(), loadNames()]);
+    if (command.type !== "close" && command.type !== "deleteOpen") await Promise.all([refreshFeed(), loadNames(), loadManagers()]);
     switch (command.type) {
       case "new": {
         const res = await fetch(command.snapshotUrl);
@@ -80,11 +93,13 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         if (!loaded) throw new Error("That save could not be found.");
         world = loaded;
         initAcademies(world); // saves from before the academies get theirs now
+        initManagers(world); // and before managers
         break;
       }
       case "loadWorld":
         world = command.world;
         initAcademies(world);
+        initManagers(world);
         break;
       case "play": {
         const w = need();

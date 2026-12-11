@@ -21,6 +21,7 @@ import { isFirstTeam, marketContext, sellerTerms } from "./policy";
 import { stance } from "./negotiation";
 import { askingPrice, contractYears, refusesToJoin, roundWage, wageDemand } from "./pricing";
 import { gradeDeal } from "./grade";
+import { isLastCover } from "../depth";
 
 export interface TransferOffer {
   id: string;
@@ -532,7 +533,9 @@ export function expireContracts(world: GameWorld, endYear: number): { left: stri
       // Clubs keep their regulars (good veterans included, keepers and slow agers longer) and
       // promising youngsters.
       const old = retireAge(p, age);
-      const wanted = (rank <= 20 && old <= 34) || rank <= 18 || (age <= 23 && p.potential >= overall(p) + 5);
+      const wanted = (rank <= 20 && old <= 34) || rank <= 18 || (age <= 23 && p.potential >= overall(p) + 5)
+        // A second keeper or the only other right-back is kept on, however far down the squad.
+        || (old <= 36 && isLastCover(p, squad.filter((q) => q.clubId === clubId), club, date));
       const stays = wanted && p.transferStatus !== "requested" && !(p.personality.ambition >= 16 && club.reputation < 70 && overall(p) >= 78);
       if (stays) {
         p.contract = { wage: wageDemand(p, club, date, club), expires: endYear + contractYears(age) };

@@ -14,6 +14,7 @@ import type {
 import type { TransferOffer, TransferRecord } from "./transfers/market";
 import type { Negotiation, Payment } from "./transfers/negotiation";
 import type { InboxMessage, SeasonReview } from "./inbox";
+import type { Manager, ManagerMove } from "./managers";
 
 /** What we keep about a finished match. Full detail is kept only for the user's matches. */
 export interface MatchSummary {
@@ -85,6 +86,10 @@ export interface GameWorld {
   lastSquadReview?: string;
   /** Each club's league and Champions League lists (registration.ts). */
   registration?: Record<string, ClubRegistration>;
+  /** Every manager in the game, employed or free, by id (managers.ts). */
+  managers?: Record<string, Manager>;
+  /** Sackings and appointments, oldest first. */
+  managerMoves?: ManagerMove[];
   /** The manager's inbox, newest first (inbox.ts). */
   inbox?: InboxMessage[];
   /** The user's club, one review per finished season (inbox.ts). */

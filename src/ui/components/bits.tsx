@@ -1,6 +1,7 @@
 /**
  * Small shared building blocks: badges, rating pills, form dots, bars, panels.
  */
+import { fitLabel } from "../../engine/managers";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Club, Player } from "../../engine/types";
@@ -168,4 +169,10 @@ export function StatusTag({ player, withReason = false }: { player: Player; with
       {withReason && !onLoan && player.statusReason && <span className="text-xs text-muted">{player.statusReason}</span>}
     </span>
   );
+}
+
+/** System fit as a word, coloured: Ideal, Good, OK, Poor, Bad (managers.ts). */
+export function FitChip({ fit }: { fit: number }) {
+  const tone = fit >= 0.15 ? "text-pos" : fit <= -0.15 ? "text-neg" : "text-muted";
+  return <span className={`text-xs font-semibold ${tone}`}>{fitLabel(fit)}</span>;
 }

@@ -5,6 +5,7 @@
 import { lastAgeFor } from "../../engine/academy";
 import { potentialRange, RealTag } from "./Academy";
 import { settlingNote } from "../../engine/settling";
+import { fitLabel, fitReason, systemFit } from "../../engine/managers";
 import { Link, useParams } from "react-router-dom";
 import { formatDay } from "../../engine/calendar";
 import { overallAt } from "../../engine/ratings";
@@ -147,6 +148,22 @@ export function PlayerScreen() {
               ))}
             </ul>
           </Panel>
+          {world.managers && (
+            <Panel title="System fit">
+              {p.clubId && (
+                <p className="text-sm">
+                  {p.clubId === world.meta.userClubId ? "With your tactics: " : "At his club: "}
+                  <span className="font-semibold">{fitLabel(systemFit(world, p))}</span> <span className="text-muted">{fitReason(world, p)}</span>
+                </p>
+              )}
+              {p.clubId !== world.meta.userClubId && (
+                <p className="text-sm mt-1">
+                  With your tactics: <span className="font-semibold">{fitLabel(systemFit(world, p, world.meta.userClubId, false))}</span>{" "}
+                  <span className="text-muted">(the scout's estimate; how he gets on with you only shows once he plays)</span>
+                </p>
+              )}
+            </Panel>
+          )}
           <Panel title="Scout's note">
             <p className="text-sm text-muted">{scoutNote(p)}</p>
             <ul className="mt-3 flex flex-wrap gap-2 text-xs">

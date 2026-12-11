@@ -2,13 +2,14 @@
  * Squad: the team sheet (drag players between the pitch, the bench and the reserves), the squad's
  * stats for the season, and the full squad list with contracts and registration.
  */
+import { fitLabel, systemFit } from "../../engine/managers";
 import { useMemo, useState, type DragEvent } from "react";
 import { competitionName } from "../../engine/competitions";
 import { FORMATIONS, FORMATION_NAMES } from "../../engine/match/formations";
 import { ratingInPosition } from "../../engine/ratings";
 import { eligible, registrationSummary } from "../../engine/registration";
 import type { Formation, Player, Tactics } from "../../engine/types";
-import type { UserLineup } from "../../engine/world";
+import type { GameWorld, UserLineup } from "../../engine/world";
 import { useGame, useWorld } from "../../game/GameContext";
 import { Bar, Panel, PlayerLink, PosTag, Rating, StatusTag } from "../components/bits";
 import { money, shortName, wage } from "../lib/format";
@@ -443,7 +444,7 @@ function SquadList() {
             <thead>
               <tr>
                 <th>Pos</th><th>Player</th><th className="text-right">Age</th><th className="text-right">Ovr</th>
-                <th className="text-right">Pot</th><th className="w-24">Condition</th><th className="text-right">Morale</th>
+                <th className="text-right">Pot</th><th className="text-right" title="How well he suits your tactics: formation, press and tempo">Fit</th><th className="w-24">Condition</th><th className="text-right">Morale</th>
                 <th className="text-right">Value</th><th className="text-right">Wage</th><th className="text-right">Contract</th>
               </tr>
             </thead>
@@ -464,6 +465,7 @@ function SquadList() {
                   <td className="num text-right">{age(world, p)}</td>
                   <td className="text-right"><Rating value={ovr(p)} size="sm" /></td>
                   <td className="num text-right text-muted">{p.potential}</td>
+                  <td className="text-right"><FitTag world={world} player={p} /></td>
                   <td><Bar value={p.condition} /></td>
                   <td className="num text-right">{moraleWord(p.morale)}</td>
                   <td className="num text-right">{money(p.value)}</td>
@@ -522,4 +524,12 @@ export function PitchLines() {
       </g>
     </svg>
   );
+}
+
+function FitTag({ world, player }: { world: GameWorld; player: Player }) {
+  if (!world.managers) return null;
+  const fit = systemFit(world, player);
+  const label = fitLabel(fit);
+  const tone = fit >= 0.15 ? "text-pos" : fit <= -0.15 ? "text-neg" : "text-muted";
+  return <span className={`text-xs ${tone}`}>{label}</span>;
 }

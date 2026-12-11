@@ -21,6 +21,9 @@
 import { FORMATIONS } from "../match/formations";
 import { weeklyWageBill } from "../finance";
 import { ageOn, ratingInPosition } from "../ratings";
+import { COVER_NAME, DEPTH_TUNING, depthIssues } from "../depth";
+import { injuryRecord } from "../injuries";
+import { systemFit } from "../managers";
 import { leagueTable } from "../season";
 import type { Club, Player, Position } from "../types";
 import type { GameWorld } from "../world";
@@ -48,6 +51,8 @@ export const RECOMMEND_TUNING = {
   /** A starter this age or younger with this much growth left, still improving, is backed rather than replaced. */
   youngAge: 23,
   youngRoom: 3,
+  /** A perfect fit with your tactics counts like this many rating points (managers.ts systemFit). */
+  fitRating: 3,
   /** Over-budget targets: asking price up to this multiple of the budget (or the budget plus `stretchPlus`), and how many to show. */
   stretchBudget: 4,
   stretchPlus: 25_000_000,
@@ -86,6 +91,8 @@ export interface Target {
   wage: number;
   /** One line on why he fits. */
   why: string;
+  /** How well his attributes suit your tactics, -1 to 1 (the scout's estimate, without chemistry). */
+  fit: number;
 }
 
 export interface Need {
@@ -103,6 +110,10 @@ export interface Need {
   later: Target[];
   /** Young starters in this unit the scout is backing. */
   backing?: string;
+  /** A depth need (depth.ts): cover for a place, a closer backup, or an experienced head. */
+  role?: "cover" | "backup" | "veteran";
+  /** Only players who can play one of these positions. */
+  positions?: Position[];
 }
 
 /** A need while it is being worked out: its score, and whether it is for a young successor. */
@@ -360,6 +371,22 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
     const backing = young ? `${young.name} (${Math.round(unitRating(young, u))}, ${ageOn(young.birthDate, date)}) is still improving: back him rather than replace him.` : undefined;
     needs.push({ unit: u, urgency, title, reasons: reasons.map((r) => r.text).slice(0, 3), target, targets: [], stretch: [], later: [], backing, score, youngOnly });
   }
+  // Depth, place by place (depth.ts): a position only one player can play, a backup far below
+  // the starter (a 77 keeper with a 62 behind him), a young squad with no old heads.
+  for (const issue of depthIssues(club, squad, date)) {
+    const role = issue.kind === "experience" ? "veteran" as const : issue.kind;
+    const place = issue.group ? COVER_NAME[issue.group] : "";
+    const title = issue.kind === "cover" ? `Cover at ${place}` : issue.kind === "backup" ? `A closer backup at ${place}` : "Experience for the bench";
+    const unit = (issue.unit ?? "CM") as Unit;
+    const same = issue.unit ? needs.find((n) => n.unit === issue.unit && !n.role && n.title.endsWith("more cover")) : undefined;
+    if (same) needs.splice(needs.indexOf(same), 1);
+    needs.push({
+      unit, urgency: issue.kind === "cover" ? 3 : issue.kind === "backup" ? 2 : 1, title,
+      reasons: [issue.text, ...(same?.reasons ?? [])].slice(0, 3), target: issue.target,
+      targets: [], stretch: [], later: [], score: issue.score + 1, youngOnly: false, role,
+      ...(issue.positions.length ? { positions: issue.positions } : {}),
+    });
+  }
   needs.sort((a, b) => b.urgency - a.urgency || b.score - a.score);
   const chosen = needs.slice(0, t.maxNeeds);
 
@@ -373,18 +400,28 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
     gain * 1.5 + (age <= 23 ? Math.max(0, room) * 0.3 : 0) - (age >= 30 ? (age - 29) * 1.5 : 0)
     - (budget.fee ? (6 * Math.min(2, fee / budget.fee)) : fee > 0 ? 12 : 0)
     - (budget.wageRoom ? (3 * wage) / budget.wageRoom : 0);
+  /** A bench player is bought for value, the way the best-run clubs fill a squad: enough rating
+   *  for the role, as little fee and wage as possible; an old head's years count for him. */
+  const benchWorth = (over: number, age: number, fee: number, wage: number) =>
+    Math.min(over, 4) * 0.8 + (age >= 30 ? Math.min(4, age - 29) * 0.3 : 0)
+    - (budget.fee ? (12 * Math.min(2, fee / budget.fee)) : fee > 0 ? 20 : 0)
+    - (budget.wageRoom ? (6 * wage) / budget.wageRoom : 0);
   for (const need of chosen) {
     const youngOnly = need.youngOnly;
     const unit = shape.units[need.unit];
+    const role = need.role;
+    const rate = (p: Player) => need.positions
+      ? Math.max(...need.positions.filter((x) => p.positions.includes(x)).map((x) => ratingInPosition(p, x)))
+      : role === "veteran" ? ratingInPosition(p, p.positions[0]) : unitRating(p, need.unit);
     const options = pool
-      .filter((p) => UNIT_OF[p.positions[0]] === need.unit && !taken.has(p.id))
-      .map((p) => ({ p, rating: unitRating(p, need.unit), age: ageOn(p.birthDate, date) }))
-      .filter((o) => o.age <= t.maxAge && o.rating >= need.target - (youngOnly ? 6 : 0))
+      .filter((p) => !taken.has(p.id) && (need.positions ? p.positions.some((x) => need.positions!.includes(x)) : role === "veteran" || UNIT_OF[p.positions[0]] === need.unit))
+      .map((p) => ({ p, rating: rate(p), age: ageOn(p.birthDate, date) }))
+      .filter((o) => (role === "veteran" ? o.age >= DEPTH_TUNING.veteranAge && o.age <= 35 : o.age <= t.maxAge) && o.rating >= need.target - (youngOnly ? 6 : role ? 2 : 0))
       .filter((o) => !youngOnly || (o.age <= 24 && o.p.potential >= (unit.ranked[0]?.rating ?? need.target) - 2))
       // Quick price check before the full one: the market value against the budget, and the
       // likeliest value for money first.
       .filter((o) => !o.p.clubId || o.p.value <= stretchMax)
-      .map((o) => ({ ...o, pre: worth(o.rating - unit.weakest, o.age, o.p.potential - o.rating, o.p.clubId ? o.p.value : 0, 0) }))
+      .map((o) => ({ ...o, pre: role ? benchWorth(o.rating - need.target, o.age, o.p.clubId ? o.p.value : 0, 0) : worth(o.rating - unit.weakest, o.age, o.p.potential - o.rating, o.p.clubId ? o.p.value : 0, 0) }))
       .sort((a, b) => b.pre - a.pre)
       .slice(0, t.shortlist);
     const fits: (Target & { score: number })[] = [];
@@ -393,8 +430,12 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
     for (const o of options) {
       const terms = negotiationTerms(world, o.p.id, clubId, cache);
       if (terms.refuses) continue;
-      const gain = o.rating - unit.weakest;
-      const base = { playerId: o.p.id, rating: Math.round(o.rating), age: o.age, asking: terms.asking, wage: terms.wage };
+      const fit = world.managers ? Math.round(systemFit(world, o.p, clubId, false) * 100) / 100 : 0;
+      // A player who suits the system is worth a little more than his rating says; one who is
+      // often injured, less.
+      const record = injuryRecord(o.p, date);
+      const gain = o.rating - unit.weakest + fit * t.fitRating - record.penalty;
+      const base = { playerId: o.p.id, rating: Math.round(o.rating), age: o.age, asking: terms.asking, wage: terms.wage, fit };
       if (terms.blocked) {
         // Not for sale now, but his contract is running down: cheaper next window, free after.
         const yearsLeft = o.p.contract.expires - endYear;
@@ -415,16 +456,22 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
         }
         continue;
       }
-      const score = worth(gain, o.age, o.p.potential - o.rating, terms.asking, terms.wage);
+      const score = role ? benchWorth(o.rating - need.target + fit * t.fitRating - record.penalty, o.age, terms.asking, terms.wage) : worth(gain, o.age, o.p.potential - o.rating, terms.asking, terms.wage);
       const weakest = unit.ranked[unit.starters - 1];
-      const why = !weakest
+      const plain = o.rating - unit.weakest;
+      const fitNote = (fit >= 0.4 ? " Made for your system." : fit <= -0.4 ? " Would struggle in your system." : "") + (record.label ? ` ${record.label}.` : "");
+      const why = role
+        ? (role === "veteran"
+          ? `${o.age} and rated ${Math.round(o.rating)}: an old head for the bench${terms.asking ? "" : ", free"}.`
+          : `Can play ${need.positions!.filter((x) => o.p.positions.includes(x)).join("/")} at ${Math.round(o.rating)}${terms.asking ? "" : ", a free agent"}.`) + fitNote
+        : (!weakest
         ? `Would go straight into the team at ${Math.round(o.rating)}.`
-        : gain >= 1
+        : plain >= 1
         ? `Would start ahead of ${surname(weakest.p)} (${Math.round(o.rating)} against ${Math.round(unit.weakest)}).`
         : youngOnly
           ? `${o.age} with room to grow (potential about ${o.p.potential}).`
-          : `Solid cover at ${Math.round(o.rating)}${o.p.clubId ? "" : ", a free agent"}.`;
-      fits.push({ playerId: o.p.id, rating: Math.round(o.rating), age: o.age, asking: terms.asking, wage: terms.wage, why, score });
+          : `Solid cover at ${Math.round(o.rating)}${o.p.clubId ? "" : ", a free agent"}.`) + fitNote;
+      fits.push({ ...base, why, score });
     }
     const strip = (list: (Target & { score: number })[], n: number) => list.sort((a, b) => b.score - a.score).slice(0, n).map(({ score: _s, ...x }) => x);
     need.targets = strip(fits, t.maxTargets);

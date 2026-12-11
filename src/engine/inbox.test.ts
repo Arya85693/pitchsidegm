@@ -12,6 +12,26 @@ function setup() {
 }
 
 describe("inbox", () => {
+  it("flags each contract ending this summer with the scout's advice and a link to his page", () => {
+    const { w, mine } = setup();
+    mine[0].contract.expires = 2027;
+    w.meta.date = "2027-01-03";
+    inboxDay(w, w.meta.date);
+    inboxDay(w, w.meta.date);
+    const con = w.inbox!.filter((m) => m.kind === "contracts" && m.playerIds[0] === mine[0].id && m.playerIds.length === 1);
+    expect(con).toHaveLength(1);
+    expect(con[0].link?.to).toBe(`/player/${mine[0].id}`);
+    expect(con[0].body).toContain("Scout:");
+    expect(con[0].title).toContain("6 months");
+    // Reminded at 3 months and at 1 month, and not after he signs.
+    inboxDay(w, "2027-04-01");
+    inboxDay(w, "2027-04-02");
+    expect(w.inbox!.filter((m) => m.kind === "contracts" && m.title.includes("3 months"))).toHaveLength(1);
+    mine[0].contract.expires = 2030;
+    inboxDay(w, "2027-06-01");
+    expect(w.inbox!.some((m) => m.title.startsWith("Last month"))).toBe(false);
+  });
+
   it("reports an injury once, then the player being fit again", () => {
     const { w, mine } = setup();
     const p = mine[0];

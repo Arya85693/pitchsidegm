@@ -113,6 +113,9 @@ export const NEGOTIATION_TUNING = {
   /** Days the user then has to close the deal, and how much the price and his wage demand rise. */
   rivalDays: 3,
   rivalRise: 0.08,
+  // Tension.
+  /** Days without a new bid after which the other side calms down by one round of patience. */
+  calmDays: 3,
 };
 
 export type Promise = "none" | "rotation" | "starter";
@@ -174,6 +177,36 @@ export interface Negotiation {
   log: TalkLine[];
   /** How the deal graded (grade.ts), once done. */
   grade?: string;
+  /** Last day the other side calmed down (a round of patience back). */
+  calmedOn?: string;
+}
+
+export interface Tension {
+  /** 0 calm to 100 about to walk away. */
+  level: number;
+  label: string;
+  hint: string;
+}
+
+/**
+ * How tense talks are, from what the user can see: patience used up (lowballs use two rounds)
+ * and how far apart the two sides still are. Waiting a few days without a bid calms things.
+ */
+export function tension(neg: Negotiation): Tension {
+  const t = NEGOTIATION_TUNING;
+  const fee = neg.stage === "fee";
+  const left = fee ? neg.patience : neg.termsPatience ?? t.termsPatience;
+  const max = fee ? neg.patienceMax : t.termsPatience;
+  const used = max > 0 ? 1 - left / max : 0;
+  const bids = neg.log.filter((l) => l.who === "you").length;
+  const ask = fee ? neg.ask : neg.wageAsk ?? 0;
+  const gap = fee && bids && neg.best ? Math.max(0, ask - neg.best) / Math.max(1, ask) : 0;
+  const level = Math.round(Math.min(100, 100 * (0.8 * used + 0.2 * Math.min(1, gap / 0.4)) + (neg.rival ? 15 : 0)));
+  const who = fee ? "The club" : "His agent";
+  if (left <= 1) return { level: Math.max(level, 80), label: "Breaking point", hint: `${who} will walk away after one more bid they don't like. Make it a serious one, or wait ${t.calmDays} days for things to cool.` };
+  if (level >= 50) return { level, label: "Tense", hint: `${who} ${fee ? "are" : "is"} losing patience. Raise properly: small steps and low bids make it worse.` };
+  if (level >= 20) return { level, label: "Businesslike", hint: "Normal haggling. There is room to move." };
+  return { level, label: "Calm", hint: bids ? "No harm done yet." : "Talks have just opened. A first bid well under the asking price is normal; an insulting one is not." };
 }
 
 // ---------------------------------------------------------------------------
@@ -335,18 +368,25 @@ export function packageValue(world: GameWorld, p: Player, buyer: Club, pkg: Deal
 
 /** The scout's estimate of the fee the club would take, as a range. Narrower for leagues he knows. */
 export function scoutEstimate(world: GameWorld, neg: Negotiation): { low: number; high: number } {
-  const t = NEGOTIATION_TUNING;
   const p = world.players[neg.playerId];
   const me = world.clubs[neg.buyerId];
   const seller = neg.sellerId ? world.clubs[neg.sellerId] : null;
+  return scoutRange(world, p, me, seller, currentFloor(world, neg), neg.opened);
+}
+
+/**
+ * The scout's range for a seller's walk-away price: narrower for leagues he knows. Fixed per
+ * player, buyer and window, so the advice before talks and the estimate during them agree.
+ */
+export function scoutRange(world: GameWorld, p: Player, me: Club, seller: Club | null, floor: number, date = world.meta.date): { low: number; high: number } {
+  const t = NEGOTIATION_TUNING;
   let w = !seller ? t.scoutWidth.league
     : seller.leagueId === me.leagueId ? t.scoutWidth.league
     : seller.leagueId.slice(0, 3) === me.leagueId.slice(0, 3) ? t.scoutWidth.country
     : t.scoutWidth.other;
   if (world.shortlist?.includes(p.id)) w += t.scoutWidth.shortlisted;
   // The true floor sits somewhere inside the range, not always in the middle.
-  const off = (u(neg.seed, "scout") - 0.5) * w;
-  const floor = currentFloor(world, neg);
+  const off = (u(world.meta.seed, "scout", p.id, me.id, windowKey(date)) - 0.5) * w;
   return { low: roundMoney(floor * (1 - w + off)), high: roundMoney(floor * (1 + w + off)) };
 }
 
@@ -520,7 +560,8 @@ export function bidFee(world: GameWorld, negId: string, input: DealPackage): Bid
   }
   // Below the floor.
   const insulting = value < floor * t.lowball;
-  neg.patience -= insulting ? 2 : 1;
+  // The first insult is a warning; after that it costs two rounds.
+  neg.patience -= insulting && prior > 0 ? 2 : 1;
   if (neg.patience <= 0) return collapse(world, neg, `${seller.shortName} have had enough and end talks.`);
   if (insulting) return counter(world, neg, `${seller.shortName} call the offer insulting. They still want ${fmt(neg.ask)}.`);
   neg.ask = Math.max(floor, roundMoney(neg.ask - (neg.ask - value) * t.concessionBelow));
@@ -575,7 +616,7 @@ export function walkAway(world: GameWorld, negId: string): BidResult {
 // ---------------------------------------------------------------------------
 
 /** What the player expects to earn at the buyer (before his agent's opening markup). */
-function expectedWage(world: GameWorld, neg: Negotiation): number {
+export function expectedWage(world: GameWorld, neg: Pick<Negotiation, "playerId" | "buyerId">): number {
   const p = world.players[neg.playerId];
   const buyer = world.clubs[neg.buyerId];
   const current = p.clubId ? world.clubs[p.clubId] : null;
@@ -855,6 +896,7 @@ export function talksDay(world: GameWorld, date = world.meta.date): void {
   for (const neg of world.negotiations ?? []) {
     if (neg.stage !== "fee" && neg.stage !== "terms") continue;
     const p = world.players[neg.playerId];
+    calm(world, neg, date);
     if (neg.kind === "renewal") {
       if (p.clubId !== neg.buyerId) neg.stage = "off";
       continue;
@@ -888,6 +930,23 @@ export function talksDay(world: GameWorld, date = world.meta.date): void {
     line(world, neg, "news", text);
     pushNews(world, { date, category: "transfers", headline: `${rival.shortName} rival you for ${p.name}`, body: text, clubIds: [rival.id, neg.buyerId], playerIds: [p.id], importance: 3 });
   }
+}
+
+/** A few days without a bid: the other side calms down by a round of patience (not past where it began). */
+function calm(world: GameWorld, neg: Negotiation, date: string): void {
+  const t = NEGOTIATION_TUNING;
+  const fee = neg.stage === "fee";
+  const left = fee ? neg.patience : neg.termsPatience;
+  const max = fee ? neg.patienceMax : t.termsPatience;
+  if (left == null || left >= max || neg.rival) return;
+  const lastBid = [...neg.log].reverse().find((l) => l.who === "you")?.date ?? neg.opened;
+  const since = neg.calmedOn && neg.calmedOn > lastBid ? neg.calmedOn : lastBid;
+  if (daysBetween(since, date) < t.calmDays) return;
+  if (fee) neg.patience += 1;
+  else neg.termsPatience = left + 1;
+  neg.calmedOn = date;
+  const p = world.players[neg.playerId];
+  line(world, neg, fee ? "club" : "player", fee ? `${world.clubs[neg.sellerId!]?.shortName ?? "The club"} have calmed down and are ready to listen.` : `${p.name}'s agent has cooled off.`);
 }
 
 function findRival(world: GameWorld, p: Player, neg: Negotiation): Club | null {

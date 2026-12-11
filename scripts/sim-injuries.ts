@@ -87,6 +87,13 @@ const days = hits.map((x) => x.days);
 const band = (lo: number, hi: number) => days.filter((d) => d >= lo && d <= hi).length / days.length;
 console.log(`lay-offs: <=7 days ${pct(band(0, 7))}, 8-28 ${pct(band(8, 28))}, >28 ${pct(band(29, 9999))} (real ${REAL.bands.map(pct).join(" / ")}); ` +
   `median ${days.sort((a, b) => a - b)[Math.floor(days.length / 2)]} days; >90 days ${pct(band(91, 9999))}`);
+{
+  // What fans see: public injury records, top five leagues 2020/21-2024/25 (absences per club-season).
+  const top = hits.filter((x) => x.tier === 1);
+  const n = clubs.filter((c) => tierOf.get(c.id) === 1).length * seasons;
+  const per = (lo: number, hi: number) => (top.filter((x) => x.days >= lo && x.days <= hi).length / n).toFixed(1);
+  console.log(`top flights per club-season: 1-7 days ${per(1, 7)} (public 4.8), 8-10 ${per(8, 10)} (2.7), 11-28 ${per(11, 28)} (10.0), 29+ ${per(29, 9999)} (10.9)`);
+}
 const types: Record<string, number> = {};
 for (const x of hits) types[x.type] = (types[x.type] ?? 0) + 1;
 console.log("types: " + Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pct(v / hits.length)}`).join(", "));

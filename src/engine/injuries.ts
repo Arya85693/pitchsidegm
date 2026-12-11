@@ -33,6 +33,13 @@ export const INJURY_TUNING = {
   contactPerDuel: 0.0056,
   /** Training injury chance per player per day at typical risk (about half of all injuries). */
   trainingPerDay: 0.0025,
+  /** Minor knocks (a week or less, not a recurrence) the player plays through: he trains lightly
+   *  and stays available. Medical staff count them (UEFA: about 45 injuries a club-season, 37% a
+   *  week or less), but public records show about 4.8 absences of a week or less a club-season
+   *  (top five leagues, 2020/21-2024/25) against 17 here before. */
+  playThrough: 0.72,
+  /** …and knocks of 8 to 10 days, this share (public records: 2.7 a club-season). */
+  playThroughShort: 0.5,
   /** Illness chance per player per day (twice this from December to February). */
   illnessPerDay: 0.0005,
   /** Share of training injuries that come from contact. */
@@ -271,6 +278,12 @@ export function rollInjury(rng: Rng, cause: InjuryCause, risk?: InjuryRisk): Rol
   return { type: kind.type, description: nameFor(rng, variant, days), days, recurrence };
 }
 
+/** A minor knock he plays through: no absence (see `playThrough`). */
+export function playsThrough(rng: Rng, inj: RolledInjury): boolean {
+  if (inj.recurrence || inj.days > 10) return false;
+  return next(rng) < (inj.days <= 7 ? INJURY_TUNING.playThrough : INJURY_TUNING.playThroughShort);
+}
+
 /** An illness: name and days out. */
 export function rollIllness(rng: Rng): { description: string; days: number } {
   const v = ILLNESS[weightedIndex(rng, ILLNESS.map((x) => x.weight))];
@@ -428,4 +441,19 @@ export function daysInjuredBetween(p: Player, from: string, to: string): number 
     if (b > a) total += daysBetween(a, b);
   }
   return total;
+}
+
+/**
+ * A player's injury record as a buying club sees it at a medical: days out in the last two
+ * years. Real records (the game's 2026 data, players rated 70+): median 39 days, top quarter
+ * 103 or more, top tenth 185 or more. Clubs knock rating points off what he is worth to them.
+ */
+export const RECORD_TUNING = { days: 730, some: 103, prone: 185, maxPenalty: 4 };
+
+export function injuryRecord(p: Player, date: string): { days: number; label: string | null; penalty: number } {
+  const t = RECORD_TUNING;
+  const days = daysInjuredBetween(p, addDays(date, -t.days), date) + (p.injury ? Math.max(0, daysBetween(date, p.injury.until)) : 0);
+  if (days < t.some) return { days, label: null, penalty: 0 };
+  if (days < t.prone) return { days, label: `${days} days out injured in two years`, penalty: 1 };
+  return { days, label: `Injury-prone: ${days} days out in two years`, penalty: Math.min(t.maxPenalty, 2 + (days - t.prone) / 100) };
 }

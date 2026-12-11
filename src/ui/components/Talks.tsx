@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { gradeDeal } from "../../engine/transfers/grade";
 import {
-  NEGOTIATION_TUNING, activeTalks, clauseRequired, exchangeValue, scoutEstimate, suggestedTerms,
+  NEGOTIATION_TUNING, activeTalks, clauseRequired, exchangeValue, scoutEstimate, suggestedTerms, tension,
   type DealPackage, type Negotiation, type Promise,
 } from "../../engine/transfers/negotiation";
 import { negotiationTerms, windowStatus } from "../../engine/transfers/market";
@@ -18,7 +18,10 @@ import { overall } from "../../engine/ratings";
 import type { Player } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { money, wage } from "../lib/format";
-import { Panel } from "./bits";
+import { FitChip, Panel } from "./bits";
+import { systemFit } from "../../engine/managers";
+import { ADVICE_TUNING, feeAdvice, wageAdvice } from "../../engine/transfers/advice";
+import { expectedWage } from "../../engine/transfers/negotiation";
 
 const field = "w-full rounded-md bg-raised border border-line-strong px-2 py-1.5 num";
 const millions = (v: string) => Math.round(parseFloat(v || "0") * 1_000_000);
@@ -37,6 +40,24 @@ function Patience({ left, max }: { left: number; max: number }) {
         <span key={i} className={`h-2 w-4 rounded-sm ${i < left ? (left <= 1 ? "bg-neg" : "bg-accent") : "bg-line-strong"}`} />
       ))}
     </span>
+  );
+}
+
+/** How tense the talks are: a bar from calm to breaking point, with what it means. */
+function TensionMeter({ neg }: { neg: Negotiation }) {
+  const x = tension(neg);
+  const tone = x.level >= 80 ? "bg-neg" : x.level >= 50 ? "bg-warn" : x.level >= 20 ? "bg-accent" : "bg-pos";
+  return (
+    <div className="mb-3">
+      <div className="flex items-baseline justify-between text-xs">
+        <span className="label">Tension</span>
+        <span className={`font-semibold ${x.level >= 80 ? "text-neg" : x.level >= 50 ? "text-warn" : ""}`}>{x.label}</span>
+      </div>
+      <div className="mt-1 h-2 w-full overflow-hidden rounded-sm bg-line-strong" title={`${x.level} / 100`}>
+        <div className={`h-full ${tone} transition-all`} style={{ width: `${Math.max(4, x.level)}%` }} />
+      </div>
+      <p className="mt-1 text-xs text-muted">{x.hint}</p>
+    </div>
   );
 }
 
@@ -71,6 +92,7 @@ export function Talks({ player, title, className = "", notice = true }: { player
             <span className="font-semibold">{world.clubs[neg.rival.clubId].shortName}</span> are also in for him. Close the deal by {neg.rival.until}.
           </p>
         )}
+        <TensionMeter neg={neg} />
         {neg.stage === "fee" ? <FeeStage player={player} neg={neg} /> : <TermsStage neg={neg} />}
         <button className="btn mt-2 w-full text-xs" disabled={busy} onClick={() => run({ type: "walkAway", negId: neg.id })}>Walk away</button>
         <Log neg={neg} />
@@ -111,9 +133,11 @@ function Opening({ player }: { player: Player }) {
         {own && (<><dt className="text-muted">Current deal</dt><dd className="num text-right">{wage(player.contract.wage)} to {player.contract.expires}</dd></>)}
         {!own && (<><dt className="text-muted">Wants to earn</dt><dd className="num text-right">{wage(terms.wage)}</dd></>)}
         {player.contract.releaseClause && (<><dt className="text-muted">Release clause</dt><dd className="num text-right">{money(player.contract.releaseClause)}</dd></>)}
+        {!own && world.managers && (<><dt className="text-muted" title="The scout's estimate: how his attributes suit your formation, press and tempo">Fit with your tactics</dt><dd className="text-right"><FitChip fit={systemFit(world, player, me.id, false)} /></dd></>)}
         {!own && (<><dt className="text-muted">Your transfer budget</dt><dd className="num text-right">{money(me.finances.transferBudget)}</dd></>)}
         {!own && !free && (<><dt className="text-muted">Window</dt><dd className={`text-right text-xs ${window.open ? "text-pos" : "text-muted"}`}>{window.label}</dd></>)}
       </dl>
+      <Advice player={player} />
       {!own && terms.refuses && <p className="mt-3 text-sm text-muted">{terms.refuses}</p>}
       {!own && terms.blocked && <p className="mt-3 text-sm text-muted">{terms.blocked}</p>}
       {canTalk && (
@@ -123,6 +147,59 @@ function Opening({ player }: { player: Player }) {
       )}
     </>
   );
+}
+
+const VERDICT_TONE: Record<string, string> = {
+  good: "border-pos", renew: "border-pos", fair: "border-accent", short: "border-accent", cover: "border-accent", "your-call": "border-line-strong",
+  dear: "border-warn", sell: "border-warn", budget: "border-neg", "let-go": "border-neg", "wont-sign": "border-neg",
+};
+
+/** The scout's advice before talks: the fee range to pay for another club's player, or the wage to offer one of yours. */
+function Advice({ player }: { player: Player }) {
+  const world = useWorld();
+  const me = world.meta.userClubId;
+  const fee = useMemo(() => (player.clubId && player.clubId !== me ? feeAdvice(world, player) : null), [world, player, me]);
+  const pay = useMemo(() => (player.clubId === me ? wageAdvice(world, player) : null), [world, player, me]);
+  if (fee) {
+    return (
+      <div className={`mt-4 rounded-md border-l-4 ${VERDICT_TONE[fee.verdict]} bg-raised px-3 py-2 text-sm`}>
+        <p className="label">Scout's advice</p>
+        <dl className="mt-1 grid grid-cols-2 gap-y-1">
+          <dt className="text-muted">Pay</dt><dd className="num text-right font-semibold">{money(fee.low)} – {money(fee.high)}</dd>
+          <dt className="text-muted">Open at</dt><dd className="num text-right">{money(fee.open)}</dd>
+          <dt className="text-muted">Similar players cost</dt><dd className="num text-right">{money(fee.usualLow)} – {money(fee.usualHigh)}</dd>
+          <dt className="text-muted">Poor value above</dt><dd className="num text-right">{money(fee.limit)}</dd>
+        </dl>
+        <p className="mt-2 text-xs">{fee.text}</p>
+      </div>
+    );
+  }
+  if (pay) {
+    return (
+      <div className={`mt-4 rounded-md border-l-4 ${VERDICT_TONE[pay.verdict]} bg-raised px-3 py-2 text-sm`}>
+        <p className="label">Scout's advice</p>
+        <p className="mt-1 font-semibold">{pay.text}</p>
+        {pay.verdict !== "wont-sign" && (
+          <dl className="mt-2 grid grid-cols-2 gap-y-1">
+            <dt className="text-muted">Offer</dt><dd className="num text-right font-semibold">{wage(pay.low)} – {wage(pay.high)}</dd>
+            <dt className="text-muted">Length</dt><dd className="num text-right">{pay.years} year{pay.years > 1 ? "s" : ""}</dd>
+            <dt className="text-muted">Market rate</dt><dd className="num text-right">{wage(pay.market)}</dd>
+            {pay.squadMedian != null && (<><dt className="text-muted">Similar in your squad</dt><dd className="num text-right">{wage(pay.squadMedian)}</dd></>)}
+          </dl>
+        )}
+        <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-muted">{pay.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+      </div>
+    );
+  }
+  if (!player.clubId) {
+    const expect = expectedWage(world, { playerId: player.id, buyerId: me });
+    return (
+      <p className="mt-3 text-xs text-muted">
+        Scout: he should sign for {wage(expect * ADVICE_TUNING.wageRange[0])} – {wage(expect * ADVICE_TUNING.wageRange[1])}. No fee: he is a free agent.
+      </p>
+    );
+  }
+  return null;
 }
 
 function FeeStage({ player, neg }: { player: Player; neg: Negotiation }) {
@@ -207,6 +284,7 @@ function TermsStage({ neg }: { neg: Negotiation }) {
   const { run, busy } = useGame();
   const me = world.clubs[world.meta.userClubId];
   const start = suggestedTerms(world, neg);
+  const settle = expectedWage(world, neg);
   const needsClause = clauseRequired(me);
   const [pay, setPay] = useState("");
   const [years, setYears] = useState("3");
@@ -227,6 +305,8 @@ function TermsStage({ neg }: { neg: Negotiation }) {
         {agreed && (<><dt className="text-muted">Fee agreed</dt><dd className="num text-right font-semibold">{money(agreed.fee)}{agreed.instalments > 1 ? ` over ${agreed.instalments} years` : ""}</dd></>)}
         <dt className="text-muted">His agent asks</dt><dd className="num text-right font-semibold">{wage(neg.wageAsk ?? start.wage)}</dd>
         <dt className="text-muted">His patience</dt><dd className="text-right"><Patience left={neg.termsPatience ?? 0} max={NEGOTIATION_TUNING.termsPatience} /></dd>
+        <dt className="text-muted" title="Agents usually settle a little under what they ask">Scout: he'll settle for</dt>
+        <dd className="num text-right">{wage(settle * ADVICE_TUNING.wageRange[0])} – {wage(settle * ADVICE_TUNING.wageRange[1])}</dd>
       </dl>
       <form
         className="mt-4 grid grid-cols-2 gap-2 items-end text-sm"

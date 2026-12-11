@@ -1,0 +1,272 @@
+/**
+ * Managers: who is in charge where, the free agents, this season's sackings and appointments,
+ * and each manager's page (style, ability, career).
+ */
+import { useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { formatDay } from "../../engine/calendar";
+import { managerOf, styleLine, type Manager, type ManagerSpell } from "../../engine/managers";
+import { ageOn } from "../../engine/ratings";
+import type { Club } from "../../engine/types";
+import type { GameWorld } from "../../engine/world";
+import { useWorld } from "../../game/GameContext";
+import { Bar, ClubBadge, Empty, PageTitle, Panel } from "../components/bits";
+
+function age(world: GameWorld, m: Manager): string {
+  return m.birthDate ? String(ageOn(m.birthDate, world.meta.date)) : "–";
+}
+
+function record(s: ManagerSpell[]): { p: number; w: number; d: number; l: number } {
+  return s.reduce((r, x) => ({ p: r.p + (x.p ?? 0), w: r.w + (x.w ?? 0), d: r.d + (x.d ?? 0), l: r.l + (x.l ?? 0) }), { p: 0, w: 0, d: 0, l: 0 });
+}
+
+function winRate(r: { p: number; w: number }): string {
+  return r.p ? `${Math.round((r.w / r.p) * 100)}%` : "–";
+}
+
+export function ManagerLink({ m }: { m: Manager }) {
+  return <Link to={`/manager/${m.id}`} className="hover:text-accent">{m.name}</Link>;
+}
+
+/** Style in four short words for tables. */
+function styleTags(m: Manager): string[] {
+  const s = m.style;
+  const tags: string[] = [s.formation];
+  if (s.pressing >= 0.65) tags.push("High press");
+  else if (s.pressing <= 0.3) tags.push("Deep block");
+  if (s.possession >= 0.65) tags.push("Possession");
+  if (s.directness >= 0.65) tags.push("Direct");
+  if (s.youth >= 0.7) tags.push("Trusts youth");
+  return tags;
+}
+
+type Tab = "jobs" | "free" | "changes";
+
+export function ManagersScreen() {
+  const world = useWorld();
+  const [tab, setTab] = useState<Tab>("jobs");
+  const [league, setLeague] = useState(world.clubs[world.meta.userClubId]?.leagueId ?? world.leagues[0].id);
+  if (!world.managers) return <Empty>Managers arrive with the next update of this save.</Empty>;
+  const tabs: [Tab, string][] = [["jobs", "In charge"], ["free", "Free agents"], ["changes", "Sackings & appointments"]];
+  return (
+    <>
+      <PageTitle kicker="Around the leagues" title="Managers" />
+      <div className="flex flex-wrap gap-1 mb-4">
+        {tabs.map(([id, label]) => (
+          <button key={id} onClick={() => setTab(id)}
+            className={`font-display uppercase tracking-wide text-sm px-3 py-1.5 rounded border ${tab === id ? "border-accent text-text bg-accent-soft" : "border-line text-muted hover:text-text"}`}>
+            {label}
+          </button>
+        ))}
+        {tab === "jobs" && (
+          <select className="ml-auto rounded-md bg-raised border border-line-strong px-2 py-1.5 text-sm" value={league} onChange={(e) => setLeague(e.target.value)}>
+            {world.leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+        )}
+      </div>
+      {tab === "jobs" && <InCharge world={world} leagueId={league} />}
+      {tab === "free" && <FreeAgents world={world} />}
+      {tab === "changes" && <Changes world={world} />}
+    </>
+  );
+}
+
+function InCharge({ world, leagueId }: { world: GameWorld; leagueId: string }) {
+  const league = world.leagues.find((l) => l.id === leagueId)!;
+  const clubs = league.clubIds.map((id) => world.clubs[id]).sort((a, b) => b.reputation - a.reputation);
+  return (
+    <section className="card overflow-x-auto">
+      <table className="table-broadcast text-sm min-w-[720px]">
+        <thead>
+          <tr><th>Club</th><th>Manager</th><th className="text-right">Age</th><th className="text-right">Ability</th><th>Style</th><th>Since</th><th className="text-right">Record</th><th className="text-right">Target</th></tr>
+        </thead>
+        <tbody>
+          {clubs.map((c) => <JobRow key={c.id} world={world} club={c} />)}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function JobRow({ world, club }: { world: GameWorld; club: Club }) {
+  const m = managerOf(world, club.id);
+  const user = club.id === world.meta.userClubId;
+  const spell = m ? [...m.career].reverse().find((s) => s.clubId === club.id && !s.to) : undefined;
+  const r = spell ? record([spell]) : null;
+  return (
+    <tr>
+      <td><Link to={`/club/${club.id}`} className="flex items-center gap-2 hover:text-accent"><ClubBadge club={club} size={20} />{club.shortName}</Link></td>
+      <td>{user ? <span className="text-accent">You</span> : m ? <ManagerLink m={m} /> : <span className="text-muted">Caretaker</span>}</td>
+      <td className="num text-right">{m ? age(world, m) : ""}</td>
+      <td className="num text-right">{m ? Math.round(m.ability) : ""}</td>
+      <td className="text-xs text-muted">{m ? styleTags(m).join(" · ") : ""}</td>
+      <td className="num text-xs text-muted whitespace-nowrap">{m?.since ? formatDay(m.since) : ""}</td>
+      <td className="num text-right whitespace-nowrap">{r && r.p ? `${r.w}-${r.d}-${r.l}` : ""}</td>
+      <td className="num text-right text-muted">{club.board?.expected ? ordinalShort(club.board.expected) : ""}</td>
+    </tr>
+  );
+}
+
+function ordinalShort(n: number): string {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]);
+}
+
+function FreeAgents({ world }: { world: GameWorld }) {
+  const free = Object.values(world.managers ?? {}).filter((m) => !m.clubId && !m.retired).sort((a, b) => b.reputation - a.reputation);
+  if (free.length === 0) return <Panel><Empty>Nobody is out of work.</Empty></Panel>;
+  return (
+    <section className="card overflow-x-auto">
+      <table className="table-broadcast text-sm min-w-[640px]">
+        <thead><tr><th>Manager</th><th className="text-right">Age</th><th>Nation</th><th className="text-right">Ability</th><th className="text-right">Standing</th><th>Style</th><th>Last job</th></tr></thead>
+        <tbody>
+          {free.map((m) => {
+            const last = [...m.career].reverse().find((s) => s.to && !s.nationalTeam) ?? m.career.at(-1);
+            return (
+              <tr key={m.id}>
+                <td><ManagerLink m={m} />{!m.real && <span className="ml-2 text-[11px] text-muted">new coach</span>}</td>
+                <td className="num text-right">{age(world, m)}</td>
+                <td className="text-muted">{m.nationality}</td>
+                <td className="num text-right">{Math.round(m.ability)}</td>
+                <td className="num text-right">{Math.round(m.reputation)}</td>
+                <td className="text-xs text-muted">{m.style.known ? styleTags(m).join(" · ") : "Not enough data"}</td>
+                <td className="text-xs text-muted">{last ? `${last.club}${last.to ? `, until ${last.to.slice(0, 4)}` : ""}` : "–"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function Changes({ world }: { world: GameWorld }) {
+  const moves = [...(world.managerMoves ?? [])].reverse();
+  if (moves.length === 0) return <Panel><Empty>No changes yet this season.</Empty></Panel>;
+  return (
+    <section className="card overflow-x-auto">
+      <table className="table-broadcast text-sm min-w-[560px]">
+        <thead><tr><th>Date</th><th>Club</th><th>What happened</th><th className="text-right">Position</th></tr></thead>
+        <tbody>
+          {moves.map((mv, i) => {
+            const club = world.clubs[mv.clubId];
+            const who = world.managers?.[mv.inId ?? mv.outId ?? ""];
+            const text = mv.how === "appointed" ? "appointed" : mv.how === "sacked" ? "sacked" : mv.how === "poached" ? "left for another club" : "retired";
+            return (
+              <tr key={i}>
+                <td className="num text-muted whitespace-nowrap">{formatDay(mv.date)}</td>
+                <td>{club && <Link to={`/club/${club.id}`} className="flex items-center gap-2 hover:text-accent"><ClubBadge club={club} size={18} />{club.shortName}</Link>}</td>
+                <td>{who ? <ManagerLink m={who} /> : "?"} <span className={mv.how === "sacked" ? "text-neg" : "text-muted"}>{text}</span></td>
+                <td className="num text-right text-muted">{mv.position ? ordinalShort(mv.position) : ""}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+/** The manager box on a club page. */
+export function ManagerPanel({ club }: { club: Club }) {
+  const world = useWorld();
+  if (!world.managers) return null;
+  if (club.id === world.meta.userClubId) {
+    return (
+      <Panel title="Manager">
+        <p className="text-sm">You. System fit at your club follows your tactics: the formation, the press and the tempo you pick.</p>
+      </Panel>
+    );
+  }
+  const m = managerOf(world, club.id);
+  if (!m) {
+    return (
+      <Panel title="Manager">
+        <p className="text-sm text-muted">A caretaker is in charge{club.vacancy ? ` since ${formatDay(club.vacancy.since)}` : ""} while the club looks for a new manager.</p>
+      </Panel>
+    );
+  }
+  const spell = [...m.career].reverse().find((s) => s.clubId === club.id && !s.to);
+  const r = spell ? record([spell]) : null;
+  return (
+    <Panel title="Manager" action={<Link to={`/manager/${m.id}`} className="link-accent text-sm">Profile</Link>}>
+      <p className="font-display text-xl font-semibold leading-tight"><ManagerLink m={m} /></p>
+      <p className="text-xs text-muted">{m.nationality} · {age(world, m)} · since {m.since ? formatDay(m.since) : "–"}</p>
+      <p className="text-sm mt-2">{styleLine(m)}</p>
+      <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+        <div><dt className="label">Ability</dt><dd className="num text-lg">{Math.round(m.ability)}</dd></div>
+        <div><dt className="label">Record</dt><dd className="num text-lg">{r && r.p ? `${r.w}-${r.d}-${r.l}` : "–"}</dd></div>
+        <div><dt className="label">Board target</dt><dd className="num text-lg">{club.board?.expected ? ordinalShort(club.board.expected) : "–"}</dd></div>
+      </dl>
+    </Panel>
+  );
+}
+
+export function ManagerScreen() {
+  const world = useWorld();
+  const { managerId } = useParams();
+  const m = managerId ? world.managers?.[managerId] : undefined;
+  const career = useMemo(() => (m ? [...m.career].reverse() : []), [m]);
+  if (!m) return <Empty>Manager not found.</Empty>;
+  const club = m.clubId ? world.clubs[m.clubId] : null;
+  const inGame = record(m.career);
+  const s = m.style;
+  const bars: [string, number][] = [["Pressing", s.pressing], ["Possession", s.possession], ["Directness", s.directness], ["Trust in youth", s.youth]];
+  return (
+    <>
+      <PageTitle
+        kicker={m.retired ? `Retired ${m.retired}` : club ? `Manager of ${club.name}` : "Out of work"}
+        title={m.name}
+        right={club && <Link to={`/club/${club.id}`} className="flex items-center gap-2"><ClubBadge club={club} size={48} /></Link>}
+      />
+      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="grid gap-5 content-start">
+          <Panel title="Profile">
+            <dl className="grid grid-cols-2 gap-y-2 text-sm">
+              <dt className="text-muted">Age</dt><dd className="num">{age(world, m)}</dd>
+              <dt className="text-muted">Nationality</dt><dd>{m.nationality}</dd>
+              <dt className="text-muted">Ability</dt><dd className="num">{Math.round(m.ability)}</dd>
+              <dt className="text-muted">Standing</dt><dd className="num">{Math.round(m.reputation)}</dd>
+              <dt className="text-muted">In this game</dt><dd className="num">{inGame.p ? `${inGame.w}-${inGame.d}-${inGame.l} (${winRate(inGame)} won)` : "–"}</dd>
+            </dl>
+            {!m.real && <p className="text-xs text-muted mt-3">A new coach, made up for the game{m.playerId ? " (a former player)" : ""}.</p>}
+          </Panel>
+          <Panel title="Philosophy">
+            <p className="text-sm mb-3">{styleLine(m)}</p>
+            <ul className="grid gap-2 text-sm">
+              {bars.map(([label, v]) => (
+                <li key={label}>
+                  <span className="flex justify-between"><span>{label}</span><span className="num text-muted">{Math.round(v * 100)}</span></span>
+                  <Bar value={v * 100} tone="accent" />
+                </li>
+              ))}
+            </ul>
+            {!s.known && <p className="text-xs text-muted mt-3">He hasn't coached in these leagues lately, so his style is the scouts' best guess.</p>}
+          </Panel>
+        </div>
+        <Panel title="Career" className="lg:col-span-2">
+          {career.length === 0 ? <Empty>No jobs yet.</Empty> : (
+            <table className="table-broadcast text-sm">
+              <thead><tr><th>Club</th><th>From</th><th>To</th><th className="text-right">Record</th><th>How it ended</th></tr></thead>
+              <tbody>
+                {career.map((sp, i) => {
+                  const c = sp.clubId ? world.clubs[sp.clubId] : null;
+                  return (
+                    <tr key={i}>
+                      <td>{c ? <Link to={`/club/${c.id}`} className="hover:text-accent">{c.name}</Link> : sp.club}{sp.caretaker ? <span className="text-muted"> (caretaker)</span> : ""}</td>
+                      <td className="num text-muted whitespace-nowrap">{sp.from.length > 4 ? formatDay(sp.from) : sp.from}</td>
+                      <td className="num text-muted whitespace-nowrap">{sp.to ? (sp.to.length > 4 ? formatDay(sp.to) : sp.to) : "now"}</td>
+                      <td className="num text-right">{sp.p ? `${sp.w ?? 0}-${sp.d ?? 0}-${sp.l ?? 0}` : ""}</td>
+                      <td className={sp.left === "sacked" ? "text-neg" : "text-muted"}>{sp.left ?? ""}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </Panel>
+      </div>
+    </>
+  );
+}

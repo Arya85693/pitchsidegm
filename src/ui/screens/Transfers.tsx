@@ -2,6 +2,7 @@
  * Transfers: the chief scout's recommendations, bids for your players, your own recent bids,
  * who is available, and every deal done around Europe.
  */
+import { feeAdvice, type FeeAdvice } from "../../engine/transfers/advice";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatDate, formatDay } from "../../engine/calendar";
@@ -11,7 +12,7 @@ import { recommendSignings, type Need } from "../../engine/transfers/recommend";
 import type { PositionGroup } from "../../engine/types";
 import { POSITION_GROUP } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
-import { ClubBadge, Empty, PageTitle, Panel, PlayerLink, PosTag, Rating, StatusTag } from "../components/bits";
+import { ClubBadge, Empty, PageTitle, Panel, PlayerLink, PosTag, Rating, StatusTag, FitChip } from "../components/bits";
 import { money, wage } from "../lib/format";
 import { CounterForm, GradeChip, TalksList } from "../components/Talks";
 import { age } from "../lib/select";
@@ -126,12 +127,19 @@ export function TransfersScreen() {
   );
 }
 
+function payRange(a: FeeAdvice | null | undefined): string {
+  if (!a) return "–";
+  if (a.low === a.high) return a.clause === a.low ? `Clause ${money(a.low)} + wages` : money(a.low);
+  return `${money(a.low)}–${money(a.high)}`;
+}
+
 function TargetTable({ rows }: { rows: Need["targets"] }) {
   const world = useWorld();
+  const pay = useMemo(() => new Map(rows.map((x) => [x.playerId, feeAdvice(world, world.players[x.playerId])])), [world, rows]);
   return (
     <div className="overflow-x-auto">
       <table className="table-broadcast text-sm min-w-[720px]">
-        <thead><tr><th>Player</th><th>Pos</th><th className="text-right">Age</th><th className="text-right">Rating</th><th>Club</th><th className="text-right">Asking</th><th className="text-right">Wants</th><th>Why</th></tr></thead>
+        <thead><tr><th>Player</th><th>Pos</th><th className="text-right">Age</th><th className="text-right">Rating</th><th title="How well he suits your tactics (the scout's estimate)">Fit</th><th>Club</th><th className="text-right">Asking</th><th className="text-right" title="The scout's range: where the fee is likely to settle">Pay</th><th className="text-right">Wants</th><th>Why</th></tr></thead>
         <tbody>
           {rows.map((x) => {
             const p = world.players[x.playerId];
@@ -142,8 +150,10 @@ function TargetTable({ rows }: { rows: Need["targets"] }) {
                 <td><PosTag pos={p.positions[0]} /></td>
                 <td className="num text-right">{x.age}</td>
                 <td className="text-right"><Rating value={x.rating} /></td>
+                <td>{world.managers ? <FitChip fit={x.fit} /> : null}</td>
                 <td>{club ? <span className="flex items-center gap-2"><ClubBadge club={club} size={18} /><Link to={`/club/${club.id}`} className="hover:text-accent">{club.shortName}</Link></span> : <span className="text-muted">Free agent</span>}</td>
                 <td className="num text-right">{club ? money(x.asking) : "Free"}</td>
+                <td className="num text-right whitespace-nowrap" title={pay.get(x.playerId)?.text}>{payRange(pay.get(x.playerId))}</td>
                 <td className="num text-right">{wage(x.wage)}</td>
                 <td className="text-xs text-muted">{x.why}</td>
               </tr>

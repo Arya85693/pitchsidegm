@@ -78,6 +78,7 @@ export function matchInput(ctx: MatchContext): MatchInput {
       return {
         ...p,
         ...(ctx.form ? { form: ctx.form(p.id) } : {}),
+        ...(ctx.pick ? { pick: ctx.pick(p.id, club.id) } : {}),
         risk: injuryRisk(p, ctx.date, true),
         // Played three days ago or less, or carrying a heavy workload: a candidate for a rest.
         congested: (!!m.lastMatch && daysBetween(m.lastMatch, ctx.date) <= 3) || (m.load ?? 0) > INJURY_TUNING.loadFrom + 100,

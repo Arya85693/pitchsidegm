@@ -6,13 +6,14 @@
  * it is given, which keeps it independent of the match engine. Tests pass a tiny fake
  * simulator; the game passes the real engine (see engineSimulator in sim-adapter.ts).
  */
+import { applyManagerTactics, boardDay, boardSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick } from "./managers";
 import { buildReview, inboxDay, postReview, reviewDevelopment } from "./inbox";
 import { estimateOpeningBooks } from "./fairplay-books";
 import { fairPlayReview } from "./fairplay";
 import { driftRecruitment, initRecruitment, matchForm, settleSigning, surpriseStories } from "./settling";
 import { addDays, daysBetween, seasonName, seasonStartYear, weekday } from "./calendar";
 import { chance, createRng, hashSeed } from "./rng";
-import { addMatchLoad, fadeRecent, INJURY_TUNING, injuryRisk, recordIllness, recordInjury, returnFromInjury, rollIllness, rollInjury } from "./injuries";
+import { addMatchLoad, fadeRecent, INJURY_TUNING, injuryRisk, recordIllness, recordInjury, returnFromInjury, rollIllness, playsThrough, rollInjury } from "./injuries";
 import { generateLeagueFixtures, standardCalendar } from "./schedule";
 import { buildTable } from "./table";
 import type {
@@ -52,6 +53,8 @@ export interface MatchContext {
   date: string;
   /** Hidden form multiplier for a player in this match (settling.ts). Defaults to 1. */
   form?: (playerId: string) => number;
+  /** How much the club's manager favours a player when picking the team (youth trust). Defaults to 1. */
+  pick?: (playerId: string, clubId: string) => number;
 }
 
 export interface SimulatedMatch {
@@ -191,6 +194,7 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
     importance: 3,
   });
   setLeagueTactics(world, null);
+  initManagers(world);
   initFinances(world);
   // Cups and Europe (Phase 12) need the whole season, so a Live save joins them next season.
   if (opts.startMode === "season-start") createSeasonCompetitions(world, europeQualifiers(world, null));
@@ -226,6 +230,8 @@ export function setLeagueTactics(world: GameWorld, skip: string | null): void {
       const club = world.clubs[id];
       const mentality = rank < attacking ? "attacking" : rank >= n - defensive ? "defensive" : "balanced";
       club.tactics = { ...club.tactics, mentality, pressing: mentality === "attacking" ? "high" : "medium" };
+      // A manager plays his own way: formation, press and tempo (managers.ts).
+      applyManagerTactics(world, club);
     });
   }
 }
@@ -326,6 +332,7 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
       const ctx = matchContext(world, fixture, byClub);
       const sim = simulate(ctx);
       applyMatch(world, fixture, sim, byClub);
+      recordManagerResult(world, fixture);
       if (ours) userMatch = { fixture, result: sim.result };
       else if (fixture.competitionId === userLeague) leagueMatchStory(world, fixture, sim.result, tableBefore);
       injuryNews(world, fixture, sim.result);
@@ -342,6 +349,7 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   const market = marketDay(world, date);
   talksDay(world, date);
   if (weekday(date) === 1) checkPromises(world, date);
+  boardDay(world, date);
   inboxDay(world, date);
   recoverOvernight(world, date);
   world.meta.date = addDays(date, 1);
@@ -402,6 +410,7 @@ export function matchContext(world: GameWorld, fixture: Fixture, byClub = player
     seed: hashSeed(world.meta.seed, fixture.id),
     date,
     form: (id) => matchForm(world, world.players[id], date),
+    pick: (id, clubId) => youthPick(world, clubId, world.players[id], date),
   };
 }
 
@@ -558,6 +567,7 @@ export function trainingInjuries(world: GameWorld, date: string): void {
     const risk = injuryRisk(p, date);
     if (!chance(rng, base * (risk.muscle * (1 - INJURY_TUNING.trainingContact) + risk.contact * INJURY_TUNING.trainingContact))) continue;
     const inj = rollInjury(rng, "training", risk);
+    if (playsThrough(rng, inj)) continue;
     recordInjury(p, inj, date, rng);
     injuryStory(world, p.id, inj.days, inj.description, date, inj.recurrence, true);
   }
@@ -665,6 +675,10 @@ export function endSeason(world: GameWorld): SeasonRecord {
   const endYear = seasonStartYear(season) + 1;
   expireContracts(world, endYear);
   // Promotion and relegation (Phase 12), before the budgets so they use the new division.
+  // Boards give their verdict on the season, before the divisions change.
+  const relegated = new Set(world.leagues.flatMap((l) => (l.relegation ?? []).map((pos) => tables[l.id]?.[pos - 1]?.clubId).filter((x): x is string => !!x)));
+  boardSummer(world, tables, relegated);
+  managersSummer(world, tables);
   record.moves = promoteAndRelegate(world, record);
   const move = record.moves.find((m) => m.clubId === world.meta.userClubId);
   if (move) {
@@ -720,6 +734,7 @@ function startNextSeason(world: GameWorld): void {
   // Promoted and relegated clubs adjust to their new league.
   setLeagueTactics(world, world.meta.userClubId);
   createSeasonCompetitions(world, europeQualifiers(world, last));
+  setExpectations(world);
   // The calendar carries on through the summer: the transfer window is open, wages are
   // paid, and the first match of the new season is in August.
   for (const p of Object.values(world.players)) p.condition = 100;

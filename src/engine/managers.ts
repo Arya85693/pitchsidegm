@@ -1,0 +1,706 @@
+/**
+ * Managers: real coaches with their own philosophy, and boards that sack them.
+ *
+ * Every computer club has a manager. A manager brings:
+ *   - ability: how much better his teams do than their squads say (from real records:
+ *     the change in his clubs' strength while he was in charge, pipeline/managers.py);
+ *   - a style: formation, how high he presses, how much he wants the ball, how direct he
+ *     plays, how much he trusts young players, how much he rotates (from his clubs' real
+ *     numbers when he coached in the game's leagues);
+ *   - system fit: each player suits a style more or less, by his attributes, and a little
+ *     by chemistry nobody can predict. A new manager lifts some players and sinks others.
+ *
+ * Boards judge their manager against what the squad should achieve. A weekly review during
+ * the season, and one at the end of it, can end in a sacking; each club's patience comes
+ * from how often it really sacked managers. The vacancy goes to a free agent, or to a
+ * manager poached from a smaller club, after a few days with a caretaker.
+ *
+ * The user's club is the user's: its board never sacks, and system fit there follows the
+ * user's own tactics.
+ */
+import { addDays, daysBetween, seasonStartYear, weekday } from "./calendar";
+import { generatedName } from "./names";
+import { ordinal, postNews, tableFor } from "./news";
+import { ageOn, overall } from "./ratings";
+import { createRng, hashSeed, int, next, normal, pick, type Rng } from "./rng";
+import type { Club, Fixture, Formation, Player, Tactics } from "./types";
+import type { GameWorld } from "./world";
+
+export interface ManagerStyle {
+  formation: Formation;
+  /** 0 to 1: how high and hard his teams press (share of clubs below him). */
+  pressing: number;
+  /** 0 to 1: how much his teams keep the ball, beyond what their quality gives them. */
+  possession: number;
+  /** 0 to 1: how direct his teams play (long balls, quick attacks). */
+  directness: number;
+  /** 0 to 1: how many minutes he gives players aged 21 or under. */
+  youth: number;
+  /** His rotation habit, as club.rotation (lineup.ts), when known. */
+  rotation: number | null;
+  /** False when he has not coached in the game's leagues lately: the style is a guess. */
+  known: boolean;
+}
+
+export interface ManagerSpell {
+  clubId: string | null;
+  /** The club's name (clubs outside the game have only this). */
+  club: string;
+  from: string;
+  to: string | null;
+  caretaker?: boolean;
+  nationalTeam?: boolean;
+  /** Matches in the game: played, won, drawn, lost. */
+  p?: number;
+  w?: number;
+  d?: number;
+  l?: number;
+  left?: "sacked" | "poached" | "resigned" | "retired";
+}
+
+export interface Manager {
+  id: string;
+  name: string;
+  birthDate: string | null;
+  nationality: string;
+  /** From the real records (true) or made up for the game (a former player taking up coaching). */
+  real: boolean;
+  /** 1 to 100: how much his teams outdo their squads. */
+  ability: number;
+  /** 1 to 100: how big a job he can get. */
+  reputation: number;
+  style: ManagerStyle;
+  clubId: string | null;
+  since: string | null;
+  /** Out of work since this date (free agents). */
+  freeSince?: string | null;
+  career: ManagerSpell[];
+  retired?: string;
+  /** A former player: his caps or playing id, for the manager page. */
+  playerId?: string;
+}
+
+/** One change of manager, for the Managers page and the news. */
+export interface ManagerMove {
+  date: string;
+  season: string;
+  clubId: string;
+  outId: string | null;
+  inId: string | null;
+  how: "sacked" | "poached" | "appointed" | "retired";
+  /** League position when it happened (sackings). */
+  position?: number;
+}
+
+/** What pipeline/managers.py writes to public/data/managers.json. */
+export interface ManagerData {
+  version: string;
+  managers: (Omit<Manager, "clubId" | "since" | "freeSince" | "retired">)[];
+  /** Club id → manager id on the first day of each kind of save. */
+  jobs: { aug: Record<string, string>; dec: Record<string, string> };
+  /** Club id → how quick its board is to sack, 1 = its league's usual (real sackings since 2010). */
+  patience?: Record<string, number>;
+  /** League id → in-season sackings per club per season (real, since 2010). */
+  leagueRate?: Record<string, number>;
+}
+
+export const MANAGER_TUNING = {
+  /** Ability scale: mean and spread among the game's managers. */
+  abilityMean: 65,
+  abilitySd: 8,
+  /** Team multiplier per standard deviation of ability, and its cap (settling.ts adds it). */
+  boostPerSd: 0.013,
+  maxBoost: 0.032,
+  /** A caretaker in charge. */
+  caretaker: -0.004,
+  /** System fit: multiplier at a perfect fit (and minus at the worst), and chemistry's spread. */
+  fitScale: 0.04,
+  attrScale: 1.6,
+  chemistrySd: 0.3,
+  /** Youth trust: a player of 21 or under is picked as if this much better per unit of trust above 0.5. */
+  youthPick: 0.06,
+  /** Free agents kept in the pool (real ones first, then former players taking up coaching). */
+  freePool: 25,
+  /** Real free agents considered: out of work for at most this many years. */
+  freeYears: 4,
+  /** Weekly review: in-season sackings per club per season when nothing is known about the league. */
+  defaultRate: 0.33,
+  /** No review before this many league games. */
+  minPlayed: 5,
+  /** How much a gap between position and expectation (as a share of the league) multiplies the risk. */
+  gapWeight: 3.5,
+  /** Extra risk in the relegation places, and per point under 7 from the last five games. */
+  dropZone: 0.9,
+  formWeight: 0.1,
+  /** A new manager's grace: the risk is this share for his first days. */
+  graceDays: 90,
+  grace: 0.2,
+  /** Hazard scale: the weekly risk for an average manager at expectation (fitted, see the docs). */
+  weekly: 0.008,
+  /** Risk after two changes in a season. */
+  thirdChange: 0.35,
+  /** End of season: sacking chance at expectation, per unit of gap, and when relegated. */
+  summerBase: 0.12,
+  summerGap: 4,
+  relegated: 0.55,
+  /** Days a caretaker is in charge before the new man arrives: in season, in summer. */
+  vacancyDays: [4, 16] as const,
+  summerVacancyDays: [5, 30] as const,
+  /** A club looks at managers whose reputation is at least its own minus this; a manager goes
+   *  to a club whose reputation is at least his own minus this (more when out of work long). */
+  clubReach: 14,
+  managerReach: 10,
+  reachPerMonth: 1.5,
+  /** Poaching: only from a club this much smaller; mid-season, this share of the time. */
+  poachGap: 10,
+  poachMidSeason: 0.25,
+  /** Retirement from this age, per year over it. */
+  retireFrom: 67,
+  retirePerYear: 0.12,
+};
+
+let DATA: ManagerData | null = null;
+
+/** Real managers (public/data/managers.json), loaded by the worker before a save starts. */
+export function setManagerData(data: unknown): void {
+  DATA = (data as ManagerData) ?? null;
+}
+
+export function hasManagerData(): boolean {
+  return !!DATA;
+}
+
+// ---------------------------------------------------------------------------
+// Setting up a save
+// ---------------------------------------------------------------------------
+
+/** Gives every computer club a manager and fills the free-agent pool. Old saves get theirs on load. */
+export function initManagers(world: GameWorld): void {
+  if (world.managers) return;
+  world.managers = {};
+  world.managerMoves = [];
+  const date = world.meta.date;
+  const user = world.meta.userClubId;
+  const rng = createRng(hashSeed(world.meta.seed, "managers"));
+  const jobs = DATA ? (world.meta.startMode === "live" ? DATA.jobs.dec : DATA.jobs.aug) : {};
+  const byId = new Map((DATA?.managers ?? []).map((m) => [m.id, m]));
+  const employed = new Set<string>();
+
+  for (const club of Object.values(world.clubs)) {
+    const data = jobs[club.id] ? byId.get(jobs[club.id]) : undefined;
+    club.board = { expected: 0, patience: DATA?.patience?.[club.id] ?? Math.exp(normal(rng, 0, 0.25)) };
+    if (club.id === user) {
+      club.managerId = null;
+      club.managerName = "You";
+      // The man you replaced is out of work.
+      if (data) world.managers[data.id] = { ...structuredClone(data), clubId: null, since: null, freeSince: date };
+      continue;
+    }
+    const m: Manager = data
+      ? { ...structuredClone(data), clubId: null, since: null }
+      : generateManager(world, rng, club.country, club.reputation);
+    const open = [...m.career].reverse().find((s) => s.clubId === club.id && !s.to);
+    m.clubId = club.id;
+    m.since = open?.from && open.from <= date ? open.from : date;
+    if (!open) m.career.push({ clubId: club.id, club: club.name, from: m.since, to: null });
+    world.managers[m.id] = m;
+    employed.add(m.id);
+    club.managerId = m.id;
+    club.managerName = m.name;
+    applyManagerTactics(world, club);
+  }
+
+  // Free agents: real managers out of work, who had a job in the last few years.
+  const cutoff = addDays(date, -365 * MANAGER_TUNING.freeYears);
+  const free = (DATA?.managers ?? [])
+    .filter((m) => !employed.has(m.id) && !world.managers![m.id] && availableOn(m.career, date) && lastJobEnd(m.career, date) >= cutoff)
+    .sort((a, b) => b.reputation - a.reputation)
+    .slice(0, MANAGER_TUNING.freePool);
+  for (const m of free) world.managers[m.id] = { ...structuredClone(m), clubId: null, since: null, freeSince: lastJobEnd(m.career, date) };
+  topUpPool(world, rng);
+  setExpectations(world);
+}
+
+/** Has no job (club or national team) on this date. */
+function availableOn(career: ManagerSpell[], date: string): boolean {
+  return !career.some((s) => s.from <= date && (!s.to || s.to > date));
+}
+
+function lastJobEnd(career: ManagerSpell[], date: string): string {
+  let last = "";
+  for (const s of career) if (s.to && s.to <= date && s.to > last) last = s.to;
+  return last;
+}
+
+const FORMATION_SHARE: [Formation, number][] = [
+  ["4-2-3-1", 0.32], ["4-3-3", 0.3], ["3-4-3", 0.1], ["4-4-2", 0.1], ["3-5-2", 0.08], ["4-1-4-1", 0.06], ["5-3-2", 0.04],
+];
+
+function randomStyle(rng: Rng): ManagerStyle {
+  let r = next(rng);
+  let formation: Formation = "4-2-3-1";
+  for (const [f, w] of FORMATION_SHARE) {
+    if (r < w) { formation = f; break; }
+    r -= w;
+  }
+  const u = () => Math.min(0.95, Math.max(0.05, normal(rng, 0.5, 0.2)));
+  return { formation, pressing: u(), possession: u(), directness: u(), youth: u(), rotation: null, known: false };
+}
+
+/**
+ * A manager made up for the game: a former player of that nation taking up coaching when one
+ * is free (keeping his name), otherwise a generated name. Ability around the level of job.
+ */
+export function generateManager(world: GameWorld, rng: Rng, nation: string, level: number): Manager {
+  const taken = new Set(Object.values(world.managers ?? {}).map((m) => m.name));
+  const startYear = seasonStartYear(world.meta.season);
+  const exPro = Object.values(world.players).find((p) =>
+    p.retired && p.leftFor === "retirement" && p.nationality === nation && !taken.has(p.name)
+    && Number(p.retired.slice(0, 4)) <= startYear - 1 && peakOverall(p) >= 70);
+  const name = exPro?.name ?? generatedName(nation, undefined, taken, rng);
+  const id = `m-g${hashSeed(world.meta.seed, name, world.nextId++).toString(36)}`;
+  const ability = Math.round(Math.min(85, Math.max(40, normal(rng, 52 + level * 0.12, 6))));
+  return {
+    id,
+    name,
+    birthDate: exPro?.birthDate ?? `${startYear - int(rng, 36, 55)}-0${int(rng, 1, 9)}-1${int(rng, 0, 9)}`,
+    nationality: exPro?.nationality ?? nation,
+    real: false,
+    ability,
+    reputation: Math.round(Math.min(90, Math.max(20, level - 8 + normal(rng, 0, 6)))),
+    style: randomStyle(rng),
+    clubId: null,
+    since: null,
+    freeSince: world.meta.date,
+    career: [],
+    ...(exPro ? { playerId: exPro.id } : {}),
+  };
+}
+
+function peakOverall(p: Player): number {
+  return Math.max(overall(p), ...(p.history ?? []).map((h) => h.overall));
+}
+
+/** Keeps the free-agent pool at its size with former players taking up coaching. */
+function topUpPool(world: GameWorld, rng: Rng): void {
+  const free = Object.values(world.managers ?? {}).filter((m) => !m.clubId && !m.retired).length;
+  const nations = Object.values(world.clubs).map((c) => c.country);
+  for (let i = free; i < MANAGER_TUNING.freePool; i++) {
+    const m = generateManager(world, rng, pick(rng, nations), int(rng, 45, 75));
+    world.managers![m.id] = m;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Style, tactics and fit
+// ---------------------------------------------------------------------------
+
+export function managerOf(world: GameWorld, clubId: string | null | undefined): Manager | null {
+  if (!clubId) return null;
+  const id = world.clubs[clubId]?.managerId;
+  return id ? world.managers?.[id] ?? null : null;
+}
+
+/** The club plays its manager's way: formation, press and tempo, and his rotation habit. */
+export function applyManagerTactics(world: GameWorld, club: Club): void {
+  const m = managerOf(world, club.id);
+  if (!m || club.id === world.meta.userClubId) return;
+  club.tactics = managerTactics(club.tactics, m.style);
+  if (m.style.rotation !== null) club.rotation = m.style.rotation;
+}
+
+export function managerTactics(base: Tactics, s: ManagerStyle): Tactics {
+  const pressing = s.pressing >= 0.65 ? "high" : s.pressing <= 0.3 ? "low" : "medium";
+  const tempo = s.directness >= 0.65 ? "fast" : s.possession >= 0.65 && s.directness <= 0.45 ? "slow" : "normal";
+  return { ...base, formation: s.formation, pressing, tempo };
+}
+
+/** The user's style, read from the tactics he picks. */
+export function styleFromTactics(t: Tactics): ManagerStyle {
+  return {
+    formation: t.formation,
+    pressing: t.pressing === "high" ? 0.8 : t.pressing === "low" ? 0.2 : 0.5,
+    possession: t.tempo === "slow" ? 0.75 : t.tempo === "fast" ? 0.35 : 0.5,
+    directness: t.tempo === "fast" ? 0.8 : t.tempo === "slow" ? 0.25 : 0.5,
+    youth: 0.5,
+    rotation: null,
+    known: true,
+  };
+}
+
+function clubStyle(world: GameWorld, clubId: string): { style: ManagerStyle; key: string } | null {
+  const club = world.clubs[clubId];
+  if (!club) return null;
+  if (clubId === world.meta.userClubId) return { style: styleFromTactics(club.tactics), key: "user" };
+  const m = managerOf(world, clubId);
+  return m ? { style: m.style, key: m.id } : null;
+}
+
+function seededNormal(...parts: (string | number)[]): number {
+  return normal(createRng(hashSeed(...parts)), 0, 1);
+}
+
+/**
+ * How well a player suits his club's way of playing, -1 to 1. His attributes against the
+ * style (a runner for a pressing side, a passer for a possession side, pace and power for a
+ * direct one), plus chemistry with this manager that no attribute shows.
+ */
+export function systemFit(
+  world: GameWorld, p: Pick<Player, "id" | "attrs" | "positions" | "clubId">, clubId = p.clubId,
+  /** False for a scout's estimate before a signing: chemistry only shows once he plays there. */
+  chemistry = true,
+): number {
+  if (!clubId) return 0;
+  const cs = clubStyle(world, clubId);
+  if (!cs) return 0;
+  const t = MANAGER_TUNING;
+  const chem = chemistry ? t.chemistrySd * seededNormal(world.meta.seed, "chem", p.id, cs.key) : 0;
+  if (p.positions[0] === "GK") return clamp(chem + (cs.style.possession - 0.5) * (p.attrs.passing - 50) / 60, 1);
+  const a = p.attrs;
+  const base = (a.pace + a.finishing + a.longShots + a.passing + a.vision + a.crossing + a.dribbling
+    + a.tackling + a.positioning + a.aerial + a.strength + a.stamina) / 12;
+  const press = ((2 * a.stamina + a.pace + a.tackling) / 4 - base) / 10;
+  const poss = ((2 * a.passing + a.vision + a.dribbling) / 4 - base) / 10;
+  const direct = ((2 * a.pace + a.strength + a.aerial) / 4 - base) / 10;
+  const sp = (cs.style.pressing - 0.5) * 2;
+  const so = (cs.style.possession - 0.5) * 2;
+  const sd = (cs.style.directness - 0.5) * 2;
+  const weight = Math.abs(sp) + Math.abs(so) + Math.abs(sd);
+  const attr = weight > 0 ? (sp * press + so * poss + sd * direct) / Math.max(1, weight) : 0;
+  return clamp(attr * t.attrScale + chem, 1);
+}
+
+export function fitLabel(fit: number): string {
+  if (fit >= 0.4) return "Ideal";
+  if (fit >= 0.15) return "Good";
+  if (fit > -0.15) return "OK";
+  if (fit > -0.4) return "Poor";
+  return "Bad";
+}
+
+/** A short reason for the fit, for the player page. */
+export function fitReason(world: GameWorld, p: Player): string {
+  const cs = p.clubId ? clubStyle(world, p.clubId) : null;
+  if (!cs) return "";
+  const s = cs.style;
+  const traits: string[] = [];
+  if (s.pressing >= 0.65) traits.push("a high press");
+  if (s.possession >= 0.65) traits.push("keeping the ball");
+  if (s.directness >= 0.65) traits.push("direct, quick attacks");
+  if (s.pressing <= 0.3) traits.push("a deep block");
+  const way = traits.length ? traits.join(" and ") : "a balanced game";
+  return `${cs.key === "user" ? "Your tactics" : "The manager"}: ${s.formation}, ${way}.`;
+}
+
+/** Team multiplier from the manager's ability (0 for the user's club). */
+export function managerBoost(world: GameWorld, clubId: string): number {
+  if (!world.managers || clubId === world.meta.userClubId) return 0;
+  const m = managerOf(world, clubId);
+  if (!m) return MANAGER_TUNING.caretaker;
+  const t = MANAGER_TUNING;
+  return clamp(((m.ability - t.abilityMean) / t.abilitySd) * t.boostPerSd, t.maxBoost);
+}
+
+/** Everything the manager adds to one player's match form. */
+export function managerForm(world: GameWorld, p: Player): number {
+  if (!world.managers || !p.clubId) return 0;
+  return managerBoost(world, p.clubId) + systemFit(world, p) * MANAGER_TUNING.fitScale;
+}
+
+/** Lineup weight for a young player under this club's manager (1 = none). */
+export function youthPick(world: GameWorld, clubId: string, p: Player, date: string): number {
+  if (clubId === world.meta.userClubId) return 1;
+  const m = managerOf(world, clubId);
+  if (!m || ageOn(p.birthDate, date) > 21) return 1;
+  return 1 + (m.style.youth - 0.5) * MANAGER_TUNING.youthPick;
+}
+
+function clamp(x: number, cap: number): number {
+  return Math.max(-cap, Math.min(cap, x));
+}
+
+// ---------------------------------------------------------------------------
+// Boards
+// ---------------------------------------------------------------------------
+
+/** Each board's target for the season: the league position its squad should reach. */
+export function setExpectations(world: GameWorld): void {
+  const strength = new Map<string, number>();
+  const byClub = new Map<string, number[]>();
+  for (const p of Object.values(world.players)) {
+    if (!p.clubId) continue;
+    (byClub.get(p.clubId) ?? byClub.set(p.clubId, []).get(p.clubId)!).push(overall(p));
+  }
+  for (const [id, list] of byClub) {
+    const top = list.sort((a, b) => b - a).slice(0, 14);
+    strength.set(id, top.reduce((s, x) => s + x, 0) / Math.max(1, top.length));
+  }
+  for (const league of world.leagues) {
+    const ranked = [...league.clubIds].sort((a, b) => (strength.get(b) ?? 0) - (strength.get(a) ?? 0));
+    ranked.forEach((id, i) => {
+      const club = world.clubs[id];
+      club.board = { ...(club.board ?? { patience: 1 }), expected: i + 1 };
+    });
+  }
+}
+
+function leagueRate(leagueId: string): number {
+  return DATA?.leagueRate?.[leagueId] ?? MANAGER_TUNING.defaultRate;
+}
+
+/** Points from the club's last five league games. */
+function lastFive(world: GameWorld, clubId: string, leagueId: string): number {
+  let pts = 0;
+  let n = 0;
+  for (let i = world.fixtures.length - 1; i >= 0 && n < 5; i--) {
+    const f = world.fixtures[i];
+    if (!f.result || f.competitionId !== leagueId || (f.homeId !== clubId && f.awayId !== clubId)) continue;
+    const us = f.homeId === clubId ? f.result.homeGoals : f.result.awayGoals;
+    const them = f.homeId === clubId ? f.result.awayGoals : f.result.homeGoals;
+    pts += us > them ? 3 : us === them ? 1 : 0;
+    n++;
+  }
+  return n < 5 ? 7 : pts;
+}
+
+/**
+ * The weekly risk of the sack. 1 at expectation for an average board and manager; up with
+ * the gap below target, the relegation places and a poor run; down for a new man.
+ */
+export function sackRisk(world: GameWorld, club: Club, pos: number, n: number, form: number, date: string): number {
+  const t = MANAGER_TUNING;
+  const m = managerOf(world, club.id);
+  if (!m) return 0;
+  const gap = (pos - (club.board?.expected || pos)) / n;
+  const drop = pos > n - 3 ? 1 : 0;
+  const grace = m.since && daysBetween(m.since, date) < t.graceDays ? t.grace : 1;
+  const rep = Math.exp(-(m.reputation - 60) / 90);
+  // A board that has already changed manager twice this season mostly sticks with the third
+  // (real tables: about 25 clubs a season change twice, only about 4 three times).
+  const changes = (world.managerMoves ?? []).filter((x) => x.clubId === club.id && x.season === world.meta.season && x.how === "sacked").length;
+  return (changes >= 2 ? t.thirdChange : 1) * t.weekly * (leagueRate(club.leagueId) / t.defaultRate) * (club.board?.patience ?? 1) * grace * rep
+    * Math.exp(t.gapWeight * gap + t.dropZone * drop + t.formWeight * (7 - form));
+}
+
+/** Runs every day: Monday reviews during the season, and caretakers handing over. */
+export function boardDay(world: GameWorld, date: string): void {
+  if (!world.managers) return;
+  for (const club of Object.values(world.clubs)) {
+    if (club.vacancy && date >= club.vacancy.fillOn) appoint(world, club, date);
+  }
+  if (weekday(date) !== 1) return;
+  const user = world.meta.userClubId;
+  for (const league of world.leagues) {
+    const table = tableFor(world, league.id);
+    const n = table.length;
+    table.forEach((row, i) => {
+      const club = world.clubs[row.clubId];
+      if (!club || club.id === user || !club.managerId || row.played < MANAGER_TUNING.minPlayed) return;
+      if (row.played >= (n - 1) * 2) return;
+      const risk = sackRisk(world, club, i + 1, n, lastFive(world, club.id, league.id), date);
+      if (next(createRng(hashSeed(world.meta.seed, "sack", club.id, date))) < risk) sack(world, club, date, i + 1, false);
+    });
+  }
+}
+
+/** The end-of-season verdict, before the summer: missed targets and relegations cost jobs. */
+export function boardSummer(world: GameWorld, finalTables: Record<string, { clubId: string }[]>, relegated: Set<string>): void {
+  if (!world.managers) return;
+  const t = MANAGER_TUNING;
+  const date = world.meta.date;
+  for (const league of world.leagues) {
+    const table = finalTables[league.id] ?? [];
+    const n = table.length;
+    table.forEach((row, i) => {
+      const club = world.clubs[row.clubId];
+      if (!club || club.id === world.meta.userClubId || !club.managerId) return;
+      const m = managerOf(world, club.id)!;
+      const gap = (i + 1 - (club.board?.expected || i + 1)) / n;
+      let p = relegated.has(club.id) ? t.relegated : t.summerBase * Math.exp(t.summerGap * gap);
+      if (m.since && daysBetween(m.since, date) < 120) p *= 0.3;
+      p *= club.board?.patience ?? 1;
+      if (next(createRng(hashSeed(world.meta.seed, "summer-sack", club.id, world.meta.season))) < Math.min(0.9, p)) sack(world, club, date, i + 1, true);
+    });
+  }
+}
+
+export function sack(world: GameWorld, club: Club, date: string, position: number | undefined, summer: boolean): void {
+  const m = managerOf(world, club.id);
+  if (!m) return;
+  closeSpell(m, club.id, date, "sacked");
+  m.clubId = null;
+  m.since = null;
+  m.freeSince = date;
+  m.reputation = Math.max(15, m.reputation - 3);
+  club.managerId = null;
+  club.managerName = null;
+  const rng = createRng(hashSeed(world.meta.seed, "vacancy", club.id, date));
+  const [a, b] = summer ? MANAGER_TUNING.summerVacancyDays : MANAGER_TUNING.vacancyDays;
+  club.vacancy = { since: date, fillOn: addDays(date, int(rng, a, b)) };
+  logMove(world, { date, season: world.meta.season, clubId: club.id, outId: m.id, inId: null, how: "sacked", position });
+  const league = world.leagues.find((l) => l.id === club.leagueId);
+  const spell = m.career[m.career.length - 1];
+  const games = spell?.p ?? 0;
+  postNews(world, {
+    date,
+    category: "club",
+    headline: `${club.shortName} sack ${m.name}`,
+    body: summer || position === undefined
+      ? `${club.name} have parted company with ${m.name} after the season. A caretaker takes charge until a successor is found.`
+      : `${club.name} have sacked ${m.name}${games ? ` after ${games} matches in charge` : ""}, with the club ${ordinal(position)} in ${league?.name ?? "the league"}. A caretaker takes charge.`,
+    clubIds: [club.id],
+    playerIds: [],
+    importance: newsWeight(world, club),
+  });
+}
+
+function newsWeight(world: GameWorld, club: Club): 1 | 2 | 3 {
+  const userLeague = world.clubs[world.meta.userClubId]?.leagueId;
+  return club.leagueId === userLeague || club.reputation >= 80 ? 2 : 1;
+}
+
+function closeSpell(m: Manager, clubId: string, date: string, left: ManagerSpell["left"]): void {
+  const spell = [...m.career].reverse().find((s) => s.clubId === clubId && !s.to);
+  if (spell) {
+    spell.to = date;
+    spell.left = left;
+  }
+}
+
+function logMove(world: GameWorld, move: ManagerMove): void {
+  const log = (world.managerMoves ??= []);
+  log.push(move);
+  if (log.length > 400) log.splice(0, log.length - 400);
+}
+
+/** Does this manager want this job, and does the club want him? */
+function suits(m: Manager, club: Club, date: string): boolean {
+  const t = MANAGER_TUNING;
+  const months = m.freeSince ? daysBetween(m.freeSince, date) / 30 : 0;
+  const clubWants = m.reputation >= club.reputation - t.clubReach;
+  const heWants = club.reputation >= m.reputation - t.managerReach - Math.min(15, months * t.reachPerMonth);
+  return clubWants && heWants;
+}
+
+function candidateScore(world: GameWorld, m: Manager, club: Club, rng: Rng): number {
+  const league = world.leagues.find((l) => l.id === club.leagueId);
+  const familiar = m.nationality === club.country || m.career.some((s) => s.clubId && world.clubs[s.clubId]?.country === club.country);
+  return 0.7 * m.ability + 0.3 * m.reputation + (familiar ? 3 : 0) + (league?.tier === 1 ? 0 : 0) + normal(rng, 0, 3);
+}
+
+/** Fills a vacancy: the best free agent who suits, or a manager poached from a smaller club. */
+export function appoint(world: GameWorld, club: Club, date: string): Manager {
+  const t = MANAGER_TUNING;
+  const rng = createRng(hashSeed(world.meta.seed, "appoint", club.id, date));
+  const summer = !world.fixtures.some((f) => f.result) || world.fixtures.every((f) => f.result);
+  const poaching = summer || next(rng) < t.poachMidSeason;
+  const pool = Object.values(world.managers ?? {}).filter((m) => !m.retired && m.clubId !== club.id && suits(m, club, date)
+    && (!m.clubId || (poaching && m.clubId !== world.meta.userClubId && world.clubs[m.clubId] && world.clubs[m.clubId].reputation + t.poachGap <= club.reputation)));
+  const ranked = pool.map((m) => ({ m, score: candidateScore(world, m, club, rng) - (m.clubId ? 2 : 0) })).sort((a, b) => b.score - a.score);
+  const m = ranked[0]?.m ?? (() => {
+    const g = generateManager(world, rng, club.country, club.reputation);
+    world.managers![g.id] = g;
+    return g;
+  })();
+  const from = m.clubId ? world.clubs[m.clubId] : null;
+  if (from) {
+    closeSpell(m, from.id, date, "poached");
+    from.managerId = null;
+    from.managerName = null;
+    from.vacancy = { since: date, fillOn: addDays(date, int(rng, ...t.vacancyDays)) };
+    logMove(world, { date, season: world.meta.season, clubId: from.id, outId: m.id, inId: null, how: "poached" });
+  }
+  m.clubId = club.id;
+  m.since = date;
+  m.freeSince = null;
+  m.career.push({ clubId: club.id, club: club.name, from: date, to: null });
+  club.managerId = m.id;
+  club.managerName = m.name;
+  delete club.vacancy;
+  applyManagerTactics(world, club);
+  logMove(world, { date, season: world.meta.season, clubId: club.id, outId: null, inId: m.id, how: "appointed" });
+  postNews(world, {
+    date,
+    category: "club",
+    headline: from ? `${club.shortName} appoint ${m.name} from ${from.shortName}` : `${club.shortName} appoint ${m.name}`,
+    body: `${m.name} is the new manager of ${club.name}${from ? `, leaving ${from.name}` : ""}. ${styleLine(m)}`,
+    clubIds: from ? [club.id, from.id] : [club.id],
+    playerIds: [],
+    importance: newsWeight(world, club),
+  });
+  return m;
+}
+
+/** "Plays 4-3-3 with a high press; trusts young players." */
+export function styleLine(m: Manager): string {
+  const s = m.style;
+  const bits: string[] = [];
+  if (s.pressing >= 0.65) bits.push("a high press");
+  else if (s.pressing <= 0.3) bits.push("a deep block");
+  if (s.possession >= 0.65) bits.push("plenty of the ball");
+  if (s.directness >= 0.65) bits.push("direct attacks");
+  const youth = s.youth >= 0.7 ? " He trusts young players." : s.youth <= 0.3 ? " He prefers experience." : "";
+  return `He plays ${s.formation}${bits.length ? ` with ${bits.join(" and ")}` : ""}.${youth}`;
+}
+
+/** Results for both managers' records. */
+export function recordManagerResult(world: GameWorld, f: Fixture): void {
+  if (!world.managers || !f.result) return;
+  for (const side of ["home", "away"] as const) {
+    const clubId = side === "home" ? f.homeId : f.awayId;
+    const m = managerOf(world, clubId);
+    if (!m) continue;
+    const spell = [...m.career].reverse().find((s) => s.clubId === clubId && !s.to);
+    if (!spell) continue;
+    const us = side === "home" ? f.result.homeGoals : f.result.awayGoals;
+    const them = side === "home" ? f.result.awayGoals : f.result.homeGoals;
+    spell.p = (spell.p ?? 0) + 1;
+    if (us > them) spell.w = (spell.w ?? 0) + 1;
+    else if (us === them) spell.d = (spell.d ?? 0) + 1;
+    else spell.l = (spell.l ?? 0) + 1;
+  }
+}
+
+/** Summer: reputations follow results, old managers retire, the pool is topped up. */
+export function managersSummer(world: GameWorld, finalTables: Record<string, { clubId: string }[]>): void {
+  if (!world.managers) return;
+  const t = MANAGER_TUNING;
+  const date = world.meta.date;
+  const rng = createRng(hashSeed(world.meta.seed, "managers-summer", world.meta.season));
+  const posOf = new Map<string, { pos: number; n: number }>();
+  for (const table of Object.values(finalTables)) table.forEach((r, i) => posOf.set(r.clubId, { pos: i + 1, n: table.length }));
+  for (const m of Object.values(world.managers)) {
+    if (m.retired) continue;
+    const club = m.clubId ? world.clubs[m.clubId] : null;
+    if (club) {
+      const at = posOf.get(club.id);
+      const gap = at && club.board?.expected ? (club.board.expected - at.pos) / at.n : 0;
+      const target = club.reputation + 20 * gap;
+      m.reputation = Math.round(Math.max(15, Math.min(99, m.reputation + 0.3 * (target - m.reputation))));
+    } else {
+      m.reputation = Math.max(15, m.reputation - 1);
+    }
+    const age = m.birthDate ? ageOn(m.birthDate, date) : 50;
+    if (age < 45) m.ability = Math.min(95, m.ability + 0.5);
+    if (age > 65) m.ability = Math.max(30, m.ability - 0.5);
+    const tooOld = age >= t.retireFrom && next(rng) < (age - t.retireFrom + 1) * t.retirePerYear;
+    const forgotten = !m.clubId && m.freeSince && daysBetween(m.freeSince, date) > 365 * t.freeYears;
+    if (tooOld || forgotten) {
+      if (club) {
+        closeSpell(m, club.id, date, "retired");
+        club.managerId = null;
+        club.managerName = null;
+        club.vacancy = { since: date, fillOn: addDays(date, int(rng, ...t.summerVacancyDays)) };
+        logMove(world, { date, season: world.meta.season, clubId: club.id, outId: m.id, inId: null, how: "retired" });
+      }
+      m.retired = world.meta.season;
+      m.clubId = null;
+    }
+  }
+  topUpPool(world, rng);
+}
+
+/** Free agents, best first. */
+export function freeAgents(world: GameWorld): Manager[] {
+  return Object.values(world.managers ?? {}).filter((m) => !m.clubId && !m.retired).sort((a, b) => b.reputation - a.reputation);
+}

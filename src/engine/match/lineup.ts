@@ -18,6 +18,8 @@ export type LineupCandidate = Pick<Player, "id" | "name" | "attrs" | "positions"
   /** Played three or fewer days ago: in a busy spell the manager rotates him if the
    *  alternative is nearly as good. */
   congested?: boolean;
+  /** The manager's liking for him beyond his rating (youth trust, managers.ts). 1 = none. */
+  pick?: number;
 };
 
 /** A player who played three or fewer days ago (or is carrying a heavy workload) counts this
@@ -61,7 +63,7 @@ export function pickLineup(
   for (const p of pool) {
     for (let i = 0; i < slots.length; i++) {
       const fit = ratingInPosition(p, slots[i].pos);
-      pairs.push({ p, i, score: fit * (0.8 + 0.2 * (p.condition / 100)) * (p.congested ? 1 - rotation : 1) });
+      pairs.push({ p, i, score: fit * (0.8 + 0.2 * (p.condition / 100)) * (p.congested ? 1 - rotation : 1) * (p.pick ?? 1) });
     }
   }
   pairs.sort((a, b) => b.score - a.score);

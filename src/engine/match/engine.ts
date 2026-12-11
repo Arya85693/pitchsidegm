@@ -24,7 +24,7 @@ import { POSITION_GROUP } from "../types";
 import { ratingInPosition, overallAt } from "../ratings";
 import { chance, createRng, int, next, normal, range, weightedIndex } from "../rng";
 import { FORMATIONS } from "./formations";
-import { INJURY_TUNING, musclePerMinute, rollInjury, type InjuryCause } from "../injuries";
+import { INJURY_TUNING, musclePerMinute, playsThrough, rollInjury, type InjuryCause } from "../injuries";
 import type {
   ActionInfo, ActionType, MatchInput, MatchPlayer, MatchPlayerInput, MatchState, PlayerCounters,
   Side, StepResult, TeamSheet, TeamState,
@@ -919,8 +919,10 @@ function duelInjuries(s: MatchState, a: MatchPlayer, b: MatchPlayer): void {
 
 /** Hurt in a tackle, a foul or a sprint: injuries.ts decides what it is and for how long. */
 function injure(s: MatchState, p: MatchPlayer, cause: InjuryCause): void {
-  p.injured = true;
   const inj = rollInjury(s.rng, cause, p.risk);
+  // Most minor knocks are played through: he carries on.
+  if (playsThrough(s.rng, inj)) return;
+  p.injured = true;
   s.injuries.push({ playerId: p.id, days: inj.days, description: inj.description, type: inj.type, ...(inj.recurrence ? { recurrence: true } : {}) });
   s.events.push(ev(s, "injury", p.side, p.id));
   s.stoppageCredit++;

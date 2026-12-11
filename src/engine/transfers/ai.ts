@@ -22,6 +22,9 @@
  * On the last day of a window, clubs still over the squad limit release players.
  */
 import { keepScore, namePools, positionProfiles, retireAge, clampTrait, freeShirtNumber } from "../development";
+import { injuryRecord } from "../injuries";
+import { systemFit } from "../managers";
+import { COVER_GROUPS, DEPTH_TUNING, depthIssues, formationGroups, isLastCover, type DepthIssue } from "../depth";
 import { generatedName } from "../names";
 import { ageOn, clampRating, overall, overallAt } from "../ratings";
 import { isAthletic, mayField } from "../academy";
@@ -66,7 +69,7 @@ export const AI_TUNING = {
    *  and France also let a club replace a long-term injured player). A club signs one when fewer
    *  than `minFit` players are fit, a group has fewer fit than `minFitGroup`, or a starter is out
    *  `longOutDays` or more; at most one a month. */
-  emergency: { minFit: 16, minFitGroup: { GK: 1, DEF: 4, MID: 4, ATT: 2 } as Record<PositionGroup, number>, longOutDays: 150, gapDays: 30 },
+  emergency: { minFit: 16, minFitGroup: { GK: 1, DEF: 4, MID: 4, ATT: 2 } as Record<PositionGroup, number>, longOutDays: 150, gapDays: 30, coverDays: 28 },
   /** Minimum players per position group, and starters wanted per group come from the formation. */
   minGroup: { GK: 2, DEF: 7, MID: 7, ATT: 4 } as Record<PositionGroup, number>,
   /** Daily chance that an unhappy player hands in a transfer request. */
@@ -146,6 +149,21 @@ export interface SquadNeed {
   weakest: number;
   /** The group has fewer players than the minimum (a body is needed, not a star). */
   thin: boolean;
+  /** A depth need (depth.ts): only players who list one of these positions. */
+  positions?: Position[];
+  /** Cover or a backup for a place in the team, or an experienced head for a young squad:
+   *  a bench player, bought for value (rating per euro), not the best the money allows. */
+  role?: "cover" | "backup" | "veteran";
+}
+
+/** A depth problem (depth.ts) as a need for the market. */
+function depthNeed(issue: DepthIssue, fallback: SquadNeed): SquadNeed {
+  const group = issue.positions.length ? POSITION_GROUP[issue.positions[0]] : fallback.group;
+  return {
+    group, target: issue.target, score: issue.score, weakest: issue.target, thin: issue.kind === "cover",
+    ...(issue.positions.length ? { positions: issue.positions } : {}),
+    role: issue.kind === "experience" ? "veteran" : issue.kind,
+  };
 }
 
 interface GroupShape {
@@ -297,12 +315,16 @@ export function marketDay(world: GameWorld, date: string): MarketDayReport {
     if (club.transferBanUntil && club.transferBanUntil > date) continue;
     const squad = cache.squads.get(club.id) ?? [];
     if (squad.length > AI_TUNING.sellAbove) {
-      listSurplus(squad, date);
+      listSurplus(squad, date, club);
       continue;
     }
     if ((signedThisWindow.get(club.id) ?? 0) >= AI_TUNING.maxSignings[kind]) continue;
     const fit = squad.filter((p) => !p.injury || daysUntil(date, p.injury.until) < AI_TUNING.coverInjuryDays);
-    const need = squadNeed(fit, club.tactics.formation, ovrOf, norms);
+    let need = squadNeed(fit, club.tactics.formation, ovrOf, norms);
+    // Depth: a place with no cover, a backup far below the starter, a young squad with no old
+    // heads. The bigger problem goes first.
+    const issue = depthIssues(club, squad, date)[0];
+    if (issue && issue.score > need.score) need = depthNeed(issue, need);
     if (club.reputation < AI_TUNING.abroadFirstBelowRep && next(rng) < AI_TUNING.abroadFirstChance && importFor(club, need)) {
       report.abroad++;
       count(club.id);
@@ -335,7 +357,8 @@ export function marketDay(world: GameWorld, date: string): MarketDayReport {
       const squad = Object.values(world.players).filter((p) => p.clubId === club.id && !p.retired && !p.loanFrom);
       if (squad.length <= AI_TUNING.releaseAbove) continue;
       squad.sort((a, b) => keepScore(a, ageOn(a.birthDate, date)) - keepScore(b, ageOn(b.birthDate, date)));
-      for (const p of squad.slice(0, squad.length - AI_TUNING.releaseAbove)) release(world, p, "release");
+      const surplus = squad.length - AI_TUNING.releaseAbove;
+      for (const p of squad.filter((q) => !isLastCover(q, squad, club, date)).slice(0, surplus)) release(world, p, "release");
     }
   }
   return report;
@@ -375,12 +398,25 @@ export function emergencySignings(world: GameWorld, date: string): number {
       const out = ranked.slice(0, 11).find((p) => p.injury && daysUntil(date, p.injury.until) >= t.longOutDays);
       if (out) group = POSITION_GROUP[out.positions[0]];
     }
+    // A place in the team with nobody fit for it for weeks (a right-back out and no other
+    // right-back): a free agent who plays there.
+    let positions: Position[] | null = null;
+    if (!group) {
+      const soon = squad.filter((p) => !p.injury || daysUntil(date, p.injury.until) < t.coverDays);
+      for (const [g, places] of formationGroups(club)) {
+        if (soon.filter((p) => p.positions.some((x) => COVER_GROUPS[g].includes(x))).length < places) {
+          positions = COVER_GROUPS[g];
+          group = POSITION_GROUP[positions[0]];
+          break;
+        }
+      }
+    }
     if (!group) continue;
     const bill = squad.reduce((n, p) => n + weeklyWageFor(p, club.id), 0);
     const wageRoom = club.finances.wageBudget * AI_TUNING.wageTolerance - bill;
     let best: { p: Player; wage: number } | null = null;
     for (const p of free) {
-      if (POSITION_GROUP[p.positions[0]] !== group || p.clubId) continue;
+      if (p.clubId || (positions ? !p.positions.some((x) => positions!.includes(x)) : POSITION_GROUP[p.positions[0]] !== group)) continue;
       if (!mayField(club, p)) continue;
       if (retireAge(p, ageOn(p.birthDate, date)) > 36) continue;
       const wage = wageDemand(p, club, date, null);
@@ -428,15 +464,17 @@ function transferRequests(world: GameWorld, cache: DayCache, rng: Rng): number {
   return n;
 }
 
-function list(p: Player, status: "listed" | "loanListed", reason: string): void {
+function list(p: Player, status: "listed" | "loanListed", reason: string, keep?: { squad: Player[]; club: Club; date: string }): void {
   if (p.transferStatus === "requested" || p.loanFrom) return;
+  // The last cover for a place in the team stays (depth.ts), unless the club must raise money.
+  if (keep && isLastCover(p, keep.squad, keep.club, keep.date)) return;
   p.transferStatus = status;
   p.statusReason = reason;
 }
 
-function listSurplus(squad: Player[], date: string): void {
+function listSurplus(squad: Player[], date: string, club: Club): void {
   const sorted = squad.filter((p) => !p.loanFrom).sort((a, b) => keepScore(a, ageOn(a.birthDate, date)) - keepScore(b, ageOn(b.birthDate, date)));
-  for (const p of sorted.slice(0, 2)) if (p.transferStatus === "none") list(p, "listed", "Squad too big");
+  for (const p of sorted.slice(0, 2)) if (p.transferStatus === "none") list(p, "listed", "Squad too big", { squad, club, date });
 }
 
 type Area = "GK" | "DEF" | "FRONT";
@@ -471,12 +509,13 @@ function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng
     const squad = (cache.squads.get(club.id) ?? []).filter((p) => !p.loanFrom);
     if (club.id !== user) {
       for (const p of squad) if (p.transferStatus === "listed" || p.transferStatus === "loanListed") { p.transferStatus = "none"; p.statusReason = undefined; }
+      const keep = { squad, club, date };
       // Too many players in an area: the least wanted go (young ones on loan).
       for (const area of ["GK", "DEF", "FRONT"] as Area[]) {
         for (const p of surplusIn(squad, area, date)) {
           const age = ageOn(p.birthDate, date);
-          if (isProspect(p, age)) list(p, "loanListed", "Needs first-team football");
-          else list(p, "listed", `Surplus at ${AREA_NAME[area]}`);
+          if (isProspect(p, age)) list(p, "loanListed", "Needs first-team football", keep);
+          else list(p, "listed", `Surplus at ${AREA_NAME[area]}`, keep);
         }
       }
       // Left off the league's squad list: he can't play, so he goes (young ones on loan).
@@ -495,13 +534,13 @@ function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng
         const rank = squad.filter((q) => POSITION_GROUP[q.positions[0]] === g && overall(q) > overall(p)).length + 1;
         const loanOut = loanOutChance(club.leagueId);
         if (!firstTeam && age <= t.loanOutMaxAge && rank > starters[g] + 1 && next(rng) < loanOut) {
-          list(p, "loanListed", "Needs first-team football");
+          list(p, "loanListed", "Needs first-team football", keep);
         } else if (!firstTeam && age <= 23 && p.potential >= overall(p) + 6 && rank > starters[g] + 2 && next(rng) < loanOut / 2) {
-          list(p, "loanListed", "Needs first-team football");
+          list(p, "loanListed", "Needs first-team football", keep);
         } else if (p.injury && daysUntil(date, p.injury.until) >= t.longInjuryDays && age >= 28 && squadRankOf(p, squad) > 3 && next(rng) < t.longInjuryChance) {
           list(p, "listed", "Long-term injury");
         } else if (age >= t.windDownAge && !firstTeam && next(rng) < t.windDownChance) {
-          list(p, "listed", "Winding down his career");
+          list(p, "listed", "Winding down his career", keep);
         }
       }
       // Financial rules: a club heading for a breach sells in the summer, starting with the
@@ -609,8 +648,9 @@ function afterSigning(club: Club, signed: Player, cache: DayCache, date: string)
   for (const p of surplusIn(squad, area, date, signed.id)) {
     if (p.transferStatus !== "none") continue;
     const age = ageOn(p.birthDate, date);
-    if (isProspect(p, age)) list(p, "loanListed", `Pushed down the pecking order by ${signed.name}`);
-    else list(p, "listed", `Pushed down the pecking order by ${signed.name}`);
+    const keep = { squad, club, date };
+    if (isProspect(p, age)) list(p, "loanListed", `Pushed down the pecking order by ${signed.name}`, keep);
+    else list(p, "listed", `Pushed down the pecking order by ${signed.name}`, keep);
   }
 }
 
@@ -631,18 +671,22 @@ function tryToSign(
   const options: Option[] = [];
   for (const p of cache.active) {
     if (p.clubId === club.id || p.loanFrom) continue;
-    if (POSITION_GROUP[p.positions[0]] !== need.group) continue;
+    if (need.positions ? !p.positions.some((x) => need.positions!.includes(x)) : POSITION_GROUP[p.positions[0]] !== need.group) continue;
     if (!mayField(club, p)) continue;
     // A player in outstanding form this season is judged a little better than his rating:
     // clubs chase the season's breakout players.
     const o = (cache.ovr.get(p.id) ?? 0) + (ctx.hot?.has(p.id) ? AI_TUNING.inFormBonus : 0);
-    if (o < need.target - 1 || o > need.target + 8) continue;
+    if (need.role ? o < need.target - 2 || o > need.target + 5 : o < need.target - 1 || o > need.target + 8) continue;
     const age = ageOn(p.birthDate, date);
     // Clubs don't pay fees for over-31s, but a good free agent is welcome up to 36 (by the
-    // retirement age: keepers three years younger, slow agers younger too).
-    if ((p.clubId ? age : retireAge(p, age)) > (p.clubId ? 31 : 36)) continue;
+    // retirement age: keepers three years younger, slow agers younger too). An old head for
+    // the bench can cost a small fee up to 34.
+    if ((p.clubId ? age : retireAge(p, age)) > (p.clubId ? (need.role === "veteran" ? 34 : 31) : 36)) continue;
+    if (need.role === "veteran" && age < DEPTH_TUNING.veteranAge) continue;
     const seller = p.clubId ? world.clubs[p.clubId] : null;
     const sellerSquad = seller ? cache.squads.get(seller.id) ?? [] : [];
+    // A computer club won't sell the last cover for a place in its team unless he asked to go.
+    if (seller && seller.id !== user && p.transferStatus !== "requested" && isLastCover(p, sellerSquad, seller, date)) continue;
     const asking = seller ? askingPrice(p, sellerSquad, endYear, seller.finances.ownerWealth) : 0;
     if (asking > budget) continue;
     // Would he start here? Big money only goes on starters, or on real prospects.
@@ -650,7 +694,7 @@ function tryToSign(
     if (rank > starters) {
       const prospect = age <= 21 && p.potential >= need.target + 2;
       const cheap = asking <= Math.max(AI_TUNING.benchFeeFloor, budget * AI_TUNING.benchFeeShare);
-      if (need.group === "GK" ? !(need.thin && asking <= AI_TUNING.backupKeeperFee) : !(prospect || cheap)) continue;
+      if (need.group === "GK" && !need.role ? !(need.thin && asking <= AI_TUNING.backupKeeperFee) : !(prospect || cheap)) continue;
     }
     const wage = wageDemand(p, club, date, seller);
     if (wage > wageRoom) continue;
@@ -667,7 +711,14 @@ function tryToSign(
     if (seller?.id === user && p.transferStatus === "none" && next(rng) >= AI_TUNING.poachUserChance) continue;
     const growth = age <= 23 ? (p.potential - o) * 0.3 : 0;
     const status = p.transferStatus === "none" ? 0 : 1.5;
-    const score = o + growth + status - (fee / Math.max(1, budget)) * 3 + normal(rng, 0, 1);
+    // The manager wants players who suit his system (managers.ts): a perfect fit counts like 3 points.
+    // …and knock a little off a player who is often injured (his record, as a medical shows it).
+    const fit = (world.managers ? systemFit(world, p, club.id, false) * 3 : 0) - injuryRecord(p, date).penalty;
+    // A bench player is bought for value: rating for the money and the wage, the way the best-run
+    // clubs fill a squad. An old head is worth a little more the more he has seen.
+    const score = need.role
+      ? o + fit - (fee / Math.max(1, budget)) * 8 - (wage / Math.max(1, wageRoom)) * 4 + (need.role === "veteran" ? Math.min(4, age - 28) * 0.5 : 0) + normal(rng, 0, 0.7)
+      : o + growth + status + fit - (fee / Math.max(1, budget)) * 3 + normal(rng, 0, 1);
     options.push({ p, fee, wage, score, valuation: pos?.valuation ?? 0 });
   }
   const choice = pickAllowed(world, club, options, rng);
@@ -741,7 +792,7 @@ function tryToLoan(world: GameWorld, club: Club, need: SquadNeed, cache: DayCach
   const options: Option[] = [];
   for (const p of cache.active) {
     if (p.transferStatus !== "loanListed" || !p.clubId || p.clubId === club.id || p.loanFrom) continue;
-    if (POSITION_GROUP[p.positions[0]] !== need.group) continue;
+    if (need.positions ? !p.positions.some((x) => need.positions!.includes(x)) : POSITION_GROUP[p.positions[0]] !== need.group) continue;
     if (!mayField(club, p)) continue;
     const owner = world.clubs[p.clubId];
     if (owner.reputation < club.reputation - 3) continue;
@@ -832,7 +883,7 @@ export function signFromAbroad(world: GameWorld, club: Club, need: SquadNeed, rn
   // Athletic Club's Basque-only policy: no signings from abroad.
   if (isAthletic(club)) return false;
   const { profiles, pools } = profilesFor(world);
-  const position = pick(rng, GROUP_POSITIONS[need.group]);
+  const position = need.positions ? need.positions[0] : pick(rng, GROUP_POSITIONS[need.group]);
   const age = 20 + weightedIndex(rng, AI_TUNING.abroadAges);
   // Players good enough to be bought from abroad top out around 83. A club only brings one
   // in at about its own level, if he would start (or, when it is short of players, as cover).

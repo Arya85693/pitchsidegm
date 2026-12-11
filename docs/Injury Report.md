@@ -95,9 +95,22 @@ Players with no record get a typical fragility that differs from player to playe
   - broken metatarsal 84, broken fibula 113, broken collarbone 61;
   - concussion 12, dislocated shoulder 85, Achilles rupture 204, herniated disc 91, pubalgia 48.
 - **Minor cases:** the public records miss most one- to three-day knocks, so each diagnosis also has a minor share (a week or less) set to match the UEFA lengths.
+- **Played through:** UEFA's figures come from club medical staff and count every injury that costs a training session; most short knocks never miss a match and are never announced. So 72% of minor knocks (a week or less) and half of those of 8–10 days are played through: the player trains lightly and stays available, and nothing reaches the inbox. Recurrences are never played through. What is left matches the public records fans see.
 - **Grades:** muscle injuries are named by how bad they are (tight hamstring, hamstring strain, torn hamstring).
 
 ## 4. Calibration: a season with the real match engine
+
+Absences per top-flight club-season against public records (top five leagues, 2020/21 to 2024/25, illness left out), after the played-through knocks:
+
+| Days out | Game | Public records |
+|---|---|---|
+| 1–7 | 4.8 | 4.8 |
+| 8–10 | 2.6 | 2.7 |
+| 11–28 | 12.1 | 10.0 |
+| 29+ | 10.3 | 10.9 |
+| Squad out injured on an average day | 11.2% | about 11% (UEFA) |
+
+The table below is the earlier calibration on UEFA's medical-staff counts, before knocks were played through (now about 30 absences per club-season instead of 45).
 
 Season 2026/27, Start of Season save (seeds 7 and 11 give the same picture; `scripts/sim-injuries.ts`):
 

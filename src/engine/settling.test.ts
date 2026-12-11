@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { managerForm } from "./managers";
 import { newGame } from "./season";
 import { SETTLE_TUNING, clubSpirit, matchForm, settleSigning, settlingNote, signingFit, windowQuality } from "./settling";
 import { completeTransfer } from "./transfers/market";
@@ -50,7 +51,7 @@ describe("settling in", { timeout: 30_000 }, () => {
     expect(p.settle?.until).toBe("2027-06-30");
     expect(signingFit(p, "2027-03-01")).toBe(p.settle!.fit);
     expect(signingFit(p, "2027-07-01")).toBe(0);
-    expect(matchForm(w, p, "2027-03-01")).toBeCloseTo(1 + p.settle!.fit + clubSpirit(w, a.id), 10);
+    expect(matchForm(w, p, "2027-03-01")).toBeCloseTo(1 + p.settle!.fit + clubSpirit(w, a.id) + managerForm(w, p), 10);
   });
 
   it("stays hidden until he has played a few league games", () => {

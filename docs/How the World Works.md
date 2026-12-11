@@ -127,6 +127,7 @@ Weekly news picks out the season's surprises, for example "X's recruitment is pa
 - **Quality:** the weakest starter in a unit against the team's level, judged against what is normal for that unit across all clubs.
 - **How the team is playing:** goals conceded or scored in the worst 40% of the league, and outfield starters whose average match rating this season is 0.4 or more below the team's (5+ games).
 - **What's coming:** starters aged 31 or over (keepers 34), contracts ending this summer, loanees, and players who are listed or want out.
+- **Cover, place by place** (below): a place in your team only one player can fill, a backup far weaker than the starter, or a young squad without old heads.
 
 A young starter who is still improving (23 or under, 3+ points of growth left, and a point better than a year ago) is backed, not replaced: the scout says so and looks at the units around him instead. Goals conceded behind a young keeper count against the defence in front of him. Once his progress stalls, he counts as a weakness like anyone else.
 
@@ -163,8 +164,16 @@ Moves like Figo's are once in a generation.
 - A regular with six months left on his deal may be cashed in.
 - A top-flight club 6 or more points from safety in January is "heading down": its good, ambitious players ask to leave.
 
+**Squad depth.** Clubs aren't built from the best players they can afford: they need people who can come in. The standards come from the real squads in the game's data (2026):
+- **Cover:** almost every real club has at least two players who can play each place in its team (a right-back and someone else who can play there; 0% of squads short at right-back, 2% at left-back). Wing-backs cover full-backs, wide midfielders cover wingers, DMs and CMs cover each other. Players out for six weeks or more don't count.
+- **The drop to the backup:** from each starter to the best player left out, in rating points, median and 90th percentile: keepers 6 and 15, full-backs 4 and 11, centre-backs 3 and 8, central midfield 5 and 12, attacking midfield 3 and 10, wingers 4 and 10, strikers 4 and 10. A drop bigger than nine clubs in ten have is a hole even with bodies in the squad (a 77 keeper with a 62 behind him). The backup wanted is about the median drop below the starter.
+- **Experience:** real squads carry about five players aged 30 or over (10th percentile 2, 90th 8). Fewer than two is a gap, three when the squad averages under 24. Como, the youngest (23.6), still has five.
+- **Bought for value:** a backup, cover or an old head is chosen for being good enough for the role (from 2 under the target to 5 over) at the lowest fee and wage, not the best player going. Experience counts for a veteran.
+- **Protected:** computer clubs don't sell, list, loan out or release the last cover for a place unless he asked to leave, and a club with a place nobody fit can fill for four weeks signs a free agent who plays there.
+- Without this, cover wore away: after two simulated seasons 22 clubs had only one right-back and 22 only one left-back (10 and 8 at the start). With it, 1–9 at each place.
+
 **What clubs buy:**
-- **Needs:** each computer club looks at gaps in its squad by position, judged against its league's norms.
+- **Needs:** each computer club looks at gaps in its squad by position, judged against its league's norms, and at its depth (above): the bigger of the two is bought first.
 - **Price:** the two clubs settle between the seller's walk-away price and its asking price (below), nearer the walk-away price when the seller wants him gone.
 - **Players who refuse:** players refuse a move that is a step down for their ambition. An ambitious player under 29 won't drop more than 5 points of pull. One who asked to leave wants a step up, unless he's 32 or older or not ambitious.
 - **Abroad:** clubs also sign from outside the five leagues (35% of the time when nothing fits, and smaller clubs look there first).
@@ -188,15 +197,28 @@ The selling club's valuation is the market value adjusted for age (above), contr
 **Negotiating (a player's page → Transfer talks).**
 - The club opens 8–25% above its valuation and has a walk-away price around 90% of it (±7%), lower when it wants him gone or is short of money. Both are fixed for a window.
 - You never see the walk-away price. The scout gives a range: ±5% for a club in your league, ±9% in your country, ±14% elsewhere, 2 points narrower for a shortlisted player.
-- A bid at the asking price is accepted. One above the walk-away price gets a counter 35–60% of the way down to it, or a yes when it is close or patience is short. One below loses a round of patience; under 70% of the walk-away price is insulting and loses two. A raise of under 2% also costs a round.
+- A bid at the asking price is accepted. One above the walk-away price gets a counter 35–60% of the way down to it, or a yes when it is close or patience is short. One below loses a round of patience; under 70% of the walk-away price is insulting and loses two (the first insult is only a warning and loses one). A raise of under 2% also costs a round.
+- **Tension:** a meter over the talks, from calm to breaking point, made from the patience used up (80%) and how far your best bid is from their price (20%), higher with a rival in the race. Three days without a bid calms the other side by one round of patience, never past where talks began.
 - Patience: 3 rounds, 4 when the club wants to sell, 2 for a key player, one fewer in the last three days of a window. When it runs out, the club won't talk for 10 days.
 - Deadline day: in the last three days, clubs drop the walk-away price by 8% for players they want gone and raise it by 6% for players they'd have to replace.
 - A bid is a package: the fee, paid at once or over up to four years (each year's delay is worth 7% less to the seller); an add-on paid after 25 appearances or a league title (counted at its chance, up to half the fee); a sell-on share of his next fee (up to 30%, worth more on a young player); and one of your players in part-exchange (85% of his value, if they want him and he'd go).
 - The board lets instalments and add-ons still owed reach your transfer budget.
-- Release clauses: every contract at a Spanish club has one (3× value, 4× at a club with reputation 75+, 6× at 85+). Paid in one go, it can't be refused. A clause you set low can be paid by a computer club too.
+- Release clauses: every contract at a Spanish club has one (3× value, 4× at a club with reputation 75+, 6× at 85+). Paid in one go, it can't be refused by the club, but the player's personal terms still have to be agreed. A clause you set low can be paid by a computer club too.
 - Rivals: while talks for a player worth €8M+ are open, another club may join the race (5% a day). The price and his demands rise 8% (4%), and you have three days to close or he joins them.
 
 **Personal terms.** His agent opens 4–14% above what the player expects and he'd sign for 90–98% of it, with three rounds of patience. A signing-on fee counts as wages spread over the contract. A promise of a starting place is worth up to 10% of his wage to him (regular football up to 4.5%), more to an ambitious player. A release clause he could leave for (2.5× value or less) is worth 4%. Players 30 or over value extra years. A broken promise (fewer than half of the league matches he was fit for started, or under a third played, judged after eight) costs 20 morale and unsettles him. Contract renewals use the same talks.
+
+**The scout's advice on what to pay** (a player's page, and the Pay column in Recommended), before talks open:
+- **Pay:** where the fee is likely to settle. From the bottom of the scout's range for the walk-away price up to the price the club would take at once (a quarter of the way down from its ask to the top of that range). The range matches the scout's estimate once talks open.
+- **Open at:** 92% of the bottom of the range, safely above an insult.
+- **Similar players cost:** the middle half of fees for similar players (as in deal grades), and **poor value above:** the fee at which the deal grades worse than C+ (1.5× the usual cost, less any wage over the market rate).
+- A player who isn't for sale but has a release clause: the clause, plus his wages.
+
+**The scout's advice on a new contract** (one of your player's pages):
+- **Offer:** 92–100% of what the player expects (agents settle at 90–98% of it), with a length by age.
+- **Whether to renew:** starters, the best 11 and young players with 5+ points to grow, yes. Starters aged 30+ get a short deal (two years, one at 33+). The only cover for a place: keep him, two years at most. Squad players aged 31+, or wanting more than 1.5× the market rate: let him go (sell him if he still has more than this season to run). Anyone who asked to leave won't sign.
+- **Why:** the market rate for his rating and age at your club, what players within 2 points of him in your squad earn, whether he'd be your best-paid player, whether it breaks the wage budget, and how long is left.
+- **Reminders in the inbox:** each contract ending on 30 June is flagged 6 months, 3 months and 1 month before, with the advice and a link to his page; they stop once he signs. In August, one message names up to eight players worth renewing who have a year left after this season.
 
 **Bids for your players.** Computer clubs open near your walk-away price. Counter with a fee: within their limit (98–120% of your valuation, within their budget) they agree; up to 25% above it they improve their offer, twice at most; further, they walk away.
 
@@ -224,7 +246,7 @@ The selling club's valuation is the market value adjusted for age (above), contr
 - Athletic Club signs only players born or trained in the Basque Country (Biscay, Gipuzkoa, Álava, Navarre and the French Basque Country), for the user too. It can still lose players to big clubs (release clauses), mostly in summer.
 
 **Free agents and contracts:**
-- At season end, computer clubs renew the players they want; the rest become free agents.
+- At season end, computer clubs renew the players they want, and always the only cover for a place (a second keeper, the only other right-back) up to 36; the rest become free agents.
 - A free agent still unsigned a year later leaves the game.
 
 ## 6. Money
@@ -439,6 +461,44 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - Bids and loan requests for your players, with whether each is still waiting for an answer.
   - Unhappy players and transfer requests.
   - Signings (with the deal grade) and departures.
-  - Contracts ending in June, once from January.
+  - Contracts ending in June: 6, 3 and 1 month before, each with the scout's advice and a link to the player.
   - The board and the club's own stories.
 - **Season review.** When the season ends you get a review: the league finish, record, goals and clean sheets, each competition and how far you went, home and away, the player of the season (best average with at least 40% of the matches), top scorer, assists, biggest win, heaviest defeat, longest unbeaten run, every match with its scorers, each player's numbers and how his rating moved over the summer, and the season's transfers. Every season's review is kept.
+
+## 11. Managers
+
+**Who is in charge.** Every computer club has its real manager on the date the save starts (August or December 2026), from Wikipedia's managerial-changes tables for the ten leagues since 2010/11 and each manager's career. Your club's real manager becomes a free agent: you are in charge. A club with no known manager gets a made-up one, a retired player of that nation where one exists.
+
+**Free agents.** About 25 out of work at the start: real managers whose last job ended within four years, best known first, then former players taking up coaching.
+
+**Ability and standing.** For now both come from the level of club a manager has been trusted with: the strongest of the game's clubs he managed in the last six years (its reputation, plus up to 3 for a long spell), +3 standing for a national team job. Ability is spread more narrowly than standing. Managers with no spell at one of the game's clubs start a little below average. The plan is to measure ability from results instead: how much his clubs gained in Elo while he was in charge, beyond what a club usually drifts back towards, per year, pulled towards average for short careers. That needs Elo history, which isn't available yet. Each standard deviation of ability makes his team play 1.3% better, at most 3.2%; a caretaker 0.4% worse.
+
+**Philosophy.** Each manager has a formation, a press, a share of the ball, how direct his team is, and how much he trusts youth. They come from his teams' real FotMob numbers (possession, ball won in the final third, long balls against passes, minutes for young players), with what squad strength explains taken out first, so a rich club's possession doesn't make its manager look like a possession coach. Computer clubs play his formation and style.
+
+**Youth trust:** a manager who trusts youth picks players of 21 or under as if they were up to 6% better than they are.
+
+**System fit.** How a player's attributes suit his manager's style: pressing wants stamina, pace and tackling; possession wants passing, vision and composure; direct play wants pace, strength and long passing; keepers are judged on distribution and sweeping only. A small hidden chemistry between each player and each manager is added. Fit runs from Ideal to Bad and moves his match level by up to 4% either way. Your club is judged on your own tactics. Fit shows on the player page, the squad list, the scout's targets and in talks, and both the scout and computer clubs pay for it (a perfect fit counts like 3 rating points).
+
+**Boards and sackings.** Each board expects the finish that its squad's strength ranks in the league (the average of its best 14). After five league games, every Monday, the board weighs:
+- how far the team is from that place, as a share of the league;
+- the relegation places;
+- recent form (points from the last five);
+- how quick that club's board is to sack, from its real record since 2010 (a club with few changes on record counts as average);
+- a new manager's grace: a fifth of the risk for his first 90 days;
+- a board that has already changed manager twice this season mostly sticks with the third (a third of the risk).
+
+At the end of the season the board looks again: a team well short of expectation goes more often, and a relegated club changes manager 55% of the time.
+
+Matched to the real managerial-changes tables, 2015/16 to 2025/26, ten leagues (one simulated season):
+
+| | Game | Real |
+|---|---|---|
+| Managers leaving during the season | 97 | 88 sacked, 117 counting mutual consent and resignations |
+| In June and July | 24 | 19 |
+| From the bottom three / the top half | 52% / 11% | 44% / 15% |
+| Clubs changing twice in a season / three times | 18 / 3 | 25 / 4 |
+| Share of in-season changes at those clubs | 42% | 47% |
+
+**Appointments.** A caretaker takes over for 4–16 days (up to a month in summer). The club looks at free agents within its reach, then poaches from a club at least 10 reputation points smaller (rarely mid-season), and appoints the best mix of ability and standing it can get. Managers age, improve until about 50, and retire from 67. Your own board doesn't sack you.
+
+**Where to see it:** the Managers screen (who is in charge, free agents, sackings and appointments), each club's page and each manager's profile (philosophy, career).

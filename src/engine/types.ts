@@ -301,6 +301,12 @@ export interface Club {
   finances: ClubFinances;
   tactics: Tactics;
   managerName: string | null;
+  /** The manager (managers.ts); null for the user's club and while a caretaker is in charge. */
+  managerId?: string | null;
+  /** The board: the league position it expects this season, and how quick it is to sack (1 = usual). */
+  board?: { expected: number; patience: number };
+  /** No manager: a caretaker until the new one arrives. */
+  vacancy?: { since: string; fillOn: string };
   /** Points added or removed by sanctions this season (negative = deduction). */
   pointsAdjustment: number;
   /** Banned from registering new players until this date (ISO), if any. */

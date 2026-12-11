@@ -27,6 +27,7 @@
  * played a few matches.
  */
 import { ordinal, postNews, tableFor } from "./news";
+import { managerForm } from "./managers";
 import { RECRUITMENT_RECORD } from "./recruitment-record";
 import { createRng, hashSeed, normal } from "./rng";
 import type { Club, Player } from "./types";
@@ -38,8 +39,9 @@ export const SETTLE_TUNING = {
   signingSd: 0.07,
   /** Share of a signing's fit that comes from the club's whole window (0 to 1). */
   windowShare: 0.5,
-  /** Spread of a club's spirit for a season. */
-  spiritSd: 0.02,
+  /** Spread of a club's spirit for a season. It was 0.02 before managers: the manager's ability
+   *  (managers.ts) now carries part of it, so the total stays the same. */
+  spiritSd: 0.015,
   /** Neither effect goes beyond this. */
   maxFit: 0.12,
   maxSpirit: 0.04,
@@ -126,9 +128,9 @@ export function signingFit(p: Player, date: string): number {
   return s && s.clubId === p.clubId && date <= s.until ? s.fit : 0;
 }
 
-/** Multiplier on a player's attributes in a match: 1 + fit + spirit. */
+/** Multiplier on a player's attributes in a match: 1 + fit + spirit + the manager (ability and system fit). */
 export function matchForm(world: GameWorld, p: Player, date: string): number {
-  return (p.seasonForm ?? 1) + signingFit(p, date) + (p.clubId ? clubSpirit(world, p.clubId) : 0);
+  return (p.seasonForm ?? 1) + signingFit(p, date) + (p.clubId ? clubSpirit(world, p.clubId) : 0) + managerForm(world, p);
 }
 
 /** What the player page says about a recent signing, once he has played enough. */
