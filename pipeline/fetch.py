@@ -17,6 +17,7 @@ Usage (from the project root):
     python pipeline/fetch.py players      # ~2,800 player pages (slow, ~1.5-2 hours)
     python pipeline/fetch.py all
     python pipeline/fetch.py all --second-tier   # the five second divisions (no player pages)
+    python pipeline/fetch.py all --other-top     # the Netherlands, Portugal, Turkey and Belgium (with player pages)
 """
 from __future__ import annotations
 
@@ -39,6 +40,8 @@ EUROPE = {42: "champions-league", 73: "europa-league", 10216: "conference-league
 EUROPE_STATS = {"rating", "mins_played", "goals", "goal_assist"}
 # Second divisions (added for Phase 12). Player pages are not fetched for these; see build_world.py.
 SECOND_TIER = {48: "championship", 140: "laliga2", 146: "2-bundesliga", 86: "serie-b", 110: "ligue-2"}
+# The next four top flights by UEFA ranking (added for the three European competitions), with player pages.
+OTHER_TOP = {57: "eredivisie", 61: "liga-portugal", 71: "super-lig", 40: "first-division-a"}
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -140,9 +143,9 @@ def fetch_teams(leagues: dict[int, str] = LEAGUES) -> None:
             print(f"team {tid}: {'ok' if ok else 'FAILED'}", flush=True)
 
 
-def squad_player_ids() -> list[int]:
+def squad_player_ids(leagues: dict[int, str] = LEAGUES) -> list[int]:
     ids: list[int] = []
-    for lid in LEAGUES:
+    for lid in leagues:
         for tid in league_team_ids(lid):
             p = team_path(tid)
             if not p.exists():
@@ -156,8 +159,8 @@ def squad_player_ids() -> list[int]:
     return ids
 
 
-def fetch_players() -> None:
-    ids = squad_player_ids()
+def fetch_players(leagues: dict[int, str] = LEAGUES) -> None:
+    ids = squad_player_ids(leagues)
     todo = [i for i in ids if not player_path(i).exists()]
     print(f"players: {len(ids)} in squads, {len(todo)} still to fetch", flush=True)
     failed = []
@@ -166,7 +169,8 @@ def fetch_players() -> None:
             failed.append(pid)
         if n % 50 == 0:
             print(f"  {n}/{len(todo)} fetched, {len(failed)} failed", flush=True)
-    (RAW / "players_failed.json").write_text(json.dumps(failed))
+    name = "players_failed.json" if leagues is LEAGUES else "players_failed_other.json"
+    (RAW / name).write_text(json.dumps(failed))
     print(f"players done, {len(failed)} failed", flush=True)
 
 
@@ -265,12 +269,12 @@ if __name__ == "__main__":
     if what == "europe":
         fetch_europe()
         sys.exit(0)
-    chosen = SECOND_TIER if "--second-tier" in sys.argv else LEAGUES
+    chosen = SECOND_TIER if "--second-tier" in sys.argv else OTHER_TOP if "--other-top" in sys.argv else LEAGUES
     if what in ("leagues", "all"):
         fetch_leagues(chosen)
     if what in ("teams", "all"):
         fetch_teams(chosen)
     if what in ("stats", "all"):
         fetch_stats(chosen)
-    if what in ("players", "all") and chosen is LEAGUES:
-        fetch_players()
+    if what in ("players", "all") and chosen is not SECOND_TIER:
+        fetch_players(chosen)

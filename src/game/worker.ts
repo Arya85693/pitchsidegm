@@ -124,6 +124,9 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
           const start = w.meta.date;
           const days = command.mode === "toWindow" ? ["06-01", "01-01"] : ["08-31", "01-31"];
           playUntil(w, simulate, withEvents((x) => (x.meta.date !== start && days.includes(x.meta.date.slice(5))) || seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 400, inbox);
+        } else if (command.mode === "toDate" && command.until) {
+          const until = command.until;
+          playUntil(w, simulate, withEvents((x) => x.meta.date >= until || seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 400, inbox);
         } else if (command.mode === "toSeasonEnd") {
           playUntil(w, simulate, withEvents((x) => seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 420, inbox);
         }

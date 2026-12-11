@@ -16,13 +16,14 @@ export type PlayMode =
   | "week"         // seven days
   | "toSeasonEnd"  // until every fixture is played
   | "toWindow"     // until the next transfer window opens (1 June or 1 January)
-  | "toDeadline";  // until deadline day of the current or next window (31 August or 31 January)
+  | "toDeadline"   // until deadline day of the current or next window (31 August or 31 January)
+  | "toDate";      // until the morning of `until` (the calendar); your matches on the way are quick-simmed
 
 export type Command =
   | { type: "new"; snapshotUrl: string; options: NewGameOptions }
   | { type: "load"; saveId: string }
   | { type: "loadWorld"; world: GameWorld }
-  | { type: "play"; mode: PlayMode }
+  | { type: "play"; mode: PlayMode; until?: string }
   /** Play today's matches, using a result the user watched live for their own fixture. */
   | { type: "playUserMatch"; fixtureId: string; watched?: SimulatedMatch }
   | { type: "setLineup"; lineup: UserLineup | null }
