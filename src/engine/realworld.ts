@@ -16,7 +16,12 @@
  *   player linked with a bigger club by a reliable outlet becomes unsettled.
  *
  * Events dated on or before the save's world snapshot are skipped: the snapshot
- * already contains them.
+ * already contains them. So are events from an earlier season than the save's date: a
+ * save that has moved on (or a feed refreshed later) doesn't pick up old real news.
+ *
+ * The user's club is never punished for what the real club did: a points deduction,
+ * transfer ban or fine there is reported, but in the save the club answers only to the
+ * game's own financial rules (fairplay.ts), which judge how the user ran it.
  */
 import { pull } from "./legacy";
 import { addDays } from "./calendar";
@@ -92,14 +97,22 @@ function money(n: number): string {
   return n >= 1e6 ? `€${(n / 1e6).toFixed(1)}M` : `€${Math.round(n / 1e3)}K`;
 }
 
+/** The football season (July to June) a date falls in, by the year it starts. */
+function seasonOf(iso: string): number {
+  const year = Number(iso.slice(0, 4));
+  return Number(iso.slice(5, 7)) >= 7 ? year : year - 1;
+}
+
 /** The events this save should apply now. */
 export function dueEvents(world: GameWorld, feed: EventFeed): RealEvent[] {
   const applied = new Set(world.appliedEvents ?? []);
+  const season = seasonOf(world.meta.date);
   return feed.events
     .filter((e) =>
       !applied.has(e.id) &&
       e.date > world.meta.worldVersion &&
       e.date <= world.meta.date &&
+      seasonOf(e.date) === season &&
       !!world.clubs[e.clubId] &&
       (e.kind !== "hard" || outletCount(e) >= REALWORLD_TUNING.minOutlets))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1));
@@ -134,6 +147,16 @@ function applyOne(world: GameWorld, e: RealEvent): void {
       sourceName: best?.name,
       importance,
     });
+
+  // The real club broke the rules, not the user: reported, but nothing changes in the save.
+  if (ours && (e.type === "points_deduction" || e.type === "transfer_ban" || e.type === "fine")) {
+    news(
+      `Real world: ${club.name} sanctioned`,
+      `This happened to the real club. In this save, ${club.shortName} answer only to the game's financial rules for how you run the club, so nothing changes.`,
+      2,
+    );
+    return;
+  }
 
   switch (e.type) {
     case "points_deduction": {

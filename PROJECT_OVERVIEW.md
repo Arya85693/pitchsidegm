@@ -19,7 +19,7 @@ It belongs to the same genre as Basketball GM (a fast, browser-based management 
 | Price and platform | Paid app for PC and console | Part of a paid 3D game | **Free, in any browser, nothing to install** |
 | Depth | Very deep and slow | Shallow | **In between: a season in about an hour** |
 | Player ratings | Their scouts' opinions | Their own ratings | **Calculated from real match statistics** |
-| Real world after you start | Frozen | Frozen | **Live: real sanctions, takeovers and rumours reach your save** |
+| Real world after you start | Frozen | Frozen | **Live: real sanctions (never against your club), takeovers and rumours reach your save** |
 | Scouting | Menus and filters | Basic | **Plain-English search ("LB under 23 under €10M") and similar-player search** |
 | Match view | 2D/3D engine | 3D game or a simple sim | **2D tactical view: watch, skip, pause, make subs on a team screen** |
 
@@ -311,6 +311,7 @@ Each phase ends with a check that has to pass ("Done when"), a detailed report i
 | 2026-12-10 | Floodlit theme (dark pitch green `#0E1A14` with kit-orange accent `#FF6B2C`, broadcast-style condensed numbers) | Clearly different from the owner's other navy-based sites |
 | 2026-12-10 | Vercel Hobby for hosting | Free for non-commercial use |
 | 2026-12-10 | FotMob public pages instead of Transfermarkt | Transfermarkt and FotMob's API block automated requests; the public pages have everything we need |
+| 2026-12-11 | Real sanctions never hit the user's club, and real news only applies in the season it happened | A user who followed the rules shouldn't pay for what the real club did; the game's own financial rules judge your club |
 
 ---
 
@@ -371,3 +372,4 @@ python -m pytest pipeline/tests
 | Update | ✅ Done: substitutes named by each competition's real rules (9, 12 in LaLiga, LaLiga2, Serie B and Europe, 15 in Serie A, 7 in Ligue 2) and the 3-stoppage limit on substitutions for your side too, half-time free | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: system fit in the scout's recommendations from the first cut, in his fee advice (worth up to 15% more or less to you) and in the scout search | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: the season a player had counts in his summer rating change at any age (measured against players of his position and rating, so a 31-goal season at 30 no longer ends in a drop; a rise from 29 is at most +2), and the scout never suggests a Poor or Bad fit | [How the world works](docs/How%20the%20World%20Works.md) |
+| Update | ✅ Done: real-world sanctions (points, transfer bans, fines) at your own club are reported but never applied, and real news from an earlier season than the save is skipped | [How the world works](docs/How%20the%20World%20Works.md) |

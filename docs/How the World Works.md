@@ -473,6 +473,10 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - managers sacked at computer clubs.
 
   Transfer rumours dent the named player's morale and can unsettle him if a bigger club is linked.
+
+  Two limits keep it fair:
+  - **Your club is never punished for the real club.** A real points deduction, transfer ban or fine at your club is reported, but nothing changes: in the save it answers only to the game's own financial rules, which judge how you ran it.
+  - **Only this season's news.** An event from an earlier season than the save's date is skipped, so a save that has moved on, or a news file refreshed later, doesn't pick up old real news.
 - **The News page** carries:
   - match reports;
   - shocks and hat-tricks around the league;

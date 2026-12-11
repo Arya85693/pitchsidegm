@@ -122,6 +122,36 @@ describe("real-world events: older saves and the user's club", () => {
     expect(w.appliedEvents).toEqual(["e1"]);
   });
 
+  it("never punishes the user's club for what the real club did", () => {
+    const w = liveGame();
+    w.meta.date = "2026-12-12";
+    const user = w.clubs[w.meta.userClubId];
+    const points = user.pointsAdjustment;
+    const balance = user.finances.balance;
+    const ban = user.transferBanUntil;
+    const applied = applyRealEvents(w, feedOf([
+      event({ id: "pts", clubId: user.id, points: 10 }),
+      event({ id: "ban", type: "transfer_ban", clubId: user.id, windows: 2 }),
+      event({ id: "fine", type: "fine", clubId: user.id, amount: 5_000_000 }),
+    ]));
+    expect(applied).toHaveLength(3); // reported once each…
+    expect(user.pointsAdjustment).toBe(points); // …but nothing changes
+    expect(user.transferBanUntil).toBe(ban);
+    expect(user.finances.balance).toBe(balance);
+    expect(w.news[0].body).toContain("nothing changes");
+  });
+
+  it("skips real events from an earlier season than the save", () => {
+    const w = liveGame();
+    const club = w.leagues[0].clubIds[3];
+    w.meta.date = "2027-08-10"; // the save has moved on to 2027/28
+    const feed = feedOf([
+      event({ id: "last-season", clubId: club, points: 6, date: "2027-03-01" }),
+      event({ id: "this-season", clubId: club, points: 4, date: "2027-08-01" }),
+    ]);
+    expect(dueEvents(w, feed).map((e) => e.id)).toEqual(["this-season"]);
+  });
+
   it("keeps the user in charge when their real club sacks its manager", () => {
     const w = liveGame();
     w.meta.date = "2026-12-12";
