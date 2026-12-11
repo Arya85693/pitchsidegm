@@ -494,6 +494,16 @@ function lastFive(world: GameWorld, clubId: string, leagueId: string): number {
  * The weekly risk of the sack. 1 at expectation for an average board and manager; up with
  * the gap below target, the relegation places and a poor run; down for a new man.
  */
+/** Average reputation of the managers in charge in a league. */
+function leagueReputation(world: GameWorld, leagueId: string): number {
+  const reps: number[] = [];
+  for (const c of Object.values(world.clubs)) {
+    const m = c.leagueId === leagueId ? managerOf(world, c.id) : null;
+    if (m) reps.push(m.reputation);
+  }
+  return reps.length ? reps.reduce((a, b) => a + b, 0) / reps.length : 60;
+}
+
 export function sackRisk(world: GameWorld, club: Club, pos: number, n: number, form: number, date: string): number {
   const t = MANAGER_TUNING;
   const m = managerOf(world, club.id);
@@ -501,7 +511,9 @@ export function sackRisk(world: GameWorld, club: Club, pos: number, n: number, f
   const gap = (pos - (club.board?.expected || pos)) / n;
   const drop = pos > n - 3 ? 1 : 0;
   const grace = m.since && daysBetween(m.since, date) < t.graceDays ? t.grace : 1;
-  const rep = Math.exp(-(m.reputation - 60) / 90);
+  // A big name is protected, but only against the other managers in his league: every Premier
+  // League manager is well known, and they are sacked about as often as anyone.
+  const rep = Math.exp(-(m.reputation - leagueReputation(world, club.leagueId)) / 90);
   // A board that has already changed manager twice this season mostly sticks with the third
   // (real tables: about 25 clubs a season change twice, only about 4 three times).
   const changes = (world.managerMoves ?? []).filter((x) => x.clubId === club.id && x.season === world.meta.season && x.how === "sacked").length;

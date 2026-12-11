@@ -488,20 +488,22 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 - the relegation places;
 - recent form (points from the last five);
 - how quick that club's board is to sack, from its real record since 2010 (a club with few changes on record counts as average);
+- his reputation against the other managers in his league (a big name is protected, but every Premier League manager is a big name);
 - a new manager's grace: a fifth of the risk for his first 90 days;
 - a board that has already changed manager twice this season mostly sticks with the third (a third of the risk).
 
 At the end of the season the board looks again: a team well short of expectation goes more often, and a relegated club changes manager 55% of the time.
 
-Matched to the real managerial-changes tables, 2015/16 to 2025/26, ten leagues (one simulated season):
+Matched to the real managerial-changes tables, 2015/16 to 2025/26, ten leagues (two simulated seasons):
 
 | | Game | Real |
 |---|---|---|
-| Managers leaving during the season | 97 | 88 sacked, 117 counting mutual consent and resignations |
-| In June and July | 24 | 19 |
-| From the bottom three / the top half | 52% / 11% | 44% / 15% |
-| Clubs changing twice in a season / three times | 18 / 3 | 25 / 4 |
-| Share of in-season changes at those clubs | 42% | 47% |
+| Managers leaving during the season | 90–91 | 88 sacked, 117 counting mutual consent and resignations |
+| Premier League | 4–6 | 5 sacked |
+| In June and July | 16–23 | 19 |
+| From the bottom three / the top half | 46–54% / 13–20% | 44% / 15% |
+| Clubs changing twice in a season / three times | 17–19 / 0–2 | 25 / 4 |
+| Share of in-season changes at those clubs | 41–42% | 47% |
 
 **Appointments.** A caretaker takes over for 4–16 days (up to a month in summer). The club looks at free agents within its reach, then poaches from a club at least 10 reputation points smaller (rarely mid-season), and appoints the best mix of ability and standing it can get. Managers age, improve until about 50, and retire from 67. Your own board doesn't sack you.
 
