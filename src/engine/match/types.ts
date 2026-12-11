@@ -100,8 +100,11 @@ export interface MatchPlayer {
   morale: number;
   /** Hidden form at kick-off (1 = as rated). */
   form: number;
-  /** Multiplier applied to every attribute this tick: condition, morale, home advantage. */
+  /** Multiplier applied to every attribute this tick: condition, morale, home advantage, position. */
   mult: number;
+  /** How well he suits the role he is playing (1 = his own position), and the role it was worked out for. */
+  fit?: number;
+  fitRole?: Position | null;
   onPitch: boolean;
   started: boolean;
   /** Match second the player came on (0 for starters), -1 if never played. */

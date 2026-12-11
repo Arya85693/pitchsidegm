@@ -1,7 +1,7 @@
 /**
  * Transfer and contract talks on a player page (engine: transfers/negotiation.ts).
  *
- * Fee stage: the club's current price, its patience, the scout's estimate of what it would
+ * Fee stage: the club's current price, how tense talks are, the scout's estimate of what it would
  * take, a bid form (fee, instalments, add-on, sell-on, a player in part-exchange) with the
  * deal's grade at that fee, and the talks so far. Terms stage: the agent's demand and a
  * contract form (wage, years, signing-on fee, release clause, a promise of playing time).
@@ -31,16 +31,6 @@ const onlyNumber = (v: string) => v.replace(/[^\d.]/g, "");
 export function GradeChip({ grade }: { grade: string }) {
   const tone = grade.startsWith("A") ? "bg-pos text-bg" : grade.startsWith("B") ? "bg-pos/30 text-text" : grade.startsWith("C") ? "bg-raised text-text" : "bg-neg/40 text-text";
   return <span className={`inline-block min-w-8 rounded px-1.5 py-0.5 text-center text-xs font-bold num ${tone}`}>{grade}</span>;
-}
-
-function Patience({ left, max }: { left: number; max: number }) {
-  return (
-    <span className="inline-flex gap-1" title={`${left} of ${max} rounds of patience left`}>
-      {Array.from({ length: max }, (_, i) => (
-        <span key={i} className={`h-2 w-4 rounded-sm ${i < left ? (left <= 1 ? "bg-neg" : "bg-accent") : "bg-line-strong"}`} />
-      ))}
-    </span>
-  );
 }
 
 /** How tense the talks are: a bar from calm to breaking point, with what it means. */
@@ -233,7 +223,6 @@ function FeeStage({ player, neg }: { player: Player; neg: Negotiation }) {
       <dl className="grid grid-cols-2 gap-y-2 text-sm">
         <dt className="text-muted">{seller.shortName} want</dt><dd className="num text-right font-semibold">{money(neg.ask)}</dd>
         <dt className="text-muted">Scout's estimate</dt><dd className="num text-right">{money(est.low)} – {money(est.high)}</dd>
-        <dt className="text-muted">Their patience</dt><dd className="text-right"><Patience left={neg.patience} max={neg.patienceMax} /></dd>
         <dt className="text-muted">Your budget</dt><dd className="num text-right">{money(me.finances.transferBudget)}</dd>
       </dl>
       <form
@@ -304,7 +293,6 @@ function TermsStage({ neg }: { neg: Negotiation }) {
       <dl className="grid grid-cols-2 gap-y-2 text-sm">
         {agreed && (<><dt className="text-muted">Fee agreed</dt><dd className="num text-right font-semibold">{money(agreed.fee)}{agreed.instalments > 1 ? ` over ${agreed.instalments} years` : ""}</dd></>)}
         <dt className="text-muted">His agent asks</dt><dd className="num text-right font-semibold">{wage(neg.wageAsk ?? start.wage)}</dd>
-        <dt className="text-muted">His patience</dt><dd className="text-right"><Patience left={neg.termsPatience ?? 0} max={NEGOTIATION_TUNING.termsPatience} /></dd>
         <dt className="text-muted" title="Agents usually settle a little under what they ask">Scout: he'll settle for</dt>
         <dd className="num text-right">{wage(settle * ADVICE_TUNING.wageRange[0])} – {wage(settle * ADVICE_TUNING.wageRange[1])}</dd>
       </dl>

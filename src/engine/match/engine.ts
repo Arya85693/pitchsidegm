@@ -38,6 +38,9 @@ const HALF_SECONDS = 45 * 60;
  * them against real top-five-league averages.
  */
 export const TUNING = {
+  /** Out of position: this share of the drop in his rating there reaches his play (a full-back at
+   *  centre-back plays about 4% below himself, a defender in midfield about 12%). */
+  outOfPosition: 0.5,
   /** Home players' attributes are multiplied by 1 + this. */
   homeAdvantage: 0.045,
   /** How much of an attribute gap reaches the dice (see eff). 1 = all of it. */
@@ -283,9 +286,21 @@ function updateMultipliers(s: MatchState): void {
       const cond = 0.8 + 0.2 * (p.condition / 100);
       const morale = 0.97 + 0.06 * (p.morale / 100);
       const hurt = p.injured ? 0.85 : 1;
-      p.mult = cond * morale * home * hurt * p.form;
+      p.mult = cond * morale * home * hurt * p.form * positionFit(p);
     }
   }
+}
+
+/** How well a player suits the role he is in: 1 in his own position, less out of it. */
+export function positionFit(p: MatchPlayer): number {
+  if (!p.role) return 1;
+  if (p.fitRole !== p.role || p.fit == null) {
+    const own = ratingInPosition(p, p.positions[0]);
+    const ratio = own > 0 ? Math.min(1, ratingInPosition(p, p.role) / own) : 1;
+    p.fit = 1 - TUNING.outOfPosition * (1 - ratio);
+    p.fitRole = p.role;
+  }
+  return p.fit;
 }
 
 function applyFatigue(s: MatchState, seconds: number): void {
@@ -987,6 +1002,87 @@ export function makeSubstitution(s: MatchState, side: Side, outId: string, inId:
   return { ok: true };
 }
 
+/** Put a player in formation slot i of his team's shape. */
+function seat(t: TeamState, p: MatchPlayer, i: number): void {
+  const slot = FORMATIONS[t.tactics.formation][i];
+  p.slot = i;
+  p.role = slot.pos;
+  p.baseX = slot.x;
+  p.baseY = slot.y;
+}
+
+/** Players on the bench who can still come on. */
+export function available(t: TeamState): MatchPlayer[] {
+  return t.players.filter((p) => !p.onPitch && p.enteredAt === -1 && !p.red);
+}
+
+/**
+ * Several changes at once: `plan` gives the slot of every player who should be on the pitch
+ * afterwards. Players in it from the bench come on, players on the pitch left out go off, and
+ * everyone else moves to his new slot. Returns ok: false with a reason, changing nothing, if
+ * it is not allowed.
+ */
+export function reshape(s: MatchState, side: Side, plan: { playerId: string; slot: number }[]): { ok: boolean; reason?: string; subs?: { outId: string; inId: string }[] } {
+  const t = team(s, side);
+  if (s.phase === "full_time") return { ok: false, reason: "The match is over" };
+  const slots = FORMATIONS[t.tactics.formation];
+  if (plan.length !== t.pitch.length) return { ok: false, reason: `You need ${t.pitch.length} players on the pitch` };
+  const ids = new Set(plan.map((x) => x.playerId));
+  const used = new Set(plan.map((x) => x.slot));
+  if (ids.size !== plan.length || used.size !== plan.length) return { ok: false, reason: "Each player and each position once" };
+  if (plan.some((x) => x.slot < 0 || x.slot >= slots.length)) return { ok: false, reason: "No such position" };
+  const bench = available(t);
+  const ins = plan.filter((x) => !t.pitch.some((p) => p.id === x.playerId));
+  for (const x of ins) if (!bench.some((p) => p.id === x.playerId)) return { ok: false, reason: "That player is not available on the bench" };
+  const outs = t.pitch.filter((p) => !ids.has(p.id));
+  if (ins.length > s.maxSubs - t.subsUsed) return { ok: false, reason: `Only ${s.maxSubs - t.subsUsed} substitution${s.maxSubs - t.subsUsed === 1 ? "" : "s"} left` };
+  const subs: { outId: string; inId: string }[] = [];
+  ins.forEach((x, i) => {
+    const out = outs[i];
+    const inn = bench.find((p) => p.id === x.playerId)!;
+    substitute(s, t, out, inn, out.role!);
+    subs.push({ outId: out.id, inId: inn.id });
+  });
+  for (const x of plan) seat(t, t.pitch.find((p) => p.id === x.playerId)!, x.slot);
+  updateMultipliers(s);
+  return { ok: true, subs };
+}
+
+/**
+ * The best slots for a group of players among the given slots: highest rating in position
+ * (allowing for tiredness), found greedily and then improved by swapping pairs.
+ */
+export function bestSeats<P extends { id: string; attrs: MatchPlayer["attrs"]; positions: Position[]; condition: number }>(
+  players: P[], slotIndices: number[], formation: Tactics["formation"],
+): Map<string, number> {
+  const slots = FORMATIONS[formation];
+  const score = (p: P, i: number) => ratingInPosition(p, slots[i].pos) * (0.8 + 0.2 * p.condition / 100);
+  const pairs: { p: P; i: number; r: number }[] = [];
+  for (const p of players) for (const i of slotIndices) pairs.push({ p, i, r: score(p, i) });
+  pairs.sort((a, b) => b.r - a.r);
+  const at = new Map<string, number>();
+  const taken = new Set<number>();
+  for (const { p, i } of pairs) {
+    if (at.has(p.id) || taken.has(i)) continue;
+    at.set(p.id, i);
+    taken.add(i);
+  }
+  for (let improved = true, guard = 0; improved && guard < 50; guard++) {
+    improved = false;
+    for (const a of players) for (const b of players) {
+      if (a === b) continue;
+      const ia = at.get(a.id)!;
+      const ib = at.get(b.id)!;
+      if (score(a, ib) + score(b, ia) > score(a, ia) + score(b, ib) + 1e-9) {
+        at.set(a.id, ib);
+        at.set(b.id, ia);
+        improved = true;
+      }
+    }
+  }
+  return at;
+}
+
 /** Change a side's tactics mid-match. A new formation re-seats the players on the pitch. */
 export function setTactics(s: MatchState, side: Side, tactics: Tactics): void {
   const t = team(s, side);
@@ -997,23 +1093,18 @@ export function setTactics(s: MatchState, side: Side, tactics: Tactics): void {
   const assigned = new Set<number>();
   const keeper = t.pitch.find((p) => p.role === "GK");
   const outfield = t.pitch.filter((p) => p !== keeper);
-  if (keeper) { seat(keeper, 0); assigned.add(0); }
+  if (keeper) { seat(t, keeper, 0); assigned.add(0); }
   const pairs: { p: MatchPlayer; i: number; r: number }[] = [];
   for (const p of outfield) for (let i = 1; i < slots.length; i++) pairs.push({ p, i, r: ratingInPosition(p, slots[i].pos) });
   pairs.sort((a, b) => b.r - a.r);
   const done = new Set<MatchPlayer>();
   for (const { p, i } of pairs) {
     if (done.has(p) || assigned.has(i)) continue;
-    seat(p, i);
+    seat(t, p, i);
     done.add(p);
     assigned.add(i);
   }
-  function seat(p: MatchPlayer, i: number) {
-    p.slot = i;
-    p.role = slots[i].pos;
-    p.baseX = slots[i].x;
-    p.baseY = slots[i].y;
-  }
+  updateMultipliers(s);
 }
 
 function autoSubCheck(s: MatchState, t: TeamState): void {

@@ -84,8 +84,11 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - Big moments play slower: attacks in the box, crosses, through balls, shots and penalties run at 60% at 1× and at half speed otherwise. After a goal the picture holds for 2 seconds (1 second at 4× and 8×).
   - At 4× and 8× the commentary keeps only chances, cards, goals, injuries and substitutions.
   - Each dot shows the shirt number; keepers wear their own colour; the player on the ball is ringed and named; the ball leaves a short fading trail. Point at a dot (or tap it) for his name, position, rating so far and fitness.
-- **The assistant (your matches):** when you pause and open Subs or Tactics, the assistant lists up to three suggestions, each with its reason and a button that makes the change. It reads only the match so far and never changes a result.
-  - **Injuries:** an injured player plays at 85%, so he is replaced first, a keeper with a keeper. The match pauses and opens Subs when one of your players is hurt.
+- **Out of position:** half the drop in a player's rating in a position reaches his play: a full-back at centre-back plays about 4% below himself, a defender in midfield about 12%, a keeper outfield about a third.
+- **Your changes:** Subs (always open to you, suggestion or not) opens your formation on a pitch with the bench beside it. Tap a player and then another to swap them: two on the pitch change places, a substitute takes the place of the player tapped with him. Each player shows his rating in that spot (green in his own position, amber a little out of it, red well out of it) and his fitness, and the team's strength before and after. "Best positions" moves the chosen players to the spots that suit them. Nothing happens until you confirm; then every move is one change.
+- **The assistant (your matches):** up to three suggestions, each with its reason. It reads only the match so far and never changes a result.
+  - While the match plays, a new suggestion pops up over the pitch (two at most, each for 10 match minutes) without stopping it. "Substitute" pauses and opens the team screen with the suggested players marked; the change is yours to make or not. Tactics suggestions open the Tactics panel, with a button to apply.
+  - **Injuries:** an injured player plays at 85%, so he is replaced first, a keeper with a keeper. The match pauses and opens the team screen when one of your players is hurt.
   - **Booked players** who are struggling or keep fouling.
   - **Tired players** in the second half: below 72% fitness, or 80% from the 75th minute. The reason states how far below his level he is playing.
   - **Duels:** a player whose man keeps getting past him (the worst tenth for being dribbled past, and beaten more often than he wins the ball).
@@ -197,16 +200,28 @@ The selling club's valuation is the market value adjusted for age (above), contr
 **Negotiating (a player's page → Transfer talks).**
 - The club opens 8–25% above its valuation and has a walk-away price around 90% of it (±7%), lower when it wants him gone or is short of money. Both are fixed for a window.
 - You never see the walk-away price. The scout gives a range: ±5% for a club in your league, ±9% in your country, ±14% elsewhere, 2 points narrower for a shortlisted player.
-- A bid at the asking price is accepted. One above the walk-away price gets a counter 35–60% of the way down to it, or a yes when it is close or patience is short. One below loses a round of patience; under 70% of the walk-away price is insulting and loses two (the first insult is only a warning and loses one). A raise of under 2% also costs a round.
-- **Tension:** a meter over the talks, from calm to breaking point, made from the patience used up (80%) and how far your best bid is from their price (20%), higher with a rival in the race. Three days without a bid calms the other side by one round of patience, never past where talks began.
-- Patience: 3 rounds, 4 when the club wants to sell, 2 for a key player, one fewer in the last three days of a window. When it runs out, the club won't talk for 10 days.
+- A bid at the asking price is accepted. One above the walk-away price gets a counter 35–60% of the way down to it, or a yes when it is close or the club is near breaking point (anger 75 or more).
+- **Anger (0 to 100):** the club gets angrier the further below its walk-away price you bid, so a lowball still gets a counter and a bid just under the price barely registers. Talks end at 100 and the club won't talk for 10 days.
+
+  | Bid against the walk-away price | Anger added |
+  |---|---|
+  | At or above it | 0 |
+  | Just under | 5 |
+  | 5% under | 11 |
+  | 15% under | 23 |
+  | Under 70% (insulting) | 45 (the first insult is a warning: 30) |
+
+  - A raise of 5% of the asking price or more halves the anger a bid causes; a token raise (under 2%) adds 10.
+  - A key player's club angers 1.4× as fast, one keen to sell 0.7× as fast, and everyone 1.2× as fast in the last three days of a window.
+  - Each day without a bid takes 8 off.
+- **Tension:** the meter over the talks shows the anger (plus 15 with a rival in the race): calm under 20, businesslike, tense from 45, breaking point from 75.
 - Deadline day: in the last three days, clubs drop the walk-away price by 8% for players they want gone and raise it by 6% for players they'd have to replace.
 - A bid is a package: the fee, paid at once or over up to four years (each year's delay is worth 7% less to the seller); an add-on paid after 25 appearances or a league title (counted at its chance, up to half the fee); a sell-on share of his next fee (up to 30%, worth more on a young player); and one of your players in part-exchange (85% of his value, if they want him and he'd go).
 - The board lets instalments and add-ons still owed reach your transfer budget.
 - Release clauses: every contract at a Spanish club has one (3× value, 4× at a club with reputation 75+, 6× at 85+). Paid in one go, it can't be refused by the club, but the player's personal terms still have to be agreed. A clause you set low can be paid by a computer club too.
 - Rivals: while talks for a player worth €8M+ are open, another club may join the race (5% a day). The price and his demands rise 8% (4%), and you have three days to close or he joins them.
 
-**Personal terms.** His agent opens 4–14% above what the player expects and he'd sign for 90–98% of it, with three rounds of patience. A signing-on fee counts as wages spread over the contract. A promise of a starting place is worth up to 10% of his wage to him (regular football up to 4.5%), more to an ambitious player. A release clause he could leave for (2.5× value or less) is worth 4%. Players 30 or over value extra years. A broken promise (fewer than half of the league matches he was fit for started, or under a third played, judged after eight) costs 20 morale and unsettles him. Contract renewals use the same talks.
+**Personal terms.** His agent opens 4–14% above what the player expects and he'd sign for 90–98% of it, and gets angry the same way (an offer under 85% of what he'd sign for is insulting; each fair counter adds 15 and from 75 he takes any offer he'd sign for). A signing-on fee counts as wages spread over the contract. A promise of a starting place is worth up to 10% of his wage to him (regular football up to 4.5%), more to an ambitious player. A release clause he could leave for (2.5× value or less) is worth 4%. Players 30 or over value extra years. A broken promise (fewer than half of the league matches he was fit for started, or under a third played, judged after eight) costs 20 morale and unsettles him. Contract renewals use the same talks.
 
 **The scout's advice on what to pay** (a player's page, and the Pay column in Recommended), before talks open:
 - **Pay:** where the fee is likely to settle. From the bottom of the scout's range for the walk-away price up to the price the club would take at once (a quarter of the way down from its ask to the top of that range). The range matches the scout's estimate once talks open.

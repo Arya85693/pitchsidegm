@@ -3,7 +3,7 @@ import { overall } from "../ratings";
 import { newGame } from "../season";
 import { syntheticSnapshot } from "../testing/synthetic";
 import { feeAdvice, wageAdvice } from "./advice";
-import { bidFee, openTalks, scoutEstimate, talksDay, tension } from "./negotiation";
+import { NEGOTIATION_TUNING, bidFee, feeAnger, openTalks, scoutEstimate, talksDay, tension } from "./negotiation";
 
 function setup(seed = 5) {
   const snap = syntheticSnapshot(1, 6, seed);
@@ -68,19 +68,31 @@ describe("the scout's contract advice", () => {
 });
 
 describe("tension in talks", () => {
-  it("rises with low bids and calms after a few days without one", () => {
+  it("angers more the further below the price a bid is, and calms day by day", () => {
     const { w, target } = setup();
     const { neg } = openTalks(w, target.id);
     expect(tension(neg!).label).toBe("Calm");
-    bidFee(w, neg!.id, { fee: Math.round(neg!.floor * 0.5), instalments: 1 });
-    const hot = tension(neg!);
-    expect(hot.level).toBeGreaterThan(40);
-    const left = neg!.patience;
-    w.meta.date = "2026-07-19";
+    bidFee(w, neg!.id, { fee: Math.round(neg!.floor * 0.85), instalments: 1 });
+    const low = feeAnger(neg!);
+    expect(neg!.stage).toBe("fee");
+    expect(low).toBeGreaterThan(10);
+    bidFee(w, neg!.id, { fee: Math.round(neg!.floor * 0.97), instalments: 1 });
+    const close = feeAnger(neg!) - low;
+    expect(close).toBeGreaterThan(0);
+    expect(close).toBeLessThan(low);
+    const hot = feeAnger(neg!);
+    w.meta.date = "2026-07-18";
     talksDay(w);
-    expect(neg!.patience).toBe(left + 1);
-    expect(tension(neg!).level).toBeLessThan(hot.level);
+    expect(feeAnger(neg!)).toBe(Math.max(0, hot - 3 * NEGOTIATION_TUNING.anger.calmPerDay));
+    const after = feeAnger(neg!);
     talksDay(w); // not again the same day
-    expect(neg!.patience).toBe(left + 1);
+    expect(feeAnger(neg!)).toBe(after);
+  });
+
+  it("ends talks after a run of insults", () => {
+    const { w, target } = setup();
+    const { neg } = openTalks(w, target.id);
+    for (let i = 0; i < 5 && neg!.stage === "fee"; i++) bidFee(w, neg!.id, { fee: Math.round(neg!.floor * 0.4), instalments: 1 });
+    expect(neg!.stage).toBe("off");
   });
 });
