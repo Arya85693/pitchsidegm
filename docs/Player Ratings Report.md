@@ -145,7 +145,11 @@ A player's level blends two signals: his market value and his FotMob match ratin
 
 **FotMob match ratings, corrected.**
 - **Team strength.** A player's rating rises with his teammates'. Measured: +0.06 per +0.1 of team average for outfield players, +0.04 for keepers. Half of that lift is taken out (0.30 and 0.20 of the team's distance from the league average).
+  - Not for defenders. Behind a dominant side they face fewer duels, so FotMob already scores them lower. Taking the team out again counted it twice.
 - **Position.** FotMob rates attacking midfielders about 0.15 higher than strikers on average. Each position's average is set equal.
+- **Spread by position.** FotMob spreads forwards' ratings wider than defenders'. Among top-flight regulars the spread (standard deviation) is 0.32 for strikers, 0.27 for wingers, 0.25 for midfielders, 0.22 for full-backs and 0.20 for centre-backs. So the top tenth of centre-backs sit only 0.27 above a typical one, against 0.38 for strikers.
+  - Each position's ratings are moved half way to the common spread. Centre-backs' are widened by about 15%, strikers' narrowed by about 10%. Keepers keep their own scale.
+  - Half way was fitted against EA and the Ballon d'Or. Going all the way also shrank strikers' real gaps.
 - **Trust by position.** Ratings track quality best for strikers (correlation with value .55) and worst for keepers (.15). The weight on match ratings is scaled to match: strikers 1.0, wingers 0.86, midfielders 0.83, defenders 0.53, keepers 0.3.
 - **Young players.** A young player's value is mostly a bet on his future, so it says less about how good he is now. Up to 23, match ratings count twice as much, up to full weight.
 - **The youth discount has a ceiling.**
@@ -166,9 +170,9 @@ A player's level blends two signals: his market value and his FotMob match ratin
 |---|---|---|
 | 1st | 91.8 | 91 |
 | 10th | 89.8 | 90 |
-| 91st | 85.3 | 85 |
-| 413th | 79.5 | 80 |
-| 800th | 76.3 | 77 |
+| 91st | 85.4 | 85 |
+| 413th | 79.6 | 80 |
+| 800th | 76.4 | 77 |
 
 ### The benchmark
 
@@ -190,7 +194,7 @@ EA FC 27's launch ratings (3,172 players, all ten leagues) are used as a check a
   - So keepers are not fitted to EA. The fit would add +2.9 to undo the aging correction.
   - Courtois is now the best keeper at 88 (26th overall), then Oblak 86 and Kobel 85.
   - Without the keepers, rank agreement is about 0.89.
-- **Other positions.** Centre-backs run +0.7 against EA and strikers and attacking midfielders +0.5. Everyone else is within 0.15.
+- **Other positions.** Centre-backs run +0.75 against EA and strikers and attacking midfielders +0.5. Everyone else is within 0.15.
 
 **Top 100 by league:**
 
@@ -199,7 +203,7 @@ EA FC 27's launch ratings (3,172 players, all ten leagues) are used as a check a
 | Ours (Live) | 36 | 26 | 16 | 12 | 10 |
 | EA FC 27 | 27 | 31 | 16 | 15 | 11 |
 
-**Best players (Live):** Mbappé 91.8, Yamal 91.7, Kane 91.0, Raphinha 90.8, Dembélé 90.5, Rodri 90.5, Olise 90.4, Valverde 90.2, Luis Díaz 89.9, Kimmich 89.8, Vitinha 89.8, Vinícius 89.7.
+**Best players (Live):** Mbappé 91.8, Yamal 91.5, Kane 91.0, Raphinha 90.5, Rodri 90.5, Dembélé 90.4, Olise 90.3, Valverde 90.2, Kimmich 89.8, Luis Díaz 89.8, Vitinha 89.8, Vinícius 89.7.
 
 ### Check against the 2026 Ballon d'Or
 
@@ -208,21 +212,42 @@ The Ballon d'Or (October 2026) is the consensus on who is best. It judged 2025/2
 | Ballon d'Or | Start of Season rank | Live rank | Before this round |
 |---|---|---|---|
 | 1. Kane | 1 | 3 | 2 |
-| 2. Mbappé | 2 | 1 | 1 |
-| 3. Yamal | 3 | 2 | 12 |
-| 4. Rodri | 6 | 6 | 5 |
-| 5. Kvaratskhelia | 15 | 22 | 55 |
-| 6. Dembélé | 5 | 5 | 11 |
-| 7. Haaland | 19 | 20 | 17 |
-| 8. Olise | 8 | 7 | 4 |
-| 12. Hakimi | 14 | 15 | 22 |
-| 13. Vitinha | 11 | 11 | about 21 |
-| 17. João Neves | 40 | 67 | 189 |
-| 23. Marquinhos | 16 | 127 | 135 |
+| 2. Mbappé | 3 | 1 | 1 |
+| 3. Yamal | 2 | 2 | 12 |
+| 4. Rodri | 5 | 5 | 5 |
+| 5. Kvaratskhelia | 16 | 22 | 55 |
+| 6. Dembélé | 6 | 6 | 11 |
+| 7. Haaland | 20 | 20 | 17 |
+| 8. Olise | 9 | 7 | 4 |
+| 12. Hakimi | 13 | 15 | 22 |
+| 13. Vitinha | 12 | 11 | about 21 |
+| 17. João Neves | 48 | 71 | 189 |
+| 23. Marquinhos | 15 | 129 | 135 |
 
-- Agreement with the Ballon d'Or order rose from 0.48 to 0.62 (Spearman, top 30).
-- **Still low:** Pacho (85th), Cubarsí (101st), Cucurella (94th) and Fabián Ruiz (38th). Defenders' match ratings say less about quality, so they lean on market value.
-- **Live ratings move with this season.** Marquinhos drops to 127th Live because his 2026/27 so far is weaker.
+- Agreement with the Ballon d'Or order rose from 0.48 to 0.62 at Start of Season and to 0.66 Live (Spearman, top 30).
+- **Live ratings move with this season.** Marquinhos drops to 129th Live because his 2026/27 so far is weaker.
+
+### Why elite defenders were low
+
+Pacho, Cubarsí, Gabriel and Saliba sat 2–4 points under EA, and far under their Ballon d'Or places. Against EA, elite centre-backs (EA 85+) ran 1.3 points below elite forwards. Two causes:
+- **FotMob bunches defenders' ratings.** The top tenth of centre-backs average 0.27 above a typical centre-back; the top tenth of strikers, 0.38. With only each position's average corrected, the best defenders looked barely above the rest.
+- **The team correction hit them twice.** PSG's and Arsenal's defenders face few duels, so FotMob already scores them lower. The model then took out part of the team's strength again.
+
+**What changed:** the spread by position and no team correction for defenders (section 5). The gap to elite forwards is now 0.6 points at Start of Season and 0.9 Live, about half what it was. The overall fit with EA is unchanged (Spearman 0.887 and 0.876).
+
+| Player | EA FC 27 | Before | Now (Start of Season) | Now (Live) | Ballon d'Or |
+|---|---|---|---|---|---|
+| Cubarsí | 86 | 85 (101st) | 87 (64th) | 88 (36th) | 12th |
+| Pacho | 89 | 85 (85th) | 86 (76th) | 86 (67th) | 20th |
+| Gabriel | 89 | 86 (80th) | 86 (81st) | 87 (52nd) | 21st |
+| Saliba | 88 | 86 (67th) | 87 (59th) | 87 (63rd) | 29th |
+| Nuno Mendes | 89 | 87 (50th) | 87 (47th) | 87 (45th) | 23rd |
+| Upamecano | 87 | 88 (25th) | 89 (21st) | 88 (25th) | 26th |
+
+**What is still missing.** Nothing in the data marks Pacho or Gabriel out from other good starting centre-backs:
+- Pacho's league rating is 7.02, about the middle of top-flight starters. His Champions League ratings are similar.
+- Tested and found to say nothing about the gap: tackles, interceptions, clearances, recoveries, aerials, duels won %, dribbled past, team expected goals against, club reputation and Champions League minutes.
+- EA and the Ballon d'Or rate them on what they see in matches and on trophies. Lifting them further would mean adding points to defenders at big clubs that the data does not support, and it worsens the EA fit.
 
 ## 6. Two rating sets: Live and Start of Season
 
@@ -333,14 +358,14 @@ Passing, vision and decision-making hold or improve into the early thirties.
 
 | Check | Before this work | Now | Real target |
 |---|---|---|---|
-| Goals per match | 2.17 | 2.13 | 2.6–2.9 (low before this work too) |
-| Home / draw / away % | 42.0 / 28.2 / 29.8 | 42.0 / 28.6 / 29.4 | 43–46 / 23–27 / 29–33 |
-| Better side wins at a 12+ strength gap | 77–83% | 76.3% | — |
-| Average champion points (all ten leagues) | 83.6 | 84.1 (highest single season 100) | 80–95 |
+| Goals per match | 2.17 | 2.14 | 2.6–2.9 (low before this work too) |
+| Home / draw / away % | 42.0 / 28.2 / 29.8 | 41.8 / 28.3 / 29.8 | 43–46 / 23–27 / 29–33 |
+| Better side wins at a 12+ strength gap | 77–83% | 77.2% | — |
+| Average champion points (all ten leagues) | 83.6 | 82.4 (highest single season 98) | 80–95 |
 | Average last-place points | — | 24.7 | 15–30 |
 
 - These runs use 3 simulated seasons with the real squads, 11,274 matches.
-- Pipeline tests: 81 pass. Game tests: 148 pass. The type check, the build and the world-file check pass.
+- Pipeline tests: 82 pass. Game tests: 148 pass. The type check, the build and the world-file check pass.
 
 ## 10. Honest limits
 
@@ -348,7 +373,7 @@ Passing, vision and decision-making hold or improve into the early thirties.
 - **A fast player missing from every list will read close to average.**
 - **Strength and crossing have no direct data anywhere.** Strength comes from height, aerial duels and age. Crossing comes from chance creation.
 - **Distance covered is Premier League only.** Stamina elsewhere uses minutes played, recoveries and age.
-- **The benchmark is one outside opinion.** EA's ratings lean on reputation, so matching them exactly is not the goal. Only ten league offsets, a keeper offset, an age table, the rating-curve slope and the top-end spread were fitted.
+- **The benchmark is one outside opinion.** EA's ratings lean on reputation, so matching them exactly is not the goal. Only ten league offsets, a keeper offset, an age table, the rating-curve slope, the top-end spread and the defender rating spread were fitted.
 - **Single players can still be a few points off** when one signal is unusual, as with Grimaldo.
 - **The world gets older over many seasons** (see section 8). This is a youth-supply problem, to be fixed in the careers update.
 

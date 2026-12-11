@@ -344,8 +344,9 @@ def main() -> None:
         # FotMob ratings carry the team. Holding a player's market value fixed, every 0.1 his
         # teammates average above their league adds about 0.06 to his own rating (0.04 for keepers):
         # regression on 1,297 top-flight outfield players and 109 keepers with 900+ minutes. Half of
-        # that is taken out (some of it is real quality the market misses). Positions are also put on
-        # one average: strikers rate about 0.1 below attacking and defensive midfielders.
+        # that is taken out (some of it is real quality the market misses), not for defenders. Positions
+        # are also put on one average and one spread: strikers rate about 0.1 below attacking and
+        # defensive midfielders, and centre-backs' ratings bunch tighter than forwards'.
         def primary(pid: int) -> str:
             m = members[pid][0]
             d = details.get(pid) or {}
@@ -365,7 +366,14 @@ def main() -> None:
                 pos_r[primary(pid)].append(rating)
         league_mean_r = {lid: sum(v) / len(v) for lid, v in league_r.items()}
         all_r = [r for v in pos_r.values() for r in v]
-        pos_dev = {pos: sum(v) / len(v) - sum(all_r) / len(all_r) for pos, v in pos_r.items() if len(v) >= 15}
+        mean_r = sum(all_r) / len(all_r)
+        pos_dev = {pos: sum(v) / len(v) - mean_r for pos, v in pos_r.items() if len(v) >= 15}
+        spreads = R.rating_spreads(pos_r)
+
+        def on_common_scale(rating: float, pos: str) -> float:
+            """Position average and spread taken out (see R.rating_spreads)."""
+            k = spreads.get(R.PERF_TRUST_GROUP.get(pos, "MID"), 1.0)
+            return mean_r + k * (rating - pos_dev.get(pos, 0.0) - mean_r)
         perf_rating: dict[int, float] = {}
         for pid, (m, tid) in members.items():
             rating = profiles[pid][2]
@@ -374,8 +382,7 @@ def main() -> None:
             pos = primary(pid)
             mates = [r for q, r in team_r[tid] if q != pid]
             team = sum(mates) / len(mates) - league_mean_r[team_league[tid]] if len(mates) >= 5 else 0.0
-            share = R.TEAM_RATING_SHARE_GK if pos == "GK" else R.TEAM_RATING_SHARE
-            perf_rating[pid] = rating - share * team - pos_dev.get(pos, 0.0)
+            perf_rating[pid] = on_common_scale(rating - R.team_rating_share(pos) * team, pos)
 
         for pid, (m, tid) in members.items():
             d = details.get(pid) or {}
@@ -446,7 +453,7 @@ def main() -> None:
             perf_league_id = LEAGUE_META[newest]["id"]
             p_level = R.perf_level(perf_rating.get(pid), minutes, perf_league_id)
             # Big games: European and World Cup ratings, position-adjusted like league ratings.
-            europe = [(comp, r - pos_dev.get(primary(pid), 0.0), mins * w)
+            europe = [(comp, on_common_scale(r, primary(pid)), mins * w)
                       for season, w in season_weight.items()
                       for comp, r, mins in euro_rows.get(pid, {}).get(season, [])]
             p_level, perf_minutes = R.with_europe(p_level, minutes, europe)

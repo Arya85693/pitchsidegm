@@ -46,6 +46,44 @@ PERF_AMPLITUDE = 15.0
 # Share of the team's rating lift taken out of each player's FotMob rating (see build_world).
 TEAM_RATING_SHARE = 0.30     # half of the 0.06-per-0.1 effect measured on outfield players
 TEAM_RATING_SHARE_GK = 0.20  # half of the 0.04-per-0.1 effect measured on keepers
+# Not taken out for defenders: behind a dominant side they face fewer duels, so FotMob already
+# scores them lower, and taking the team out again counted it twice. Against the EA FC 27 ratings,
+# elite centre-backs (EA 85+) ran 1.3 points below elite forwards; with the spread below, half of
+# that gap is gone at no cost to the overall fit.
+TEAM_RATING_SHARE_DEFENDER = 0.0
+# FotMob spreads ratings more for forwards than for defenders: among top-flight regulars the
+# standard deviation is 0.32 for strikers, 0.27 for wingers, 0.25 for midfielders, 0.22 for
+# full-backs and 0.20 for centre-backs, so the top tenth of centre-backs sit only 0.27 above a
+# typical one (strikers 0.38). Each position's ratings are moved half way to the common spread
+# (power 0.5, fitted against the EA FC 27 ratings and the 2026 Ballon d'Or); all the way also
+# shrank strikers' real gaps.
+RATING_SPREAD_POWER = 0.5
+
+
+def team_rating_share(position: str) -> float:
+    if position == "GK":
+        return TEAM_RATING_SHARE_GK
+    if PERF_TRUST_GROUP.get(position) in ("CB", "FB"):
+        return TEAM_RATING_SHARE_DEFENDER
+    return TEAM_RATING_SHARE
+
+
+def rating_spreads(by_position: dict[str, list[float]]) -> dict[str, float]:
+    """Stretch for each position's ratings around its own average, from top-flight regulars'
+    ratings by position. Keepers keep their own scale."""
+    groups: dict[str, list[float]] = {}
+    for pos, v in by_position.items():
+        if len(v) < 15:
+            continue
+        mean = sum(v) / len(v)
+        groups.setdefault(PERF_TRUST_GROUP.get(pos, "MID"), []).extend(r - mean for r in v)
+    groups.pop("GK", None)
+    allv = [d for v in groups.values() for d in v]
+    if not allv:
+        return {}
+    sd = lambda v: (sum(d * d for d in v) / len(v)) ** 0.5
+    sd_all = sd(allv)
+    return {g: (sd_all / sd(v)) ** RATING_SPREAD_POWER for g, v in groups.items()}
 # Market-value inflation by league, divided out first, so a rating means the same in every
 # league. Measured first on 1,005 top-flight outfield players (at the same FotMob rating, age and
 # position, values run x2.97 in the Premier League against LaLiga), then fitted together with

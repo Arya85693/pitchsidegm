@@ -177,6 +177,17 @@ def test_wage_targets_for_a_72_rated_regular():
     assert R.weekly_wage(0, 26, "eng1", 60, 80, is_gk=True) < R.weekly_wage(0, 26, "eng1", 60, 80)
 
 
+def test_defender_ratings_widened_and_not_team_corrected():
+    # Centre-backs' ratings bunch tighter than strikers', so theirs are widened and strikers' narrowed.
+    cb = [6.9 + 0.2 * ((i % 5) - 2) / 2 for i in range(20)]
+    st = [6.9 + 0.4 * ((i % 5) - 2) / 2 for i in range(20)]
+    gk = [6.9 + 0.1 * ((i % 5) - 2) / 2 for i in range(20)]
+    k = R.rating_spreads({"CB": cb, "ST": st, "GK": gk})
+    assert k["CB"] > 1 > k["ST"] and "GK" not in k
+    assert R.team_rating_share("CB") == R.team_rating_share("LWB") == R.TEAM_RATING_SHARE_DEFENDER
+    assert R.team_rating_share("ST") == R.TEAM_RATING_SHARE and R.team_rating_share("GK") == R.TEAM_RATING_SHARE_GK
+
+
 def test_stretch_level_keeps_median_and_spreads_top():
     assert R.stretch_level(60) == 60 and R.stretch_level(70) == 70
     assert R.stretch_level(80) == pytest.approx(84.3, abs=0.01)

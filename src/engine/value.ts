@@ -27,17 +27,17 @@ import { ageOn, overall } from "./ratings";
 import type { Player } from "./types";
 
 export const VALUE_MODEL = {
-  intercept: 2.70928,
-  perOverall: 0.17021,
-  agePrimeSquared: 0.00577,
-  perYearOver29: -0.32824,
-  perGrowthPoint: 0.12235,
+  intercept: 2.72367,
+  perOverall: 0.17,
+  agePrimeSquared: 0.00598,
+  perYearOver29: -0.33039,
+  perGrowthPoint: 0.12099,
   /** Values are softly capped here: nobody is worth more than about this much. */
   softCap: 250_000_000,
   floor: 50_000,
   /** Price level of each league against the average (multiplies value). */
   leaguePrice: {
-    eng1: 2.43, ita1: 1.56, fra1: 1.38, ger1: 1.37, esp1: 1.12,
+    eng1: 2.43, ita1: 1.56, fra1: 1.38, ger1: 1.38, esp1: 1.13,
     eng2: 1.17, fra2: 0.65, ita2: 0.6, esp2: 0.52, ger2: 0.48,
   } as Record<string, number>,
 };
