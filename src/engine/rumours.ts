@@ -29,9 +29,8 @@ import { postNews } from "./news";
 import { ageOn, overall } from "./ratings";
 import { createRng, hashSeed, next, pick, weightedIndex, type Rng } from "./rng";
 import { seasonEndYear } from "./transfers/market";
-import { isFirstTeam } from "./transfers/policy";
 import { askingPrice, refusesToJoin, startersByGroup } from "./transfers/pricing";
-import { POSITION_GROUP, type Club, type Player } from "./types";
+import { POSITION_GROUP, type Club, type Player, type PositionGroup } from "./types";
 import type { GameWorld } from "./world";
 import { newId } from "./world";
 
@@ -109,6 +108,8 @@ interface Desk {
   rng: Rng;
   ovr: Map<string, number>;
   squads: Map<string, Player[]>;
+  /** Per club: ratings by position group, best first, and its first-team players. */
+  shape: Map<string, { groups: Record<PositionGroup, number[]>; first: Set<string> }>;
   /** Players the papers write about. */
   newsworthy: Player[];
   /** Clubs that may be linked with a player: top flights and the user's league. */
@@ -116,11 +117,16 @@ interface Desk {
   userLeague: string;
 }
 
+/** Ratings barely move during a season, so they are worked out once a month per save. */
+const RATED = new WeakMap<GameWorld, { month: string; ovr: Map<string, number> }>();
+
 function desk(world: GameWorld, date: string, rng: Rng): Desk {
   const user = world.meta.userClubId;
   const userLeague = world.clubs[user]?.leagueId ?? "";
   const top = new Set(world.leagues.filter((l) => l.tier === 1 || l.id === userLeague).map((l) => l.id));
-  const ovr = new Map<string, number>();
+  let rated = RATED.get(world);
+  if (!rated || rated.month !== date.slice(0, 7)) RATED.set(world, (rated = { month: date.slice(0, 7), ovr: new Map() }));
+  const ovr = rated.ovr;
   const squads = new Map<string, Player[]>();
   const newsworthy: Player[] = [];
   for (const p of Object.values(world.players)) {
@@ -129,15 +135,41 @@ function desk(world: GameWorld, date: string, rng: Rng): Desk {
     if (!club) continue;
     (squads.get(p.clubId) ?? squads.set(p.clubId, []).get(p.clubId)!).push(p);
     if (!top.has(club.leagueId) && p.clubId !== user) continue;
-    const o = overall(p);
-    ovr.set(p.id, o);
+    let o = ovr.get(p.id);
+    if (o === undefined) ovr.set(p.id, (o = overall(p)));
     if (p.clubId === user || o >= RUMOUR_TUNING.starOverall || (club.leagueId === userLeague && o >= RUMOUR_TUNING.minOverall)) newsworthy.push(p);
   }
   const buyers = Object.values(world.clubs).filter((c) => c.id !== user && top.has(c.leagueId));
-  return { world, date, rng, ovr, squads, newsworthy, buyers, userLeague };
+  return { world, date, rng, ovr, squads, shape: new Map(), newsworthy, buyers, userLeague };
 }
 
-const ovrOf = (d: Desk, p: Player) => d.ovr.get(p.id) ?? overall(p);
+function ovrOf(d: Desk, p: Player): number {
+  let o = d.ovr.get(p.id);
+  if (o === undefined) d.ovr.set(p.id, (o = overall(p)));
+  return o;
+}
+
+/** A club's ratings by group and its first team (the best 11, and the best in each group for its formation). */
+function shapeOf(d: Desk, club: Club) {
+  let s = d.shape.get(club.id);
+  if (s) return s;
+  const squad = [...(d.squads.get(club.id) ?? [])].sort((a, b) => ovrOf(d, b) - ovrOf(d, a));
+  const groups: Record<PositionGroup, number[]> = { GK: [], DEF: [], MID: [], ATT: [] };
+  const first = new Set(squad.slice(0, 11).map((p) => p.id));
+  const starters = startersByGroup(club.tactics.formation);
+  for (const p of squad) {
+    const g = POSITION_GROUP[p.positions[0]];
+    if (groups[g].length < starters[g]) first.add(p.id);
+    groups[g].push(ovrOf(d, p));
+  }
+  d.shape.set(club.id, (s = { groups, first }));
+  return s;
+}
+
+function firstTeam(d: Desk, p: Player): boolean {
+  const club = p.clubId ? d.world.clubs[p.clubId] : undefined;
+  return !!club && shapeOf(d, club).first.has(p.id);
+}
 
 /** A club that really would go for him: he'd start there, it can afford him, and he'd go. */
 function realBuyer(d: Desk, p: Player): Club | null {
@@ -149,8 +181,7 @@ function realBuyer(d: Desk, p: Player): Club | null {
   const price = askingPrice(p, d.squads.get(from.id) ?? [], seasonEndYear(world), from.finances.ownerWealth);
   const fits = d.buyers.filter((c) => {
     if (c.id === from.id || price > c.finances.transferBudget * 1.2) return false;
-    const mine = (d.squads.get(c.id) ?? []).filter((q) => POSITION_GROUP[q.positions[0]] === group).map((q) => ovrOf(d, q)).sort((a, b) => b - a);
-    const bar = mine[startersByGroup(c.tactics.formation)[group] - 1] ?? 0;
+    const bar = shapeOf(d, c).groups[group][startersByGroup(c.tactics.formation)[group] - 1] ?? 0;
     return o > bar && o <= bar + 8 && !refusesToJoin(p, c, from, date);
   });
   return fits.length ? pick(d.rng, fits) : null;
@@ -172,7 +203,7 @@ function expiring(world: GameWorld, p: Player, years: number): boolean {
 /** Players a true exit story could be about. */
 function onTheWay(d: Desk, p: Player): boolean {
   const s = p.transferStatus;
-  return s === "listed" || s === "requested" || s === "unsettled" || expiring(d.world, p, 1) || !isFirstTeam(p, d.squads.get(p.clubId!) ?? []);
+  return s === "listed" || s === "requested" || s === "unsettled" || expiring(d.world, p, 1) || !firstTeam(d, p);
 }
 
 function pickPlayer(d: Desk, pool: Player[]): Player | null {
@@ -205,7 +236,7 @@ function invent(d: Desk, kind: RumourKind, tier: RumourTier, forPlayer?: Player)
     if (forPlayer && real && !onTheWay(d, forPlayer)) return null;
     p ??= pickPlayer(d, pool.filter(userLeague).length ? pool.filter(userLeague) : pool);
   } else {
-    const pool = real ? d.newsworthy.filter((q) => expiring(d.world, q, 2) && isFirstTeam(q, d.squads.get(q.clubId!) ?? [])) : d.newsworthy;
+    const pool = real ? d.newsworthy.filter((q) => expiring(d.world, q, 2) && firstTeam(d, q)) : d.newsworthy;
     // His camp only talk about a new deal with two years or less to run.
     if (forPlayer && !expiring(d.world, forPlayer, 2)) return null;
     p ??= pickPlayer(d, pool);
