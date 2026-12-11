@@ -96,3 +96,21 @@ describe("tension in talks", () => {
     expect(neg!.stage).toBe("off");
   });
 });
+
+describe("system fit in the fee advice", () => {
+  it("lets you pay more for a player who suits your system", () => {
+    const { w, target } = setup();
+    expect(w.managers).toBeTruthy();
+    const me = w.clubs[w.meta.userClubId];
+    const styles = [
+      { ...me.tactics, pressing: "high" as const, tempo: "fast" as const },
+      { ...me.tactics, pressing: "low" as const, tempo: "slow" as const },
+    ];
+    const results = styles.map((tactics) => { me.tactics = tactics; return feeAdvice(w, target)!; });
+    const [a, b] = results;
+    expect(a.fit).not.toBe(b.fit);
+    const better = a.fit > b.fit ? a : b;
+    const worse = a.fit > b.fit ? b : a;
+    expect(better.limit).toBeGreaterThan(worse.limit);
+  });
+});

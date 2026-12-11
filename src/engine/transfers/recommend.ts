@@ -421,7 +421,9 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
       // Quick price check before the full one: the market value against the budget, and the
       // likeliest value for money first.
       .filter((o) => !o.p.clubId || o.p.value <= stretchMax)
-      .map((o) => ({ ...o, pre: role ? benchWorth(o.rating - need.target, o.age, o.p.clubId ? o.p.value : 0, 0) : worth(o.rating - unit.weakest, o.age, o.p.potential - o.rating, o.p.clubId ? o.p.value : 0, 0) }))
+      // Fit counts from the start, so a player made for the system isn't cut before he is looked at.
+      .map((o) => ({ ...o, sys: world.managers ? systemFit(world, o.p, clubId, false) * t.fitRating : 0 }))
+      .map((o) => ({ ...o, pre: role ? benchWorth(o.rating - need.target + o.sys, o.age, o.p.clubId ? o.p.value : 0, 0) : worth(o.rating - unit.weakest + o.sys, o.age, o.p.potential - o.rating, o.p.clubId ? o.p.value : 0, 0) }))
       .sort((a, b) => b.pre - a.pre)
       .slice(0, t.shortlist);
     const fits: (Target & { score: number })[] = [];
@@ -459,7 +461,7 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
       const score = role ? benchWorth(o.rating - need.target + fit * t.fitRating - record.penalty, o.age, terms.asking, terms.wage) : worth(gain, o.age, o.p.potential - o.rating, terms.asking, terms.wage);
       const weakest = unit.ranked[unit.starters - 1];
       const plain = o.rating - unit.weakest;
-      const fitNote = (fit >= 0.4 ? " Made for your system." : fit <= -0.4 ? " Would struggle in your system." : "") + (record.label ? ` ${record.label}.` : "");
+      const fitNote = (fit >= 0.4 ? " Made for your system." : fit >= 0.15 ? " Suits your system." : fit <= -0.4 ? " Would struggle in your system." : fit <= -0.15 ? " Not a natural fit for your system." : "") + (record.label ? ` ${record.label}.` : "");
       const why = role
         ? (role === "veteran"
           ? `${o.age} and rated ${Math.round(o.rating)}: an old head for the bench${terms.asking ? "" : ", free"}.`

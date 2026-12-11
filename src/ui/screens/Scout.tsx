@@ -10,7 +10,8 @@ import { scout } from "../../engine/scouting/search";
 import { ageOn, overall } from "../../engine/ratings";
 import type { Player, PositionGroup } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
-import { ClubBadge, Empty, PageTitle, PlayerLink, PosTag, Rating } from "../components/bits";
+import { ClubBadge, Empty, FitChip, PageTitle, PlayerLink, PosTag, Rating } from "../components/bits";
+import { systemFit } from "../../engine/managers";
 import { money } from "../lib/format";
 
 const EXAMPLES = [
@@ -158,7 +159,7 @@ export function ScoutScreen() {
             <thead>
               <tr>
                 <th></th><th>Pos</th><th>Player</th><th>Club</th><th className="text-right">Age</th><th className="text-right">Ovr</th>
-                <th className="text-right">Pot</th><th className="text-right">Value</th>{likePlayer || filters.similarTo ? <th className="text-right">Match</th> : null}<th>Why</th>
+                <th className="text-right">Pot</th>{world.managers ? <th title="How well he suits your tactics (the scout's estimate)">Fit</th> : null}<th className="text-right">Value</th>{likePlayer || filters.similarTo ? <th className="text-right">Match</th> : null}<th>Why</th>
               </tr>
             </thead>
             <tbody>
@@ -177,6 +178,7 @@ export function ScoutScreen() {
                     <td className="num text-right">{r.age}</td>
                     <td className="text-right"><Rating value={r.overall} size="sm" /></td>
                     <td className="num text-right text-muted">{r.player.potential}</td>
+                    {world.managers ? <td>{r.player.clubId === world.meta.userClubId ? null : <FitChip fit={systemFit(world, r.player, world.meta.userClubId, false)} />}</td> : null}
                     <td className="num text-right">{money(r.player.value)}</td>
                     {r.similarity !== undefined ? <td className="num text-right font-semibold text-accent">{r.similarity}%</td> : null}
                     <td className="text-muted text-xs max-w-[320px]">{r.reasons.join(" · ")}</td>

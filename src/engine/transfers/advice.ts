@@ -10,6 +10,7 @@
  * keeps its starters and its best young players, lets ageing squad players go, keeps the
  * only cover for a position, and sells a player in his last year rather than lose him free).
  */
+import { systemFit } from "../managers";
 import { isLastCover } from "../depth";
 import { weeklyWageBill } from "../finance";
 import { injuryRecord } from "../injuries";
@@ -28,6 +29,8 @@ export const ADVICE_TUNING = {
   /** Paid / usual cost marks: good value up to the first, poor value beyond the second (grade.ts bands B and C+). */
   goodValue: 1.15,
   poorValue: 1.5,
+  /** A perfect fit with your system makes him worth this share more to you (a bad one, less). */
+  fitValue: 0.15,
   /** Offer wages in this range of what the player expects: agents settle a little under it. */
   wageRange: [0.92, 1.0] as const,
   /** Renewals: past this age a squad player is let go, past the next even a starter gets a short deal. */
@@ -50,6 +53,8 @@ export interface FeeAdvice {
   usualHigh: number;
   limit: number;
   verdict: "good" | "fair" | "dear" | "budget";
+  /** How well he suits your system (managers.ts systemFit, the scout's estimate). */
+  fit: number;
   text: string;
 }
 
@@ -73,8 +78,11 @@ export function feeAdvice(world: GameWorld, p: Player, buyerId = world.meta.user
   const high = Math.max(low, Math.min(ask, roundMoney(ask - NEGOTIATION_TUNING.closeEnough * Math.max(0, ask - est.high))));
   const wage = negotiationTerms(world, p.id, buyerId).wage;
   const g = gradeDeal(world, p, 0, wage, buyer);
-  const limit = roundMoney(Math.max(0, g.reference * t.poorValue - g.paid));
-  const good = g.reference * t.goodValue - g.paid;
+  // A player who suits your system is worth more to you than his price elsewhere says.
+  const fit = world.managers ? systemFit(world, p, buyerId, false) : 0;
+  const forYou = 1 + t.fitValue * fit;
+  const limit = roundMoney(Math.max(0, g.reference * t.poorValue * forYou - g.paid));
+  const good = g.reference * t.goodValue * forYou - g.paid;
   const budget = buyer.finances.transferBudget;
   const verdict = low > budget ? "budget" : low > limit ? "dear" : high <= good ? "good" : "fair";
   const range = `${fmt(low)} to ${fmt(high)}`;
@@ -85,10 +93,14 @@ export function feeAdvice(world: GameWorld, p: Player, buyerId = world.meta.user
     : verdict === "good" ? `Good value: open at ${fmt(roundMoney(low * t.openShare))} and expect to settle around ${range}.`
     : `Open at ${fmt(roundMoney(low * t.openShare))} and expect ${range}. Don't go past ${fmt(Math.max(limit, high))}.`;
   const record = injuryRecord(p, world.meta.date);
+  const fitText = fit >= 0.4 ? " He is made for your system: worth paying a little more for."
+    : fit >= 0.15 ? " He suits your system."
+    : fit <= -0.4 ? " He would struggle in your system: worth less to you, so don't stretch."
+    : fit <= -0.15 ? " He is not a natural fit for your system." : "";
   return {
-    open: roundMoney(low * t.openShare), low, high, ask, clause, usualLow: g.low, usualHigh: g.high, limit, verdict,
+    open: roundMoney(low * t.openShare), low, high, ask, clause, usualLow: g.low, usualHigh: g.high, limit, verdict, fit,
     text: (clause && clause < high && !pos.blocked ? `${text} His release clause (${fmt(clause)}) is cheaper, though he still needs paying: about ${fmtWage(wage)}.` : text)
-      + (record.label ? ` ${record.label}: the medical will flag it.` : ""),
+      + fitText + (record.label ? ` ${record.label}: the medical will flag it.` : ""),
   };
 }
 
