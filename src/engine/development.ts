@@ -23,7 +23,7 @@ import { ageOn, clampRating, overall, overallAt } from "./ratings";
 import { createRng, hashSeed, int, next, normal, pick, weightedIndex, type Rng } from "./rng";
 import type { Attributes, Club, Player, Position } from "./types";
 import { ATTRIBUTE_KEYS } from "./types";
-import { academySummer, prospectsOf } from "./academy";
+import { ACADEMY_TUNING, academySummer, prospectsOf } from "./academy";
 import { bookTransfer } from "./finance";
 import { modelValue, revalue, roundMoney } from "./value";
 import type { GameWorld, SeasonRecord } from "./world";
@@ -61,6 +61,11 @@ export const DEVELOPMENT_TUNING = {
   unsignedLeave: 0.6,
   /** Squads are topped up with youth players to at least this size. */
   minSquad: 24,
+  /** Computer-run clubs fill their squads to this size from the academy, the way real clubs
+   *  register their best teenagers: real squads average 28, and their 17- and 18-year-olds
+   *  average about 57. Without it the weakest players leave and nobody low replaces them,
+   *  so every rating creeps up. */
+  aiSquad: 26,
   maxSquad: 32,
   /**
    * Yearly chance a player at a computer-run club moves to a league outside the game, by age (the
@@ -75,7 +80,67 @@ export const DEVELOPMENT_TUNING = {
   moveOnFee: [0.5, 0.8] as [number, number],
   /** Computer-run clubs release their weakest players down to this size before the intake. */
   trimTo: 28,
+  /** Share of the drift from the save's starting rating scale taken back each summer, and the
+   *  most points a player moves for it in one summer. */
+  scalePull: 1,
+  scaleMaxStep: 2,
 };
+
+/** Ranks (k-th best player at a club) at which the rating scale is measured. */
+export const SCALE_RANKS = [10, 25, 50, 100, 200, 400, 700, 1000, 1500, 2000, 2500, 3000, 3500, 4000];
+
+/** The current rating scale: overall of the k-th best player at a club, at SCALE_RANKS. Each
+ *  is the average of the players ranked within a quarter of k (75th to 125th for the 100th), so
+ *  it moves by fractions of a point: about 40 players share each whole rating near the top, so
+ *  a drift of under a point already changes how many are rated 85 or more by a third. */
+export function ratingScale(world: GameWorld): number[] {
+  const ovrs = Object.values(world.players).filter((p) => !p.retired && p.clubId).map(overall).sort((a, b) => b - a);
+  return SCALE_RANKS.filter((k) => Math.ceil(k * 1.25) <= ovrs.length).map((k) => {
+    const slice = ovrs.slice(Math.floor(k * 0.75) - 1, Math.ceil(k * 1.25));
+    return Math.round((slice.reduce((a, b) => a + b, 0) / slice.length) * 100) / 100;
+  });
+}
+
+/**
+ * How many points a player of a given overall moves to keep the save on its starting rating
+ * scale. Ratings say how good a player is compared with today's game, and the real spread
+ * hardly changes from one year to the next, but the game's flows (who arrives, who leaves)
+ * can push every rating up a little each year. The k-th best player should stay about as
+ * good as the k-th best was at the start: the gap at each rank is pulled back by scalePull,
+ * the same for everyone at that level, so who is better than whom never changes.
+ */
+export function scaleCorrection(world: GameWorld): (ovr: number) => number {
+  const t = DEVELOPMENT_TUNING;
+  const now = ratingScale(world);
+  const target = (world.ratingScale ??= now);
+  const pairs = now.slice(0, Math.min(now.length, target.length)).map((v, i) => [v, target[i] - v] as [number, number]);
+  if (!pairs.length) return () => 0;
+  return (ovr) => {
+    let gap = pairs[pairs.length - 1][1];
+    if (ovr >= pairs[0][0]) gap = pairs[0][1];
+    else {
+      for (let i = 1; i < pairs.length; i++) {
+        const [hi, gHi] = pairs[i - 1];
+        const [lo, gLo] = pairs[i];
+        if (ovr >= lo) {
+          gap = hi === lo ? gLo : gLo + ((ovr - lo) / (hi - lo)) * (gHi - gLo);
+          break;
+        }
+      }
+    }
+    return Math.max(-t.scaleMaxStep, Math.min(t.scaleMaxStep, gap * t.scalePull));
+  };
+}
+
+/** Move a player along the rating scale: every attribute (and potential) by the same whole
+ *  number of points, rounded up or down at random so that on average it is `points`. */
+export function shiftScale(p: Player, points: number, rng: Rng): void {
+  const k = Math.floor(points) + (next(rng) < points - Math.floor(points) ? 1 : 0);
+  if (!k) return;
+  const isGk = p.positions[0] === "GK";
+  for (const key of ATTRIBUTE_KEYS) if (isGk || key !== "goalkeeping") p.attrs[key] = clampRating(p.attrs[key] + k);
+  p.potential = clampRating(Math.max(overall(p), p.potential + k));
+}
 
 /**
  * How strongly each attribute follows the yearly change, when growing and when declining.
@@ -461,7 +526,7 @@ export interface SummerReport {
 export function keepScore(p: Player, age: number): number {
   const ovr = overall(p);
   const old = retireAge(p, age);
-  return ovr + (age <= 21 ? (p.potential - ovr) * 0.35 : 0) - (old >= 32 ? (old - 31) * 1.5 : 0);
+  return ovr + (age <= 21 ? (p.potential - ovr) * 0.35 : 0) - (old >= 32 ? (old - 31) : 0);
 }
 
 export function developWorld(world: GameWorld, record: SeasonRecord): SummerReport {
@@ -474,6 +539,7 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
   const retired: string[] = [];
   const movedOn: string[] = [];
   const medians = leagueMedians(world);
+  const rescale = scaleCorrection(world);
 
   for (const p of Object.values(world.players)) {
     if (p.retired) continue;
@@ -495,6 +561,8 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
       continue;
     }
 
+    // Back towards the save's rating scale first (players at clubs and free agents alike).
+    shiftScale(p, rescale(before), rng);
     const planned = plannedChange(p, curveAge(p, age), minutesShare(world, p, season), averageRating(p, season)) + settledFit(p, endYear);
     const noise = normal(rng, 0, age <= 23 ? t.noiseYoung : t.noiseOld);
     applyChange(p, planned + noise, rng);
@@ -551,11 +619,13 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
   const taken = new Set(active.map((p) => p.name));
   for (const club of Object.values(world.clubs)) {
     const squad = active.filter((p) => p.clubId === club.id && !p.loanFrom);
-    const short = t.minSquad - squad.length;
+    const short = (club.id === world.meta.userClubId ? t.minSquad : t.aiSquad) - squad.length;
     if (short <= 0) continue;
+    let keepers = squad.filter((p) => p.positions[0] === "GK").length;
     const best = prospectsOf(world, club.id)
       .filter((p) => ageOn(p.birthDate, date) >= 17)
       .sort((a, b) => overall(b) - overall(a))
+      .filter((p) => p.positions[0] !== "GK" || keepers++ < ACADEMY_TUNING.maxKeepers)
       .slice(0, short);
     for (const p of best) {
       delete world.prospects![p.id];

@@ -65,6 +65,9 @@ export interface GameWorld {
   appliedEvents: string[];
   /** Academy prospects (15 to 20), by id: outside every first-team squad until promoted (academy.ts). */
   prospects?: Record<string, Player>;
+  /** The rating scale the save started on: overall of the k-th best player at a club, at the
+   *  ranks in SCALE_RANKS (development.ts). Each summer ratings are pulled back towards it. */
+  ratingScale?: number[];
   /** Players the user is tracking (Phase 6 scouting). */
   shortlist?: string[];
   /** Bids made by or to the user (Phase 9). */

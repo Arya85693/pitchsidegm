@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ACADEMY_TUNING, academyRating, academySummer, initAcademies, intakeSize, promoteProspect, prospectsOf, releaseProspect } from "./academy";
-import { DEVELOPMENT_TUNING, developWorld, moveOnChance } from "./development";
+import { DEVELOPMENT_TUNING, developWorld, moveOnChance, ratingScale, scaleCorrection, shiftScale } from "./development";
 import { ageOn, overall } from "./ratings";
 import { createRng } from "./rng";
 import { newGame, playUntil, seasonComplete } from "./season";
@@ -137,5 +137,37 @@ describe("moving on to leagues outside the game", () => {
     const sales = (w.transfers ?? []).filter((t) => t.kind === "abroad" && t.toClubId === null);
     expect(sales.length).toBe(report.movedOn.length);
     for (const t of sales) expect(overall(w.players[t.playerId])).toBeGreaterThan(0);
+  });
+});
+
+describe("rating scale", () => {
+  it("is recorded when a save starts, and needs no correction while ratings hold", () => {
+    const w = freshWorld();
+    expect(w.ratingScale).toEqual(ratingScale(w));
+    const fix = scaleCorrection(w);
+    for (const ovr of [50, 65, 80, 90]) expect(fix(ovr)).toBeCloseTo(0, 5);
+  });
+
+  it("pulls every rating back when the whole scale creeps up, at most a couple of points a year", () => {
+    const t = DEVELOPMENT_TUNING;
+    for (const [creep, rngSeed] of [[1, 1], [3, 2]]) {
+      const world = freshWorld();
+      const r = createRng(rngSeed);
+      for (const p of Object.values(world.players)) shiftScale(p, creep, r);
+      const fix = scaleCorrection(world);
+      for (const ovr of [55, 70, 85]) expect(fix(ovr)).toBeCloseTo(-Math.min(t.scaleMaxStep, creep * t.scalePull), 1);
+    }
+  });
+
+  it("moves a player by whole points on every attribute, so the order of players never changes", () => {
+    const w = freshWorld();
+    const rng = createRng(2);
+    const ps = Object.values(w.players).filter((p) => p.positions[0] !== "GK").slice(0, 20);
+    const before = ps.map((p) => [overall(p), p.potential]);
+    for (const p of ps) shiftScale(p, -2, rng);
+    ps.forEach((p, i) => {
+      expect(overall(p)).toBe(before[i][0] - 2);
+      expect(p.potential).toBeGreaterThanOrEqual(overall(p));
+    });
   });
 });

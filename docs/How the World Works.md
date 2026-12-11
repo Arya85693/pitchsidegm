@@ -247,12 +247,13 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - **Longevity.** Every player has a hidden longevity trait: years by which his decline comes later or earlier, with a spread of 2 years. For real players it is read from their record: a regular at 36 is a slow ager (Modrić +5.8, Giroud +5.5). Nobody is set by hand.
   - **Modifiers:** professionalism; playing time for under-24s (+1 for half the minutes, −0.8 for almost none); average match rating; and now how well a new signing settled.
   - Growth slows near the player's potential. Dribbling and pace fade first, then stamina; passing, vision and positioning barely fade.
+  - **Ratings stay on today's scale.** A rating says how good a player is compared with today's game, and the real spread hardly changes from year to year. Each summer the game compares the 10th, 25th, 50th … 4,000th best player with where they stood when the save began. If the scale has drifted, every player at that level moves back by the same amount (at most 2 points a year), on every attribute. Who is better than whom never changes.
 - **Leaving the game:**
   - Players out of contract retire from age 32 (4%), rising to 75% at 38. Keepers retire about three years later, and longevity counts half.
   - Good players in their early thirties often move abroad instead.
   - **Moves abroad.** Every summer a player at a computer club may move to a league outside the game: 1% a year at 17, 3.5% at 24, 8% at 29, 10% at 31, then less again. A player above his league's median goes less often, one below it more often (a weak player drops to a lower division). Keepers and slow agers count as younger. A player with time left on his deal fetches 50–80% of his value.
   - Clubs keep veterans who are among their best 18 players, and sign free agents up to 36 (keepers and slow agers older).
-  - Computer clubs trim squads to 28.
+  - Computer clubs trim squads to 28, and fill them to 26 with their best academy teenagers, as real clubs register theirs.
 - **Academies.** Every club has a youth squad of 15- to 20-year-olds, outside the first team.
   - The academy rating (37 to 83) comes from real records: how many of today's top-flight players came through the club, and how good they are. Best: Real Madrid 83, Manchester City, Chelsea and Barcelona 82.
   - Each summer 2 to 5 prospects join at 15, more and better at a stronger academy. About 4 a year across the game have a potential of 85 or more.

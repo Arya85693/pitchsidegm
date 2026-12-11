@@ -103,7 +103,43 @@ function judgeFates() {
   }
 }
 
+/**
+ * Where the average overall of players at clubs goes in a year (season end to season end):
+ * development of those who stay, plus arrivals and minus departures, each counted by how far
+ * they sit from last year's average. The parts add up to the change in the average.
+ */
+let ratingSnap: { ovr: Map<string, number>; mean: number } | null = null;
+const drift: { change: number; parts: Record<string, number>; elite: string }[] = [];
+function measureDrift() {
+  const now = Object.values(world.players).filter((p) => !p.retired && p.clubId) as Player[];
+  const ovr = new Map(now.map((p) => [p.id, overall(p)]));
+  const mean = now.reduce((n, p) => n + ovr.get(p.id)!, 0) / now.length;
+  const elite = `85+ ${now.filter((p) => ovr.get(p.id)! >= 85).length}, 90+ ${now.filter((p) => ovr.get(p.id)! >= 90).length}`;
+  if (ratingSnap) {
+    const { ovr: was, mean: m } = ratingSnap;
+    const parts: Record<string, number> = { development: 0, "academy in": 0, "abroad in": 0, "other in": 0, "retired out": 0, "abroad out": 0, "unattached out": 0 };
+    for (const p of now) {
+      const o = ovr.get(p.id)!;
+      if (was.has(p.id)) parts.development += o - was.get(p.id)!;
+      else if (p.academy && p.generated) parts["academy in"] += o - m;
+      else if (p.generated && !p.academy && p.id.startsWith("g")) parts["abroad in"] += o - m;
+      else parts["other in"] += o - m;
+    }
+    for (const [id, o] of was) {
+      if (ovr.has(id)) continue;
+      const p = world.players[id];
+      const key = !p || p.retired ? (p?.leftFor === "abroad" ? "abroad out" : "retired out") : "unattached out";
+      parts[key] -= o - m;
+    }
+    for (const k of Object.keys(parts)) parts[k] /= now.length;
+    drift.push({ change: mean - m, parts, elite });
+  }
+  ratingSnap = { ovr, mean };
+  return elite;
+}
+
 const start = world.meta.date;
+const startElite = measureDrift();
 const startTop = structure(start, true);
 const startSecond = structure(start, false);
 for (let s = 0; s < seasons; s++) {
@@ -112,6 +148,7 @@ for (let s = 0; s < seasons; s++) {
   playUntil(world, simulate, seasonComplete, 420);
   record(s, season);
   judgeFates();
+  measureDrift();
   watched = new Map(Object.values(world.players).filter((p) => !p.retired && p.clubId).map((p) => [p.id, ageOn(p.birthDate, `${Number(season.slice(0, 4)) + 1}-07-01`)]));
   playDay(world, simulate); // summer: development, retirements, intake
   const rows = log.filter((r) => r.season === s);
@@ -130,6 +167,11 @@ for (let s = 0; s < seasons; s++) {
   const abroadAge = abroad.length ? (abroad.reduce((n, p) => n + ageOn(p.birthDate, date), 0) / abroad.length).toFixed(1) : "-";
   const prospects = Object.keys(world.prospects ?? {}).length;
   console.log(`${season}: ${prospects} in academies | minutes to 30+ ${share(30)}%, 33+ ${share(33)}%, 23 and under ${u23}% | in: ${academy} academy, ${abroad.length} from abroad (avg age ${abroadAge}) | out: ${left} (${leftU24} aged 24 or under), ${freeU24} free agents 24 or under`);
+}
+console.log(`\nAverage overall at clubs: change each year and where it comes from (start: ${startElite})`);
+for (const [i, d] of drift.entries()) {
+  const parts = Object.entries(d.parts).map(([k, v]) => `${k} ${v >= 0 ? "+" : ""}${v.toFixed(2)}`).join(", ");
+  console.log(`  year ${i + 1}: ${d.change >= 0 ? "+" : ""}${d.change.toFixed(2)} = ${parts} | ${d.elite}`);
 }
 console.log("\nA year later, players at a club at a season's end, by age that summer: still at a club (real) / retired / abroad / unattached");
 for (const [band, , , real] of FATE_BANDS) {

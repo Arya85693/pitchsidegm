@@ -218,13 +218,10 @@ Before this update, after six seasons: 21–23: 349, 24–27: 603, 28–30: 526,
 | Keepers 35+ | 4.3% | 8.8% |
 | Regulars at 29 still regulars at 31 / 33 / 35 | 49% / 21% / 9% | 58% / 32% / 14% |
 
-**What is still off:**
-- **Ratings creep up.** The top tenth of 24–30-year-olds rises from 83 to 86 in eight seasons. Second-tier averages rise 4–6 points. The game before this update did the same: second-tier 24–27-year-olds went from 65 to 69 in six seasons.
-  - **It is not the aging curve.** Each player's yearly change is about right: +5.1 at 18, +3.0 at 20, +1.1 at 23, +0.4 at 24, −0.2 at 26, −0.6 at 28, −1.2 at 30, −2.1 at 33, −3.1 at 36. Prime-age players hold level, as they should.
-  - **It comes from who leaves and who arrives.** The average overall at clubs still rises about 0.4 a year. The players who leave are mostly the weaker ones: released, unsigned, or dropping to a lower division. Clubs replace them at the level they are looking for.
-  - Fixing this is the next item of the careers update.
-- **Veterans still fade a little early.** Over-33s get 5.2% of minutes, against 8% real. Too many 31–35-year-olds are released and not re-signed, because the players around them keep getting better (the point above). Keepers are better than before (25% of keeper minutes at 30+, from 22%) but still well short of the real 41%.
-- **Signings from abroad climb** from about 100 to about 260 a season. Squads also settle about 2 players smaller than the real ones at the start, so clubs have more places to fill. This should be watched once the rating creep is fixed.
+**What was still off at this point:**
+- **Ratings crept up.** Section 6 covers this; it is now fixed.
+- **Veterans fade a little early.** Over-33s get 5.2% of minutes, against 8% real. Too many 31–35-year-olds are released and not re-signed. Keepers are better than before (25% of keeper minutes at 30+, from 22%) but still well short of the real 41%.
+- **Signings from abroad climbed** from about 100 to about 260 a season.
 
 **Save size:** about 2,200 prospects add 1.5 MB to a save (0.15 MB compressed).
 
@@ -234,14 +231,78 @@ Before this update, after six seasons: 21–23: 349, 24–27: 603, 28–30: 526,
 - The type check and the build pass.
 - A browser check (`scripts/ui-academy.ts`) passes: the Academy screen, promote and release, the club page panel, and Barcelona's elite academy with Yamal.
 
-## 6. Files
+## 6. Rating creep
+
+**Your question:** should ratings creep up, and why is that bad?
+- **They shouldn't.** A rating says how good a player is compared with today's game. The real spread hardly changes from one year to the next: always about 110–120 players at 85+ and about a dozen at 90+. New stars replace retiring ones; they don't add to the pile.
+- **Why creep is bad:**
+  - It compounds over long saves. By season 30, half the league would be 85+, squashed against the 99 ceiling.
+  - The benchmark against EA FC 27 and the Ballon d'Or stops holding.
+  - Values, wages and fees follow overall, so prices outgrow budgets fitted to real revenue.
+  - Fixed thresholds change meaning: free agents need 55+, imports top out at 83, academy potentials.
+  - Declining veterans fall down squad rankings too fast.
+
+**Before the fix**, the average overall at clubs rose about 0.5 a year. The 85+ group grew from 110 to 138 in three seasons.
+
+**Where it came from.** `sim-aging.ts` now splits each year's change in the average into development and each kind of arrival and departure. Each part counts by how far those players sit from last year's average. A typical year before the fix:
+
+| Part | Effect on the average |
+|---|---|
+| Players released and never re-signed, mostly weak | +0.4 to +0.5 |
+| Development | +0.3 |
+| Academy promotions | −0.1 to −0.4 |
+| Signings from abroad | +0.1 |
+
+- **It is not the aging curve.** Each player's yearly change is about right: +5.1 at 18, +3.0 at 20, +1.1 at 23, +0.4 at 24, −0.2 at 26, −0.6 at 28, −1.2 at 30, −2.1 at 33, −3.1 at 36. Development adds to the average only because squads hold more young players than old ones.
+- **Prospects bust at about the real rate.** A public FIFA 15–23 dataset gives how far players rated at 17–21 fall short of their potential at their peak. Sim youngsters after four seasons fall short about as much:
+
+  | Potential | Sim: gap, reached | Real (FIFA): gap, reached |
+  |---|---|---|
+  | 78–81 | −4.4, 17% | −4.6, 25% (75–79) |
+  | 82–84 | −3.7, 23% | −4.0, 28% (80–84) |
+  | 85+ | −3.1 to −4.6, 17% | −4.3, 15% |
+
+- **The cause was the low end.** In real football the weak players who drop out are replaced by teenagers well below squad level. Real top-flight 17- and 18-year-olds average about 57. In the game, prospects only got in near squad level, so squads shrank from about 28 to 25 and the bottom emptied out.
+
+**The fixes:**
+1. **Squads filled from the academy.** Computer clubs fill their squads to 26 with their best academy teenagers (17+), keeping to 3 keepers. Your squad is only topped up to 24, as before.
+2. **Signings from abroad capped** at one per club per season, unless the squad is short in a position. They now settle at about 230–250 a season.
+3. **Squad trims** mark down age a little less: 1 point per year past 31 (the retirement age) instead of 1.5.
+4. **Ratings stay on the save's scale.**
+   - When a save starts, the game records how good the 10th, 25th, 50th, 100th … 4,000th best player at a club are. Each is the average of the players around that rank: the 75th to the 125th for the 100th.
+   - Each summer it measures the same ranks again. Every player is moved back by the drift at his level, at most 2 points a year.
+   - The move is the same whole number of points on every attribute and on potential. It is rounded up or down at random, so it is right on average. Who is better than whom never changes.
+   - Prospects aren't moved: they are generated on the real scale. Saves made before this update record their scale at their first summer.
+
+**Checked over 8 seasons with the real squads:**
+
+| Measure | Start | Before the fix | After the fix |
+|---|---|---|---|
+| Average overall at clubs, change per year (years 3–8) | — | about +0.5 | −0.15 to +0.22, no trend |
+| Players rated 85+ | 110 (real 116) | 138 after 3 seasons, rising | 118–141, steady |
+| Players rated 90+ | 11 (real 13) | 22 after 3 seasons, rising | 15–22, steady |
+| Top flight, aged 21–23, average (top tenth) | 70 (79) | 71 (82) | 70 (81) |
+| Top flight, aged 24–27 | 74 (83) | 76 (86) | 73 (83) |
+| Top flight, aged 28–30 | 74 (83) | 76 (86) | 73 (83) |
+| Second tier, aged 24–27 | 65 (71) | 71 (80) | 67 (75) |
+| Top-flight 17- and 18-year-olds, average | 55 (real 57) | 60 | 61 |
+| Under-23 share of top-flight minutes | 18% in season 1 (real 28.8%) | 23–28% | 26–30% |
+
+**Still off:**
+- **Veterans.** Top-flight 31–33-year-olds fall from 242 to about 150 in eight seasons, and over-34s from 121 to about 50. Players 30+ get 19% of minutes, against 23.5% real. Too many 31–35-year-olds are released and not re-signed (12–19% a year end up unattached).
+- **Keepers.** Keepers 30+ get 16–25% of keeper minutes, depending on the run, against 41% real. Keepers grow like outfield players until 24, so they reach their best too early.
+- Both belong to the next careers item: the aging curve, keepers and retirement.
+
+**Tests:** 160 game tests pass, including three for the rating scale. The type check and the build pass.
+
+## 7. Files
 
 | File | What changed |
 |---|---|
 | `pipeline/academy.py` | New: credits each player to his academy, rates academies. |
 | `pipeline/parse.py`, `pipeline/build_world.py` | Youth and senior career histories kept; academy ratings and graduates written to each club. |
 | `src/engine/academy.ts` | New: intake, development, promotion, release, new-save academies, the user's actions. |
-| `src/engine/development.ts` | Moves abroad, retirement chances, squad top-ups from the academy. |
-| `src/engine/transfers/ai.ts`, `market.ts` | Import ages and level, free agents up to 36, veteran renewals. |
+| `src/engine/development.ts` | Moves abroad, retirement chances, squad top-ups from the academy, the rating scale (`ratingScale`, `scaleCorrection`, `shiftScale`). |
+| `src/engine/transfers/ai.ts`, `market.ts` | Import ages, level and yearly cap, free agents up to 36, veteran renewals. |
 | `src/ui/screens/Academy.tsx` | New: the Academy screen and the club-page academy panel. |
-| `scripts/sim-aging.ts` | Best XI plays; flows, age structure, and who leaves at each age. |
+| `scripts/sim-aging.ts` | Best XI plays; flows, age structure, who leaves at each age, and where the average rating goes each year. |

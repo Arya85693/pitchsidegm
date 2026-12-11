@@ -352,4 +352,4 @@ python -m pytest pipeline/tests
 | Update | ✅ Done: January transfers and surprise seasons | [January transfers and surprise seasons report](docs/January%20Transfers%20and%20Surprise%20Seasons%20Report.md) |
 | Update | ✅ Done: club cycles and financial rules | [Club cycles and financial rules report](docs/Club%20Cycles%20and%20Financial%20Rules%20Report.md) · [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: player ratings from measured data, league inflation, benchmark, Live vs Start of Season ratings, aging and longevity | [Player ratings report](docs/Player%20Ratings%20Report.md) |
-| Update | ✅ Done: careers part 1, youth academies rated from real records, prospects, moves abroad, veterans | [Youth and academies report](docs/Youth%20and%20Academies%20Report.md) |
+| Update | ✅ Done: careers part 1, youth academies rated from real records, prospects, moves abroad, veterans, ratings kept on a stable scale | [Youth and academies report](docs/Youth%20and%20Academies%20Report.md) |

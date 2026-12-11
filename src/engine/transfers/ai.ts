@@ -47,6 +47,9 @@ export const AI_TUNING = {
   abroadFirstChance: 0.2,
   abroadFirstBelowRep: 82,
   abroadMaxOverall: 83,
+  /** Most signings from abroad per club per season (summer and January together), unless the
+   *  squad is short in a position: about 190 a year across the game, as real clubs make. */
+  abroadPerSeason: 1,
   /** Squad size limits for computer clubs. */
   sellAbove: 29,
   minSquadToSell: 22,
@@ -246,6 +249,18 @@ export function marketDay(world: GameWorld, date: string): MarketDayReport {
     if (t.date >= start && t.toClubId && t.kind !== "release") signedThisWindow.set(t.toClubId, (signedThisWindow.get(t.toClubId) ?? 0) + 1);
   }
   const count = (clubId: string) => signedThisWindow.set(clubId, (signedThisWindow.get(clubId) ?? 0) + 1);
+  // Signings from abroad this season (since the summer window opened).
+  const seasonStart = `${seasonEndYear(world) - 1}-07-01`;
+  const imported = new Map<string, number>();
+  for (const t of world.transfers ?? []) {
+    if (t.date >= seasonStart && t.kind === "abroad" && !t.fromClubId && t.toClubId) imported.set(t.toClubId, (imported.get(t.toClubId) ?? 0) + 1);
+  }
+  const mayImport = (club: Club, need: SquadNeed) => need.thin || (imported.get(club.id) ?? 0) < AI_TUNING.abroadPerSeason;
+  const importFor = (club: Club, need: SquadNeed) => {
+    if (!mayImport(club, need) || !signFromAbroad(world, club, need, rng, date)) return false;
+    imported.set(club.id, (imported.get(club.id) ?? 0) + 1);
+    return true;
+  };
 
   const clubs = Object.values(world.clubs).filter((c) => c.id !== user);
   const ovrOf = (p: Player) => cache.ovr.get(p.id) ?? overall(p);
@@ -265,7 +280,7 @@ export function marketDay(world: GameWorld, date: string): MarketDayReport {
     }
     if ((signedThisWindow.get(club.id) ?? 0) >= AI_TUNING.maxSignings[kind]) continue;
     const need = squadNeed(squad, club.tactics.formation, ovrOf, norms);
-    if (club.reputation < AI_TUNING.abroadFirstBelowRep && next(rng) < AI_TUNING.abroadFirstChance && signFromAbroad(world, club, need, rng, date)) {
+    if (club.reputation < AI_TUNING.abroadFirstBelowRep && next(rng) < AI_TUNING.abroadFirstChance && importFor(club, need)) {
       report.abroad++;
       count(club.id);
       continue;
@@ -284,7 +299,7 @@ export function marketDay(world: GameWorld, date: string): MarketDayReport {
         count(club.id);
       } else if (loan === "offered") {
         report.offersToUser++;
-      } else if (next(rng) < AI_TUNING.abroadChance && signFromAbroad(world, club, need, rng, date)) {
+      } else if (next(rng) < AI_TUNING.abroadChance && importFor(club, need)) {
         report.abroad++;
         count(club.id);
       }
