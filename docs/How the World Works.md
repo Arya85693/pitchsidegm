@@ -80,6 +80,14 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - The bottom tenth sit deep.
   - Everyone else plays balanced.
 - **Substitutions:** tired players come off at 58, 68, 76 and 84 minutes, and a losing side adds an attacker. A side can make 5 substitutions.
+- **The assistant (your matches):** when you pause and open Subs or Tactics, the assistant lists up to three suggestions, each with its reason and a button that makes the change. It reads only the match so far and never changes a result.
+  - **Injuries:** an injured player plays at 85%, so he is replaced first, a keeper with a keeper. The match pauses and opens Subs when one of your players is hurt.
+  - **Booked players** who are struggling or keep fouling.
+  - **Tired players** in the second half: below 72% fitness, or 80% from the 75th minute. The reason states how far below his level he is playing.
+  - **Duels:** a player whose man keeps getting past him (the worst tenth for being dribbled past, and beaten more often than he wins the ball).
+  - **Struggling players** (live rating 5.7 or lower from the 55th minute) when the bench has someone at least as good. A player who is quiet going forward but winning his duels is doing his job and is not suggested.
+  - **Tactics:** chasing the game (attacking, and an attacker for a defender), protecting a one-goal lead late on, and easing off a high press when the team tires.
+  - **The Subs list** shows each player's live rating, fitness and a one-line note, such as "Tiring: 64% fitness", "Beaten 7 times by his man" or "Quiet going forward but winning his duels: keep him on".
 
 ## 4. How tables come out: strength, luck and recruitment
 

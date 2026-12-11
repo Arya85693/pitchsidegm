@@ -4,7 +4,9 @@
  * The page runs the match engine itself, one step at a time, and draws every step on a
  * canvas: 22 dots, the ball, the scoreboard, the momentum bar and a commentary feed.
  * You can pause, change speed, skip to the end, and make substitutions or tactical
- * changes while paused. At full time the finished match goes to the worker, which
+ * changes while paused. The Subs and Tactics panels open with the assistant's suggestions and a
+ * line on how each player is doing (match/advice.ts); the match pauses when one of your players
+ * is injured. At full time the finished match goes to the worker, which
  * plays the rest of the day's fixtures and records everything.
  *
  * Animation: the engine moves in steps of a few game seconds. Between two steps every
@@ -13,7 +15,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { createMatch, finalConditions, finalize, makeSubstitution, matchMinute, setTactics, simulateToEnd, step } from "../../engine/match";
+import { createMatch, finalConditions, finalize, liveRating, makeSubstitution, matchAdvice, matchMinute, playerNote, setTactics, simulateToEnd, step, type Advice, type PlayerNote } from "../../engine/match";
 import type { MatchState, Side } from "../../engine/match/types";
 import { matchContext, type SimulatedMatch } from "../../engine/season";
 import { matchInput } from "../../engine/sim-adapter";
@@ -123,6 +125,13 @@ export function LiveMatchScreen() {
       items.push({ minute: mm.added ? `${mm.minute}+${mm.added}'` : `${mm.minute}'`, side: res.action.side, text: res.action.text, kind: "play" });
     }
     pushFeed(items);
+    // One of the user's players is hurt: stop so the change can be made at once.
+    const hurt = res.events.find((e) => e.type === "injury" && e.side === userSide);
+    if (hurt) {
+      setPaused(true);
+      setPanel("subs");
+      setMessage(`${name(hurt.playerId)} is injured. Paused: the assistant's suggestions are below.`);
+    }
     // step() moves the phase on, which TypeScript can't see, so read it afresh.
     const phase: string = s.phase;
     if (phase === "half_time") setPaused(true);
@@ -131,7 +140,7 @@ export function LiveMatchScreen() {
       setFinished(true);
     }
     return true;
-  }, [describe, pushFeed]);
+  }, [describe, pushFeed, userSide, name]);
 
   // Initial positions.
   useEffect(() => {
@@ -212,6 +221,20 @@ export function LiveMatchScreen() {
     setFrame((f) => f + 1);
   };
 
+  const advice = userSide && !finished ? matchAdvice(s, userSide) : [];
+  const subAdvice = advice.filter((a) => a.sub);
+  const tacticAdvice = advice.filter((a) => a.tactics);
+  const suggestedFor = new Map(subAdvice.map((a) => [a.sub!.inId, name(a.sub!.outId)]));
+  const takeAdvice = (a: Advice) => {
+    if (!userSide) return;
+    if (a.sub) {
+      const r = makeSubstitution(s, userSide, a.sub.outId, a.sub.inId);
+      setMessage(r.ok ? `${name(a.sub.inId)} comes on for ${name(a.sub.outId)}.` : r.reason ?? "Not allowed.");
+      syncDots(s, dots.current);
+      setFrame((f) => f + 1);
+    } else if (a.tactics) changeTactics(a.tactics);
+  };
+
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
       <div className="grid gap-3 content-start">
@@ -277,9 +300,11 @@ export function LiveMatchScreen() {
                 <>
                   <button className={`btn ${panel === "subs" ? "btn-primary" : ""}`} onClick={() => { setPaused(true); setPanel(panel === "subs" ? null : "subs"); }}>
                     Subs {myTeam ? `(${myTeam.subsUsed}/${s.maxSubs})` : ""}
+                    {subAdvice.length > 0 && <TipCount advice={subAdvice} />}
                   </button>
                   <button className={`btn ${panel === "tactics" ? "btn-primary" : ""}`} onClick={() => { setPaused(true); setPanel(panel === "tactics" ? null : "tactics"); }}>
                     Tactics
+                    {tacticAdvice.length > 0 && <TipCount advice={tacticAdvice} />}
                   </button>
                 </>
               )}
@@ -297,6 +322,7 @@ export function LiveMatchScreen() {
 
         {panel === "subs" && userSide && myTeam && !finished && (
           <div className="card p-4 grid gap-4 md:grid-cols-2">
+            <Suggestions advice={subAdvice} empty="No changes needed right now: everyone is holding up." onTake={takeAdvice} />
             <div>
               <p className="label mb-2">1. Player to take off</p>
               <ul className="space-y-1">
@@ -306,8 +332,14 @@ export function LiveMatchScreen() {
                       onClick={() => setSubOut(p.id)}
                       className={`w-full flex items-center justify-between rounded px-2 py-1 text-sm ${subOut === p.id ? "bg-accent text-[#1a0d05]" : "hover:bg-card-hover"}`}
                     >
-                      <span><span className="num text-xs mr-2 opacity-70">{p.role}</span>{p.name}</span>
-                      <span className="num text-xs">{Math.round(p.condition)}%{p.yellow ? " 🟨" : ""}{p.injured ? " ✚" : ""}</span>
+                      <span className="min-w-0 text-left">
+                        <span><span className="num text-xs mr-2 opacity-70">{p.role}</span>{p.name}</span>
+                        <Note note={playerNote(s, p)} selected={subOut === p.id} />
+                      </span>
+                      <span className="num text-xs shrink-0">
+                        <span title="Rating so far" className="mr-2 font-semibold">{liveRating(s, p).toFixed(1)}</span>
+                        {Math.round(p.condition)}%{p.yellow ? " 🟨" : ""}{p.injured ? " ✚" : ""}
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -323,8 +355,11 @@ export function LiveMatchScreen() {
                       onClick={() => doSub(p.id)}
                       className="w-full flex items-center justify-between rounded px-2 py-1 text-sm hover:bg-card-hover disabled:opacity-40"
                     >
-                      <span><span className="num text-xs mr-2 opacity-70">{p.positions[0]}</span>{p.name}</span>
-                      <span className="num text-xs">{world.players[p.id] ? ovr(world.players[p.id]) : ""}</span>
+                      <span className="min-w-0 text-left">
+                        <span><span className="num text-xs mr-2 opacity-70">{p.positions[0]}</span>{p.name}</span>
+                        {suggestedFor.has(p.id) && <span className="block text-xs text-accent">Suggested for {suggestedFor.get(p.id)}</span>}
+                      </span>
+                      <span className="num text-xs">{world.players[p.id] ? ovr(world.players[p.id]) : ""} · {Math.round(p.condition)}%</span>
                     </button>
                   </li>
                 ))}
@@ -335,6 +370,9 @@ export function LiveMatchScreen() {
 
         {panel === "tactics" && userSide && myTeam && !finished && (
           <div className="card p-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="col-span-2 md:col-span-4">
+              <Suggestions advice={tacticAdvice} empty="No tactical change suggested right now." onTake={takeAdvice} />
+            </div>
             <Choice label="Mentality" value={myTeam.tactics.mentality} options={["defensive", "balanced", "attacking"]} onChange={(v) => changeTactics({ mentality: v as Tactics["mentality"] })} />
             <Choice label="Pressing" value={myTeam.tactics.pressing} options={["low", "medium", "high"]} onChange={(v) => changeTactics({ pressing: v as Tactics["pressing"] })} />
             <Choice label="Tempo" value={myTeam.tactics.tempo} options={["slow", "normal", "fast"]} onChange={(v) => changeTactics({ tempo: v as Tactics["tempo"] })} />
@@ -343,7 +381,7 @@ export function LiveMatchScreen() {
         )}
       </div>
 
-      {/* Commentary + stats */}
+      {/* Assistant, commentary and stats */}
       <div className="grid gap-3 content-start">
         <div className="card p-3">
           <p className="label mb-2">Live stats</p>
@@ -375,6 +413,46 @@ export function LiveMatchScreen() {
       </div>
     </div>
   );
+}
+
+const urgencyDot = (u: Advice["urgency"]) => (u === 3 ? "bg-neg" : u === 2 ? "bg-accent" : "bg-dim");
+
+/** The assistant's suggestions: what to change, why, and a button that makes the change. */
+function Suggestions({ advice, empty, onTake }: { advice: Advice[]; empty: string; onTake: (a: Advice) => void }) {
+  return (
+    <div className="md:col-span-2 rounded border border-line p-3">
+      <p className="label mb-2">Assistant's suggestions</p>
+      {advice.length === 0 ? (
+        <p className="text-sm text-muted">{empty}</p>
+      ) : (
+        <ul className="space-y-3">
+          {advice.map((a) => (
+            <li key={a.id} className="flex gap-2">
+              <span className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${urgencyDot(a.urgency)}`} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{a.title}</p>
+                <p className="text-xs text-muted">{a.reason}</p>
+              </div>
+              <button className="btn text-xs self-start shrink-0" onClick={() => onTake(a)}>{a.sub ? "Make sub" : "Apply"}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** How many suggestions wait behind a button, red when one is urgent. */
+function TipCount({ advice }: { advice: Advice[] }) {
+  const urgent = advice.some((a) => a.urgency === 3);
+  return <span className={`ml-1.5 rounded-full px-1.5 text-[11px] font-bold ${urgent ? "bg-neg text-white" : "bg-accent-soft text-accent"}`}>{advice.length}</span>;
+}
+
+/** A line under a player's name on how he is doing. */
+function Note({ note, selected }: { note: PlayerNote; selected: boolean }) {
+  if (!note.text) return null;
+  const colour = selected ? "opacity-80" : note.tone === "good" ? "text-pos" : note.tone === "bad" ? "text-neg" : note.tone === "warn" ? "text-accent" : "text-muted";
+  return <span className={`block text-xs ${colour}`}>{note.text}</span>;
 }
 
 function Choice({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {

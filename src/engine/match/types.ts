@@ -79,6 +79,8 @@ export interface PlayerCounters {
   saves: number;
   goalsConceded: number;
   errors: number;
+  /** Times an opponent dribbled past him: how he is faring in his own duels. */
+  beaten: number;
 }
 
 export interface MatchPlayer {

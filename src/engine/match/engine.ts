@@ -152,7 +152,7 @@ function emptyCounters(): PlayerCounters {
   return {
     passes: 0, passesCompleted: 0, keyPasses: 0, dribbles: 0, dribblesWon: 0, dispossessed: 0,
     shots: 0, shotsOnTarget: 0, xg: 0, goals: 0, assists: 0, tackles: 0, interceptions: 0,
-    clearances: 0, aerialsWon: 0, fouls: 0, saves: 0, goalsConceded: 0, errors: 0,
+    clearances: 0, aerialsWon: 0, fouls: 0, saves: 0, goalsConceded: 0, errors: 0, beaten: 0,
   };
 }
 
@@ -611,6 +611,7 @@ function doDribble(s: MatchState, t: TeamState, p: MatchPlayer, ax: number, ay: 
   const prob = sigmoid((att - dq) / C.scale + C.bias - pressure * C.pressure);
   if (chance(s.rng, prob) || !def) {
     p.c.dribblesWon++;
+    if (def) def.c.beaten++;
     const nx = clamp(ax + range(s.rng, 6, 13), 2, Math.max(ax, 92));
     const ny = clamp(ax >= 66 ? ay + (50 - ay) * 0.25 : ay + range(s.rng, -6, 6), 2, 98);
     giveBallAt(s, p, nx, ny);
@@ -1234,6 +1235,20 @@ function teamStats(t: TeamState, o: TeamState): TeamMatchStats {
  * little of the result.
  */
 function rate(p: MatchPlayer, minutes: number, teamGoals: number, oppGoals: number, rng: MatchState["rng"]): number {
+  const r = baseRating(p, minutes, teamGoals, oppGoals) + normal(rng, 0, 0.15);
+  return Math.round(clamp(r, 3, 10) * 10) / 10;
+}
+
+/** A player's rating so far, as the match report will work it out (without its small random touch). */
+export function liveRating(s: MatchState, p: MatchPlayer): number {
+  const t = team(s, p.side);
+  const o = team(s, other(p.side));
+  const left = p.leftAt >= 0 ? p.leftAt : s.elapsed;
+  const minutes = Math.max(1, Math.round((left - Math.max(0, p.enteredAt)) / 60));
+  return Math.round(clamp(baseRating(p, minutes, t.goals, o.goals), 3, 10) * 10) / 10;
+}
+
+function baseRating(p: MatchPlayer, minutes: number, teamGoals: number, oppGoals: number): number {
   const c = p.c;
   const group = POSITION_GROUP[(p.positions[0] ?? "CM") as Position];
   let r = 5.6;
@@ -1254,8 +1269,7 @@ function rate(p: MatchPlayer, minutes: number, teamGoals: number, oppGoals: numb
   }
   r += teamGoals > oppGoals ? 0.3 : teamGoals < oppGoals ? -0.3 : 0;
   if (minutes < 20) r = 6.0 + (r - 6.0) * 0.5;
-  r += normal(rng, 0, 0.15);
-  return Math.round(clamp(r, 3, 10) * 10) / 10;
+  return r;
 }
 
 /** Turn a finished (or abandoned) match into the shared MatchResult shape. */
