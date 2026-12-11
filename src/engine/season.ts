@@ -21,6 +21,7 @@ import type { GameWorld, MatchSummary, SeasonRecord, UserLineup } from "./world"
 import { ageOn } from "./ratings";
 import { initAcademies } from "./academy";
 import { developWorld, ratingScale } from "./development";
+import { rankPrestige, updateLegacies } from "./legacy";
 import { playingTimeMorale } from "./morale";
 import { closeSeasonFinances, financeDay, initFinances } from "./finance";
 import { marketDay } from "./transfers/ai";
@@ -190,6 +191,7 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   initRecruitment(world);
   initAcademies(world);
   world.ratingScale = ratingScale(world);
+  rankPrestige(world);
   estimateOpeningBooks(world);
   // This summer's real signings get their hidden fit too, so a real window can go well or badly.
   const startYear = seasonStartYear(world.meta.season);
@@ -601,6 +603,8 @@ export function endSeason(world: GameWorld): SeasonRecord {
   record.moves = promoteAndRelegate(world, record);
   // Merit money, closed books, reputation and next season's budgets (Phase 8).
   closeSeasonFinances(world, record);
+  // Legacies: this season's finishes and trophies, old ones fading (legacy.ts).
+  updateLegacies(world, record);
   for (const hook of endOfSeasonHooks) hook(world, record);
 
   for (const p of Object.values(world.players)) {

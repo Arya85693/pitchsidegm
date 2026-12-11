@@ -111,9 +111,12 @@ Weekly news picks out the season's surprises, for example "X's recruitment is pa
 
 **Who sells.** A club sells when the player isn't needed, not just because someone bids:
 - **Fringe players** (outside the best 11 and not a regular) can go to anyone who pays.
-- **First-team players** go only to a bigger club. For the club's best three players the buyer needs 4 more reputation, or 7 more if the seller is in the European places; for other starters, 1 more (3 in Europe). An academy graduate who starts needs a buyer 10 bigger.
+- **Clubs are compared by pull**, not just this season's reputation: pull is 60% reputation and 40% prestige (section 8). Manchester United in a bad spell still out-draws a club with a better season and no history.
+- **First-team players** (a regular last season, a starter, or in the best 11) normally go to a bigger club. For the club's best three players the buyer needs 4 more pull, or 7 more if the seller is in the European places; for other starters, 1 more (3 in Europe). An academy graduate who starts needs a buyer 10 bigger.
+- **An offer the club respects.** A buyer a little short of that (up to 3 points for the best three, 4 for other starters) can still get the player, but pays 6% more per point short, and only in seasons when the club is willing to listen to offers for him (half of them, rolled once per player per season). This is how a Morgan Rogers goes from Villa to Chelsea.
+- **Prime stars at the great clubs stay.** At a club with pull 82 or more (about the ten biggest), one of the best three players aged 29 or under goes only to a club 7 or more bigger, and only if he's ambitious. Stars at clubs without that standing, even ones that just finished high, are the ones that move.
 - **A star at a European club** pushes for the move only if he's ambitious (ambition 10 or more out of 20).
-- **A new signing** isn't sold within a year (six months for fringe players).
+- **A new signing** isn't sold within a year (six months for fringe players). The exception: in January, a summer signing in outstanding form (top 5% of his league and position by average match rating, 10+ games) can go to a clearly bigger club.
 
 Players can also be:
 - **transfer-listed:** the club wants him gone;
@@ -140,7 +143,7 @@ Moves like Figo's are once in a generation.
 **What clubs buy:**
 - **Needs:** each computer club looks at gaps in its squad by position, judged against its league's norms.
 - **Price:** it pays the asking price, which depends on value, contract length and the seller's position, if its budget and wage room allow.
-- **Players who refuse:** players refuse a move that is a big step down for their ambition.
+- **Players who refuse:** players refuse a move that is a step down for their ambition. An ambitious player under 29 won't drop more than 5 points of pull. One who asked to leave wants a step up, unless he's 32 or older or not ambitious.
 - **Abroad:** clubs also sign from outside the five leagues (35% of the time when nothing fits, and smaller clubs look there first).
 
 **Loans:**
@@ -213,9 +216,15 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 - **What it drives:**
   - income: commercial, matchday, TV popularity and Europe;
   - AI tactics;
-  - transfers: who counts as a bigger club;
+  - transfers: who counts as a bigger club, through pull (below);
   - whether rumours unsettle players.
 - **It never affects a match directly.**
+
+**Prestige and pull.** A club's history counts in the market too. Each club has a legacy with two parts, both fitted on real transfers (see the [Transfer Pull Report](Transfer%20Pull%20Report.md)):
+- **Honours:** league titles (1 point) and European Cups (3) fade very slowly (half-life 60 years). A fallen giant keeps them for decades.
+- **Standing:** each season's top-flight finish, and 1 point for winning the Champions League, fade fast (half-life 3 years). The clubs winning now gain quickly; a giant in a slump loses this part within a few seasons.
+- **Prestige** ranks every club's legacy onto the reputation scale. **Pull = 60% reputation + 40% prestige**, so recent success counts most: at the start, Real Madrid, Barcelona, Bayern and PSG pull hardest.
+- **Over time:** a Como that keeps finishing in the top four climbs a few prestige points a season, and much faster if it wins trophies. A relegated Manchester United keeps its prestige but its reputation falls, so its pull drops about 10 points in four years in the second tier. It still pulls more than a second-tier club with no history.
 
 ## 9. Players
 

@@ -18,6 +18,7 @@
  * Events dated on or before the save's world snapshot are skipped: the snapshot
  * already contains them.
  */
+import { pull } from "./legacy";
 import { addDays } from "./calendar";
 import { FINANCE_TUNING } from "./finance";
 import { postNews } from "./news";
@@ -201,7 +202,7 @@ function applyOne(world: GameWorld, e: RealEvent): void {
         !!current &&
         p.transferStatus === "none" &&
         p.personality.ambition >= t.unsettleAmbition &&
-        to.reputation >= current.reputation + t.unsettleRepGap &&
+        pull(to) >= pull(current) + t.unsettleRepGap &&
         tier <= t.unsettleTier;
       if (unsettle) {
         p.transferStatus = "unsettled";

@@ -208,6 +208,11 @@ export interface Club {
   /** Youth academy (academy.ts): rating about 35 to 85 from real records, and real graduates
    *  (player ids) now in the game, best first. */
   academy?: { rating: number; graduates: string[] };
+  /** The club's record (legacy.ts): honours points (league titles 1, European Cups 3, fading over
+   *  60 years) and standing points (high finishes, fading over 3 years). */
+  legacy?: { honours: number; standing: number };
+  /** Legacy on the reputation scale: the historical pull a club keeps in a bad season. */
+  prestige?: number;
   finances: ClubFinances;
   tactics: Tactics;
   managerName: string | null;

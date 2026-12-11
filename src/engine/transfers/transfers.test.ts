@@ -9,7 +9,7 @@ import { expireContracts, negotiationTerms, releasePlayer, renewContract, respon
 import { weeklyWageFor } from "../finance";
 import { loanTerms, userLoanBid } from "./loans";
 import { endLoans } from "./market";
-import { POLICY_TUNING, sellerBlock, type MarketContext } from "./policy";
+import { POLICY_TUNING, sellerBlock, sellerTerms, type MarketContext } from "./policy";
 import { askingPrice, contractYears, marketWage, wageDemand } from "./pricing";
 import { RIVALRIES } from "./rivals";
 import { signFromAbroad } from "./ai";
@@ -304,11 +304,85 @@ describe("selling rules", () => {
   it("asks a bigger buyer for the best players of a European side", () => {
     const { w, buyer, seller, s, star } = setup();
     buyer.reputation = seller.reputation + POLICY_TUNING.bestGap + 1;
-    expect(sellerBlock(w, star, s, seller, buyer, summer)).toBeNull();
+    expect(sellerTerms(w, star, s, seller, buyer, summer)).toEqual({ block: null, premium: 1 });
     const european = { ...summer, european: new Set([seller.id]) };
-    expect(sellerBlock(w, star, s, seller, buyer, european)).toMatch(/European side/);
+    buyer.reputation = seller.reputation + POLICY_TUNING.europeanBestGap - POLICY_TUNING.bestShortLimit - 1;
+    expect(sellerBlock(w, star, s, seller, buyer, european)).toMatch(/key player/);
     buyer.reputation = seller.reputation + POLICY_TUNING.europeanBestGap;
-    expect(sellerBlock(w, star, s, seller, buyer, european)).toBeNull();
+    expect(sellerTerms(w, star, s, seller, buyer, european)).toEqual({ block: null, premium: 1 });
+  });
+
+  it("sells a first-team player to a club that isn't big enough for an offer it respects", () => {
+    const { w, buyer, seller, s } = setup();
+    const keep = POLICY_TUNING.premiumOpenChance;
+    const starter = s[5];
+    starter.contract.expires = 2030;
+    try {
+      buyer.reputation = seller.reputation - 2; // 3 points short of the starter gap
+      POLICY_TUNING.premiumOpenChance = 1;
+      const terms = sellerTerms(w, starter, s, seller, buyer, summer);
+      expect(terms.block).toBeNull();
+      expect(terms.premium).toBeCloseTo(1 + 3 * POLICY_TUNING.premiumPerPoint);
+      // Most seasons the club simply says no.
+      POLICY_TUNING.premiumOpenChance = 0;
+      expect(sellerBlock(w, starter, s, seller, buyer, summer)).toMatch(/won't sell a first-team player/);
+      // Too far short, it never listens.
+      POLICY_TUNING.premiumOpenChance = 1;
+      buyer.reputation = seller.reputation - 10;
+      expect(sellerBlock(w, starter, s, seller, buyer, summer)).toMatch(/won't sell a first-team player/);
+    } finally {
+      POLICY_TUNING.premiumOpenChance = keep;
+    }
+  });
+
+  it("keeps a prime star at a great club unless a clearly bigger club wants him", () => {
+    const { w, buyer, seller, s, star } = setup();
+    star.birthDate = "2000-01-01";
+    star.personality.ambition = 20;
+    seller.reputation = POLICY_TUNING.elitePull - 10;
+    buyer.reputation = seller.reputation + POLICY_TUNING.bestGap + 1;
+    expect(sellerBlock(w, star, s, seller, buyer, summer)).toBeNull(); // a club without that standing sells
+    seller.reputation = POLICY_TUNING.elitePull;
+    buyer.reputation = seller.reputation + POLICY_TUNING.bestGap + 1;
+    expect(sellerBlock(w, star, s, seller, buyer, summer)).toMatch(/one of their stars/);
+    buyer.reputation = seller.reputation + POLICY_TUNING.europeanBestGap;
+    expect(sellerBlock(w, star, s, seller, buyer, summer)).toBeNull();
+    star.personality.ambition = 1; // happy where he is
+    expect(sellerBlock(w, star, s, seller, buyer, summer)).toMatch(/one of their stars/);
+  });
+
+  it("lets a summer signing in outstanding form go in January to a clearly bigger club", () => {
+    const { w, buyer, seller, s } = setup();
+    const keep = POLICY_TUNING.winterOpenChance;
+    POLICY_TUNING.winterOpenChance = 1;
+    try {
+      const signing = s[5];
+      signing.joined = "2026-08-01";
+      signing.contract.expires = 2030;
+      buyer.reputation = seller.reputation + 10;
+      expect(sellerBlock(w, signing, s, seller, buyer, january)).toMatch(/only joined/);
+      const hot = { ...january, hot: new Set([signing.id]) };
+      expect(sellerBlock(w, signing, s, seller, buyer, hot)).toBeNull();
+      // Not in the summer, and not to a club that isn't bigger.
+      expect(sellerBlock(w, signing, s, seller, buyer, { ...summer, hot: new Set([signing.id]) })).toMatch(/only joined/);
+      buyer.reputation = seller.reputation;
+      expect(sellerBlock(w, signing, s, seller, buyer, hot)).not.toBeNull();
+    } finally {
+      POLICY_TUNING.winterOpenChance = keep;
+    }
+  });
+
+  it("compares clubs by pull: a fallen giant still out-draws a club with no history", () => {
+    const { w, buyer, seller, s } = setup();
+    const starter = s[5];
+    starter.contract.expires = 2030;
+    seller.reputation = 75;
+    seller.prestige = 75;
+    buyer.reputation = 72; // a worse season than the seller...
+    buyer.prestige = 90; // ...but far more history
+    expect(sellerTerms(w, starter, s, seller, buyer, summer)).toEqual({ block: null, premium: 1 });
+    buyer.prestige = 60;
+    expect(sellerBlock(w, starter, s, seller, buyer, summer)).toMatch(/won't sell a first-team player/);
   });
 
   it("almost never sells a first-team player to a fierce rival", () => {

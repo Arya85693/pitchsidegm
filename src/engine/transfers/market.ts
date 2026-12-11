@@ -16,7 +16,7 @@ import { leaguePrice, roundMoney } from "../value";
 import type { Club, NewsItem, Player } from "../types";
 import type { GameWorld } from "../world";
 import { newId } from "../world";
-import { marketContext, sellerBlock } from "./policy";
+import { marketContext, sellerTerms } from "./policy";
 import { askingPrice, contractYears, refusesToJoin, roundWage, wageDemand } from "./pricing";
 
 export interface TransferOffer {
@@ -286,10 +286,12 @@ export function negotiationTerms(world: GameWorld, playerId: string, buyerId: st
   const buyer = world.clubs[buyerId];
   const seller = p.clubId ? world.clubs[p.clubId] : null;
   const squad = seller ? squadOfClub(world, seller.id) : [];
-  const asking = seller ? askingPrice(p, squad, seasonEndYear(world), seller.finances.ownerWealth) : 0;
+  const terms = seller ? sellerTerms(world, p, squad, seller, buyer, marketContext(world)) : null;
+  // A buyer that isn't big enough for the seller pays a premium on the asking price.
+  const asking = seller ? roundMoney(askingPrice(p, squad, seasonEndYear(world), seller.finances.ownerWealth) * (terms?.premium ?? 1)) : 0;
   const wage = wageDemand(p, buyer, world.meta.date, seller);
   const years = contractYears(ageOn(p.birthDate, world.meta.date));
-  const blocked = seller ? sellerBlock(world, p, squad, seller, buyer, marketContext(world)) : null;
+  const blocked = terms?.block ?? null;
   const refuses = refusesToJoin(p, buyer, seller, world.meta.date);
   return { asking, wage, years, blocked, refuses };
 }

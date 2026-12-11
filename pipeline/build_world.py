@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import academy as A  # noqa: E402
+import legacy as LG  # noqa: E402
 import ratings as R  # noqa: E402
 from fetch import EUROPE, HISTORY_SEASON, LEAGUES, SECOND_TIER, SEASONS, europe_seasons, team_path  # noqa: E402
 from parse import (LEAGUE_META, all_team_ids, injury_until, load_stat_files, parse_league,  # noqa: E402
@@ -692,6 +693,14 @@ def main() -> None:
     best = sorted(clubs, key=lambda c: -c["academy"]["rating"])[:8]
     print(f"academies: {sum(len(v) for v in credits.values())} graduates credited; best "
           + ", ".join(f"{c['shortName']} {c['academy']['rating']}" for c in best))
+
+    # ---------------- legacy: honours and standing from the real record (legacy.py)
+    for c, rec in LG.prestige(clubs).items():
+        club = next(x for x in clubs if x["id"] == c)
+        club["legacy"] = {"honours": rec["honours"], "standing": rec["standing"]}
+        club["prestige"] = rec["prestige"]
+    top = sorted(clubs, key=lambda c: -c["prestige"])[:8]
+    print("prestige: " + ", ".join(f"{c['shortName']} {c['prestige']}" for c in top))
 
     # ---------------- checks
     print_checks(players, clubs)

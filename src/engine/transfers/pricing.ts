@@ -7,6 +7,7 @@
  * - Wage demand: what a player asks to sign for a club.
  * - Willingness: whether a player will join a club at all, from reputation, ambition and loyalty.
  */
+import { pull } from "../legacy";
 import { ageOn, overall } from "../ratings";
 import { POSITION_GROUP, type Club, type Player, type PositionGroup } from "../types";
 import { contractFactor, roundMoney } from "../value";
@@ -94,15 +95,15 @@ export function askingPrice(p: Player, squad: Player[], seasonEndYear: number, s
 }
 
 /**
- * Weekly wage a player asks to join (or stay at) a club. Players moving down in
- * reputation want a premium; unhappy players want more to stay.
+ * Weekly wage a player asks to join (or stay at) a club. Players moving to a club with less
+ * pull (legacy.ts) want a premium; unhappy players want more to stay.
  */
 export function wageDemand(p: Player, buyer: Club, onDate: string, currentClub?: Club | null): number {
   const age = ageOn(p.birthDate, onDate);
   const market = marketWage(overall(p), age, buyer);
   if (!currentClub) return roundWage(market * 0.9); // free agents take what the market offers
   if (currentClub.id !== buyer.id) {
-    const step = Math.max(0, currentClub.reputation - buyer.reputation) / 10;
+    const step = Math.max(0, pull(currentClub) - pull(buyer)) / 10;
     return roundWage(Math.max(market, p.contract.wage * (1.1 + 0.1 * step)));
   }
   // Renewal at the same club.
@@ -112,7 +113,8 @@ export function wageDemand(p: Player, buyer: Club, onDate: string, currentClub?:
 
 /**
  * Whether a player is willing to sign for a club (before wages). Returns a reason they
- * refuse, or null.
+ * refuse, or null. Clubs are compared by pull, so a fallen giant still draws players a
+ * club with a better season but no history cannot.
  */
 export function refusesToJoin(p: Player, buyer: Club, currentClub: Club | null, onDate: string): string | null {
   const { ambition, loyalty } = p.personality;
@@ -120,15 +122,29 @@ export function refusesToJoin(p: Player, buyer: Club, currentClub: Club | null, 
     const years = (Date.parse(onDate) - Date.parse(p.joined)) / (365.25 * 86_400_000);
     if (loyalty >= 17 && years >= 5) return `${p.name} is devoted to ${currentClub.shortName} and won't leave.`;
   }
-  const from = currentClub?.reputation ?? 0;
-  const drop = from - buyer.reputation;
+  const drop = (currentClub ? pull(currentClub) : 0) - pull(buyer);
   const age = ageOn(p.birthDate, onDate);
   // Players in their prime rarely drop far: only the least ambitious accept a huge step down.
   if (drop > 25 && ambition >= 5 && age < 31) return `${p.name} sees ${buyer.shortName} as a step down.`;
   if (drop > 15 && ambition >= 11 && age < 30) return `${p.name} wants to play at a bigger club than ${buyer.shortName}.`;
   if (drop > 10 && ambition >= 16 && age < 29) return `${p.name} wants to play at a bigger club than ${buyer.shortName}.`;
+  // Real first-team players who move go up: from mid-table and relegated clubs, 84-87% join a
+  // bigger squad (summers 2013-2025). An ambitious player in his prime won't step down...
+  if (drop > PRICING_TUNING.primeStepDown && ambition >= 11 && age < 29) return `${p.name} wants to play at a bigger club than ${buyer.shortName}.`;
+  // ...and one who asked to leave wants a step up, unless he's 32+ or not ambitious.
+  if (currentClub && p.transferStatus === "requested" && drop > 0 && ambition >= PRICING_TUNING.leaverAmbition && age < PRICING_TUNING.leaverAge) {
+    return `${p.name} wants a step up from ${currentClub.shortName}, not to ${buyer.shortName}.`;
+  }
   return null;
 }
+
+export const PRICING_TUNING = {
+  /** Pull an ambitious player under 29 gives up at most when he moves. */
+  primeStepDown: 5,
+  /** Ambition from which a player who asked to leave wants a club with more pull. */
+  leaverAmbition: 8,
+  leaverAge: 32,
+};
 
 /** Contract length a club offers: longer for young players, one year at 33+. */
 export function contractYears(age: number): number {

@@ -1,0 +1,173 @@
+"""Club legacy ("prestige"): the historical pull a club keeps even in a bad season.
+
+Real moves of first-team players between top-five-league clubs (summers 2013-2025, Transfermarkt)
+follow a club's stature, not just last season's table: last season's finish alone points the
+right way for 79% of star sales; adding the club's honours raises that to 86-87%
+(docs/Transfer Pull Report.md). Two parts, fitted on those moves:
+
+- **Honours**: league titles (1), European Cups (3), UEFA Cups and Europa Leagues (1),
+  Fairs Cups (0.7), Cup Winners' Cups (0.8), Conference Leagues (0.3), each halved every 60
+  years since it was won: trophies keep a club's pull for decades. Source: Wikipedia's lists of champions and European finals
+  (data/honours.json).
+- **Standing**: where the club finished in the top flight each season since 2002/03 (share of
+  the table below it, +0.5 for the top four, +0.5 for the title), plus 1 for a Champions League
+  and a third for a Europa League win, halved every 3 years: recent results count fast.
+  Source: football-data.co.uk final tables (data/finishes.json).
+
+legacy = ln(1 + honours) + 0.2 x standing. The half-lives and weight are the best fit on those
+moves, with each club's legacy as it stood that summer: honours half-lives of 40 to 100+ years
+and standing half-lives of 2 to 5 years fit about equally well; shorter honours or longer
+standing half-lives fit clearly worse. Prestige puts that on the reputation scale: the
+club with the n-th highest legacy gets the n-th highest reputation in the game.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import unicodedata
+from pathlib import Path
+
+DATA = Path(__file__).resolve().parent / "data"
+NOW = 2026
+HONOUR_WEIGHT = {"league": 1.0, "european_cup": 3.0, "uefa_cup": 1.0, "fairs_cup": 0.7, "cup_winners_cup": 0.8,
+                 "conference_league": 0.3}
+HONOUR_HALF_LIFE = 60.0
+STANDING_HALF_LIFE = 3.0
+STANDING_WEIGHT = 0.2
+# Standing points for a European win (Champions League 1, UEFA Cup / Europa League a third):
+# neutral in the fit up to 1, and it lets a recent winner's pull rise at once.
+RECENT_EUROPE = {"european_cup": 1.0, "uefa_cup": 0.33}
+
+# Words that don't identify a club ("FC", "Calcio"...), and names that differ between sources.
+STOP = {"fc", "afc", "cf", "ac", "as", "ssc", "sc", "sv", "vfb", "vfl", "tsg", "rcd", "ud", "cd", "sd", "rc", "ca",
+        "ogc", "losc", "sco", "aj", "ss", "us", "acf", "bc", "fsv", "club", "de", "calcio", "football", "futbol",
+        "foot", "balompie", "sad", "1", "the", "and", "hotspur", "albion", "wanderers", "olympique", "stade",
+        "sporting", "fussball", "e", "v", "ev", "1899", "1846", "1909", "04", "05", "1860", "1907", "1910", "1913",
+        "1919", "1920", "1896", "1848", "1893", "1900", "07", "1903", "29"}
+ALIAS = {
+    "man united": "manchester united", "man utd": "manchester united", "man city": "manchester city",
+    "nott'm forest": "nottingham forest", "nottm forest": "nottingham forest", "wolves": "wolverhampton",
+    "spurs": "tottenham", "newcastle": "newcastle united", "west ham": "west ham united",
+    "sheffield weds": "sheffield wednesday", "sheffield united": "sheffield united", "sheffield utd": "sheffield united",
+    "inter": "internazionale", "inter milan": "internazionale", "milan": "ac milan", "bayern munich": "bayern munchen",
+    "fc bayern munchen": "bayern munchen", "m'gladbach": "monchengladbach", "borussia monchengladbach": "monchengladbach",
+    "ein frankfurt": "eintracht frankfurt", "leverkusen": "bayer leverkusen", "bayer 04 leverkusen": "bayer leverkusen",
+    "dortmund": "borussia dortmund", "paris sg": "paris saint-germain", "paris saint germain": "paris saint-germain",
+    "psg": "paris saint-germain", "ath madrid": "atletico madrid", "atletico de madrid": "atletico madrid",
+    "ath bilbao": "athletic bilbao", "athletic club": "athletic bilbao", "sociedad": "real sociedad",
+    "betis": "real betis", "espanol": "espanyol", "espanyol barcelona": "espanyol", "celta": "celta vigo",
+    "la coruna": "deportivo la coruna", "deportivo": "deportivo la coruna", "vallecano": "rayo vallecano",
+    "sp gijon": "sporting gijon", "gijon": "sporting gijon", "hamburg": "hamburger", "hamburger sv": "hamburger",
+    "hertha": "hertha berlin", "hertha bsc": "hertha berlin", "fc koln": "koln", "cologne": "koln",
+    "1 fc koln": "koln", "1 fc nurnberg": "nurnberg", "nuremberg": "nurnberg", "schalke 04": "schalke",
+    "bremen": "werder bremen", "rb leipzig": "leipzig", "rasenballsport leipzig": "leipzig",
+    "st etienne": "saint-etienne", "as saint-etienne": "saint-etienne", "olympique lyonnais": "lyon",
+    "olympique de marseille": "marseille", "as monaco": "monaco", "girondins de bordeaux": "bordeaux",
+    "losc lille": "lille", "stade rennais": "rennes", "rennais": "rennes", "rc lens": "lens", "stade de reims": "reims",
+    "brestois": "brest", "verona": "hellas verona", "paris fc": "paris fc",
+    "deportivo a coruna": "deportivo la coruna", "deportivo coruna": "deportivo la coruna",
+}
+
+
+def norm(name: str) -> str:
+    s = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower().replace(".", "").strip()
+    if s in ALIAS:
+        return ALIAS[s]
+    s2 = " ".join(t for t in re.split(r"[\s\-]+", s) if t and t not in STOP)
+    return ALIAS.get(s2, s2)
+
+
+def _year(season: str) -> int:
+    """The calendar year a season ended in ("2024-25" -> 2025, "1929" -> 1929)."""
+    y = int(re.match(r"(\d{4})", season).group(1))
+    return y + 1 if "-" in season else y
+
+
+# Country names in the record, and the game's country codes.
+COUNTRY = {"england": "ENG", "spain": "ESP", "italy": "ITA", "germany": "GER", "west germany": "GER", "france": "FRA"}
+
+
+def _country(name: str) -> str | None:
+    return COUNTRY.get(name.lower())
+
+
+def load(now: int = NOW, honour_half_life: float = HONOUR_HALF_LIFE, standing_half_life: float = STANDING_HALF_LIFE,
+         ) -> tuple[dict[tuple[str, str], float], dict[tuple[str, str], float]]:
+    """Honours and standing per (country, normalised club name), counting seasons that ended
+    by `now`, each faded by its age."""
+    honours: dict[tuple[str, str], float] = {}
+    for key, lst in json.loads((DATA / "honours.json").read_text(encoding="utf-8")).items():
+        kind = "league" if key.endswith("_league") else key
+        for e in lst:
+            country = _country(key.split("_")[0]) if kind == "league" else _country(e.get("country", ""))
+            if not e.get("winner") or not country or _year(e["season"]) > now:
+                continue
+            k = (country, norm(e["winner"]))
+            honours[k] = honours.get(k, 0.0) + HONOUR_WEIGHT[kind] * 0.5 ** ((now - _year(e["season"])) / honour_half_life)
+    standing: dict[tuple[str, str], float] = {}
+    for country_name, seasons in json.loads((DATA / "finishes.json").read_text(encoding="utf-8")).items():
+        country = _country(country_name)
+        for season, table in seasons.items():
+            if _year(season) > now:
+                continue
+            n, w = len(table), 0.5 ** ((now - _year(season)) / standing_half_life)
+            for club, pos in table.items():
+                k = (country, norm(club))
+                standing[k] = standing.get(k, 0.0) + w * finish_score(pos, n)
+    # A recent European win also counts in standing (fast-fading): the clubs winning now pull most.
+    for kind, points in RECENT_EUROPE.items():
+        for e in json.loads((DATA / "honours.json").read_text(encoding="utf-8")).get(kind, []):
+            country, y = _country(e.get("country", "")), _year(e["season"])
+            if e.get("winner") and country and 2002 < y <= now:
+                k = (country, norm(e["winner"]))
+                standing[k] = standing.get(k, 0.0) + points * 0.5 ** ((now - y) / standing_half_life)
+    return honours, standing
+
+
+def finish_score(pos: int, n: int) -> float:
+    """One top-flight season's addition to standing: the share of the table below the club,
+    +0.5 for the top four and +0.5 more for the title."""
+    return (n - pos) / (n - 1) + (0.5 if pos <= 4 else 0) + (0.5 if pos == 1 else 0)
+
+
+RESERVE = re.compile(r"\s(b|ii|2|u23|u21|reserves)$", re.I)
+# Long-gone champions whose names sit inside a modern club's (Paris FC is not the "Paris" of the
+# 1890s; Union Berlin is not Union 92 Berlin): they match only by their exact name.
+DEFUNCT = {("FRA", "paris"), ("GER", "union 92 berlin")}
+
+
+def match(name: str, country: str, known: set[tuple[str, str]]) -> tuple[str, str] | None:
+    """The record's key for a club, or None (a reserve side, or a club with no titles and no
+    top-flight season since 2002)."""
+    if RESERVE.search(name.strip()):
+        return None
+    k = (country, norm(name))
+    if k in known:
+        return k
+    toks = set(k[1].split())
+    cands = [n for n in known if n[0] == country and n not in DEFUNCT and toks and (toks <= set(n[1].split()) or set(n[1].split()) <= toks)]
+    return cands[0] if len(cands) == 1 else None
+
+
+def parts(name: str, country: str, honours: dict, standing: dict) -> tuple[float, float]:
+    """(honours, standing) points for a club. The two records spell some clubs differently
+    ("Leeds" and "Leeds United"), so each is matched on its own."""
+    kh, ks = match(name, country, set(honours)), match(name, country, set(standing))
+    return (honours.get(kh, 0.0) if kh else 0.0, standing.get(ks, 0.0) if ks else 0.0)
+
+
+def legacy_of(h: float, s: float) -> float:
+    return math.log1p(h) + STANDING_WEIGHT * s
+
+
+def prestige(clubs: list[dict]) -> dict[str, dict]:
+    """Club id -> {"honours", "standing", "prestige"}: the record's points, and prestige on the
+    reputation scale (the n-th highest legacy gets the n-th highest reputation; ties, such as
+    clubs with no record, are ordered by reputation)."""
+    honours, standing = load()
+    pts = {c["id"]: parts(c["name"], c["country"], honours, standing) for c in clubs}
+    reps = sorted((c["reputation"] for c in clubs), reverse=True)
+    order = sorted(clubs, key=lambda c: (-legacy_of(*pts[c["id"]]), -c["reputation"]))
+    return {c["id"]: {"honours": round(pts[c["id"]][0], 3), "standing": round(pts[c["id"]][1], 3), "prestige": reps[i]}
+            for i, c in enumerate(order)}

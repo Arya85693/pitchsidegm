@@ -33,7 +33,7 @@ import { MARKET_TUNING, completeTransfer, pushNews, release, seasonEndYear, star
 import { weeklyWageFor } from "../finance";
 import { bookValue } from "../fairplay-books";
 import { LOAN_TUNING, wouldPlay } from "./loans";
-import { isFirstTeam, marketContext, sellerBlock, type MarketContext } from "./policy";
+import { isFirstTeam, marketContext, sellerTerms, type MarketContext } from "./policy";
 import { askingPrice, contractYears, refusesToJoin, startersByGroup, wageDemand } from "./pricing";
 
 export const AI_TUNING = {
@@ -50,6 +50,8 @@ export const AI_TUNING = {
   /** Most signings from abroad per club per season (summer and January together), unless the
    *  squad is short in a position: about 190 a year across the game, as real clubs make. */
   abroadPerSeason: 1,
+  /** January: points added to an in-form player's rating when clubs judge him (policy.ts, hot). */
+  inFormBonus: 3,
   /** Squad size limits for computer clubs. */
   sellAbove: 29,
   minSquadToSell: 22,
@@ -538,7 +540,9 @@ function tryToSign(
   for (const p of cache.active) {
     if (p.clubId === club.id || p.loanFrom) continue;
     if (POSITION_GROUP[p.positions[0]] !== need.group) continue;
-    const o = cache.ovr.get(p.id) ?? 0;
+    // A player in outstanding form this season is judged a little better than his rating:
+    // clubs chase the season's breakout players.
+    const o = (cache.ovr.get(p.id) ?? 0) + (ctx.hot?.has(p.id) ? AI_TUNING.inFormBonus : 0);
     if (o < need.target - 1 || o > need.target + 8) continue;
     const age = ageOn(p.birthDate, date);
     // Clubs don't pay fees for over-31s, but a good free agent is welcome up to 36 (by the
@@ -546,18 +550,22 @@ function tryToSign(
     if ((p.clubId ? age : retireAge(p, age)) > (p.clubId ? 31 : 36)) continue;
     const seller = p.clubId ? world.clubs[p.clubId] : null;
     const sellerSquad = seller ? cache.squads.get(seller.id) ?? [] : [];
-    const fee = seller ? askingPrice(p, sellerSquad, endYear, seller.finances.ownerWealth) : 0;
-    if (fee > budget) continue;
+    const asking = seller ? askingPrice(p, sellerSquad, endYear, seller.finances.ownerWealth) : 0;
+    if (asking > budget) continue;
     // Would he start here? Big money only goes on starters, or on real prospects.
     const rank = groupOvrs.filter((x) => x > o).length + 1;
     if (rank > starters) {
       const prospect = age <= 21 && p.potential >= need.target + 2;
-      const cheap = fee <= Math.max(AI_TUNING.benchFeeFloor, budget * AI_TUNING.benchFeeShare);
-      if (need.group === "GK" ? !(need.thin && fee <= AI_TUNING.backupKeeperFee) : !(prospect || cheap)) continue;
+      const cheap = asking <= Math.max(AI_TUNING.benchFeeFloor, budget * AI_TUNING.benchFeeShare);
+      if (need.group === "GK" ? !(need.thin && asking <= AI_TUNING.backupKeeperFee) : !(prospect || cheap)) continue;
     }
     const wage = wageDemand(p, club, date, seller);
     if (wage > wageRoom) continue;
-    if (seller && sellerBlock(world, p, sellerSquad, seller, club, ctx)) continue;
+    const terms = seller ? sellerTerms(world, p, sellerSquad, seller, club, ctx) : null;
+    if (terms?.block) continue;
+    // A buyer that isn't big enough pays the seller's premium.
+    const fee = terms ? roundMoney(asking * terms.premium) : asking;
+    if (fee > budget) continue;
     // Clubs keep enough bodies: no sales from a thin squad unless the player asked to go.
     if (seller && seller.id !== user && sellerSquad.length <= AI_TUNING.minSquadToSell && p.transferStatus !== "requested") continue;
     if (refusesToJoin(p, club, seller, date)) continue;

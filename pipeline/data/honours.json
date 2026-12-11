@@ -1,0 +1,3240 @@
+{
+ "england_league": [
+  {
+   "season": "1888-89",
+   "winner": "Preston North End"
+  },
+  {
+   "season": "1889-90",
+   "winner": "Preston North End"
+  },
+  {
+   "season": "1890-91",
+   "winner": "Everton"
+  },
+  {
+   "season": "1891-92",
+   "winner": "Sunderland"
+  },
+  {
+   "season": "1892-93",
+   "winner": "Sunderland"
+  },
+  {
+   "season": "1893-94",
+   "winner": "Aston Villa"
+  },
+  {
+   "season": "1894-95",
+   "winner": "Sunderland"
+  },
+  {
+   "season": "1895-96",
+   "winner": "Aston Villa"
+  },
+  {
+   "season": "1896-97",
+   "winner": "Aston Villa"
+  },
+  {
+   "season": "1897-98",
+   "winner": "Sheffield United"
+  },
+  {
+   "season": "1898-99",
+   "winner": "Aston Villa"
+  },
+  {
+   "season": "1899-00",
+   "winner": "Aston Villa"
+  },
+  {
+   "season": "1900-01",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1901-02",
+   "winner": "Sunderland"
+  },
+  {
+   "season": "1902-03",
+   "winner": "Sheffield Wednesday",
+   "listed_as": "The Wednesday"
+  },
+  {
+   "season": "1903-04",
+   "winner": "Sheffield Wednesday",
+   "listed_as": "The Wednesday"
+  },
+  {
+   "season": "1904-05",
+   "winner": "Newcastle United"
+  },
+  {
+   "season": "1905-06",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1906-07",
+   "winner": "Newcastle United"
+  },
+  {
+   "season": "1907-08",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "1908-09",
+   "winner": "Newcastle United"
+  },
+  {
+   "season": "1909-10",
+   "winner": "Aston Villa"
+  },
+  {
+   "season": "1910-11",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "1911-12",
+   "winner": "Blackburn Rovers"
+  },
+  {
+   "season": "1912-13",
+   "winner": "Sunderland"
+  },
+  {
+   "season": "1913-14",
+   "winner": "Blackburn Rovers"
+  },
+  {
+   "season": "1914-15",
+   "winner": "Everton"
+  },
+  {
+   "season": "1919-20",
+   "winner": "West Bromwich Albion"
+  },
+  {
+   "season": "1920-21",
+   "winner": "Burnley"
+  },
+  {
+   "season": "1921-22",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1922-23",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1923-24",
+   "winner": "Huddersfield Town"
+  },
+  {
+   "season": "1924-25",
+   "winner": "Huddersfield Town"
+  },
+  {
+   "season": "1925-26",
+   "winner": "Huddersfield Town"
+  },
+  {
+   "season": "1926-27",
+   "winner": "Newcastle United"
+  },
+  {
+   "season": "1927-28",
+   "winner": "Everton"
+  },
+  {
+   "season": "1928-29",
+   "winner": "Sheffield Wednesday",
+   "listed_as": "The Wednesday"
+  },
+  {
+   "season": "1929-30",
+   "winner": "Sheffield Wednesday"
+  },
+  {
+   "season": "1930-31",
+   "winner": "Arsenal"
+  },
+  {
+   "season": "1931-32",
+   "winner": "Everton"
+  },
+  {
+   "season": "1932-33",
+   "winner": "Arsenal"
+  },
+  {
+   "season": "1933-34",
+   "winner": "Arsenal"
+  },
+  {
+   "season": "1934-35",
+   "winner": "Arsenal"
+  },
+  {
+   "season": "1935-36",
+   "winner": "Sunderland"
+  },
+  {
+   "season": "1936-37",
+   "winner": "Manchester City"
+  },
+  {
+   "season": "1937-38",
+   "winner": "Arsenal"
+  },
+  {
+   "season": "1938-39",
+   "winner": "Everton"
+  },
+  {
+   "season": "1946-47",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1947-48",
+   "winner": "Arsenal"
+  },
+  {
+   "season": "1948-49",
+   "winner": "Portsmouth"
+  },
+  {
+   "season": "1949-50",
+   "winner": "Portsmouth"
+  },
+  {
+   "season": "1950-51",
+   "winner": "Tottenham Hotspur"
+  },
+  {
+   "season": "1951-52",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "1952-53",
+   "winner": "Arsenal"
+  },
+  {
+   "season": "1953-54",
+   "winner": "Wolverhampton Wanderers"
+  },
+  {
+   "season": "1954-55",
+   "winner": "Chelsea"
+  },
+  {
+   "season": "1955-56",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "1956-57",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "1957-58",
+   "winner": "Wolverhampton Wanderers"
+  },
+  {
+   "season": "1958-59",
+   "winner": "Wolverhampton Wanderers"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Burnley"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Tottenham Hotspur"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Ipswich Town"
+  },
+  {
+   "season": "1962-63",
+   "winner": "Everton"
+  },
+  {
+   "season": "1963-64",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Manchester City"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Leeds United"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Everton"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Arsenal"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Derby County"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Leeds United"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Derby County"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1977-78",
+   "winner": "Nottingham Forest"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Aston Villa"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Everton"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Everton"
+  },
+  {
+   "season": "1987-88",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Arsenal"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Arsenal"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Leeds United"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Blackburn Rovers"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Arsenal"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Arsenal"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Arsenal"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Chelsea"
+  },
+  {
+   "season": "2005-06",
+   "winner": "Chelsea"
+  },
+  {
+   "season": "2006-07",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "2008-09",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Chelsea"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Manchester City"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Manchester United"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Manchester City"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Chelsea"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Leicester City"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Chelsea"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Manchester City"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Manchester City"
+  },
+  {
+   "season": "2019-20",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Manchester City"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Manchester City"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Manchester City"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Manchester City"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Liverpool"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Arsenal"
+  }
+ ],
+ "spain_league": [
+  {
+   "season": "1929",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1929-30",
+   "winner": "Athletic Bilbao"
+  },
+  {
+   "season": "1930-31",
+   "winner": "Athletic Bilbao"
+  },
+  {
+   "season": "1931-32",
+   "winner": "Real Madrid",
+   "listed_as": "Madrid FC"
+  },
+  {
+   "season": "1932-33",
+   "winner": "Real Madrid",
+   "listed_as": "Madrid FC"
+  },
+  {
+   "season": "1933-34",
+   "winner": "Athletic Bilbao"
+  },
+  {
+   "season": "1934-35",
+   "winner": "Real Betis"
+  },
+  {
+   "season": "1935-36",
+   "winner": "Athletic Bilbao"
+  },
+  {
+   "season": "1939-40",
+   "winner": "Atlético Madrid",
+   "listed_as": "Atlético Aviación"
+  },
+  {
+   "season": "1940-41",
+   "winner": "Atlético Madrid",
+   "listed_as": "Atlético Aviación"
+  },
+  {
+   "season": "1941-42",
+   "winner": "Valencia"
+  },
+  {
+   "season": "1942-43",
+   "winner": "Athletic Bilbao"
+  },
+  {
+   "season": "1943-44",
+   "winner": "Valencia"
+  },
+  {
+   "season": "1944-45",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1945-46",
+   "winner": "Sevilla"
+  },
+  {
+   "season": "1946-47",
+   "winner": "Valencia"
+  },
+  {
+   "season": "1947-48",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1948-49",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1949-50",
+   "winner": "Atlético Madrid"
+  },
+  {
+   "season": "1950-51",
+   "winner": "Atlético Madrid"
+  },
+  {
+   "season": "1951-52",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1952-53",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1953-54",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1954-55",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1955-56",
+   "winner": "Athletic Bilbao"
+  },
+  {
+   "season": "1956-57",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1957-58",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1958-59",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1962-63",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1963-64",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Atlético Madrid"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Atlético Madrid"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Valencia"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Atlético Madrid"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Atlético Madrid"
+  },
+  {
+   "season": "1977-78",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Real Sociedad"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Real Sociedad"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Athletic Bilbao"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Athletic Bilbao"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1987-88",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Atlético Madrid"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Deportivo La Coruña"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Valencia"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Valencia"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "2005-06",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "2006-07",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "2008-09",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Atlético Madrid"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "2019-20",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Atlético Madrid"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Real Madrid"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Barcelona"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Barcelona"
+  }
+ ],
+ "italy_league": [
+  {
+   "season": "1898",
+   "winner": "Genoa"
+  },
+  {
+   "season": "1899",
+   "winner": "Genoa"
+  },
+  {
+   "season": "1900",
+   "winner": "Genoa"
+  },
+  {
+   "season": "1901",
+   "winner": "Milan"
+  },
+  {
+   "season": "1902",
+   "winner": "Genoa"
+  },
+  {
+   "season": "1903",
+   "winner": "Genoa"
+  },
+  {
+   "season": "1904",
+   "winner": "Genoa"
+  },
+  {
+   "season": "1905",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1906",
+   "winner": "Milan"
+  },
+  {
+   "season": "1907",
+   "winner": "Milan"
+  },
+  {
+   "season": "1908",
+   "winner": "Pro Vercelli"
+  },
+  {
+   "season": "1909",
+   "winner": "Pro Vercelli"
+  },
+  {
+   "season": "1909-10",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "1910-11",
+   "winner": "Pro Vercelli"
+  },
+  {
+   "season": "1911-12",
+   "winner": "Pro Vercelli"
+  },
+  {
+   "season": "1912-13",
+   "winner": "Pro Vercelli"
+  },
+  {
+   "season": "1913-14",
+   "winner": "Casale"
+  },
+  {
+   "season": "1914-15",
+   "winner": "Genoa"
+  },
+  {
+   "season": "1919-20",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "1920-21",
+   "winner": "Pro Vercelli"
+  },
+  {
+   "season": "1921-22",
+   "winner": "Novese",
+   "note": "FIGC championship (two federations that season)"
+  },
+  {
+   "season": "1921-22",
+   "winner": "Pro Vercelli",
+   "note": "CCI championship (two federations that season)"
+  },
+  {
+   "season": "1922-23",
+   "winner": "Genoa"
+  },
+  {
+   "season": "1923-24",
+   "winner": "Genoa"
+  },
+  {
+   "season": "1924-25",
+   "winner": "Bologna"
+  },
+  {
+   "season": "1925-26",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1926-27",
+   "winner": null
+  },
+  {
+   "season": "1927-28",
+   "winner": "Torino"
+  },
+  {
+   "season": "1928-29",
+   "winner": "Bologna"
+  },
+  {
+   "season": "1929-30",
+   "winner": "Internazionale",
+   "listed_as": "Ambrosiana-Inter"
+  },
+  {
+   "season": "1930-31",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1931-32",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1932-33",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1933-34",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1934-35",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1935-36",
+   "winner": "Bologna"
+  },
+  {
+   "season": "1936-37",
+   "winner": "Bologna"
+  },
+  {
+   "season": "1937-38",
+   "winner": "Internazionale",
+   "listed_as": "Ambrosiana-Inter"
+  },
+  {
+   "season": "1938-39",
+   "winner": "Bologna"
+  },
+  {
+   "season": "1939-40",
+   "winner": "Internazionale",
+   "listed_as": "Ambrosiana-Inter"
+  },
+  {
+   "season": "1940-41",
+   "winner": "Bologna"
+  },
+  {
+   "season": "1941-42",
+   "winner": "Roma"
+  },
+  {
+   "season": "1942-43",
+   "winner": "Torino"
+  },
+  {
+   "season": "1944",
+   "winner": null,
+   "note": "Campionato Alta Italia (wartime); Spezia's later honorary recognition is not an official title"
+  },
+  {
+   "season": "1945-46",
+   "winner": "Torino"
+  },
+  {
+   "season": "1946-47",
+   "winner": "Torino"
+  },
+  {
+   "season": "1947-48",
+   "winner": "Torino"
+  },
+  {
+   "season": "1948-49",
+   "winner": "Torino"
+  },
+  {
+   "season": "1949-50",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1950-51",
+   "winner": "Milan"
+  },
+  {
+   "season": "1951-52",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1952-53",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "1953-54",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "1954-55",
+   "winner": "Milan"
+  },
+  {
+   "season": "1955-56",
+   "winner": "Fiorentina"
+  },
+  {
+   "season": "1956-57",
+   "winner": "Milan"
+  },
+  {
+   "season": "1957-58",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1958-59",
+   "winner": "Milan"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Milan"
+  },
+  {
+   "season": "1962-63",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "1963-64",
+   "winner": "Bologna"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Milan"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Fiorentina"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Cagliari"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Lazio"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Torino"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1977-78",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Milan"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Roma"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Hellas Verona"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Napoli"
+  },
+  {
+   "season": "1987-88",
+   "winner": "Milan"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Napoli"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Sampdoria"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Milan"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Milan"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Milan"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Milan"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Juventus"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Milan"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Lazio"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Roma"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Juventus"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Juventus"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Milan"
+  },
+  {
+   "season": "2004-05",
+   "winner": null
+  },
+  {
+   "season": "2005-06",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "2006-07",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "2008-09",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Milan"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Juventus"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Juventus"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Juventus"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Juventus"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Juventus"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Juventus"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Juventus"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Juventus"
+  },
+  {
+   "season": "2019-20",
+   "winner": "Juventus"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Milan"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Napoli"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Internazionale"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Napoli"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Internazionale"
+  }
+ ],
+ "germany_league": [
+  {
+   "season": "1903",
+   "winner": "VfB Leipzig"
+  },
+  {
+   "season": "1904",
+   "winner": null
+  },
+  {
+   "season": "1905",
+   "winner": "Union 92 Berlin"
+  },
+  {
+   "season": "1906",
+   "winner": "VfB Leipzig"
+  },
+  {
+   "season": "1907",
+   "winner": "Freiburger FC"
+  },
+  {
+   "season": "1908",
+   "winner": "Viktoria Berlin"
+  },
+  {
+   "season": "1909",
+   "winner": "Phönix Karlsruhe"
+  },
+  {
+   "season": "1910",
+   "winner": "Karlsruher FV"
+  },
+  {
+   "season": "1911",
+   "winner": "Viktoria Berlin"
+  },
+  {
+   "season": "1912",
+   "winner": "Holstein Kiel"
+  },
+  {
+   "season": "1913",
+   "winner": "VfB Leipzig"
+  },
+  {
+   "season": "1914",
+   "winner": "SpVgg Fürth"
+  },
+  {
+   "season": "1920",
+   "winner": "1. FC Nürnberg"
+  },
+  {
+   "season": "1921",
+   "winner": "1. FC Nürnberg"
+  },
+  {
+   "season": "1922",
+   "winner": null
+  },
+  {
+   "season": "1923",
+   "winner": "Hamburger SV"
+  },
+  {
+   "season": "1924",
+   "winner": "1. FC Nürnberg"
+  },
+  {
+   "season": "1925",
+   "winner": "1. FC Nürnberg"
+  },
+  {
+   "season": "1926",
+   "winner": "SpVgg Fürth"
+  },
+  {
+   "season": "1927",
+   "winner": "1. FC Nürnberg"
+  },
+  {
+   "season": "1928",
+   "winner": "Hamburger SV"
+  },
+  {
+   "season": "1929",
+   "winner": "SpVgg Fürth"
+  },
+  {
+   "season": "1930",
+   "winner": "Hertha BSC"
+  },
+  {
+   "season": "1931",
+   "winner": "Hertha BSC"
+  },
+  {
+   "season": "1932",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1933",
+   "winner": "Fortuna Düsseldorf"
+  },
+  {
+   "season": "1934",
+   "winner": "Schalke 04"
+  },
+  {
+   "season": "1935",
+   "winner": "Schalke 04"
+  },
+  {
+   "season": "1936",
+   "winner": "1. FC Nürnberg"
+  },
+  {
+   "season": "1937",
+   "winner": "Schalke 04"
+  },
+  {
+   "season": "1938",
+   "winner": "Hannover 96"
+  },
+  {
+   "season": "1939",
+   "winner": "Schalke 04"
+  },
+  {
+   "season": "1940",
+   "winner": "Schalke 04"
+  },
+  {
+   "season": "1941",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1942",
+   "winner": "Schalke 04"
+  },
+  {
+   "season": "1943",
+   "winner": "Dresdner SC"
+  },
+  {
+   "season": "1944",
+   "winner": "Dresdner SC"
+  },
+  {
+   "season": "1948",
+   "winner": "1. FC Nürnberg"
+  },
+  {
+   "season": "1949",
+   "winner": "VfR Mannheim"
+  },
+  {
+   "season": "1950",
+   "winner": "VfB Stuttgart"
+  },
+  {
+   "season": "1951",
+   "winner": "1. FC Kaiserslautern"
+  },
+  {
+   "season": "1952",
+   "winner": "VfB Stuttgart"
+  },
+  {
+   "season": "1953",
+   "winner": "1. FC Kaiserslautern"
+  },
+  {
+   "season": "1954",
+   "winner": "Hannover 96"
+  },
+  {
+   "season": "1955",
+   "winner": "Rot-Weiss Essen"
+  },
+  {
+   "season": "1956",
+   "winner": "Borussia Dortmund"
+  },
+  {
+   "season": "1957",
+   "winner": "Borussia Dortmund"
+  },
+  {
+   "season": "1958",
+   "winner": "Schalke 04"
+  },
+  {
+   "season": "1959",
+   "winner": "Eintracht Frankfurt"
+  },
+  {
+   "season": "1960",
+   "winner": "Hamburger SV"
+  },
+  {
+   "season": "1961",
+   "winner": "1. FC Nürnberg"
+  },
+  {
+   "season": "1962",
+   "winner": "1. FC Köln"
+  },
+  {
+   "season": "1963",
+   "winner": "Borussia Dortmund"
+  },
+  {
+   "season": "1963-64",
+   "winner": "1. FC Köln"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Werder Bremen"
+  },
+  {
+   "season": "1965-66",
+   "winner": "TSV 1860 Munich"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Eintracht Braunschweig"
+  },
+  {
+   "season": "1967-68",
+   "winner": "1. FC Nürnberg"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Borussia Mönchengladbach"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Borussia Mönchengladbach"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Borussia Mönchengladbach"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Borussia Mönchengladbach"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Borussia Mönchengladbach"
+  },
+  {
+   "season": "1977-78",
+   "winner": "1. FC Köln"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Hamburger SV"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Hamburger SV"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Hamburger SV"
+  },
+  {
+   "season": "1983-84",
+   "winner": "VfB Stuttgart"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1987-88",
+   "winner": "Werder Bremen"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1990-91",
+   "winner": "1. FC Kaiserslautern"
+  },
+  {
+   "season": "1991-92",
+   "winner": "VfB Stuttgart"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Werder Bremen"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Borussia Dortmund"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Borussia Dortmund"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1997-98",
+   "winner": "1. FC Kaiserslautern"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Borussia Dortmund"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Werder Bremen"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2005-06",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2006-07",
+   "winner": "VfB Stuttgart"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2008-09",
+   "winner": "VfL Wolfsburg"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Borussia Dortmund"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Borussia Dortmund"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2019-20",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Bayer Leverkusen"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Bayern Munich"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Bayern Munich"
+  }
+ ],
+ "france_league": [
+  {
+   "season": "1893-94",
+   "winner": "Standard Athletic Club"
+  },
+  {
+   "season": "1894-95",
+   "winner": "Standard Athletic Club"
+  },
+  {
+   "season": "1895-96",
+   "winner": "Club Français"
+  },
+  {
+   "season": "1896-97",
+   "winner": "Standard Athletic Club"
+  },
+  {
+   "season": "1897-98",
+   "winner": "Standard Athletic Club"
+  },
+  {
+   "season": "1898-99",
+   "winner": "Le Havre"
+  },
+  {
+   "season": "1899-00",
+   "winner": "Le Havre"
+  },
+  {
+   "season": "1900-01",
+   "winner": "Standard Athletic Club"
+  },
+  {
+   "season": "1901-02",
+   "winner": "Roubaix"
+  },
+  {
+   "season": "1902-03",
+   "winner": "Roubaix"
+  },
+  {
+   "season": "1903-04",
+   "winner": "Roubaix"
+  },
+  {
+   "season": "1904-05",
+   "winner": "Gallia Club Paris"
+  },
+  {
+   "season": "1905-06",
+   "winner": "Roubaix"
+  },
+  {
+   "season": "1906-07",
+   "winner": "RC Paris"
+  },
+  {
+   "season": "1907-08",
+   "winner": "Roubaix"
+  },
+  {
+   "season": "1908-09",
+   "winner": "Stade Helvétique"
+  },
+  {
+   "season": "1909-10",
+   "winner": "US Tourcoing"
+  },
+  {
+   "season": "1910-11",
+   "winner": "Stade Helvétique"
+  },
+  {
+   "season": "1911-12",
+   "winner": "Saint-Raphaël"
+  },
+  {
+   "season": "1912-13",
+   "winner": "Stade Helvétique"
+  },
+  {
+   "season": "1913-14",
+   "winner": "Olympique Lillois"
+  },
+  {
+   "season": "1918-19",
+   "winner": "Le Havre"
+  },
+  {
+   "season": "1926-27",
+   "winner": "CA Paris"
+  },
+  {
+   "season": "1927-28",
+   "winner": "Stade Français"
+  },
+  {
+   "season": "1928-29",
+   "winner": "Marseille"
+  },
+  {
+   "season": "1932-33",
+   "winner": "Olympique Lillois"
+  },
+  {
+   "season": "1933-34",
+   "winner": "Sète"
+  },
+  {
+   "season": "1934-35",
+   "winner": "Sochaux"
+  },
+  {
+   "season": "1935-36",
+   "winner": "RC Paris"
+  },
+  {
+   "season": "1936-37",
+   "winner": "Marseille"
+  },
+  {
+   "season": "1937-38",
+   "winner": "Sochaux"
+  },
+  {
+   "season": "1938-39",
+   "winner": "Sète"
+  },
+  {
+   "season": "1945-46",
+   "winner": "Lille"
+  },
+  {
+   "season": "1946-47",
+   "winner": "Roubaix–Tourcoing"
+  },
+  {
+   "season": "1947-48",
+   "winner": "Marseille"
+  },
+  {
+   "season": "1948-49",
+   "winner": "Reims"
+  },
+  {
+   "season": "1949-50",
+   "winner": "Bordeaux"
+  },
+  {
+   "season": "1950-51",
+   "winner": "Nice"
+  },
+  {
+   "season": "1951-52",
+   "winner": "Nice"
+  },
+  {
+   "season": "1952-53",
+   "winner": "Reims"
+  },
+  {
+   "season": "1953-54",
+   "winner": "Lille"
+  },
+  {
+   "season": "1954-55",
+   "winner": "Reims"
+  },
+  {
+   "season": "1955-56",
+   "winner": "Nice"
+  },
+  {
+   "season": "1956-57",
+   "winner": "Saint-Étienne"
+  },
+  {
+   "season": "1957-58",
+   "winner": "Reims"
+  },
+  {
+   "season": "1958-59",
+   "winner": "Nice"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Reims"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Monaco"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Reims"
+  },
+  {
+   "season": "1962-63",
+   "winner": "Monaco"
+  },
+  {
+   "season": "1963-64",
+   "winner": "Saint-Étienne"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Nantes"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Nantes"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Saint-Étienne"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Saint-Étienne"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Saint-Étienne"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Saint-Étienne"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Marseille"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Marseille"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Nantes"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Saint-Étienne"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Saint-Étienne"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Saint-Étienne"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Nantes"
+  },
+  {
+   "season": "1977-78",
+   "winner": "Monaco"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Strasbourg"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Nantes"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Saint-Étienne"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Monaco"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Nantes"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Bordeaux"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Bordeaux"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Paris Saint-Germain"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Bordeaux"
+  },
+  {
+   "season": "1987-88",
+   "winner": "Monaco"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Marseille"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Marseille"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Marseille"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Marseille"
+  },
+  {
+   "season": "1992-93",
+   "winner": null
+  },
+  {
+   "season": "1993-94",
+   "winner": "Paris Saint-Germain"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Nantes"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Auxerre"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Monaco"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Lens"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Bordeaux"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Monaco"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Nantes"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Lyon"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Lyon"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Lyon"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Lyon"
+  },
+  {
+   "season": "2005-06",
+   "winner": "Lyon"
+  },
+  {
+   "season": "2006-07",
+   "winner": "Lyon"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Lyon"
+  },
+  {
+   "season": "2008-09",
+   "winner": "Bordeaux"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Marseille"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Lille"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Montpellier"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Paris Saint-Germain"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Paris Saint-Germain"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Paris Saint-Germain"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Paris Saint-Germain"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Monaco"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Paris Saint-Germain"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Paris Saint-Germain"
+  },
+  {
+   "season": "2019-20",
+   "winner": "Paris Saint-Germain"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Lille"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Paris Saint-Germain"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Paris Saint-Germain"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Paris Saint-Germain"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Paris Saint-Germain"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Paris Saint-Germain"
+  }
+ ],
+ "european_cup": [
+  {
+   "season": "1955-56",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "1956-57",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "1957-58",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "1958-59",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Benfica",
+   "country": "Portugal"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Benfica",
+   "country": "Portugal"
+  },
+  {
+   "season": "1962-63",
+   "winner": "Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "1963-64",
+   "winner": "Inter Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Inter Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Celtic",
+   "country": "Scotland"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Manchester United",
+   "country": "England"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Feyenoord",
+   "country": "Netherlands"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Ajax",
+   "country": "Netherlands"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Ajax",
+   "country": "Netherlands"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Ajax",
+   "country": "Netherlands"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Bayern Munich",
+   "country": "West Germany"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Bayern Munich",
+   "country": "West Germany"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Bayern Munich",
+   "country": "West Germany"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Liverpool",
+   "country": "England"
+  },
+  {
+   "season": "1977-78",
+   "winner": "Liverpool",
+   "country": "England"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Nottingham Forest",
+   "country": "England"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Nottingham Forest",
+   "country": "England"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Liverpool",
+   "country": "England"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Aston Villa",
+   "country": "England"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Hamburger SV",
+   "country": "West Germany"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Liverpool",
+   "country": "England"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Juventus",
+   "country": "Italy"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Steaua București",
+   "country": "Romania"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Porto",
+   "country": "Portugal"
+  },
+  {
+   "season": "1987-88",
+   "winner": "PSV Eindhoven",
+   "country": "Netherlands"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Red Star Belgrade",
+   "country": "Yugoslavia"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Barcelona",
+   "country": "Spain"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Marseille",
+   "country": "France"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Ajax",
+   "country": "Netherlands"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Juventus",
+   "country": "Italy"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Borussia Dortmund",
+   "country": "Germany"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Manchester United",
+   "country": "England"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Bayern Munich",
+   "country": "Germany"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Porto",
+   "country": "Portugal"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Liverpool",
+   "country": "England"
+  },
+  {
+   "season": "2005-06",
+   "winner": "Barcelona",
+   "country": "Spain"
+  },
+  {
+   "season": "2006-07",
+   "winner": "Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Manchester United",
+   "country": "England"
+  },
+  {
+   "season": "2008-09",
+   "winner": "Barcelona",
+   "country": "Spain"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Inter Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Barcelona",
+   "country": "Spain"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Chelsea",
+   "country": "England"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Bayern Munich",
+   "country": "Germany"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Barcelona",
+   "country": "Spain"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Liverpool",
+   "country": "England"
+  },
+  {
+   "season": "2019-20",
+   "winner": "Bayern Munich",
+   "country": "Germany"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Chelsea",
+   "country": "England"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Manchester City",
+   "country": "England"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Paris Saint-Germain",
+   "country": "France"
+  }
+ ],
+ "uefa_cup": [
+  {
+   "season": "1971-72",
+   "winner": "Tottenham Hotspur",
+   "country": "England"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Liverpool",
+   "country": "England"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Feyenoord",
+   "country": "Netherlands"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Borussia Mönchengladbach",
+   "country": "West Germany"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Liverpool",
+   "country": "England"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Juventus",
+   "country": "Italy"
+  },
+  {
+   "season": "1977-78",
+   "winner": "PSV Eindhoven",
+   "country": "Netherlands"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Borussia Mönchengladbach",
+   "country": "West Germany"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Eintracht Frankfurt",
+   "country": "West Germany"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Ipswich Town",
+   "country": "England"
+  },
+  {
+   "season": "1981-82",
+   "winner": "IFK Göteborg",
+   "country": "Sweden"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Anderlecht",
+   "country": "Belgium"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Tottenham Hotspur",
+   "country": "England"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Real Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "1986-87",
+   "winner": "IFK Göteborg",
+   "country": "Sweden"
+  },
+  {
+   "season": "1987-88",
+   "winner": "Bayer Leverkusen",
+   "country": "West Germany"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Napoli",
+   "country": "Italy"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Juventus",
+   "country": "Italy"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Inter Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Ajax",
+   "country": "Netherlands"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Juventus",
+   "country": "Italy"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Inter Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Parma",
+   "country": "Italy"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Bayern Munich",
+   "country": "Germany"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Schalke 04",
+   "country": "Germany"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Inter Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Parma",
+   "country": "Italy"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Galatasaray",
+   "country": "Turkey"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Liverpool",
+   "country": "England"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Feyenoord",
+   "country": "Netherlands"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Porto",
+   "country": "Portugal"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Valencia",
+   "country": "Spain"
+  },
+  {
+   "season": "2004-05",
+   "winner": "CSKA Moscow",
+   "country": "Russia"
+  },
+  {
+   "season": "2005-06",
+   "winner": "Sevilla",
+   "country": "Spain"
+  },
+  {
+   "season": "2006-07",
+   "winner": "Sevilla",
+   "country": "Spain"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Zenit Saint Petersburg",
+   "country": "Russia"
+  },
+  {
+   "season": "2008-09",
+   "winner": "Shakhtar Donetsk",
+   "country": "Ukraine"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Atlético Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Porto",
+   "country": "Portugal"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Atlético Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Chelsea",
+   "country": "England"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Sevilla",
+   "country": "Spain"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Sevilla",
+   "country": "Spain"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Sevilla",
+   "country": "Spain"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Manchester United",
+   "country": "England"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Atlético Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Chelsea",
+   "country": "England"
+  },
+  {
+   "season": "2019-20",
+   "winner": "Sevilla",
+   "country": "Spain"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Villarreal",
+   "country": "Spain"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Eintracht Frankfurt",
+   "country": "Germany"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Sevilla",
+   "country": "Spain"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Atalanta",
+   "country": "Italy"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Tottenham Hotspur",
+   "country": "England"
+  }
+ ],
+ "fairs_cup": [
+  {
+   "season": "1955-58",
+   "winner": "Barcelona",
+   "country": "Spain",
+   "listed_as": "Barcelona XI"
+  },
+  {
+   "season": "1958-60",
+   "winner": "Barcelona",
+   "country": "Spain"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Roma",
+   "country": "Italy"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Valencia",
+   "country": "Spain"
+  },
+  {
+   "season": "1962-63",
+   "winner": "Valencia",
+   "country": "Spain"
+  },
+  {
+   "season": "1963-64",
+   "winner": "Zaragoza",
+   "country": "Spain"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Ferencváros",
+   "country": "Hungary"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Barcelona",
+   "country": "Spain"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Dinamo Zagreb",
+   "country": "Yugoslavia"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Leeds United",
+   "country": "England"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Newcastle United",
+   "country": "England"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Arsenal",
+   "country": "England"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Leeds United",
+   "country": "England"
+  }
+ ],
+ "cup_winners_cup": [
+  {
+   "season": "1960-61",
+   "winner": "Fiorentina",
+   "country": "Italy"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Atlético Madrid",
+   "country": "Spain"
+  },
+  {
+   "season": "1962-63",
+   "winner": "Tottenham Hotspur",
+   "country": "England"
+  },
+  {
+   "season": "1963-64",
+   "winner": "Sporting CP",
+   "country": "Portugal"
+  },
+  {
+   "season": "1964-65",
+   "winner": "West Ham United",
+   "country": "England"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Borussia Dortmund",
+   "country": "West Germany"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Bayern Munich",
+   "country": "West Germany"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Slovan Bratislava",
+   "country": "Czechoslovakia"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Manchester City",
+   "country": "England"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Chelsea",
+   "country": "England"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Rangers",
+   "country": "Scotland"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Milan",
+   "country": "Italy"
+  },
+  {
+   "season": "1973-74",
+   "winner": "1. FC Magdeburg",
+   "country": "East Germany"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Dynamo Kyiv",
+   "country": "Soviet Union"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Anderlecht",
+   "country": "Belgium"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Hamburger SV",
+   "country": "West Germany"
+  },
+  {
+   "season": "1977-78",
+   "winner": "Anderlecht",
+   "country": "Belgium"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Barcelona",
+   "country": "Spain"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Valencia",
+   "country": "Spain"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Dinamo Tbilisi",
+   "country": "Soviet Union"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Barcelona",
+   "country": "Spain"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Aberdeen",
+   "country": "Scotland"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Juventus",
+   "country": "Italy"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Everton",
+   "country": "England"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Dynamo Kyiv",
+   "country": "Soviet Union"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Ajax",
+   "country": "Netherlands"
+  },
+  {
+   "season": "1987-88",
+   "winner": "KV Mechelen",
+   "country": "Belgium"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Barcelona",
+   "country": "Spain"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Sampdoria",
+   "country": "Italy"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Manchester United",
+   "country": "England"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Werder Bremen",
+   "country": "Germany"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Parma",
+   "country": "Italy"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Arsenal",
+   "country": "England"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Zaragoza",
+   "country": "Spain"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Paris Saint-Germain",
+   "country": "France"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Barcelona",
+   "country": "Spain"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Chelsea",
+   "country": "England"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Lazio",
+   "country": "Italy"
+  }
+ ],
+ "conference_league": [
+  {
+   "season": "2021-22",
+   "winner": "Roma",
+   "country": "Italy"
+  },
+  {
+   "season": "2022-23",
+   "winner": "West Ham United",
+   "country": "England"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Olympiacos",
+   "country": "Greece"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Chelsea",
+   "country": "England"
+  }
+ ]
+}
