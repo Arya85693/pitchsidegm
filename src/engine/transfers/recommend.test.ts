@@ -4,6 +4,7 @@ import { syntheticSnapshot } from "../testing/synthetic";
 import { negotiationTerms, termsCache } from "./market";
 import { recommendSignings, stillImproving, UNIT_POSITIONS } from "./recommend";
 import { overall } from "../ratings";
+import { systemFit } from "../managers";
 
 function world(seed = 3) {
   const snap = syntheticSnapshot(2, 8, seed);
@@ -14,6 +15,17 @@ const keepers = (w: ReturnType<typeof world>, clubId: string) =>
   Object.values(w.players).filter((p) => p.clubId === clubId && p.positions[0] === "GK");
 
 describe("chief scout's recommendations", () => {
+  it("never suggests a poor fit for your system", () => {
+    const w = world();
+    expect(w.managers).toBeTruthy();
+    const me = w.clubs[w.meta.userClubId];
+    me.tactics = { ...me.tactics, pressing: "high", tempo: "fast" };
+    const rec = recommendSignings(w);
+    const ids = rec.needs.flatMap((n) => [...n.targets, ...(n.stretch ?? []), ...(n.later ?? [])].map((x) => x.playerId));
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) expect(systemFit(w, w.players[id], me.id, false)).toBeGreaterThan(-0.15);
+  });
+
   it("only reads the world, and gives the same answer twice", () => {
     const w = world();
     const before = JSON.stringify(w);

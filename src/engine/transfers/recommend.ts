@@ -52,7 +52,9 @@ export const RECOMMEND_TUNING = {
   youngAge: 23,
   youngRoom: 3,
   /** A perfect fit with your tactics counts like this many rating points (managers.ts systemFit). */
-  fitRating: 3,
+  fitRating: 4,
+  /** Nobody is suggested below this fit (OK or better: managers.ts fitLabel). */
+  minFit: -0.15,
   /** Over-budget targets: asking price up to this multiple of the budget (or the budget plus `stretchPlus`), and how many to show. */
   stretchBudget: 4,
   stretchPlus: 25_000_000,
@@ -422,7 +424,10 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
       // likeliest value for money first.
       .filter((o) => !o.p.clubId || o.p.value <= stretchMax)
       // Fit counts from the start, so a player made for the system isn't cut before he is looked at.
-      .map((o) => ({ ...o, sys: world.managers ? systemFit(world, o.p, clubId, false) * t.fitRating : 0 }))
+      .map((o) => ({ ...o, fit: world.managers ? systemFit(world, o.p, clubId, false) : 0 }))
+      // A poor fit for your system is never suggested.
+      .filter((o) => o.fit > t.minFit)
+      .map((o) => ({ ...o, sys: o.fit * t.fitRating }))
       .map((o) => ({ ...o, pre: role ? benchWorth(o.rating - need.target + o.sys, o.age, o.p.clubId ? o.p.value : 0, 0) : worth(o.rating - unit.weakest + o.sys, o.age, o.p.potential - o.rating, o.p.clubId ? o.p.value : 0, 0) }))
       .sort((a, b) => b.pre - a.pre)
       .slice(0, t.shortlist);
@@ -432,7 +437,7 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
     for (const o of options) {
       const terms = negotiationTerms(world, o.p.id, clubId, cache);
       if (terms.refuses) continue;
-      const fit = world.managers ? Math.round(systemFit(world, o.p, clubId, false) * 100) / 100 : 0;
+      const fit = Math.round(o.fit * 100) / 100;
       // A player who suits the system is worth a little more than his rating says; one who is
       // often injured, less.
       const record = injuryRecord(o.p, date);

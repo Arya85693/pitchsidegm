@@ -373,7 +373,8 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
     - full-backs half a year earlier;
     - wingers and attacking midfielders 1 year earlier.
   - **Longevity.** Every player has a hidden longevity trait: years by which his decline comes later or earlier, with a spread of 2 years. For real players it is read from their record: a regular at 36 is a slow ager (Modrić +5.8, Giroud +5.5). Nobody is set by hand.
-  - **Modifiers:** professionalism; playing time for under-24s (+1 for half the minutes, −0.8 for almost none); average match rating; and how well a new signing settled (his hidden fit × 20 points).
+  - **Modifiers:** professionalism; playing time for under-24s (+1 for half the minutes, −0.8 for almost none); the season he had; and how well a new signing settled (his hidden fit × 20 points).
+  - **The season he had** counts at any age and any level, even at his ceiling. His average match rating is compared with what is normal for his rating at his position (match ratings run higher for some positions than others), in standard deviations: each one above adds 1.3 points, each one below takes 1.3 away, from −1.5 to +2.5, in full from 25 games (in part from 10) and half for players 23 and under, whose minutes already count. A standout season holds off the decline, as real ratings do: Lewandowski rose at 33 after 41 goals, Benzema at 34, Salah at 32. In a simulated season, 29- to 32-year-olds with a standout season (1.5 deviations or more) went from losing 0.7 on average to gaining about 1; a 39-goal season at 30 now lifts a 91 to 92 instead of dropping him to 90.
   - **No big jump without the season to back it up.** A summer's rise is capped by the season he had (average match rating and appearances, all competitions):
 
     | Season | 22 and over | 21 and under |
@@ -383,6 +384,8 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
     | Very good: 7.0+ over 20+ games | +3 | +4 |
     | A regular's ordinary season: 6.6+ over 15+ games | +2 | +3 |
     | Little football | +1 | +1 (+2 at 19 or under) |
+
+    From 29 a rise is at most +2.
 
     A full-back with 32 ordinary games goes from 78 to 80 at most; a teenager who is already one of the best players in the world (Yamal) can climb from the 70s to 90 in two or three seasons. Academy prospects rated 62 or more rise at most 5 a year until they play first-team football. The yearly correction that keeps ratings on today's scale (below) isn't counted as growth. Luck adds a spread of 1.2 points a year for young players.
   - Growth slows near the player's potential. Dribbling and pace fade first, then stamina; passing, vision and positioning barely fade.
@@ -507,7 +510,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 
 **Youth trust:** a manager who trusts youth picks players of 21 or under as if they were up to 6% better than they are.
 
-**System fit.** How a player's attributes suit his manager's style: pressing wants stamina, pace and tackling; possession wants passing, vision and composure; direct play wants pace, strength and long passing; keepers are judged on distribution and sweeping only. A small hidden chemistry between each player and each manager is added. Fit runs from Ideal to Bad and moves his match level by up to 4% either way. Your club is judged on your own tactics. Fit shows on the player page, the squad list, the scout's targets and search, and in talks, and both the scout and computer clubs pay for it: a perfect fit counts like 3 rating points from the first cut of candidates, and the scout's fee advice lets you pay up to 15% more for a perfect fit (15% less for the worst) before he calls it poor value. A balanced style favours nobody, so fit only separates players once your tactics lean towards pressing, possession or direct play.
+**System fit.** How a player's attributes suit his manager's style: pressing wants stamina, pace and tackling; possession wants passing, vision and composure; direct play wants pace, strength and long passing; keepers are judged on distribution and sweeping only. A small hidden chemistry between each player and each manager is added. Fit runs from Ideal to Bad and moves his match level by up to 4% either way. Your club is judged on your own tactics. Fit shows on the player page, the squad list, the scout's targets and search, and in talks, and both the scout and computer clubs pay for it: a perfect fit counts like 4 rating points from the first cut of candidates, the scout never suggests a Poor or Bad fit, and the scout's fee advice lets you pay up to 15% more for a perfect fit (15% less for the worst) before he calls it poor value. A balanced style favours nobody, so fit only separates players once your tactics lean towards pressing, possession or direct play.
 
 **Boards and sackings.** Each board expects the finish that its squad's strength ranks in the league (the average of its best 14). After five league games, every Monday, the board weighs:
 - how far the team is from that place, as a share of the league;

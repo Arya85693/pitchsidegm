@@ -21,7 +21,7 @@ It belongs to the same genre as Basketball GM (a fast, browser-based management 
 | Player ratings | Their scouts' opinions | Their own ratings | **Calculated from real match statistics** |
 | Real world after you start | Frozen | Frozen | **Live: real sanctions, takeovers and rumours reach your save** |
 | Scouting | Menus and filters | Basic | **Plain-English search ("LB under 23 under €10M") and similar-player search** |
-| Match view | 2D/3D engine | 3D game or a simple sim | **2D tactical view: watch, skip, pause, make subs** |
+| Match view | 2D/3D engine | 3D game or a simple sim | **2D tactical view: watch, skip, pause, make subs on a team screen** |
 
 ### The core ideas
 
@@ -34,10 +34,10 @@ It belongs to the same genre as Basketball GM (a fast, browser-based management 
 
 ## 2. How you play
 
-1. **New game.** Pick a league and a club, then choose how to start:
+1. **New game.** Choose how to start, pick a league and a club, then create your manager (name, nationality, age, background, style). The two starts:
    - **Start of Season:** summer 2026 with the current real squads and the full fixture list, the way FC and FIFA career modes start.
    - **Live (point in time):** today's real league table, points and remaining fixtures, plus every current injury.
-2. **Each matchday.** Pick your line-up and tactics. Then either watch the match in the 2D tactical view (with the option to skip to the end, pause, or make subs) or simulate it instantly.
+2. **Each matchday.** Pick your line-up and tactics. Then either watch the match in the 2D tactical view (with the option to skip to the end, pause, or make subs and tactical changes; the assistant's suggestions pop up without stopping the match) or simulate it instantly.
 3. **Between matches.** Scout and sign players, handle contracts, read the news centre, and keep the board happy.
 4. **End of season.** Prize money, promotion and relegation, player development, retirement and moves abroad, and the academies: promotions, releases and a new intake. Then the next season.
 
@@ -218,7 +218,7 @@ Each phase ends with a check that has to pass ("Done when"), a detailed report i
   - A scoreboard, clock, and momentum bar.
   - An event feed.
   - Play, 2× and 4× speed, skip to the end, and pause.
-  - Subs and tactics changes while paused, which take effect immediately in the engine.
+  - Subs and tactics changes, which take effect immediately in the engine. (Later: a team screen on a pitch, pop-up suggestions, real bench sizes and the 3-stoppage rule.)
 - **Done when:** a match can be watched from start to finish, and a sub made mid-match changes the simulation from that point on.
 
 #### Phase 6: Scouting
@@ -232,7 +232,7 @@ Each phase ends with a check that has to pass ("Done when"), a detailed report i
 
 #### Phase 7: Development and personalities
 - **Build:**
-  - Season-by-season growth toward potential, driven by age, minutes played and professionalism.
+  - Season-by-season growth toward potential, driven by age, minutes played, professionalism and the season he had.
   - Decline after the early thirties.
   - Retirement.
   - A youth intake of generated players each year, whose quality depends on the club's academy.
@@ -370,3 +370,4 @@ python -m pytest pipeline/tests
 | Update | ✅ Done: anger in talks that grows with how far below the price a bid is (a lowball still gets a counter, getting close barely registers); a team screen for live substitutions on a pitch where players swap places, with ratings in each spot and best positions; suggestions that pop up during the match without stopping it; players out of position play below themselves | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: substitutes named by each competition's real rules (9, 12 in LaLiga, LaLiga2, Serie B and Europe, 15 in Serie A, 7 in Ligue 2) and the 3-stoppage limit on substitutions for your side too, half-time free | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: system fit in the scout's recommendations from the first cut, in his fee advice (worth up to 15% more or less to you) and in the scout search | [How the world works](docs/How%20the%20World%20Works.md) |
+| Update | ✅ Done: the season a player had counts in his summer rating change at any age (measured against players of his position and rating, so a 31-goal season at 30 no longer ends in a drop; a rise from 29 is at most +2), and the scout never suggests a Poor or Bad fit | [How the world works](docs/How%20the%20World%20Works.md) |

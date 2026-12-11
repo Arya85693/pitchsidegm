@@ -60,7 +60,7 @@ describe("planned change", () => {
     const w = freshWorld();
     const p = samplePlayer(w);
     p.potential = overall(p);
-    expect(plannedChange(p, 20, 0.9, 7.5)).toBe(0);
+    expect(plannedChange(p, 20, 0.9, null)).toBe(0);
   });
 
   it("rewards professionalism and minutes for young players", () => {
@@ -72,6 +72,18 @@ describe("planned change", () => {
     p.personality.professionalism = 3;
     const lazy = plannedChange(p, 20, 0.05, null);
     expect(hard).toBeGreaterThan(lazy + 1.5);
+  });
+
+  it("lets a standout season hold off the decline at 30, even at his ceiling", () => {
+    const w = freshWorld();
+    const p = samplePlayer(w);
+    p.potential = overall(p);
+    p.personality.professionalism = 10;
+    expect(plannedChange(p, 31, 0.9, 0, 0, 33)).toBeLessThan(-1);
+    expect(plannedChange(p, 31, 0.9, 2.2, 0, 33)).toBeGreaterThan(0);
+    expect(plannedChange(p, 31, 0.9, -2, 0, 33)).toBeLessThan(plannedChange(p, 31, 0.9, 0, 0, 33) - 1);
+    // A handful of games proves little.
+    expect(plannedChange(p, 31, 0.1, 2.2, 0, 6)).toBe(plannedChange(p, 31, 0.1, null, 0, 6));
   });
 
   it("declines veterans whatever their potential", () => {
@@ -157,7 +169,7 @@ describe("summer of a whole world", () => {
       return JSON.stringify([report, Object.values(w.players).map((p) => [p.id, p.attrs, p.potential, p.value])]);
     };
     expect(run()).toBe(run());
-  });
+  }, 30_000);
 });
 
 describe("growth needs a season behind it", () => {

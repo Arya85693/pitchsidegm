@@ -63,7 +63,7 @@ Starting from the curve value:
 
 - **Professionalism** (1–20): each point above or below 10 adds or removes 0.12 a year. A model professional (18) gains about 1 point a year more than an average player; a lazy one (3) loses about 0.8.
 - **Minutes**, for players aged 23 and under: playing at least half the league minutes adds 1.0. Players aged 20–23 who play under 10% lose 0.8. (Teenagers aren't punished, because in real life they develop in academy and youth matches.)
-- **Form**: an average match rating of 7.0 or more adds 0.5; under 6.3 takes 0.5 away.
+- **Form** (as first built: an average match rating of 7.0 or more added 0.5, under 6.3 took 0.5 away). Later replaced by the season he had, measured against players of his position and rating and added after the brakes below, so it counts at any age; see "The season he had" in [How the World Works](How%20the%20World%20Works.md).
 
 If the total is positive, two brakes apply:
 

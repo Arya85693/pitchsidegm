@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 **Result:** Done. You can watch your own match on an animated 2D pitch, pause it, change speed (1×, 2×, 4×, 8×), skip to the end, make substitutions and change tactics while paused. The finished match is handed to the season loop exactly as if it had been simulated. Two things are still open: no automated test proves that a sub changes the result, and a match you leave half-way is not saved (see section 10).
 
+**Changed since:** the two-column substitutions panel became a team screen on a pitch (tap to swap places or bring a sub on, ratings in each spot, best positions, the assistant's note on each player), suggestions pop up without stopping the match, players out of position play below themselves, the 3-stoppage rule applies to you, and the bench follows each competition's rules. See [How the World Works](How%20the%20World%20Works.md).
+
 Phases 2 to 4 gave the game a match engine, a season loop and a web app. On match day there were two buttons, "Quick sim" and "Watch match", and only the first did anything interesting. This phase builds the second: a broadcast-style screen where 22 dots and a ball move across a pitch, a clock ticks, commentary scrolls, and you can step in.
 
 The key idea is simple. **The live view does not replay a recording. It runs the real match engine itself, one step at a time, and draws each step.** That is why a substitution works: you are changing the same match state the engine is about to read.
@@ -363,7 +365,7 @@ The simulator passed to `playDay` is a small wrapper. For your fixture it return
 - **Leaving mid-match throws the match away.** The match state lives only in the page. If you navigate away or refresh, nothing is saved, and the fixture is still unplayed. Coming back starts it again from kick-off with the same seed. That also means you could replay the first half until you like it, which a stricter game would prevent by saving the state or the seed position.
 - **Watching and quick-simming can give different results** even if you don't touch anything, because your side has no automatic subs in the live view (section 3).
 - **No formation change mid-match** in the UI, although the engine supports it.
-- **The substitution window rule isn't applied to you.** The engine limits automatic subs to 3 windows, but `makeSubstitution` only checks the total of 5. You can make five separate changes at five different moments, which real rules don't allow.
+- ~~**The substitution window rule isn't applied to you.**~~ Fixed later: your changes are limited to 3 stoppages too, with half-time free.
 - **Skip loses added-time labels in the feed.** The lines added on skip show `90'` rather than `90+3'`, because that path formats the minute without `addedTime`.
 - **Dots have no names or numbers.** You can't tell which dot is which player except the one on the ball (via the caption). A hover label or shirt numbers would help.
 - **The ball's height is made up.** The arc is drawn from the distance travelled. The engine doesn't distinguish a lofted pass from a ground pass for drawing.

@@ -161,8 +161,8 @@ describe("the medical record", () => {
 describe("injuries and development", () => {
   it("a young player who misses most of the season grows much less", () => {
     const p = player({ birthDate: "2007-01-01", potential: 88 });
-    const fit = plannedChange(p, 19, 0.6, 7.0, 0);
-    const out = plannedChange(p, 19, 0.6, 7.0, 0.9);
+    const fit = plannedChange(p, 19, 0.6, null, 0);
+    const out = plannedChange(p, 19, 0.6, null, 0.9);
     expect(fit).toBeGreaterThan(0);
     expect(out).toBeLessThan(fit * 0.5);
   });

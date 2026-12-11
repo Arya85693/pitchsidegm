@@ -47,8 +47,18 @@ export const DEVELOPMENT_TUNING = {
    *  (younger ones are still learning in the academy and youth sides). */
   minutesBonus: 1.0,
   minutesPenalty: -0.8,
-  /** Average match rating above 7.0 adds a little; under 6.3 takes a little. */
-  formBonus: 0.5,
+  /**
+   * The season he had, against what is normal for his rating at his position (match ratings run
+   * higher in some positions than others): each standard deviation above it adds this many
+   * overall points, below it takes them away, within these limits. It counts in full from
+   * `formApps` appearances (from 10, in part), and half for players 23 and under, whose minutes
+   * already count. A standout season holds off the decline, as real ratings do: Lewandowski
+   * rose at 33 after 41 goals, Benzema at 34, Salah at 32.
+   */
+  formPerSd: 1.3,
+  formMax: [-1.5, 2.5] as [number, number],
+  formApps: 25,
+  formMinApps: 10,
   /** A signing who settled well (or badly) is rated up (or down) the next summer: his hidden fit
    *  (e.g. +0.07 = 7% better in matches) times this many overall points. A sharp window's signings
    *  become better players and are worth more, the way real over-achievers' squads gain value. */
@@ -93,6 +103,10 @@ export const DEVELOPMENT_TUNING = {
   ],
   /** Little football: at most this (a teenager still learns in the academy and youth sides: one more up to 19). */
   growthCapIdle: 1,
+  /** From this age a great season holds a player up or lifts him a little, never by more than
+   *  this (Benzema and Salah rose 2 in their thirties after their best seasons). */
+  olderFrom: 29,
+  olderCap: 2,
   /** Retirement chance by age when the contract is up or the player has no club. */
   retireChance: { 32: 0.04, 33: 0.08, 34: 0.15, 35: 0.25, 36: 0.38, 37: 0.55, 38: 0.75 } as Record<number, number>,
   /** From 35, players may also stop with a year still left on their deal, at this share of the chance. */
@@ -290,7 +304,7 @@ export function settledFit(p: Player, endYear: number): number {
 export function growthCap(age: number, apps: number, avg: number | null, dual = false): number {
   const t = DEVELOPMENT_TUNING;
   for (const row of t.growthCaps) {
-    if (avg !== null && avg >= row.avg && apps >= row.apps) return age <= 21 ? row.young : row.cap;
+    if (avg !== null && avg >= row.avg && apps >= row.apps) return age <= 21 ? row.young : age >= t.olderFrom ? Math.min(row.cap, t.olderCap) : row.cap;
   }
   // A dual-registered teenager plays youth football: an ordinary season's cap.
   const ordinary = t.growthCaps[t.growthCaps.length - 1];
@@ -302,8 +316,13 @@ export function eliteFactor(ovr: number): number {
   return Math.max(0.1, Math.min(1, (98 - ovr) / 22));
 }
 
-/** The overall change one player is due this summer, before luck. */
-export function plannedChange(p: Player, age: number, share: number, avg: number | null, injuredShare = 0): number {
+/**
+ * The overall change one player is due this summer, before luck. `form` is his season against
+ * the norm for his rating and position, in standard deviations (null with too few games): it
+ * is added after the ceiling and the top-of-the-scale slowdown, which only hold back growth
+ * from age, so a great season counts at any age and any level.
+ */
+export function plannedChange(p: Player, age: number, share: number, form: number | null, injuredShare = 0, apps = 0): number {
   const t = DEVELOPMENT_TUNING;
   const ovr = overall(p);
   let change = expectedChange(age);
@@ -312,16 +331,59 @@ export function plannedChange(p: Player, age: number, share: number, avg: number
     if (share >= 0.5) change += t.minutesBonus;
     else if (share < 0.1 && age >= 20) change += t.minutesPenalty;
   }
-  if (avg !== null) {
-    if (avg >= 7.0) change += t.formBonus;
-    else if (avg < 6.3) change -= t.formBonus;
-  }
   if (change > 0) {
     const room = Math.max(0, Math.min(1, (p.potential - ovr) / t.fullSpeedRoom));
     change *= room * eliteFactor(ovr);
     if (age <= 23) change *= 1 - t.injuryGrowthLoss * Math.min(1, injuredShare);
   }
-  return change;
+  return change + seasonForm(form, apps, age);
+}
+
+/** Overall points from the season he had (see formPerSd). */
+export function seasonForm(form: number | null, apps: number, age: number): number {
+  const t = DEVELOPMENT_TUNING;
+  if (form === null || apps < t.formMinApps) return 0;
+  const weight = Math.min(1, apps / t.formApps) * (age <= 23 ? 0.5 : 1);
+  return Math.max(t.formMax[0], Math.min(t.formMax[1], form * t.formPerSd)) * weight;
+}
+
+/** Position pools for judging a season: positions whose match ratings run alike. */
+const FORM_POOL: Record<Position, string> = {
+  GK: "GK", CB: "CB", LB: "FB", RB: "FB", LWB: "FB", RWB: "FB", DM: "DM", CM: "CM", AM: "AM",
+  LM: "W", RM: "W", LW: "W", RW: "W", ST: "ST",
+};
+
+/**
+ * Each player's season against the norm for his rating at his position, in standard deviations:
+ * within each position pool, average match rating is fitted on overall (players with 10 or more
+ * games), and his distance from that line is divided by the pool's spread.
+ */
+export function seasonPerformance(world: GameWorld, season: string): Map<string, { form: number; apps: number }> {
+  const t = DEVELOPMENT_TUNING;
+  const pools = new Map<string, { id: string; ovr: number; avg: number; apps: number }[]>();
+  for (const p of Object.values(world.players)) {
+    if (p.retired) continue;
+    const rows = p.stats.filter((s) => s.season === season);
+    const apps = rows.reduce((n, s) => n + s.apps, 0);
+    if (apps < t.formMinApps) continue;
+    const avg = rows.reduce((n, s) => n + s.ratingSum, 0) / apps;
+    const key = FORM_POOL[p.positions[0]];
+    let list = pools.get(key);
+    if (!list) pools.set(key, (list = []));
+    list.push({ id: p.id, ovr: overall(p), avg, apps });
+  }
+  const out = new Map<string, { form: number; apps: number }>();
+  for (const list of pools.values()) {
+    if (list.length < 20) continue;
+    const mx = list.reduce((n, x) => n + x.ovr, 0) / list.length;
+    const my = list.reduce((n, x) => n + x.avg, 0) / list.length;
+    const sxx = list.reduce((n, x) => n + (x.ovr - mx) ** 2, 0);
+    const b = sxx > 0 ? list.reduce((n, x) => n + (x.ovr - mx) * (x.avg - my), 0) / sxx : 0;
+    const res = list.map((x) => x.avg - (my + b * (x.ovr - mx)));
+    const sd = Math.sqrt(res.reduce((n, r) => n + r * r, 0) / res.length) || 1;
+    list.forEach((x, i) => out.set(x.id, { form: res[i] / sd, apps: x.apps }));
+  }
+  return out;
 }
 
 /**
@@ -596,6 +658,8 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
   const movedOn: string[] = [];
   const medians = leagueMedians(world);
   const rescale = scaleCorrection(world);
+  // Judged before anyone ages or moves: each player's season against the norm for his rating.
+  const performance = seasonPerformance(world, season);
 
   for (const p of Object.values(world.players)) {
     if (p.retired) continue;
@@ -625,7 +689,8 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
     const onScale = overall(p);
     const seasonFrom = `${endYear - 1}-07-01`;
     const injuredShare = daysInjuredBetween(p, seasonFrom, date) / 300;
-    const planned = plannedChange(p, curveAge(p, age), minutesShare(world, p, season), averageRating(p, season), injuredShare) + settledFit(p, endYear);
+    const perf = performance.get(p.id);
+    const planned = plannedChange(p, curveAge(p, age), minutesShare(world, p, season), perf?.form ?? null, injuredShare, perf?.apps ?? 0) + settledFit(p, endYear);
     const noise = normal(rng, 0, age <= 23 ? t.noiseYoung : t.noiseOld);
     applyChange(p, planned + noise, rng);
     // No big jump without the season to back it up.
