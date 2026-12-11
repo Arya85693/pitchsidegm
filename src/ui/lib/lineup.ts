@@ -10,9 +10,10 @@ import type { UserLineup } from "../../engine/world";
 /**
  * Best XI for a formation. Each slot, hardest to fill first, takes the best remaining
  * available player for that position, using rating in position × a little for condition.
- * Seven of the remaining players fill the bench: a goalkeeper first, then the best others.
+ * The remaining players fill the bench (as many as the competition allows): a goalkeeper first,
+ * then the best others.
  */
-export function autoLineup(players: Player[], formation: Formation, date: string): UserLineup {
+export function autoLineup(players: Player[], formation: Formation, date: string, benchSize = BENCH_SIZE): UserLineup {
   const slots = FORMATIONS[formation];
   const pool = players.filter((p) => isAvailable(p, date));
   const used = new Set<string>();
@@ -41,7 +42,7 @@ export function autoLineup(players: Player[], formation: Formation, date: string
   const gk = rest.filter((p) => p.positions[0] === "GK").sort((a, b) => ratingInPosition(b, "GK") - ratingInPosition(a, "GK"))[0];
   if (gk) bench.push(gk.id);
   for (const p of rest.sort((a, b) => ratingInPosition(b, b.positions[0]) - ratingInPosition(a, a.positions[0]))) {
-    if (bench.length >= 9) break;
+    if (bench.length >= benchSize) break;
     if (!bench.includes(p.id)) bench.push(p.id);
   }
   return { starters, bench };
@@ -79,7 +80,7 @@ export function spotOf(lineup: UserLineup, playerId: string): Spot {
  * match, leaving his place in the XI empty.
  * `target.index` for the bench may be past the end: that means the empty space.
  */
-export function moveInLineup(lineup: UserLineup, playerId: string, target: Spot): UserLineup {
+export function moveInLineup(lineup: UserLineup, playerId: string, target: Spot, benchSize = BENCH_SIZE): UserLineup {
   const starters = [...lineup.starters];
   const bench = [...lineup.bench];
   const from = spotOf(lineup, playerId);
@@ -103,7 +104,7 @@ export function moveInLineup(lineup: UserLineup, playerId: string, target: Spot)
   if (target.kind === "bench" && !occupant) {
     // The bench's empty space.
     if (from.kind === "bench") return lineup;
-    if (bench.length >= BENCH_SIZE) return lineup;
+    if (bench.length >= benchSize) return lineup;
     put(from, "");
     bench.push(playerId);
     return { starters, bench };

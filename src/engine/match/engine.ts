@@ -979,11 +979,27 @@ function substitute(s: MatchState, t: TeamState, out: MatchPlayer, inn: MatchPla
   if (idx >= 0) t.pitch[idx] = inn; else t.pitch.push(inn);
   if (s.carrierId === out.id) s.carrierId = inn.id;
   t.subsUsed++;
-  if (minute !== t.lastSubMinute) t.subWindows++;
+  // Changes at the same moment share a stoppage; half-time doesn't count as one.
+  if (minute !== t.lastSubMinute && s.phase !== "half_time") t.subWindows++;
   t.lastSubMinute = minute;
   s.events.push(ev(s, "sub", t.side, out.id, inn.id));
   s.stoppageCredit += 0.5;
   updateMultipliers(s);
+}
+
+/** Stoppages a side may use for substitutions, half-time not counted (the real rule). */
+export const MAX_STOPPAGES = 3;
+
+/** Whether a substitution now would need a new stoppage, and how many are left. */
+export function stoppages(s: MatchState, side: Side): { used: number; left: number; newOne: boolean } {
+  const t = team(s, side);
+  const newOne = s.phase !== "half_time" && matchMinute(s).minute !== t.lastSubMinute;
+  return { used: t.subWindows, left: Math.max(0, MAX_STOPPAGES - t.subWindows), newOne };
+}
+
+function stoppageBlock(s: MatchState, side: Side): string | null {
+  const st = stoppages(s, side);
+  return st.newOne && st.left <= 0 ? `All ${MAX_STOPPAGES} stoppages for substitutions used: you can still make changes at half-time` : null;
 }
 
 /**
@@ -998,6 +1014,8 @@ export function makeSubstitution(s: MatchState, side: Side, outId: string, inId:
   if (!out || !out.role) return { ok: false, reason: "That player is not on the pitch" };
   const inn = t.players.find((p) => p.id === inId);
   if (!inn || inn.onPitch || inn.enteredAt !== -1 || inn.red) return { ok: false, reason: "That player is not available on the bench" };
+  const block = stoppageBlock(s, side);
+  if (block) return { ok: false, reason: block };
   substitute(s, t, out, inn, out.role);
   return { ok: true };
 }
@@ -1036,6 +1054,8 @@ export function reshape(s: MatchState, side: Side, plan: { playerId: string; slo
   for (const x of ins) if (!bench.some((p) => p.id === x.playerId)) return { ok: false, reason: "That player is not available on the bench" };
   const outs = t.pitch.filter((p) => !ids.has(p.id));
   if (ins.length > s.maxSubs - t.subsUsed) return { ok: false, reason: `Only ${s.maxSubs - t.subsUsed} substitution${s.maxSubs - t.subsUsed === 1 ? "" : "s"} left` };
+  const block = ins.length ? stoppageBlock(s, side) : null;
+  if (block) return { ok: false, reason: block };
   const subs: { outId: string; inId: string }[] = [];
   ins.forEach((x, i) => {
     const out = outs[i];
@@ -1115,7 +1135,7 @@ function autoSubCheck(s: MatchState, t: TeamState): void {
   for (const c of checkpoints) if (minute >= c) cp = c;
   if (cp === 0 || t.lastSubCheck >= cp) return;
   t.lastSubCheck = cp;
-  if (t.subWindows >= 3) return;
+  if (t.subWindows >= MAX_STOPPAGES) return;
   const threshold = cp >= 76 ? 82 : 74;
   const tired = t.pitch.filter((p) => p.role !== "GK" && p.condition < threshold).sort((a, b) => a.condition - b.condition);
   const oppGoals = team(s, other(t.side)).goals;

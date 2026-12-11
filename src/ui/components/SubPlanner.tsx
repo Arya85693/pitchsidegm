@@ -9,7 +9,7 @@
  * made for you; "Best positions" moves the players you have chosen to the spots that suit them.
  */
 import { useMemo, useState } from "react";
-import { FORMATIONS, available, bestSeats, liveRating, playerNote, type Advice } from "../../engine/match";
+import { FORMATIONS, MAX_STOPPAGES, available, bestSeats, liveRating, playerNote, stoppages, type Advice } from "../../engine/match";
 import type { MatchPlayer, MatchState, Side } from "../../engine/match/types";
 import { ratingInPosition } from "../../engine/ratings";
 import type { Position } from "../../engine/types";
@@ -51,7 +51,9 @@ export function SubPlanner({
   const original = new Set(t.pitch.map((p) => p.id));
   const inDraft = new Map(draft.map((x) => [x.playerId, x.slot]));
   const atSlot = new Map(draft.map((x) => [x.slot, x.playerId]));
-  const subsLeft = s.maxSubs - t.subsUsed;
+  const stop = stoppages(s, side);
+  // No stoppage left: no substitutes now (positions can still change), until half-time.
+  const subsLeft = stop.newOne && stop.left <= 0 ? 0 : s.maxSubs - t.subsUsed;
   const incoming = draft.filter((x) => !original.has(x.playerId)).length;
   const bench = available(t).filter((p) => !inDraft.has(p.id));
   const comingOff = t.pitch.filter((p) => !inDraft.has(p.id));
@@ -89,7 +91,7 @@ export function SubPlanner({
     const newcomer = !original.has(onId);
     const leavingNewcomer = !original.has(offId);
     if (newcomer && !leavingNewcomer && incoming >= subsLeft) {
-      setNote(subsLeft === 0 ? "You have no substitutions left." : `Only ${subsLeft} substitution${subsLeft === 1 ? "" : "s"} left.`);
+      setNote(s.maxSubs - t.subsUsed === 0 ? "You have no substitutions left." : subsLeft === 0 ? `All ${MAX_STOPPAGES} stoppages for substitutions are used. You can still move players around, and make substitutions at half-time.` : `Only ${subsLeft} substitution${subsLeft === 1 ? "" : "s"} left.`);
       return;
     }
     setDraft(draft.map((x) => (x.playerId === offId ? { playerId: onId, slot } : x)));
@@ -225,7 +227,9 @@ export function SubPlanner({
           )}
           <dl className="grid grid-cols-2 gap-y-1 text-sm">
             <dt className="text-muted">Substitutions</dt>
-            <dd className="num text-right">{incoming} now · {subsLeft - incoming} left after</dd>
+            <dd className="num text-right">{incoming} now · {s.maxSubs - t.subsUsed - incoming} left after</dd>
+            <dt className="text-muted" title="Substitutions can be made at most 3 times during play; half-time doesn't count, and changes made together count once">Stoppages</dt>
+            <dd className="num text-right">{stop.used} of {MAX_STOPPAGES} used{incoming > 0 && stop.newOne ? " · this uses one" : s.phase === "half_time" ? " · half-time is free" : ""}</dd>
             <dt className="text-muted" title="Average rating of the XI in their spots, allowing for tiredness">Team strength</dt>
             <dd className="num text-right">{before.toFixed(1)}{changed && <> → <span className={after >= before ? "text-pos" : "text-neg"}>{after.toFixed(1)}</span></>}</dd>
           </dl>

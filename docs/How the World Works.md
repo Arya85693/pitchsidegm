@@ -79,7 +79,18 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - The top quarter of each league attack and press high.
   - The bottom tenth sit deep.
   - Everyone else plays balanced.
-- **Substitutions:** tired players come off at 58, 68, 76 and 84 minutes, and a losing side adds an attacker. A side can make 5 substitutions.
+- **Substitutions:** tired players come off at 58, 68, 76 and 84 minutes, and a losing side adds an attacker.
+  - Every side, yours included, makes at most 5 substitutions in at most 3 stoppages during play. Changes made together count as one stoppage, and half-time doesn't count. A player who comes off can't come back, and only named substitutes can come on.
+  - Substitutes a club may name, from each competition's 2025/26 rules:
+
+    | Competition | Substitutes |
+    |---|---|
+    | Premier League, Championship, Bundesliga, 2. Bundesliga, Ligue 1 | 9 |
+    | LaLiga, LaLiga2 (Spanish federation rules), Serie B, European cups | 12 |
+    | Serie A | 15 |
+    | Ligue 2 | 7 |
+
+    A domestic cup uses its country's top division; a play-off its second division.
 - **Watching your match:** at 1× a match lasts about 5 minutes (2× about 3, 4× about 1½, 8× about 45 seconds, or skip to the end).
   - Big moments play slower: attacks in the box, crosses, through balls, shots and penalties run at 60% at 1× and at half speed otherwise. After a goal the picture holds for 2 seconds (1 second at 4× and 8×).
   - At 4× and 8× the commentary keeps only chances, cards, goals, injuries and substitutions.

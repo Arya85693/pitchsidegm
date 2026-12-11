@@ -13,7 +13,8 @@ import type { GameWorld, UserLineup } from "../../engine/world";
 import { useGame, useWorld } from "../../game/GameContext";
 import { Bar, Panel, PlayerLink, PosTag, Rating, StatusTag } from "../components/bits";
 import { money, shortName, wage } from "../lib/format";
-import { BENCH_SIZE, autoLineup, lineupProblems, moveInLineup, spotOf, type Spot } from "../lib/lineup";
+import { autoLineup, lineupProblems, moveInLineup, spotOf, type Spot } from "../lib/lineup";
+import { benchSize } from "../../engine/matchday";
 import { age, available, ovr, squad, userClub } from "../lib/select";
 
 type Tab = "sheet" | "stats" | "list";
@@ -47,8 +48,10 @@ function TeamSheet() {
   const club = userClub(world);
   const players = squad(world, club.id);
   const tactics = club.tactics;
+  // Substitutes the league allows on the team sheet (a European tie allows 12: the first 12 sit).
+  const BENCH = benchSize(world, club.leagueId);
   const lineup = useMemo<UserLineup>(
-    () => world.userLineup ?? autoLineup(players, tactics.formation, world.meta.date),
+    () => world.userLineup ?? autoLineup(players, tactics.formation, world.meta.date, BENCH),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [world],
   );
@@ -67,10 +70,10 @@ function TeamSheet() {
   const saveLineup = (l: UserLineup | null) => run({ type: "setLineup", lineup: l });
   const setTactic = async (patch: Partial<Tactics>) => {
     await run({ type: "setTactics", tactics: { ...tactics, ...patch } });
-    if (patch.formation) await saveLineup(autoLineup(players, patch.formation as Formation, world.meta.date));
+    if (patch.formation) await saveLineup(autoLineup(players, patch.formation as Formation, world.meta.date, BENCH));
   };
   const move = (playerId: string, target: Spot) => {
-    const next = moveInLineup(lineup, playerId, target);
+    const next = moveInLineup(lineup, playerId, target, BENCH);
     setPicked(null);
     if (next !== lineup) saveLineup(next);
   };
@@ -112,7 +115,7 @@ function TeamSheet() {
         title="Tactics"
         action={
           <span className="flex gap-2">
-            <button className="btn text-xs" disabled={busy} onClick={() => saveLineup(autoLineup(players, tactics.formation, world.meta.date))}>Auto pick</button>
+            <button className="btn text-xs" disabled={busy} onClick={() => saveLineup(autoLineup(players, tactics.formation, world.meta.date, BENCH))}>Auto pick</button>
             {world.userLineup && <button className="btn text-xs" disabled={busy} onClick={() => saveLineup(null)}>Assistant picks each match</button>}
           </span>
         }
@@ -167,7 +170,7 @@ function TeamSheet() {
         </Panel>
 
         <div className="grid gap-5 content-start">
-          <Panel title={`Bench · ${lineup.bench.length}/${BENCH_SIZE}`}>
+          <Panel title={`Bench · ${lineup.bench.length}/${BENCH}`}>
             <div
               {...dropProps("bench", { kind: "bench", index: lineup.bench.length })}
               onClick={() => picked && pickedSpot?.kind !== "bench" && tap(null, { kind: "bench", index: lineup.bench.length })}
@@ -182,7 +185,7 @@ function TeamSheet() {
                     onClick={(e) => { e.stopPropagation(); tap(id, { kind: "bench", index: j }); }} />
                 );
               })}
-              {lineup.bench.length < BENCH_SIZE && <p className="px-2 py-1.5 text-xs text-muted">Drop a player here to add him to the bench.</p>}
+              {lineup.bench.length < BENCH && <p className="px-2 py-1.5 text-xs text-muted">Drop a player here to add him to the bench.</p>}
             </div>
           </Panel>
           <Panel title={`Reserves · ${reserves.length}`}>

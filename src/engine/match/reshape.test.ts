@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestSeats, createMatch, positionFit, reshape } from "./engine";
+import { bestSeats, createMatch, makeSubstitution, positionFit, reshape, stoppages } from "./engine";
 import { FORMATIONS } from "./formations";
 import { makeSheet } from "./testkit";
 import type { MatchInput, MatchState } from "./types";
@@ -64,5 +64,32 @@ describe("reshaping the team mid-match", () => {
     const at = bestSeats(s.home.pitch, shuffled, s.home.tactics.formation);
     const slots = FORMATIONS[s.home.tactics.formation];
     for (const p of s.home.pitch) expect(p.positions).toContain(slots[at.get(p.id)!].pos);
+  });
+});
+
+describe("stoppages for substitutions", () => {
+  it("allows three stoppages during play, changes together counting once and half-time free", () => {
+    const s = match();
+    const bench = () => s.home.players.filter((p) => !p.onPitch && p.enteredAt === -1);
+    const outfield = () => s.home.pitch.filter((p) => p.role !== "GK");
+    const subAt = (minute: number, half: 1 | 2, phase: MatchState["phase"]) => {
+      s.half = half;
+      s.phase = phase;
+      s.clock = half === 1 ? minute * 60 : (minute - 46) * 60 + 30;
+      s.elapsed = half === 1 ? s.clock : 45 * 60 + s.clock;
+      return makeSubstitution(s, "home", outfield()[0].id, bench()[0].id);
+    };
+    expect(subAt(20, 1, "first_half").ok).toBe(true);
+    expect(subAt(20, 1, "first_half").ok).toBe(true); // same stoppage
+    expect(stoppages(s, "home").used).toBe(1);
+    expect(subAt(30, 1, "first_half").ok).toBe(true);
+    expect(subAt(40, 1, "first_half").ok).toBe(true);
+    expect(stoppages(s, "home").used).toBe(3);
+    const late = subAt(60, 2, "second_half");
+    expect(late.ok).toBe(false);
+    expect(late.reason).toMatch(/stoppages/);
+    s.phase = "half_time";
+    expect(makeSubstitution(s, "home", outfield()[0].id, bench()[0].id).ok).toBe(true);
+    expect(stoppages(s, "home").used).toBe(3);
   });
 });

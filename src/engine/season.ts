@@ -34,6 +34,7 @@ import { talksDay } from "./transfers/negotiation";
 import { checkPromises } from "./transfers/promises";
 import { injuryNews, injuryStory, leagueMatchStory, postNews, tableFor, userMatchReport, weeklyRoundups } from "./news";
 import { advanceCompetitions, competitionsComplete, createSeasonCompetitions } from "./competitions";
+import { benchSize } from "./matchday";
 import { promoteAndRelegate, startPlayoffs } from "./pyramid";
 
 // ---------------------------------------------------------------------------
@@ -55,6 +56,8 @@ export interface MatchContext {
   form?: (playerId: string) => number;
   /** How much the club's manager favours a player when picking the team (youth trust). Defaults to 1. */
   pick?: (playerId: string, clubId: string) => number;
+  /** Substitutes each club may name (matchday.ts). Defaults to 9. */
+  benchSize?: number;
 }
 
 export interface SimulatedMatch {
@@ -414,6 +417,7 @@ export function matchContext(world: GameWorld, fixture: Fixture, byClub = player
     date,
     form: (id) => matchForm(world, world.players[id], date),
     pick: (id, clubId) => youthPick(world, clubId, world.players[id], date),
+    benchSize: benchSize(world, fixture.competitionId),
   };
 }
 

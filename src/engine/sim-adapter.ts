@@ -26,7 +26,7 @@ function toInput(p: Player & { form?: number; risk?: InjuryRisk }): MatchPlayerI
  * suspended, sold) is filled with the best available player for that position, and
  * the bench is topped up the same way, so a stale line-up never stops a match.
  */
-export function sheetFromUserLineup(club: Club, squad: Player[], lineup: UserLineup): TeamSheet {
+export function sheetFromUserLineup(club: Club, squad: Player[], lineup: UserLineup, size = 9): TeamSheet {
   const slots = FORMATIONS[club.tactics.formation];
   const byId = new Map(squad.map((p) => [p.id, p]));
   const used = new Set<string>();
@@ -52,13 +52,13 @@ export function sheetFromUserLineup(club: Club, squad: Player[], lineup: UserLin
   const bench: Player[] = [];
   for (const id of lineup.bench) {
     const p = byId.get(id);
-    if (p && !used.has(p.id) && bench.length < 9) {
+    if (p && !used.has(p.id) && bench.length < size) {
       bench.push(p);
       used.add(p.id);
     }
   }
   for (const p of squad) {
-    if (bench.length >= 9) break;
+    if (bench.length >= size) break;
     if (!used.has(p.id)) {
       bench.push(p);
       used.add(p.id);
@@ -84,8 +84,9 @@ export function matchInput(ctx: MatchContext): MatchInput {
         congested: (!!m.lastMatch && daysBetween(m.lastMatch, ctx.date) <= 3) || (m.load ?? 0) > INJURY_TUNING.loadFrom + 100,
       };
     });
-    if (ctx.userLineup?.side === side) return sheetFromUserLineup(club, squad, ctx.userLineup.lineup);
-    return buildTeamSheet(club.id, squad, club.tactics, { date: ctx.date, rotation: clubRotation(club) });
+    const size = ctx.benchSize ?? 9;
+    if (ctx.userLineup?.side === side) return sheetFromUserLineup(club, squad, ctx.userLineup.lineup, size);
+    return buildTeamSheet(club.id, squad, club.tactics, { date: ctx.date, rotation: clubRotation(club), benchSize: size });
   };
   const home = sheet("home");
   const away = sheet("away");
