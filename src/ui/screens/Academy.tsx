@@ -1,0 +1,115 @@
+/**
+ * The youth academy: the academy's rating and real graduates, and the user's prospects (15 to 20),
+ * who can be promoted to the first team or let go.
+ */
+import { ACADEMY_TUNING, academyRating, prospectsOf } from "../../engine/academy";
+import { DEVELOPMENT_TUNING } from "../../engine/development";
+import type { Club, Player } from "../../engine/types";
+import { useGame, useWorld } from "../../game/GameContext";
+import { Empty, PageTitle, Panel, PlayerLink, PosTag, Rating } from "../components/bits";
+import { age, ovr, squad, userClub } from "../lib/select";
+
+/** Words for an academy rating. */
+export function academyLabel(rating: number): string {
+  return rating >= 78 ? "Elite" : rating >= 68 ? "Excellent" : rating >= 56 ? "Good" : rating >= 46 ? "Average" : "Basic";
+}
+
+/** Academy rating and the real players it produced, for any club. */
+export function AcademyPanel({ club }: { club: Club }) {
+  const world = useWorld();
+  const rating = academyRating(club);
+  const graduates = (club.academy?.graduates ?? []).map((id) => world.players[id]).filter((p): p is Player => !!p);
+  return (
+    <Panel title="Academy">
+      <div className="flex items-baseline gap-3">
+        <span className="num text-4xl font-bold">{rating}</span>
+        <span className="text-lg">{academyLabel(rating)}</span>
+      </div>
+      <p className="text-sm text-muted mt-1">
+        From real records: how many of today's top-flight players came through the club, and how good they are.
+      </p>
+      {graduates.length > 0 && (
+        <>
+          <p className="label mt-3">Graduates in the game</p>
+          <ul className="mt-1 space-y-1 text-sm">
+            {graduates.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-2">
+                <PlayerLink player={p} />
+                <span className="text-muted text-xs">{p.clubId ? world.clubs[p.clubId]?.shortName : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+/** Scouts' range for a prospect's potential: wide at 15, narrow at 20. */
+function potentialRange(p: Player, a: number): string {
+  const spread = Math.max(1, ACADEMY_TUNING.lastAge + 1 - a);
+  return `${Math.max(ovr(p), p.potential - spread)}–${Math.min(99, p.potential + spread)}`;
+}
+
+export function AcademyScreen() {
+  const world = useWorld();
+  const { run, busy } = useGame();
+  const club = userClub(world);
+  const prospects = prospectsOf(world, club.id).sort((a, b) => age(world, b) - age(world, a) || b.potential - a.potential);
+  const squadSize = squad(world, club.id).filter((p) => !p.loanFrom).length;
+  const full = squadSize >= DEVELOPMENT_TUNING.maxSquad;
+  // Show the outcome of the last academy action: the prospect is still here, was just promoted,
+  // or has gone (deleted, or a free agent from this academy).
+  const id = world.notice?.playerId ?? "";
+  const was = world.players[id];
+  const notice = world.notice && id && (world.prospects?.[id] || !was || (was.academy && (was.joined === world.meta.date || !was.clubId))) ? world.notice : null;
+
+  return (
+    <div>
+      <PageTitle kicker="Youth academy" title={`${club.shortName} Academy`} />
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Panel title={`Prospects (${prospects.length})`} className="lg:col-span-2">
+          <p className="text-sm text-muted mb-3">
+            Prospects join at {ACADEMY_TUNING.intakeAge} and can stay until {ACADEMY_TUNING.lastAge}. Promote them when they are ready:
+            they develop faster with first-team minutes. At {ACADEMY_TUNING.lastAge + 1} they join the first team if they are good
+            enough, otherwise they leave. First-team squad: {squadSize}/{DEVELOPMENT_TUNING.maxSquad}.
+          </p>
+          {notice && <p className={`mb-3 text-sm font-semibold ${notice.ok ? "text-pos" : "text-neg"}`}>{notice.text}</p>}
+          {prospects.length === 0 ? <Empty>No prospects right now. A new intake joins every summer.</Empty> : (
+            <div className="overflow-x-auto">
+              <table className="table-broadcast text-sm min-w-[620px]">
+                <thead>
+                  <tr><th>Pos</th><th>Player</th><th className="text-right">Age</th><th className="text-right">Ovr</th><th className="text-right">Potential</th><th /></tr>
+                </thead>
+                <tbody>
+                  {prospects.map((p) => {
+                    const a = age(world, p);
+                    return (
+                      <tr key={p.id}>
+                        <td><PosTag pos={p.positions[0]} /></td>
+                        <td>
+                          <span className="font-semibold">{p.name}</span>
+                          <span className="text-muted text-xs ml-2">{p.nationalityName}</span>
+                        </td>
+                        <td className="num text-right">{a}</td>
+                        <td className="text-right"><Rating value={ovr(p)} size="sm" /></td>
+                        <td className="num text-right">{potentialRange(p, a)}</td>
+                        <td className="text-right whitespace-nowrap">
+                          <button className="btn text-xs" disabled={busy || full} title={full ? "The first-team squad is full" : undefined}
+                            onClick={() => run({ type: "promoteProspect", playerId: p.id })}>Promote</button>
+                          <button className="btn text-xs ml-2 border-neg text-neg" disabled={busy}
+                            onClick={() => { if (window.confirm(`Let ${p.name} go? This cannot be undone.`)) run({ type: "releaseProspect", playerId: p.id }); }}>Release</button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+        <AcademyPanel club={club} />
+      </div>
+    </div>
+  );
+}

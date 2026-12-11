@@ -31,6 +31,9 @@ export type Command =
   | { type: "respondOffer"; offerId: string; accept: boolean }
   | { type: "renew"; playerId: string; wage: number; years: number }
   | { type: "release"; playerId: string }
+  /** The youth academy: move a prospect into the first team, or let him go. */
+  | { type: "promoteProspect"; playerId: string }
+  | { type: "releaseProspect"; playerId: string }
   | { type: "setListed"; playerId: string; listed: boolean; kind?: "listed" | "loanListed" }
   /** Ask to borrow a player, paying this share (0.25–1) of his wages. */
   | { type: "loanBid"; playerId: string; wageShare: number }

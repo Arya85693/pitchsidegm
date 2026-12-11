@@ -371,3 +371,35 @@ def test_youth_discount_shrinks_for_teenagers_already_at_the_top():
     star = R.value_level(50e6, 19, "esp1", "RW", p_level=88.0)
     assert star > prospect  # less of a star's value can be growth premium
     assert R.value_level(50e6, 28, "esp1", "RW", p_level=88.0) == R.value_level(50e6, 28, "esp1", "RW")
+
+
+def test_academy_credit_rules():
+    import academy as A
+    clubs = [{"id": "c9847", "name": "Paris Saint-Germain"}, {"id": "c6379", "name": "Paris FC"},
+             {"id": "c8560", "name": "Real Sociedad"}, {"id": "c161744", "name": "Real Sociedad B"},
+             {"id": "c9825", "name": "Arsenal"}]
+    fotmob = {9847: "c9847", 6379: "c6379", 8560: "c8560", 161744: "c8560", 9825: "c9825"}
+    careers = [[["Paris Saint-Germain", 9847, "2012-07-01"], ["Real Sociedad", 8560, "2015-07-01"]]]
+    alias = A.build_aliases(clubs, fotmob, careers)
+    # Youth sides are matched to the senior club, the longest name winning ("Paris" is Paris FC).
+    assert A.match_club("Paris Saint Germain U19", alias) == "c9847"
+    assert A.match_club("Real Sociedad B", alias) == "c8560"  # reserves count for the parent
+    assert A.match_club("Ajax U19", alias) is None
+    # The last youth club joined by 18 counts; an under-23 spell at 23 does not.
+    rabiot = {"youthClubs": [["Paris Saint Germain U19", "2012-08-01"]], "seniorClubs": []}
+    assert A.academy_of(rabiot, "1995-04-03", alias) == "c9847"
+    gabriel = {"youthClubs": [["Arsenal U23", "2021-08-26"]], "seniorClubs": [["Avaí", 104822, "2016-01-01"]]}
+    assert A.academy_of(gabriel, "1997-12-19", alias) is None
+    # With no youth spell, a first senior club joined by 19 counts.
+    early = {"youthClubs": [], "seniorClubs": [["Arsenal", 9825, "2015-07-01"], ["Paris Saint Germain B", None, "2012-07-01"]]}
+    assert A.academy_of(early, "1994-01-01", alias, fotmob) == "c9847"
+
+
+def test_academy_rating_grows_with_graduates():
+    import academy as A
+    clubs = [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}, {"id": "a2", "name": "A B"}]
+    out = A.academies(clubs, {"a": [("p1", 88.0), ("p2", 80.0), ("p3", 60.0)]})
+    assert out["a"]["rating"] > out["b"]["rating"]
+    assert out["a"]["graduates"] == ["p1", "p2", "p3"]
+    assert out["a2"] == out["a"]  # a reserve side shares its parent's academy
+    assert 30 <= out["b"]["rating"] <= 40

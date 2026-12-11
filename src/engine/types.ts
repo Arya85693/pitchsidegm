@@ -205,6 +205,9 @@ export interface Club {
   reputation: number;      // 1 to 100, how attractive the club is to players
   /** Hidden: how good the club is at recruiting, about -2 to +2 (settling.ts). */
   recruitment?: number;
+  /** Youth academy (academy.ts): rating about 35 to 85 from real records, and real graduates
+   *  (player ids) now in the game, best first. */
+  academy?: { rating: number; graduates: string[] };
   finances: ClubFinances;
   tactics: Tactics;
   managerName: string | null;

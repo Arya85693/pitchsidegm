@@ -39,7 +39,7 @@ It belongs to the same genre as Basketball GM (a fast, browser-based management 
    - **Live (point in time):** today's real league table, points and remaining fixtures, plus every current injury.
 2. **Each matchday.** Pick your line-up and tactics. Then either watch the match in the 2D tactical view (with the option to skip to the end, pause, or make subs) or simulate it instantly.
 3. **Between matches.** Scout and sign players, handle contracts, read the news centre, and keep the board happy.
-4. **End of season.** Prize money, promotion and relegation, player development and retirement, and the youth intake. Then the next season.
+4. **End of season.** Prize money, promotion and relegation, player development, retirement and moves abroad, and the academies: promotions, releases and a new intake. Then the next season.
 
 ---
 
@@ -352,3 +352,4 @@ python -m pytest pipeline/tests
 | Update | ✅ Done: January transfers and surprise seasons | [January transfers and surprise seasons report](docs/January%20Transfers%20and%20Surprise%20Seasons%20Report.md) |
 | Update | ✅ Done: club cycles and financial rules | [Club cycles and financial rules report](docs/Club%20Cycles%20and%20Financial%20Rules%20Report.md) · [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: player ratings from measured data, league inflation, benchmark, Live vs Start of Season ratings, aging and longevity | [Player ratings report](docs/Player%20Ratings%20Report.md) |
+| Update | ✅ Done: careers part 1, youth academies rated from real records, prospects, moves abroad, veterans | [Youth and academies report](docs/Youth%20and%20Academies%20Report.md) |

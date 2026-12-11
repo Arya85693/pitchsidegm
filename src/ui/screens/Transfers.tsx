@@ -234,7 +234,7 @@ function Deals() {
   const deals = useMemo(
     () =>
       [...(world.transfers ?? [])]
-        .filter((t) => t.kind !== "release" && t.toClubId)
+        .filter((t) => t.kind !== "release" && (t.toClubId || t.kind === "abroad"))
         .filter((t) =>
           scope === "mine"
             ? t.toClubId === me || t.fromClubId === me
@@ -267,13 +267,13 @@ function Deals() {
               {deals.map((t, i) => {
                 const p = world.players[t.playerId];
                 const from = t.fromClubId ? world.clubs[t.fromClubId] : null;
-                const to = world.clubs[t.toClubId!];
+                const to = t.toClubId ? world.clubs[t.toClubId] : null;
                 return (
                   <tr key={`${t.playerId}-${t.date}-${i}`}>
                     <td className="num text-muted">{formatDate(t.date)}</td>
                     <td><PlayerLink player={p} /> <span className="text-muted text-xs">{p.positions[0]} · {overall(p)}</span></td>
                     <td>{from ? <span className="flex items-center gap-2"><ClubBadge club={from} size={18} />{from.shortName}</span> : <span className="text-muted">{t.kind === "abroad" ? "Abroad" : "Free agent"}</span>}</td>
-                    <td><span className="flex items-center gap-2"><ClubBadge club={to} size={18} />{to.shortName}</span></td>
+                    <td>{to ? <span className="flex items-center gap-2"><ClubBadge club={to} size={18} />{to.shortName}</span> : <span className="text-muted">Abroad</span>}</td>
                     <td className="num text-right">{t.kind === "loan" ? <span className="text-muted">Loan</span> : t.fee > 0 ? money(t.fee) : "Free"}</td>
                   </tr>
                 );

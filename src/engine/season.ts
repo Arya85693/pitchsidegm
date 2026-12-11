@@ -19,6 +19,7 @@ import type {
 } from "./types";
 import type { GameWorld, MatchSummary, SeasonRecord, UserLineup } from "./world";
 import { ageOn } from "./ratings";
+import { initAcademies } from "./academy";
 import { developWorld } from "./development";
 import { playingTimeMorale } from "./morale";
 import { closeSeasonFinances, financeDay, initFinances } from "./finance";
@@ -187,6 +188,7 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   // Cups and Europe (Phase 12) need the whole season, so a Live save joins them next season.
   if (opts.startMode === "season-start") createSeasonCompetitions(world, europeQualifiers(world, null));
   initRecruitment(world);
+  initAcademies(world);
   estimateOpeningBooks(world);
   // This summer's real signings get their hidden fit too, so a real window can go well or badly.
   const startYear = seasonStartYear(world.meta.season);

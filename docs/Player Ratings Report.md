@@ -360,6 +360,8 @@ Passing, vision and decision-making hold or improve into the early thirties.
 - With no young players pushing them out, 29–33-year-olds keep their places too long.
 - **Fixing youth supply is the first item of the careers update** (academy strength from real records, prospects). The aging curve will be checked again after it.
 
+> **Correction (youth and academies update).** Most of the fall in under-23 minutes above came from the check, not the game. The quick test simulator in `sim-aging.ts` played the first 11 players on each squad list, so nobody who joined after the start of the save ever played. With each club's best XI picked first, as the real match engine does, under-23s fell from 19% to about 16% over six seasons, not to 5%. The age-structure problems were real. See the [Youth and Academies Report](Youth%20and%20Academies%20Report.md).
+
 ## 9. Checks
 
 | Check | Before this work | Now | Real target |

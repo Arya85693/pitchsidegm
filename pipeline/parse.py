@@ -283,6 +283,9 @@ def parse_player(fotmob_id: int) -> dict | None:
         "onLoan": on_loan,
         "joined": joined,
         "academy": academy,
+        # Careers, for crediting each player to the academy that produced him (pipeline/academy.py).
+        "youthClubs": [[e.get("team"), iso_day(e.get("startDate"))] for e in youth],
+        "seniorClubs": [[e.get("team"), e.get("teamId"), iso_day(e.get("startDate"))] for e in senior],
         "appsForClub": apps_here,
         "traits": traits,
         "injuryDesc": injury_desc,

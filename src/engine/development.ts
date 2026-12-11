@@ -9,7 +9,10 @@
  *    Physical attributes rise early and fall first; reading of the game ages well.
  * 3. Re-estimate potential and market value.
  * 4. Retire old players whose contracts are up (or who have no club).
- * 5. Bring in a youth intake at every club, sized so no squad drops below 24.
+ * 5. Players at computer-run clubs move on to leagues outside the game (Saudi Arabia, MLS,
+ *    Turkey, lower divisions) at real rates by age, weaker players more often.
+ * 6. Run the academies (academy.ts): prospects develop, the best are promoted, a new intake
+ *    joins. Squads below 24 are topped up from the academy first.
  *
  * Everything draws from a random generator seeded by the save seed and the season, so
  * the same save always develops the same way.
@@ -20,6 +23,8 @@ import { ageOn, clampRating, overall, overallAt } from "./ratings";
 import { createRng, hashSeed, int, next, normal, pick, weightedIndex, type Rng } from "./rng";
 import type { Attributes, Club, Player, Position } from "./types";
 import { ATTRIBUTE_KEYS } from "./types";
+import { academySummer, prospectsOf } from "./academy";
+import { bookTransfer } from "./finance";
 import { modelValue, revalue, roundMoney } from "./value";
 import type { GameWorld, SeasonRecord } from "./world";
 import { newId } from "./world";
@@ -49,16 +54,25 @@ export const DEVELOPMENT_TUNING = {
   noiseYoung: 1.8,
   noiseOld: 1.0,
   /** Retirement chance by age when the contract is up or the player has no club. */
-  retireChance: { 32: 0.05, 33: 0.1, 34: 0.2, 35: 0.35, 36: 0.5, 37: 0.7, 38: 0.85 } as Record<number, number>,
+  retireChance: { 32: 0.04, 33: 0.08, 34: 0.15, 35: 0.25, 36: 0.38, 37: 0.55, 38: 0.75 } as Record<number, number>,
   /** From 35, players may also stop with a year still left on their deal, at this share of the chance. */
   retireMidContract: 0.5,
   /** Free agents still unsigned a summer later leave the game (retire or move abroad) at this chance. */
   unsignedLeave: 0.6,
   /** Squads are topped up with youth players to at least this size. */
   minSquad: 24,
-  /** Every club promotes one or two academy graduates a year, plus any needed to reach minSquad. */
-  intakeBase: [1, 2] as [number, number],
   maxSquad: 32,
+  /**
+   * Yearly chance a player at a computer-run club moves to a league outside the game, by age (the
+   * retirement age: keepers three years younger, longevity counts half), for a player at his
+   * league's median overall. Each point above the median lowers it by 8%, each
+   * point below raises it (a weak player drops to a lower division; a strong one stays). Fitted so
+   * the number of players at each age stays like the real one season after season (scripts/sim-aging.ts).
+   */
+  moveOnByAge: { 17: 0.01, 21: 0.025, 24: 0.035, 27: 0.05, 29: 0.08, 31: 0.1, 33: 0.08, 35: 0.05 } as Record<number, number>,
+  moveOnPerPoint: 0.08,
+  /** Players sold abroad with time left on their deal fetch this share of their value. */
+  moveOnFee: [0.5, 0.8] as [number, number],
   /** Computer-run clubs release their weakest players down to this size before the intake. */
   trimTo: 28,
 };
@@ -246,6 +260,28 @@ function leaves(p: Player, age: number, endYear: number, rng: Rng): "retirement"
   return ra <= 34 && ovr >= 70 && next(rng) < 0.75 ? "abroad" : "retirement";
 }
 
+/** Chance a player at a computer-run club moves to a league outside the game this summer. */
+export function moveOnChance(age: number, ovr: number, leagueMedian: number): number {
+  const t = DEVELOPMENT_TUNING;
+  const ages = Object.keys(t.moveOnByAge).map(Number).sort((a, b) => a - b);
+  const band = [...ages].reverse().find((a) => age >= a) ?? ages[0];
+  const factor = Math.exp(-(ovr - leagueMedian) * t.moveOnPerPoint);
+  return Math.min(0.6, t.moveOnByAge[band] * Math.max(0.3, Math.min(3, factor)));
+}
+
+/** League median overall, by league id. */
+function leagueMedians(world: GameWorld): Record<string, number> {
+  const by: Record<string, number[]> = {};
+  for (const p of Object.values(world.players)) {
+    if (p.retired || !p.clubId) continue;
+    const l = world.clubs[p.clubId]?.leagueId;
+    if (l) (by[l] ??= []).push(overall(p));
+  }
+  const out: Record<string, number> = {};
+  for (const [l, v] of Object.entries(by)) out[l] = v.sort((a, b) => a - b)[Math.floor(v.length / 2)];
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Youth intake
 // ---------------------------------------------------------------------------
@@ -290,7 +326,7 @@ export function namePools(players: Player[]): NamePools {
 const INTAKE_POSITIONS: Position[] = ["GK", "CB", "CB", "RB", "LB", "DM", "CM", "CM", "AM", "RW", "LW", "ST", "ST"];
 
 /** Nationalities a club's academy recruits from: mostly home, some from the league's mix. */
-function academyNation(world: GameWorld, club: Club, pools: NamePools, rng: Rng): string {
+export function academyNation(world: GameWorld, club: Club, pools: NamePools, rng: Rng): string {
   if (next(rng) < 0.72 && pools.byNation[club.country]) return club.country;
   const leaguePlayers = Object.values(world.players).filter(
     (p) => !p.retired && p.clubId && world.clubs[p.clubId]?.leagueId === club.leagueId,
@@ -415,6 +451,8 @@ export interface SummerReport {
   risers: DevelopmentChange[];
   fallers: DevelopmentChange[];
   retired: string[];
+  /** Moved to leagues outside the game (also listed in `retired`). */
+  movedOn: string[];
   released: string[];
   intake: string[];
 }
@@ -422,7 +460,8 @@ export interface SummerReport {
 /** How much a club wants to keep a player: ability, plus youth promise, minus age. */
 export function keepScore(p: Player, age: number): number {
   const ovr = overall(p);
-  return ovr + (age <= 21 ? (p.potential - ovr) * 0.35 : 0) - (age >= 32 ? (age - 31) * 1.5 : 0);
+  const old = retireAge(p, age);
+  return ovr + (age <= 21 ? (p.potential - ovr) * 0.35 : 0) - (old >= 32 ? (old - 31) * 1.5 : 0);
 }
 
 export function developWorld(world: GameWorld, record: SeasonRecord): SummerReport {
@@ -433,6 +472,8 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
   const endYear = seasonStartYear(season) + 1;
   const changes: DevelopmentChange[] = [];
   const retired: string[] = [];
+  const movedOn: string[] = [];
+  const medians = leagueMedians(world);
 
   for (const p of Object.values(world.players)) {
     if (p.retired) continue;
@@ -460,6 +501,24 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
     p.potential = reestimatePotential(p, curveAge(p, age), rng);
     p.value = revalue(p, date, { overall: before, potential: beforePotential, age: age - 1 }, league);
     changes.push({ playerId: p.id, before, after: overall(p) });
+
+    // A move to a league outside the game. Never the user's players, players on loan, or a
+    // player who arrived in the last year.
+    const club = p.clubId ? world.clubs[p.clubId] : null;
+    if (club && club.id !== world.meta.userClubId && !p.loanFrom && p.joined < addDays(date, -365) &&
+        next(rng) < moveOnChance(Math.round(retireAge(p, age)), overall(p), medians[club.leagueId] ?? overall(p))) {
+      const [lo, hi] = t.moveOnFee;
+      const fee = p.contract.expires > endYear ? roundMoney(p.value * (lo + next(rng) * (hi - lo))) : 0;
+      if (fee > 0) bookTransfer(world, null, club.id, fee);
+      (world.transfers ??= []).push({ date: world.meta.date, season, playerId: p.id, fromClubId: club.id, toClubId: null, fee, wage: 0, kind: "abroad" });
+      p.retired = season;
+      p.leftFor = "abroad";
+      p.clubId = null;
+      p.shirtNumber = null;
+      p.transferStatus = "none";
+      p.captain = false;
+      movedOn.push(p.id);
+    }
   }
 
   // Computer-run clubs release their weakest players when the squad is too big.
@@ -480,16 +539,35 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
     }
   }
 
-  // Youth intake. Profiles and names come from this world's own players.
+  // Academies: development, promotions and a new intake (academy.ts).
+  const academy = academySummer(world, date);
+  const intake = [...academy.promoted];
+
+  // Squads still short of players: the academy's best step up first, then (if the academy is
+  // empty) a generated youth player. Profiles and names come from this world's own players.
   const active = Object.values(world.players).filter((p) => !p.retired);
   const profiles = positionProfiles(active);
   const pools = namePools(active);
   const taken = new Set(active.map((p) => p.name));
-  const intake: string[] = [];
   for (const club of Object.values(world.clubs)) {
-    const squad = active.filter((p) => p.clubId === club.id);
-    const count = Math.min(t.maxSquad - squad.length, Math.max(int(rng, ...t.intakeBase), t.minSquad - squad.length));
-    for (let i = 0; i < count; i++) {
+    const squad = active.filter((p) => p.clubId === club.id && !p.loanFrom);
+    const short = t.minSquad - squad.length;
+    if (short <= 0) continue;
+    const best = prospectsOf(world, club.id)
+      .filter((p) => ageOn(p.birthDate, date) >= 17)
+      .sort((a, b) => overall(b) - overall(a))
+      .slice(0, short);
+    for (const p of best) {
+      delete world.prospects![p.id];
+      p.contract = { wage: roundMoney(1500 + Math.max(0, p.potential - 65) * 400), expires: endYear + 3 };
+      p.joined = date;
+      p.shirtNumber = freeShirtNumber(squad);
+      p.value = roundMoney(modelValue(overall(p), ageOn(p.birthDate, date), p.potential, club.leagueId));
+      world.players[p.id] = p;
+      squad.push(p);
+      intake.push(p.id);
+    }
+    for (let i = best.length; i < short; i++) {
       const youth = youthPlayer(world, club, neededPosition(squad, rng), profiles, pools, taken, rng);
       youth.shirtNumber = freeShirtNumber(squad);
       world.players[youth.id] = youth;
@@ -503,7 +581,8 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
     season,
     risers: changes.filter((c) => c.after > c.before).slice(0, 25),
     fallers: changes.filter((c) => c.after < c.before).slice(-25).reverse(),
-    retired,
+    retired: [...retired, ...movedOn],
+    movedOn,
     released,
     intake,
   };

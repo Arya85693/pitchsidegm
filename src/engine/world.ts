@@ -63,6 +63,8 @@ export interface GameWorld {
   competitions?: Competition[];
   /** Real-world events (Phase 11) already applied to this save, so none is applied twice. */
   appliedEvents: string[];
+  /** Academy prospects (15 to 20), by id: outside every first-team squad until promoted (academy.ts). */
+  prospects?: Record<string, Player>;
   /** Players the user is tracking (Phase 6 scouting). */
   shortlist?: string[];
   /** Bids made by or to the user (Phase 9). */

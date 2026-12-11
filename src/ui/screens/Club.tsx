@@ -6,6 +6,7 @@ import { useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty, FormDots, Panel, PlayerLink, PosTag, Rating } from "../components/bits";
 import { money } from "../lib/format";
 import { age, clubForm, ovr, squad, table, teamStrength } from "../lib/select";
+import { AcademyPanel } from "./Academy";
 
 export function ClubScreen() {
   const world = useWorld();
@@ -77,6 +78,7 @@ export function ClubScreen() {
               </ul>
             )}
           </Panel>
+          <AcademyPanel club={club} />
           <Panel title="Tactics">
             <p className="num text-2xl font-bold">{club.tactics.formation}</p>
             <p className="text-sm text-muted capitalize">{club.tactics.mentality} · {club.tactics.pressing} press · {club.tactics.tempo} tempo</p>

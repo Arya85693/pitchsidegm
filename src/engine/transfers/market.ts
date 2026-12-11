@@ -11,6 +11,7 @@ import { postNews } from "../news";
 import { seasonStartYear } from "../calendar";
 import { bookTransfer, weeklyWageBill } from "../finance";
 import { ageOn, overall } from "../ratings";
+import { retireAge } from "../development";
 import { leaguePrice, roundMoney } from "../value";
 import type { Club, NewsItem, Player } from "../types";
 import type { GameWorld } from "../world";
@@ -467,8 +468,10 @@ export function expireContracts(world: GameWorld, endYear: number): { left: stri
         continue;
       }
       const rank = ranked.indexOf(p) + 1;
-      // Clubs keep their regulars (good veterans included) and promising youngsters.
-      const wanted = (rank <= 20 && age <= 34) || (rank <= 14 && age <= 36) || (age <= 23 && p.potential >= overall(p) + 5);
+      // Clubs keep their regulars (good veterans included, keepers and slow agers longer) and
+      // promising youngsters.
+      const old = retireAge(p, age);
+      const wanted = (rank <= 20 && old <= 34) || rank <= 18 || (age <= 23 && p.potential >= overall(p) + 5);
       const stays = wanted && p.transferStatus !== "requested" && !(p.personality.ambition >= 16 && club.reputation < 70 && overall(p) >= 78);
       if (stays) {
         p.contract = { wage: wageDemand(p, club, date, club), expires: endYear + contractYears(age) };

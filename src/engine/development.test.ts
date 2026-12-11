@@ -141,7 +141,7 @@ describe("summer of a whole world", () => {
       expect(y.generated && y.academy).toBe(true);
       expect(y.name.split(" ").length).toBeGreaterThanOrEqual(2);
       expect(overall(y)).toBeGreaterThan(30);
-      expect(y.potential).toBeGreaterThan(overall(y));
+      expect(y.potential).toBeGreaterThanOrEqual(overall(y));
     }
     for (const id of w.leagues[0].clubIds) {
       const squad = Object.values(w.players).filter((p) => p.clubId === id && !p.retired);

@@ -214,7 +214,6 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - income: commercial, matchday, TV popularity and Europe;
   - AI tactics;
   - transfers: who counts as a bigger club;
-  - academy quality;
   - whether rumours unsettle players.
 - **It never affects a match directly.**
 
@@ -249,10 +248,19 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - **Modifiers:** professionalism; playing time for under-24s (+1 for half the minutes, −0.8 for almost none); average match rating; and now how well a new signing settled.
   - Growth slows near the player's potential. Dribbling and pace fade first, then stamina; passing, vision and positioning barely fade.
 - **Leaving the game:**
-  - Players out of contract retire from age 32 (5%), rising to 85% at 38. Keepers retire about three years later, and longevity counts half.
-  - Good players often move abroad instead.
+  - Players out of contract retire from age 32 (4%), rising to 75% at 38. Keepers retire about three years later, and longevity counts half.
+  - Good players in their early thirties often move abroad instead.
+  - **Moves abroad.** Every summer a player at a computer club may move to a league outside the game: 1% a year at 17, 3.5% at 24, 8% at 29, 10% at 31, then less again. A player above his league's median goes less often, one below it more often (a weak player drops to a lower division). Keepers and slow agers count as younger. A player with time left on his deal fetches 50–80% of his value.
+  - Clubs keep veterans who are among their best 18 players, and sign free agents up to 36 (keepers and slow agers older).
   - Computer clubs trim squads to 28.
-  - Every club promotes 1 or 2 academy graduates a year. Better clubs have better academies, and about 7% of graduates have a potential near 88.
+- **Academies.** Every club has a youth squad of 15- to 20-year-olds, outside the first team.
+  - The academy rating (37 to 83) comes from real records: how many of today's top-flight players came through the club, and how good they are. Best: Real Madrid 83, Manchester City, Chelsea and Barcelona 82.
+  - Each summer 2 to 5 prospects join at 15, more and better at a stronger academy. About 4 a year across the game have a potential of 85 or more.
+  - Prospects develop on the usual curve, a little faster at a better academy.
+  - Computer clubs promote prospects good enough for the squad (from 17) or real prospects (from 19), and let go of those with no future. At 21 a prospect joins the first team or leaves.
+  - Released prospects good enough for a second-tier squad become free agents.
+  - The user runs their own academy from the Academy screen: promote or release any prospect. Only the 21-year-olds are decided for them.
+  - See the [Youth and Academies Report](Youth%20and%20Academies%20Report.md).
 - **Morale (0 to 100, 60 is content):**
   - A win adds 3, a loss takes 3, and a match rating of 8 or more adds 2.
   - Being left out costs more for ambitious players.

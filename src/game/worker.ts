@@ -4,6 +4,7 @@
  */
 /// <reference lib="webworker" />
 import { deleteSave, writeWorld, loadWorld } from "../db/saves";
+import { initAcademies, promoteProspect, releaseProspect } from "../engine/academy";
 import { engineSimulator } from "../engine/sim-adapter";
 import {
   newGame, playDay, playUntil, seasonComplete, userMatchToday,
@@ -62,10 +63,12 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         const loaded = await loadWorld(command.saveId);
         if (!loaded) throw new Error("That save could not be found.");
         world = loaded;
+        initAcademies(world); // saves from before the academies get theirs now
         break;
       }
       case "loadWorld":
         world = command.world;
+        initAcademies(world);
         break;
       case "play": {
         const w = need();
@@ -139,6 +142,18 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
       case "release": {
         const w = need();
         const r = releasePlayer(w, command.playerId);
+        w.notice = { ok: r.ok, text: r.reason, playerId: command.playerId };
+        break;
+      }
+      case "promoteProspect": {
+        const w = need();
+        const r = promoteProspect(w, command.playerId);
+        w.notice = { ok: r.ok, text: r.reason, playerId: command.playerId };
+        break;
+      }
+      case "releaseProspect": {
+        const w = need();
+        const r = releaseProspect(w, command.playerId);
         w.notice = { ok: r.ok, text: r.reason, playerId: command.playerId };
         break;
       }

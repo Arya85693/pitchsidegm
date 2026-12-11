@@ -21,9 +21,9 @@
  *
  * On the last day of a window, clubs still over the squad limit release players.
  */
-import { keepScore, namePools, positionProfiles, uniqueName, clampTrait, freeShirtNumber } from "../development";
+import { keepScore, namePools, positionProfiles, retireAge, uniqueName, clampTrait, freeShirtNumber } from "../development";
 import { ageOn, clampRating, overall, overallAt } from "../ratings";
-import { createRng, hashSeed, int, next, normal, pick, type Rng } from "../rng";
+import { createRng, hashSeed, int, next, normal, pick, weightedIndex, type Rng } from "../rng";
 import { POSITION_GROUP, type Attributes, type Club, type Player, type Position, type PositionGroup } from "../types";
 import { ATTRIBUTE_KEYS } from "../types";
 import { modelValue, roundMoney } from "../value";
@@ -85,6 +85,9 @@ export const AI_TUNING = {
   troubleWages: 1.25,
   /** January, club heading down: chance a good, ambitious player asks to leave. */
   doomedRequestChance: 0.4,
+  /** Ages of players signed from abroad, from 20: the ages at which today's top-flight players
+   *  first joined one of the game's clubs, from 20 on (FotMob careers). Median 22. */
+  abroadAges: [246, 171, 157, 121, 91, 64, 38, 27, 14, 7, 5],
   /** Nationalities signed from abroad, weighted. */
   abroadNations: ["BRA", "ARG", "POR", "NED", "BEL", "URU", "COL", "CRO", "SRB", "DEN", "NOR", "SUI", "AUT", "TUR", "MAR", "SEN", "CIV", "NGA", "JPN", "KOR", "USA", "MEX", "ECU", "SCO", "POL", "CZE", "UKR", "SWE", "GHA"],
 };
@@ -523,8 +526,9 @@ function tryToSign(
     const o = cache.ovr.get(p.id) ?? 0;
     if (o < need.target - 1 || o > need.target + 8) continue;
     const age = ageOn(p.birthDate, date);
-    // Clubs don't pay fees for over-31s, but a good free agent is welcome up to 34.
-    if (age > (p.clubId ? 31 : 34)) continue;
+    // Clubs don't pay fees for over-31s, but a good free agent is welcome up to 36 (by the
+    // retirement age: keepers three years younger, slow agers younger too).
+    if ((p.clubId ? age : retireAge(p, age)) > (p.clubId ? 31 : 36)) continue;
     const seller = p.clubId ? world.clubs[p.clubId] : null;
     const sellerSquad = seller ? cache.squads.get(seller.id) ?? [] : [];
     const fee = seller ? askingPrice(p, sellerSquad, endYear, seller.finances.ownerWealth) : 0;
@@ -682,10 +686,10 @@ function profilesFor(world: GameWorld) {
 export function signFromAbroad(world: GameWorld, club: Club, need: SquadNeed, rng: Rng, date: string): boolean {
   const { profiles, pools } = profilesFor(world);
   const position = pick(rng, GROUP_POSITIONS[need.group]);
-  const age = int(rng, 20, 28);
+  const age = 20 + weightedIndex(rng, AI_TUNING.abroadAges);
   // Players good enough to be bought from abroad top out around 83. A club only brings one
-  // in if he would start (or, when it is short of players, as cover).
-  const current = clampRating(Math.min(AI_TUNING.abroadMaxOverall, need.target + int(rng, -1, 3)));
+  // in at about its own level, if he would start (or, when it is short of players, as cover).
+  const current = clampRating(Math.min(AI_TUNING.abroadMaxOverall, need.target + int(rng, -2, 2)));
   if (!need.thin && current < need.weakest + 1) return false;
   const potential = clampRating(Math.max(current, current + Math.round(Math.max(0, 25 - age) * 0.8 + normal(rng, 0, 1.5))));
   // Clubs outside the big five sell for less than the same player would cost inside them.

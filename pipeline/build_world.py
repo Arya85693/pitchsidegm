@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import academy as A  # noqa: E402
 import ratings as R  # noqa: E402
 from fetch import EUROPE, HISTORY_SEASON, LEAGUES, SECOND_TIER, SEASONS, europe_seasons, team_path  # noqa: E402
 from parse import (LEAGUE_META, all_team_ids, injury_until, load_stat_files, parse_league,  # noqa: E402
@@ -166,7 +167,7 @@ def season_stats_entry(rows: dict, season: str, club_id: str, competition_id: st
 
 
 CACHE = Path(__file__).resolve().parent / "data" / "cache" / "player_details.json"
-PARSE_VERSION = 2  # bump when parse_player gains fields, so cached results are re-parsed
+PARSE_VERSION = 3  # bump when parse_player gains fields, so cached results are re-parsed
 
 
 def parse_players_cached(pids: list[int]) -> dict[int, dict | None]:
@@ -674,6 +675,23 @@ def main() -> None:
                 "result": f["result"], "real": f["result"] is not None,
             })
     fixtures.sort(key=lambda f: (f["date"], f["competitionId"], f["id"]))
+
+    # ---------------- academies: which clubs produced today's top-flight players (pipeline/academy.py)
+    fotmob_to_club = {int(c["id"][1:]): c["id"] for c in clubs}
+    parents = A.reserve_parents(clubs)
+    fotmob_to_club = {k: parents.get(v, v) for k, v in fotmob_to_club.items()}
+    alias = A.build_aliases(clubs, fotmob_to_club, [d.get("seniorClubs") or [] for d in details.values() if d])
+    credits: dict[str, list[tuple[str, float]]] = defaultdict(list)
+    for p in players:
+        d = details.get(int(p["id"][1:]))
+        club = A.academy_of(d, p["birthDate"], alias, fotmob_to_club) if d else None
+        if club:
+            credits[club].append((p["id"], p["_overall"]))
+    for c, acad in A.academies(clubs, credits).items():
+        next(x for x in clubs if x["id"] == c)["academy"] = acad
+    best = sorted(clubs, key=lambda c: -c["academy"]["rating"])[:8]
+    print(f"academies: {sum(len(v) for v in credits.values())} graduates credited; best "
+          + ", ".join(f"{c['shortName']} {c['academy']['rating']}" for c in best))
 
     # ---------------- checks
     print_checks(players, clubs)

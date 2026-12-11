@@ -10,6 +10,7 @@ const GameShell = lazy(() => import("./screens/GameShell").then((m) => ({ defaul
 const NewGame = lazy(() => import("./screens/NewGame").then((m) => ({ default: m.NewGame })));
 const Dashboard = lazy(() => import("./screens/Dashboard").then((m) => ({ default: m.Dashboard })));
 const SquadScreen = lazy(() => import("./screens/Squad").then((m) => ({ default: m.SquadScreen })));
+const AcademyScreen = lazy(() => import("./screens/Academy").then((m) => ({ default: m.AcademyScreen })));
 const TableScreen = lazy(() => import("./screens/Table").then((m) => ({ default: m.TableScreen })));
 const CompetitionsScreen = lazy(() => import("./screens/Competitions").then((m) => ({ default: m.CompetitionsScreen })));
 const FixturesScreen = lazy(() => import("./screens/Fixtures").then((m) => ({ default: m.FixturesScreen })));
@@ -39,6 +40,7 @@ export function App() {
             <Route element={<GameShell />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/squad" element={<SquadScreen />} />
+              <Route path="/academy" element={<AcademyScreen />} />
               <Route path="/table" element={<TableScreen />} />
               <Route path="/table/:leagueId" element={<TableScreen />} />
               <Route path="/fixtures" element={<FixturesScreen />} />

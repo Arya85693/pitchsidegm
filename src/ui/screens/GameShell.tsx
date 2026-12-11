@@ -15,6 +15,7 @@ import { useAutoSync } from "../../cloud/useAutoSync";
 const NAV = [
   { to: "/dashboard", label: "Home" },
   { to: "/squad", label: "Squad" },
+  { to: "/academy", label: "Academy" },
   { to: "/fixtures", label: "Fixtures" },
   { to: "/table", label: "Table" },
   { to: "/competitions", label: "Cups" },
