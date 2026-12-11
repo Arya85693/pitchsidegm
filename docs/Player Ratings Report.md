@@ -36,7 +36,7 @@
 | Positioning | Interceptions, blocks, clearances, defensive actions (possession-adjusted) | All ten leagues |
 | Aerial | Height, aerial duels won, clearances | All ten leagues |
 | Strength | Height, aerial duels won, age (peaks around 28) | Proxy only: no strength data exists |
-| Stamina | Distance covered, share of minutes played, recoveries, age | Distance is Premier League only |
+| Stamina | Distance covered, share of minutes played (league and Europe), recoveries, age | Distance is Premier League only |
 | Goalkeeping | Save %, goals prevented, match rating | All ten leagues |
 
 **Possession.** Each team's share of the ball is estimated from its players' pass volume against its league average.
@@ -121,6 +121,12 @@ Premier League tracking also covers players who have since moved to other league
 
 **The strength leaders are tall, aerially dominant centre-backs.** **The stamina leaders are high-running midfielders.**
 
+**Rotation is not read as low stamina.**
+- The share of minutes played counts Champions League, Europa League and Conference League minutes too. It is measured against the league's own season: 34 rounds in Ligue 1 and the Bundesliga, 38 in the other top flights, 46 in the Championship. Before, it was league minutes out of a fixed 3,000.
+- PSG rotate in the league to save players for Europe. Their 11 most-used players averaged 1,900 league minutes in 2025/26, against 2,600 at Arsenal and 2,650 at Manchester City, and among the most European minutes.
+- So PSG's regulars read as unfit before. Stamina percentiles now: Dembélé 0.44 → 0.59, Marquinhos 0.42 → 0.62, Nuno Mendes 0.58 → 0.80, Vitinha 0.74 → 0.86.
+- Rotation did not cost them level. Their European ratings already count double, and with 40% more league minutes their levels would have come out 0.1–0.7 lower, because their league ratings sit below their Champions League form.
+
 ## 4. Skills and the overall
 
 - **Skills sit around the player's level and are shaped by his stats.** They are then shifted together so the position-weighted overall matches the level.
@@ -169,10 +175,10 @@ A player's level blends two signals: his market value and his FotMob match ratin
 | Rank | Ours | EA FC 27 |
 |---|---|---|
 | 1st | 91.8 | 91 |
-| 10th | 89.8 | 90 |
-| 91st | 85.4 | 85 |
+| 10th | 89.9 | 90 |
+| 91st | 85.5 | 85 |
 | 413th | 79.6 | 80 |
-| 800th | 76.4 | 77 |
+| 800th | 76.3 | 77 |
 
 ### The benchmark
 
@@ -182,7 +188,7 @@ EA FC 27's launch ratings (3,172 players, all ten leagues) are used as a check a
 
 | | Before this work | Now |
 |---|---|---|
-| Rank agreement (Spearman) | 0.868 | 0.887 (Start of Season), 0.877 (Live) |
+| Rank agreement (Spearman) | 0.868 | 0.887 (Start of Season), 0.876 (Live) |
 | Largest league bias | 1.7 points (2. Bundesliga) | 0.33 |
 | Keepers | −1.7 | −2.9, on purpose (below) |
 | Age 22–25 vs 29–30 | +1.3 / −1.1 | +0.3 / −0.2 |
@@ -203,7 +209,7 @@ EA FC 27's launch ratings (3,172 players, all ten leagues) are used as a check a
 | Ours (Live) | 36 | 26 | 16 | 12 | 10 |
 | EA FC 27 | 27 | 31 | 16 | 15 | 11 |
 
-**Best players (Live):** Mbappé 91.8, Yamal 91.5, Kane 91.0, Raphinha 90.5, Rodri 90.5, Dembélé 90.4, Olise 90.3, Valverde 90.2, Kimmich 89.8, Luis Díaz 89.8, Vitinha 89.8, Vinícius 89.7.
+**Best players (Live):** Mbappé 91.8, Yamal 91.6, Kane 91.0, Raphinha 90.5, Rodri 90.5, Olise 90.4, Dembélé 90.4, Valverde 90.3, Kimmich 90.0, Vitinha 89.9, Bellingham 89.6, Vinícius 89.6.
 
 ### Check against the 2026 Ballon d'Or
 
@@ -215,17 +221,17 @@ The Ballon d'Or (October 2026) is the consensus on who is best. It judged 2025/2
 | 2. Mbappé | 3 | 1 | 1 |
 | 3. Yamal | 2 | 2 | 12 |
 | 4. Rodri | 5 | 5 | 5 |
-| 5. Kvaratskhelia | 16 | 22 | 55 |
-| 6. Dembélé | 6 | 6 | 11 |
-| 7. Haaland | 20 | 20 | 17 |
-| 8. Olise | 9 | 7 | 4 |
-| 12. Hakimi | 13 | 15 | 22 |
-| 13. Vitinha | 12 | 11 | about 21 |
-| 17. João Neves | 48 | 71 | 189 |
-| 23. Marquinhos | 15 | 129 | 135 |
+| 5. Kvaratskhelia | 16 | 20 | 55 |
+| 6. Dembélé | 6 | 7 | 11 |
+| 7. Haaland | 20 | 21 | 17 |
+| 8. Olise | 8 | 6 | 4 |
+| 12. Hakimi | 12 | 16 | 22 |
+| 13. Vitinha | 13 | 10 | about 21 |
+| 17. João Neves | 47 | 76 | 189 |
+| 23. Marquinhos | 14 | 114 | 135 |
 
-- Agreement with the Ballon d'Or order rose from 0.48 to 0.62 at Start of Season and to 0.66 Live (Spearman, top 30).
-- **Live ratings move with this season.** Marquinhos drops to 129th Live because his 2026/27 so far is weaker.
+- Agreement with the Ballon d'Or order rose from 0.48 to 0.63 at Start of Season and to 0.69 Live (Spearman, top 30).
+- **Live ratings move with this season.** Marquinhos drops to 114th Live because his 2026/27 so far is weaker.
 
 ### Why elite defenders were low
 
@@ -237,12 +243,12 @@ Pacho, Cubarsí, Gabriel and Saliba sat 2–4 points under EA, and far under the
 
 | Player | EA FC 27 | Before | Now (Start of Season) | Now (Live) | Ballon d'Or |
 |---|---|---|---|---|---|
-| Cubarsí | 86 | 85 (101st) | 87 (64th) | 88 (36th) | 12th |
-| Pacho | 89 | 85 (85th) | 86 (76th) | 86 (67th) | 20th |
-| Gabriel | 89 | 86 (80th) | 86 (81st) | 87 (52nd) | 21st |
-| Saliba | 88 | 86 (67th) | 87 (59th) | 87 (63rd) | 29th |
-| Nuno Mendes | 89 | 87 (50th) | 87 (47th) | 87 (45th) | 23rd |
-| Upamecano | 87 | 88 (25th) | 89 (21st) | 88 (25th) | 26th |
+| Cubarsí | 86 | 85 (101st) | 87 (57th) | 88 (36th) | 12th |
+| Pacho | 89 | 85 (85th) | 86 (79th) | 86 (66th) | 20th |
+| Gabriel | 89 | 86 (80th) | 86 (81st) | 87 (53rd) | 21st |
+| Saliba | 88 | 86 (67th) | 86 (64th) | 87 (60th) | 29th |
+| Nuno Mendes | 89 | 87 (50th) | 87 (48th) | 87 (44th) | 23rd |
+| Upamecano | 87 | 88 (25th) | 88 (22nd) | 88 (23rd) | 26th |
 
 **What is still missing.** Nothing in the data marks Pacho or Gabriel out from other good starting centre-backs:
 - Pacho's league rating is 7.02, about the middle of top-flight starters. His Champions League ratings are similar.
@@ -358,21 +364,21 @@ Passing, vision and decision-making hold or improve into the early thirties.
 
 | Check | Before this work | Now | Real target |
 |---|---|---|---|
-| Goals per match | 2.17 | 2.14 | 2.6–2.9 (low before this work too) |
-| Home / draw / away % | 42.0 / 28.2 / 29.8 | 41.8 / 28.3 / 29.8 | 43–46 / 23–27 / 29–33 |
-| Better side wins at a 12+ strength gap | 77–83% | 77.2% | — |
-| Average champion points (all ten leagues) | 83.6 | 82.4 (highest single season 98) | 80–95 |
-| Average last-place points | — | 24.7 | 15–30 |
+| Goals per match | 2.17 | 2.13 | 2.6–2.9 (low before this work too) |
+| Home / draw / away % | 42.0 / 28.2 / 29.8 | 41.9 / 28.0 / 30.1 | 43–46 / 23–27 / 29–33 |
+| Better side wins at a 12+ strength gap | 77–83% | 77.8% | — |
+| Average champion points (all ten leagues) | 83.6 | 83.3 (highest single season 98) | 80–95 |
+| Average last-place points | — | 25.9 | 15–30 |
 
 - These runs use 3 simulated seasons with the real squads, 11,274 matches.
-- Pipeline tests: 82 pass. Game tests: 148 pass. The type check, the build and the world-file check pass.
+- Pipeline tests: 83 pass. Game tests: 148 pass. The type check, the build and the world-file check pass.
 
 ## 10. Honest limits
 
 - **Pace in LaLiga 2, Serie B, Ligue 2 and most of the Championship is estimated.** No tracking is published there.
 - **A fast player missing from every list will read close to average.**
 - **Strength and crossing have no direct data anywhere.** Strength comes from height, aerial duels and age. Crossing comes from chance creation.
-- **Distance covered is Premier League only.** Stamina elsewhere uses minutes played, recoveries and age.
+- **Distance covered is Premier League only.** Stamina elsewhere uses minutes played, recoveries and age. Domestic cup minutes are not counted (not published per player).
 - **The benchmark is one outside opinion.** EA's ratings lean on reputation, so matching them exactly is not the goal. Only ten league offsets, a keeper offset, an age table, the rating-curve slope, the top-end spread and the defender rating spread were fitted.
 - **Single players can still be a few points off** when one signal is unusual, as with Grimaldo.
 - **The world gets older over many seasons** (see section 8). This is a youth-supply problem, to be fixed in the careers update.

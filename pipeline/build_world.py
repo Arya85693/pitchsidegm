@@ -290,6 +290,8 @@ def main() -> None:
     for tid, team in teams_raw.items():
         for m in team["members"]:
             members.setdefault(m["fotmobId"], (m, tid))
+    league_size = Counter(team_league.values())  # clubs per league: a season is 2 x (clubs - 1) rounds
+    CLUB_EUROPE = {42, 73, 10216}  # Champions League, Europa League, Conference League (not the World Cup)
     is_top = {pid: LEAGUE_META[team_league[tid]]["tier"] == 1 for pid, (m, tid) in members.items()}
     # Player pages exist only for top-tier squads; second-tier players use squad-page data only.
     details = parse_players_cached([pid for pid in members if is_top[pid]])
@@ -314,11 +316,14 @@ def main() -> None:
             d = details.get(pid) or {}
             age = age_of(pid)
             seasons = []
-            rows_by_season, _ = player_stats(pid, tid)
+            rows_by_season, league_by_season = player_stats(pid, tid)
             for season, weight in season_weight.items():
                 rows = rows_by_season.get(season)
                 if rows:
-                    seasons.append((rows, weight))
+                    european = sum(mins for comp, _, mins in euro_rows.get(pid, {}).get(season, [])
+                                   if comp in CLUB_EUROPE)
+                    teams = league_size.get(league_by_season.get(season, team_league[tid]), 18)
+                    seasons.append((rows, weight, european, 2 * (teams - 1) * 90.0))
             prof, minutes, rating = R.per90_profile(seasons, m.get("height"), age, d.get("traits") or {})
             profiles[pid] = (prof, minutes, rating)
 

@@ -473,12 +473,21 @@ class Percentiles:
         return ((lo + hi) / 2) / len(vals)
 
 
+FULL_SEASON_MINUTES = 3000.0  # default when the league's length is not known
+
+
 def per90_profile(stats_by_season: list[tuple[dict, float]], height: float | None, age: int,
                   traits: dict) -> tuple[dict[str, float | None], float, float | None]:
     """Combine one or two seasons of stat rows into one profile of raw per-90 values.
 
-    stats_by_season: list of (stat_rows, season_weight); stat_rows maps stat name -> row dict
+    stats_by_season: list of (stat_rows, season_weight) or (stat_rows, season_weight,
+    european_minutes, league_season_minutes); stat_rows maps stat name -> row dict
     (value, sub, minutes, matches). Returns (profile, total minutes, weighted FotMob rating).
+
+    The minutes share (a stamina input) counts European minutes too and is measured against the
+    league's own season (34 or 38 rounds, 46 in the Championship): a club that rotates in the
+    league to save players for the Champions League (PSG's regulars averaged 1,900 league
+    minutes in 2025/26, Arsenal's 2,600) should not make them look unfit.
     """
     acc: dict[str, list[tuple[float, float]]] = {}
     total_minutes = 0.0
@@ -488,7 +497,8 @@ def per90_profile(stats_by_season: list[tuple[dict, float]], height: float | Non
         if val is not None and weight > 0:
             acc.setdefault(key, []).append((val, weight))
 
-    for rows, season_w in stats_by_season:
+    for rows, season_w, *workload in stats_by_season:
+        european, full_season = workload if workload else (0.0, FULL_SEASON_MINUTES)
         mins = 0.0
         for row in rows.values():
             mins = max(mins, float(row.get("minutes") or 0))
@@ -549,7 +559,7 @@ def per90_profile(stats_by_season: list[tuple[dict, float]], height: float | Non
         put("goals_prevented", None if gp is None else gp * 90.0 / mins, w)
         if v("rating") is not None:
             rating_acc.append((v("rating"), w))
-        put("minutes_share", min(1.0, mins / 3000.0), season_w)
+        put("minutes_share", min(1.0, (mins + european) / full_season), season_w)
 
     profile: dict[str, float | None] = {}
     for key, items in acc.items():

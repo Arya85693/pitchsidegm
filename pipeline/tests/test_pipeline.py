@@ -177,6 +177,16 @@ def test_wage_targets_for_a_72_rated_regular():
     assert R.weekly_wage(0, 26, "eng1", 60, 80, is_gk=True) < R.weekly_wage(0, 26, "eng1", 60, 80)
 
 
+def test_minutes_share_counts_europe_and_league_length():
+    rows = {"mins_played": {"value": 2000, "minutes": 2000}, "rating": {"value": 7.2, "minutes": 2000}}
+    league_only, _, _ = R.per90_profile([(rows, 1.0, 0.0, 3420.0)], 180, 25, {})
+    rotated, _, _ = R.per90_profile([(rows, 1.0, 1000.0, 3060.0)], 180, 25, {})
+    assert league_only["minutes_share"] == pytest.approx(2000 / 3420)
+    assert rotated["minutes_share"] == pytest.approx(3000 / 3060)
+    default, _, _ = R.per90_profile([(rows, 1.0)], 180, 25, {})
+    assert default["minutes_share"] == pytest.approx(2000 / 3000)
+
+
 def test_defender_ratings_widened_and_not_team_corrected():
     # Centre-backs' ratings bunch tighter than strikers', so theirs are widened and strikers' narrowed.
     cb = [6.9 + 0.2 * ((i % 5) - 2) / 2 for i in range(20)]
