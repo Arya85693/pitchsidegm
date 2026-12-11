@@ -307,6 +307,8 @@ export interface Club {
   board?: { expected: number; patience: number };
   /** No manager: a caretaker until the new one arrives. */
   vacancy?: { since: string; fillOn: string };
+  /** The user's club: extra pull with players from his own reputation (managers.ts). */
+  managerPull?: number;
   /** Points added or removed by sanctions this season (negative = deduction). */
   pointsAdjustment: number;
   /** Banned from registering new players until this date (ISO), if any. */
@@ -459,6 +461,12 @@ export interface SaveMeta {
   createdAt: string;     // real-world timestamp
   worldVersion: string;  // which world snapshot the save started from
   seed: number;          // random seed, so a save can be reproduced
+  /** The user's own manager (managers.ts), when he made one; older saves have none. */
+  userManagerId?: string;
+  /** The user's board can sack him. */
+  sackable?: boolean;
+  /** Sacked and choosing a new job: the club he left and the clubs offering him one. */
+  sacked?: { date: string; clubId: string; offers: string[] } | null;
 }
 
 /** The real-world snapshot the pipeline produces (public/data/world.json). */

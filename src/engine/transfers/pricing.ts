@@ -165,7 +165,8 @@ export function refusesToJoin(p: Player, buyer: Club, currentClub: Club | null, 
     const years = (Date.parse(onDate) - Date.parse(p.joined)) / (365.25 * 86_400_000);
     if (loyalty >= 17 && years >= 5) return `${p.name} is devoted to ${currentClub.shortName} and won't leave.`;
   }
-  const drop = (currentClub ? pull(currentClub) : 0) - pull(buyer);
+  // The user's own name counts too: a famous manager draws players, an unknown one less so.
+  const drop = (currentClub ? pull(currentClub) : 0) - pull(buyer) - (buyer.managerPull ?? 0);
   const age = ageOn(p.birthDate, onDate);
   // Players in their prime rarely drop far: only the least ambitious accept a huge step down.
   if (drop > 25 && ambition >= 5 && age < 31) return `${p.name} sees ${buyer.shortName} as a step down.`;

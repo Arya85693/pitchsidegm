@@ -7,7 +7,7 @@ import { deleteSave, writeWorld, loadWorld } from "../db/saves";
 import { dualRegister, initAcademies, promoteProspect, releaseProspect, sendToAcademy, setDual } from "../engine/academy";
 import { engineSimulator } from "../engine/sim-adapter";
 import { inboxDay, markRead } from "../engine/inbox";
-import { initManagers, setManagerData } from "../engine/managers";
+import { initManagers, setManagerData, takeJob } from "../engine/managers";
 import {
   newGame, playDay, playUntil, seasonComplete, userMatchToday,
   type DayReport, type MatchSimulator, type SimulatedMatch,
@@ -69,7 +69,8 @@ async function loadManagers(): Promise<void> {
 /** Wraps a stop condition so real events are applied at the start of every simulated day. */
 const withEvents = (stop: (x: GameWorld) => boolean) => (x: GameWorld) => {
   applyRealEvents(x, feed);
-  return stop(x);
+  // Sacked: everything stops until the user picks his next job.
+  return !!x.meta.sacked || stop(x);
 };
 
 function post(reply: Reply) {
@@ -103,6 +104,7 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         break;
       case "play": {
         const w = need();
+        if (w.meta.sacked) throw new Error("You've been sacked: choose your next job first.");
         const progress = (x: GameWorld) => {
           post({ type: "progress", requestId, date: x.meta.date });
           return false;
@@ -129,6 +131,7 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
       }
       case "playUserMatch": {
         const w = need();
+        if (w.meta.sacked) throw new Error("You've been sacked: choose your next job first.");
         if (command.watched) watched.set(command.fixtureId, command.watched);
         playDay(w, simulate);
         watched.clear();
@@ -167,6 +170,12 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
           const done = offer.loan ? `${name} has gone out on loan to ${w.clubs[offer.buyerId].shortName}.` : `${name} has been sold.`;
           w.notice = { ok: offer.status === "completed", text: offer.status === "completed" ? done : offer.status === "rejected" ? "Offer rejected." : "The offer is no longer available.", playerId: offer.playerId };
         }
+        break;
+      }
+      case "takeJob": {
+        const w = need();
+        const r = takeJob(w, command.clubId);
+        if (!r.ok) throw new Error(r.text);
         break;
       }
       case "renew": {

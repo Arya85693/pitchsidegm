@@ -471,7 +471,11 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 
 **Free agents.** About 25 out of work at the start: real managers whose last job ended within four years, best known first, then former players taking up coaching.
 
-**Ability and standing.** For now both come from the level of club a manager has been trusted with: the strongest of the game's clubs he managed in the last six years (its reputation, plus up to 3 for a long spell), +3 standing for a national team job. Ability is spread more narrowly than standing. Managers with no spell at one of the game's clubs start a little below average. The plan is to measure ability from results instead: how much his clubs gained in Elo while he was in charge, beyond what a club usually drifts back towards, per year, pulled towards average for short careers. That needs Elo history, which isn't available yet. Each standard deviation of ability makes his team play 1.3% better, at most 3.2%; a caretaker 0.4% worse.
+**Ability and standing.**
+- **Elo:** club ratings for every month since 2005, rebuilt from every league result in the ten divisions since 1999/2000 (football-data.co.uk). One pool per country across both tiers, k = 20, home advantage 65, more for bigger wins. Clubs keep their rating through promotion and relegation. Each league is shifted onto ClubElo's scale using ClubElo's current ratings (all 198 current clubs matched).
+- **Ability:** how much his clubs gained in Elo while he was in charge, beyond what a club usually drifts back towards, per year. Short careers are pulled towards average (three years count as much as the average), with a little weight on the level of the clubs he led. Highest: Conte, Fàbregas (Como from Serie B up Serie A), Guardiola, Flick, Arteta, Klopp, Xabi Alonso, Kompany, Zidane, Luis Enrique. Spells abroad outside the ten divisions don't count.
+- **Standing:** the strongest club he has led in the last six years, on the club reputation scale, plus a little for what he did there.
+- **In matches:** each standard deviation of ability makes his team play 1.3% better, at most 3.2%; a caretaker 0.4% worse.
 
 **Philosophy.** Each manager has a formation, a press, a share of the ball, how direct his team is, and how much he trusts youth. They come from his teams' real FotMob numbers (possession, ball won in the final third, long balls against passes, minutes for young players), with what squad strength explains taken out first, so a rich club's possession doesn't make its manager look like a possession coach. Computer clubs play his formation and style.
 
@@ -500,5 +504,17 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, ten leagues (
 | Share of in-season changes at those clubs | 42% | 47% |
 
 **Appointments.** A caretaker takes over for 4–16 days (up to a month in summer). The club looks at free agents within its reach, then poaches from a club at least 10 reputation points smaller (rarely mid-season), and appoints the best mix of ability and standing it can get. Managers age, improve until about 50, and retire from 67. Your own board doesn't sack you.
+
+**Your own manager.** When you start a game you make your manager: name, nationality, age, a background and how you like to play.
+- **Background sets your starting reputation:** former international 70, former pro 56, coaching badges 42, complete unknown 28.
+- **How you like to play:** formation, press and tempo set your first tactics. Your philosophy is always your current tactics.
+- **Reputation:**
+  - it moves each summer with your finish against the board's target;
+  - players weigh it against your club's standing: up to 3 points of pull either way, 1 for every 6 points of difference, so an unknown at a big club draws fewer stars;
+  - a better-known manager also gets a little more patience from the board.
+- **The board:** expects a finish, shown on the home screen with how safe your job is (secure, under pressure, on thin ice, on the line). If you let it, it judges you like any manager, every Monday and at the end of the season.
+- **If you're sacked:** the game stops and three or four clubs offer you a job. They are vacancies first, then boards ready for a change, from 30 below your reputation to 6 above it, or the closest clubs if none. Taking one moves you there; the man in charge makes way, and your old club appoints its own manager two days later.
+- **Your career:** your profile keeps your record at every club.
+- Without a manager (older saves), you are simply "You" and can't be sacked.
 
 **Where to see it:** the Managers screen (who is in charge, free agents, sackings and appointments), each club's page and each manager's profile (philosophy, career).

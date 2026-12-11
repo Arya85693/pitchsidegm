@@ -3,7 +3,7 @@
  * controls, the navigation, and the current screen.
  */
 import { useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { formatDate } from "../../engine/calendar";
 import { nextUserFixture, seasonComplete, userMatchToday } from "../../engine/season";
 import { useGame, useWorld } from "../../game/GameContext";
@@ -33,7 +33,8 @@ export function GameShell() {
   const world = useWorld();
   const { run, busy, progressDate, error, clearError } = useGame();
   const navigate = useNavigate();
-  const watching = useLocation().pathname.startsWith("/live/");
+  const path = useLocation().pathname;
+  const watching = path.startsWith("/live/");
   const [menuOpen, setMenuOpen] = useState(false);
   useAutoSync(world);
   const club = userClub(world);
@@ -53,6 +54,9 @@ export function GameShell() {
     await run({ type: "playUserMatch", fixtureId: next.id });
     navigate(`/match/${next.id}`);
   };
+
+  // Sacked: nothing else until a new job is chosen.
+  if (world.meta.sacked && path !== "/jobs") return <Navigate to="/jobs" replace />;
 
   return (
     <div className="min-h-screen flex flex-col">

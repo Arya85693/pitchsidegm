@@ -7,6 +7,7 @@ import { formatDate, formatDay } from "../../engine/calendar";
 import { nextUserFixture } from "../../engine/season";
 import { useWorld } from "../../game/GameContext";
 import { KIND_LABEL } from "../lib/inbox";
+import { boardConfidence, userManager } from "../../engine/managers";
 import { ClubBadge, ClubLink, Empty, FormDots, Panel, PlayerLink, PosTag } from "../components/bits";
 import { clubForm, seasonTotals, squad, table, teamStrength, userClub, userLeague, fixtureLabel } from "../lib/select";
 
@@ -106,6 +107,8 @@ export function Dashboard() {
             )}
           </Panel>
         </div>
+
+        <BoardPanel />
 
         <Panel title="Inbox" action={<Link to="/inbox" className="link-accent text-sm">Open inbox</Link>}>
           {(world.inbox ?? []).length === 0 ? (
@@ -266,6 +269,25 @@ function GettingStarted() {
         <li><Link to="/transfers" className="text-accent hover:underline">Transfers</Link> and <Link to="/scout" className="text-accent hover:underline">Scout</Link>: find players (try “young fast winger under €25M”), make bids, answer offers.</li>
         <li><Link to="/news" className="text-accent hover:underline">News</Link> follows your season and real football news. Everything saves automatically.</li>
       </ol>
+    </Panel>
+  );
+}
+
+/** Your board: the finish it expects and how safe your job is. */
+function BoardPanel() {
+  const world = useWorld();
+  const c = boardConfidence(world);
+  const me = userManager(world);
+  if (!c || !me) return null;
+  const tone = c.tone === "pos" ? "text-pos" : c.tone === "warn" ? "text-warn" : "text-neg";
+  const nth = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+  return (
+    <Panel title="The board" action={<Link to={`/manager/${me.id}`} className="link-accent text-sm">Your profile</Link>}>
+      <dl className="grid grid-cols-3 gap-3 text-sm">
+        <div><dt className="label">Expects</dt><dd className="num font-semibold">{c.expected ? nth(c.expected) : "–"}</dd></div>
+        <div><dt className="label">Your job</dt><dd className={`font-semibold ${tone}`}>{c.label}</dd></div>
+        <div><dt className="label">Your reputation</dt><dd className="num font-semibold">{me.reputation}</dd></div>
+      </dl>
     </Panel>
   );
 }

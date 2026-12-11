@@ -9,7 +9,16 @@ Sources (nothing else is fetched):
 - Wikidata API: birth and death dates, sporting nationality, club names in several languages and
   club countries.
 - ClubElo API (api.clubelo.com): one snapshot of every club's Elo on the 1st of each month,
-  2005-01 to 2026-12.
+  2005-01 to 2026-12. When the API does not answer, `elo` rebuilds those snapshots instead from:
+  - football-data.co.uk: results of the ten divisions in the game (E0, E1, SP1, SP2, D1, D2, I1,
+    I2, F1, F2), seasons 1999-00 to 2026-27;
+  - the clubelo.com home page: today's rating of every club and ClubElo's league averages, used
+    only to put the rebuilt ratings on ClubElo's scale.
+  Method: Elo per country, one pool for both tiers, k = 20, home advantage 65, goal-difference
+  multiplier (1 goal x1, 2 goals x1.5, n >= 3 goals x(11+n)/8); a club new to the data starts at
+  the average of the clubs that left its division the season before (else the division average);
+  promoted and relegated clubs keep their rating. Then one constant shift per country and tier so
+  the latest ratings match ClubElo's current ones for the matched clubs.
 
 Rules
 - At most one request a second, generic User-Agent.
@@ -23,6 +32,7 @@ Rules
 
 Usage (from the project root):
     python pipeline/managers.py fetch     # downloads (resumable; run again after an interruption)
+    python pipeline/managers.py elo       # only if the ClubElo API is down: rebuild its snapshots
     python pipeline/managers.py build     # writes pipeline/data/managers.json and prints a report
 """
 from __future__ import annotations
@@ -1143,9 +1153,7 @@ def load_elo() -> dict[str, dict[str, dict]]:
 RAW_FD = DATA / "raw" / "footballdata"
 FD_URL = "https://www.football-data.co.uk/mmz4281/{season}/{div}.csv"
 FD_DIVS = {"E0": ("ENG", 1), "E1": ("ENG", 2), "SP1": ("ESP", 1), "SP2": ("ESP", 2), "D1": ("GER", 1),
-           "D2": ("GER", 2), "I1": ("ITA", 1), "I2": ("ITA", 2), "F1": ("FRA", 1), "F2": ("FRA", 2),
-           "P1": ("POR", 1), "N1": ("NED", 1), "B1": ("BEL", 1), "T1": ("TUR", 1), "G1": ("GRE", 1),
-           "SC0": ("SCO", 1)}
+           "D2": ("GER", 2), "I1": ("ITA", 1), "I2": ("ITA", 2), "F1": ("FRA", 1), "F2": ("FRA", 2)}
 FD_FIRST, FD_LAST = 1999, 2026  # seasons 1999-00 .. 2026-27
 ELO_K, ELO_HOME = 20.0, 65.0
 CLUBELO_HOME = RAW_ELO / "current.html"
@@ -1290,6 +1298,9 @@ def rating_on(hist: list, day: str) -> float | None:
     return hist[lo - 1][1] if lo else None
 
 
+FD_ALIASES = {"ESP": {"Ath Madrid": "atletico", "Ath Bilbao": "athletic-club", "La Coruna": "Depor"}}
+
+
 def build_elo_snapshots() -> None:
     matches = read_results()
     if not matches:
@@ -1311,6 +1322,11 @@ def build_elo_snapshots() -> None:
                 if sc >= 0.7:
                     scored.append((sc, f, x["name"]))
         used_f, used_c = set(), set()
+        # football-data's abbreviations that no name score can see through.
+        for f, n in FD_ALIASES.get(c, {}).items():
+            if f in fd and any(x["name"] == n for x in ce):
+                names[(c, f)] = n
+                used_f.add(f); used_c.add(n)
         for sc, f, n in sorted(scored, reverse=True):
             if f not in used_f and n not in used_c:
                 names[(c, f)] = n
@@ -1460,6 +1476,9 @@ def table_people(changes, personnel, since: int) -> set[str]:
 def fetch() -> None:
     print("ClubElo snapshots")
     fetch_clubelo()
+    print("football-data results and the clubelo.com home page (for `elo` when the API is down)")
+    fetch_clubelo_home()
+    fetch_footballdata()
     print("season articles")
     titles = [t.format(s=season_label(y)) for y in range(FIRST_SEASON, LAST_SEASON + 1)
               for ts in LEAGUE_TITLES.values() for t in ts[:1]]

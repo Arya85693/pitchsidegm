@@ -3,13 +3,14 @@
  * and each manager's page (style, ability, career).
  */
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { formatDay } from "../../engine/calendar";
-import { managerOf, styleLine, type Manager, type ManagerSpell } from "../../engine/managers";
+import { managerOf, styleFromTactics, styleLine, userManager, type Manager, type ManagerSpell } from "../../engine/managers";
+import { tableFor } from "../../engine/news";
 import { ageOn } from "../../engine/ratings";
 import type { Club } from "../../engine/types";
 import type { GameWorld } from "../../engine/world";
-import { useWorld } from "../../game/GameContext";
+import { useGame, useWorld } from "../../game/GameContext";
 import { Bar, ClubBadge, Empty, PageTitle, Panel } from "../components/bits";
 
 function age(world: GameWorld, m: Manager): string {
@@ -96,9 +97,9 @@ function JobRow({ world, club }: { world: GameWorld; club: Club }) {
   return (
     <tr>
       <td><Link to={`/club/${club.id}`} className="flex items-center gap-2 hover:text-accent"><ClubBadge club={club} size={20} />{club.shortName}</Link></td>
-      <td>{user ? <span className="text-accent">You</span> : m ? <ManagerLink m={m} /> : <span className="text-muted">Caretaker</span>}</td>
+      <td>{user ? (m ? <span className="text-accent"><ManagerLink m={m} /> (you)</span> : <span className="text-accent">You</span>) : m ? <ManagerLink m={m} /> : <span className="text-muted">Caretaker</span>}</td>
       <td className="num text-right">{m ? age(world, m) : ""}</td>
-      <td className="num text-right">{m ? Math.round(m.ability) : ""}</td>
+      <td className="num text-right">{m && !m.user ? Math.round(m.ability) : ""}</td>
       <td className="text-xs text-muted">{m ? styleTags(m).join(" · ") : ""}</td>
       <td className="num text-xs text-muted whitespace-nowrap">{m?.since ? formatDay(m.since) : ""}</td>
       <td className="num text-right whitespace-nowrap">{r && r.p ? `${r.w}-${r.d}-${r.l}` : ""}</td>
@@ -195,7 +196,7 @@ export function ManagerPanel({ club }: { club: Club }) {
       <p className="text-xs text-muted">{m.nationality} · {age(world, m)} · since {m.since ? formatDay(m.since) : "–"}</p>
       <p className="text-sm mt-2">{styleLine(m)}</p>
       <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
-        <div><dt className="label">Ability</dt><dd className="num text-lg">{Math.round(m.ability)}</dd></div>
+        <div><dt className="label">Ability</dt><dd className="num text-lg">{m.user ? "–" : Math.round(m.ability)}</dd></div>
         <div><dt className="label">Record</dt><dd className="num text-lg">{r && r.p ? `${r.w}-${r.d}-${r.l}` : "–"}</dd></div>
         <div><dt className="label">Board target</dt><dd className="num text-lg">{club.board?.expected ? ordinalShort(club.board.expected) : "–"}</dd></div>
       </dl>
@@ -211,7 +212,8 @@ export function ManagerScreen() {
   if (!m) return <Empty>Manager not found.</Empty>;
   const club = m.clubId ? world.clubs[m.clubId] : null;
   const inGame = record(m.career);
-  const s = m.style;
+  // Your own philosophy is whatever your tactics say today.
+  const s = m.user && m.clubId ? styleFromTactics(world.clubs[m.clubId].tactics) : m.style;
   const bars: [string, number][] = [["Pressing", s.pressing], ["Possession", s.possession], ["Directness", s.directness], ["Trust in youth", s.youth]];
   return (
     <>
@@ -226,14 +228,15 @@ export function ManagerScreen() {
             <dl className="grid grid-cols-2 gap-y-2 text-sm">
               <dt className="text-muted">Age</dt><dd className="num">{age(world, m)}</dd>
               <dt className="text-muted">Nationality</dt><dd>{m.nationality}</dd>
-              <dt className="text-muted">Ability</dt><dd className="num">{Math.round(m.ability)}</dd>
+              <dt className="text-muted">Ability</dt><dd className="num">{m.user ? "That's up to you" : Math.round(m.ability)}</dd>
               <dt className="text-muted">Standing</dt><dd className="num">{Math.round(m.reputation)}</dd>
               <dt className="text-muted">In this game</dt><dd className="num">{inGame.p ? `${inGame.w}-${inGame.d}-${inGame.l} (${winRate(inGame)} won)` : "–"}</dd>
             </dl>
-            {!m.real && <p className="text-xs text-muted mt-3">A new coach, made up for the game{m.playerId ? " (a former player)" : ""}.</p>}
+            {m.user && <p className="text-xs text-muted mt-3">That's you. Your standing rises and falls with your results against what the board expects.</p>}
+            {!m.real && !m.user && <p className="text-xs text-muted mt-3">A new coach, made up for the game{m.playerId ? " (a former player)" : ""}.</p>}
           </Panel>
           <Panel title="Philosophy">
-            <p className="text-sm mb-3">{styleLine(m)}</p>
+            <p className="text-sm mb-3">{styleLine({ ...m, style: s })}</p>
             <ul className="grid gap-2 text-sm">
               {bars.map(([label, v]) => (
                 <li key={label}>
@@ -268,5 +271,53 @@ export function ManagerScreen() {
         </Panel>
       </div>
     </>
+  );
+}
+
+/** Sacked: the clubs offering you a job. The game waits until you take one. */
+export function JobOffersScreen() {
+  const world = useWorld();
+  const { run, busy } = useGame();
+  const navigate = useNavigate();
+  const s = world.meta.sacked;
+  const me = userManager(world);
+  if (!s || !me) {
+    return <Panel title="Jobs"><p className="text-sm text-muted">You're in a job. <Link to="/dashboard" className="link-accent">Back to the dashboard</Link></p></Panel>;
+  }
+  const old = world.clubs[s.clubId];
+  return (
+    <div className="grid gap-5">
+      <PageTitle kicker="Out of work" title="You've been sacked" />
+      <p className="text-sm">{old.name} let you go on {formatDay(s.date)}. Your reputation: <span className="num font-semibold">{me.reputation}</span>.</p>
+      <p className="text-sm text-muted">
+        These clubs want to talk to you: some have a vacancy, others would replace their manager to bring you in. Choose one to carry on.
+      </p>
+      <div className="grid gap-3 md:grid-cols-2">
+        {s.offers.map((id) => {
+          const club = world.clubs[id];
+          const league = world.leagues.find((l) => l.id === club.leagueId);
+          const table = league ? tableFor(world, league.id) : [];
+          const pos = table.findIndex((r) => r.clubId === id) + 1;
+          const now = managerOf(world, id);
+          return (
+            <div key={id} className="card p-4 flex items-start gap-3">
+              <ClubBadge club={club} size={44} />
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-xl font-semibold leading-tight">{club.name}</p>
+                <p className="text-xs text-muted">
+                  {league?.name}{pos ? ` · ${pos}${["th", "st", "nd", "rd"][(pos % 100 - 20) % 10] || ["th", "st", "nd", "rd"][pos % 100] || "th"}` : ""} · reputation {club.reputation}
+                  {club.board?.expected ? ` · the board expects ${club.board.expected}${club.board.expected === 1 ? "st" : club.board.expected === 2 ? "nd" : club.board.expected === 3 ? "rd" : "th"}` : ""}
+                </p>
+                <p className="mt-1 text-xs">{now ? `${now.name} would make way.` : "The job is vacant."}</p>
+                <button className="btn btn-primary mt-3 text-sm" disabled={busy}
+                  onClick={async () => { await run({ type: "takeJob", clubId: id }); navigate("/dashboard"); }}>
+                  Take the job
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }

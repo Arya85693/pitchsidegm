@@ -6,7 +6,7 @@
  * it is given, which keeps it independent of the match engine. Tests pass a tiny fake
  * simulator; the game passes the real engine (see engineSimulator in sim-adapter.ts).
  */
-import { applyManagerTactics, boardDay, boardSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick } from "./managers";
+import { applyManagerTactics, boardDay, boardSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick, createUserManager, type UserManagerInput } from "./managers";
 import { buildReview, inboxDay, postReview, reviewDevelopment } from "./inbox";
 import { estimateOpeningBooks } from "./fairplay-books";
 import { fairPlayReview } from "./fairplay";
@@ -103,6 +103,8 @@ export interface NewGameOptions {
   startMode: StartMode;
   seed: number;
   name?: string;
+  /** The user's own manager; without one he is just "You". */
+  manager?: UserManagerInput;
   /** Real-world timestamp; passed in so tests are deterministic. */
   now?: string;
 }
@@ -195,6 +197,7 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   });
   setLeagueTactics(world, null);
   initManagers(world);
+  if (opts.manager) createUserManager(world, opts.manager);
   initFinances(world);
   // Cups and Europe (Phase 12) need the whole season, so a Live save joins them next season.
   if (opts.startMode === "season-start") createSeasonCompetitions(world, europeQualifiers(world, null));

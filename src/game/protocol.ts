@@ -33,6 +33,8 @@ export type Command =
   | { type: "bid"; bid: BidInput }
   | { type: "respondOffer"; offerId: string; accept: boolean }
   | { type: "renew"; playerId: string; wage: number; years: number }
+  /** Sacked: take one of the jobs offered. */
+  | { type: "takeJob"; clubId: string }
   | { type: "release"; playerId: string }
   /** The youth academy: move a prospect into the first team, or let him go. */
   | { type: "promoteProspect"; playerId: string }

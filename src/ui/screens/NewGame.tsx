@@ -1,10 +1,11 @@
 /**
- * New game: choose how to start, then a league, then a club.
+ * New game: choose how to start, then a league, then a club, then who you are as a manager.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { formatDate } from "../../engine/calendar";
-import type { Club, StartMode, WorldSnapshot } from "../../engine/types";
+import type { Background, UserManagerInput } from "../../engine/managers";
+import type { Club, Formation, StartMode, Tactics, WorldSnapshot } from "../../engine/types";
 import { buildWorldIndex, type WorldIndex } from "../../engine/world-index";
 import { useGame } from "../../game/GameContext";
 import { ClubBadge } from "../components/bits";
@@ -21,6 +22,10 @@ export function NewGame() {
   const [mode, setMode] = useState<StartMode>("season-start");
   const [leagueId, setLeagueId] = useState<string | null>(null);
   const [clubId, setClubId] = useState<string | null>(null);
+  const [me, setMe] = useState<UserManagerInput>({
+    name: "", nationality: "ENG", birthDate: "1986-01-01", background: "coach",
+    formation: "4-3-3", pressing: "medium", tempo: "normal", sackable: true,
+  });
 
   useEffect(() => {
     // The small index lists the clubs at once. The full world (players, fixtures) starts
@@ -58,7 +63,7 @@ export function NewGame() {
     await run({
       type: "new",
       snapshotUrl: SNAPSHOT_URL,
-      options: { userClubId: clubId, startMode: mode, seed: Math.floor(Math.random() * 2 ** 31) },
+      options: { userClubId: clubId, startMode: mode, seed: Math.floor(Math.random() * 2 ** 31), manager: me },
     });
     navigate("/dashboard");
   };
@@ -145,11 +150,15 @@ export function NewGame() {
           </div>
         </Step>
 
+        <Step n={4} title="Who are you?">
+          <ManagerForm value={me} onChange={setMe} />
+        </Step>
+
         <div className="sticky bottom-0 mt-8 -mx-6 px-6 py-4 bg-bg/95 backdrop-blur border-t border-line flex items-center justify-between gap-4">
           <p className="text-muted">
             {chosen ? (
               <>
-                You'll manage <span className="text-text font-semibold">{chosen.name}</span>
+                {me.name.trim() || "You"} will manage <span className="text-text font-semibold">{chosen.name}</span>
                 {mode === "live" ? " from today." : " from the start of the season."}
               </>
             ) : (
@@ -161,6 +170,84 @@ export function NewGame() {
           </button>
         </div>
       </main>
+    </div>
+  );
+}
+
+const NATIONS: [string, string][] = [
+  ["ENG", "England"], ["SCO", "Scotland"], ["WAL", "Wales"], ["NIR", "Northern Ireland"], ["IRL", "Ireland"],
+  ["ESP", "Spain"], ["GER", "Germany"], ["ITA", "Italy"], ["FRA", "France"], ["POR", "Portugal"], ["NED", "Netherlands"],
+  ["BEL", "Belgium"], ["SUI", "Switzerland"], ["AUT", "Austria"], ["DEN", "Denmark"], ["NOR", "Norway"], ["SWE", "Sweden"],
+  ["POL", "Poland"], ["CRO", "Croatia"], ["SRB", "Serbia"], ["TUR", "Turkey"], ["GRE", "Greece"], ["ARG", "Argentina"],
+  ["BRA", "Brazil"], ["URU", "Uruguay"], ["COL", "Colombia"], ["MEX", "Mexico"], ["USA", "United States"], ["CAN", "Canada"],
+  ["MAR", "Morocco"], ["SEN", "Senegal"], ["NGA", "Nigeria"], ["GHA", "Ghana"], ["CIV", "Ivory Coast"], ["EGY", "Egypt"],
+  ["ALG", "Algeria"], ["JPN", "Japan"], ["KOR", "South Korea"], ["AUS", "Australia"], ["IND", "India"], ["CHN", "China"],
+];
+
+const BACKGROUNDS: { id: Background; title: string; text: string }[] = [
+  { id: "international", title: "Former international", text: "A famous name: big clubs listen, players want to play for you, and the board gives you time." },
+  { id: "pro", title: "Former pro", text: "A solid playing career: respected in the game, with a little goodwill to spend." },
+  { id: "coach", title: "Coaching badges", text: "Years in the lower leagues and the academies: you'll have to earn your name." },
+  { id: "unknown", title: "Complete unknown", text: "Nobody has heard of you. Players doubt you and the board's patience is short." },
+];
+
+const field = "w-full rounded-md bg-raised border border-line-strong px-2 py-1.5";
+
+/** Your manager: name, nationality, age, background (your starting reputation) and how you like to play. */
+function ManagerForm({ value, onChange }: { value: UserManagerInput; onChange: (v: UserManagerInput) => void }) {
+  const set = <K extends keyof UserManagerInput>(k: K, v: UserManagerInput[K]) => onChange({ ...value, [k]: v });
+  const age = 2026 - Number(value.birthDate.slice(0, 4));
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="block"><span className="label">Name</span>
+          <input className={field} value={value.name} placeholder="Your name" maxLength={40} onChange={(e) => set("name", e.target.value)} />
+        </label>
+        <label className="block"><span className="label">Nationality</span>
+          <select className={field} value={value.nationality} onChange={(e) => set("nationality", e.target.value)}>
+            {NATIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        <label className="block"><span className="label">Age</span>
+          <input className={`${field} num`} type="number" min={28} max={75} value={age}
+            onChange={(e) => set("birthDate", `${2026 - Math.max(28, Math.min(75, Number(e.target.value) || 40))}-01-01`)} />
+        </label>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {BACKGROUNDS.map((b) => (
+          <button key={b.id} onClick={() => set("background", b.id)}
+            className={`card text-left p-3 transition-colors hover:bg-card-hover ${value.background === b.id ? "border-accent ring-1 ring-accent" : ""}`}>
+            <span className="block font-display text-lg font-semibold">{b.title}</span>
+            <span className="block mt-1 text-xs text-muted">{b.text}</span>
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-4 items-end">
+        <label className="block"><span className="label">Formation</span>
+          <select className={field} value={value.formation} onChange={(e) => set("formation", e.target.value as Formation)}>
+            {(["4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "3-4-3", "5-3-2", "4-1-4-1"] as Formation[]).map((f) => <option key={f}>{f}</option>)}
+          </select>
+        </label>
+        <label className="block"><span className="label">Pressing</span>
+          <select className={field} value={value.pressing} onChange={(e) => set("pressing", e.target.value as Tactics["pressing"])}>
+            <option value="low">Deep block</option><option value="medium">Medium</option><option value="high">High press</option>
+          </select>
+        </label>
+        <label className="block"><span className="label">Tempo</span>
+          <select className={field} value={value.tempo} onChange={(e) => set("tempo", e.target.value as Tactics["tempo"])}>
+            <option value="slow">Patient possession</option><option value="normal">Balanced</option><option value="fast">Direct</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm pb-2">
+          <input type="checkbox" checked={value.sackable} onChange={(e) => set("sackable", e.target.checked)} />
+          My board can sack me
+        </label>
+      </div>
+      <p className="text-xs text-muted">
+        Your style sets your starting tactics and which players suit you (system fit). You can change tactics any time. Your
+        reputation moves with your results: it decides how patient the board is, which players want to join, and which clubs
+        offer you a job if you're sacked.
+      </p>
     </div>
   );
 }

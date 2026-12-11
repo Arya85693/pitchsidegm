@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  MANAGER_TUNING, appoint, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
+  MANAGER_TUNING, appoint, boardConfidence, boardSummer, jobOffers, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
 } from "./managers";
 import { newGame, playUntil } from "./season";
 import { fakeSimulator, syntheticSnapshot } from "./testing/synthetic";
@@ -92,4 +92,51 @@ describe("managers", () => {
     const games = Object.values(w.managers!).flatMap((m) => m.career).reduce((n, s) => n + (s.p ?? 0), 0);
     expect(games).toBeGreaterThan(100);
   }, 30_000);
+
+  it("lets the user be his own manager: his style, his board, the sack and a new job", () => {
+    const w = newGame(syntheticSnapshot(2, 8, 3), {
+      userClubId: "c11", startMode: "season-start", seed: 3,
+      manager: { name: "Alex Tester", nationality: "ENG", birthDate: "1980-01-01", background: "unknown", formation: "3-5-2", pressing: "high", tempo: "fast", sackable: true },
+    });
+    const me = userManager(w)!;
+    expect(me.name).toBe("Alex Tester");
+    expect(me.reputation).toBe(MANAGER_TUNING.background.unknown);
+    expect(w.clubs.c11.managerId).toBe(me.id);
+    expect(w.clubs.c11.tactics.formation).toBe("3-5-2");
+    expect(boardConfidence(w)?.label).toBe("Secure");
+    // An unknown manager pulls players less than his club does.
+    expect(w.clubs.c11.managerPull).toBeLessThan(0);
+
+    sackUser(w, w.meta.date, 18, false);
+    const s = w.meta.sacked!;
+    expect(s.clubId).toBe("c11");
+    expect(s.offers.length).toBeGreaterThanOrEqual(3);
+    expect(s.offers).not.toContain("c11");
+    expect(me.clubId).toBeNull();
+
+    const next = s.offers[0];
+    expect(takeJob(w, "c11").ok).toBe(false);
+    expect(takeJob(w, next).ok).toBe(true);
+    expect(w.meta.userClubId).toBe(next);
+    expect(w.clubs[next].managerId).toBe(me.id);
+    expect(w.meta.sacked).toBeNull();
+    expect(me.career.map((x) => x.clubId)).toEqual(["c11", next]);
+    // The old club appoints its own manager a couple of days later.
+    playUntil(w, fakeSimulator, () => !!w.clubs.c11.managerId, 10);
+    expect(managerOf(w, "c11")?.user).toBeFalsy();
+    expect(managerOf(w, "c11")).not.toBeNull();
+    expect(jobOffers(w, next).length).toBeGreaterThan(0);
+  });
+
+  it("never sacks a user who turned sackings off", () => {
+    const w = newGame(syntheticSnapshot(2, 8, 3), {
+      userClubId: "c11", startMode: "season-start", seed: 3,
+      manager: { name: "Safe", nationality: "ESP", birthDate: "1975-01-01", background: "pro", formation: "4-3-3", pressing: "medium", tempo: "normal", sackable: false },
+    });
+    w.clubs.c11.board!.expected = 1;
+    const tables = Object.fromEntries(w.leagues.map((l) => [l.id, l.clubIds.map((clubId) => ({ clubId })).reverse()]));
+    boardSummer(w, tables, new Set(["c11"]));
+    expect(w.meta.sacked ?? null).toBeNull();
+    expect(userManager(w)!.clubId).toBe("c11");
+  });
 });

@@ -20,6 +20,7 @@ const PlayerScreen = lazy(() => import("./screens/Player").then((m) => ({ defaul
 const LeadersScreen = lazy(() => import("./screens/Leaders").then((m) => ({ default: m.LeadersScreen })));
 const InjuriesScreen = lazy(() => import("./screens/Injuries").then((m) => ({ default: m.InjuriesScreen })));
 const ManagersScreen = lazy(() => import("./screens/Managers").then((m) => ({ default: m.ManagersScreen })));
+const JobOffersScreen = lazy(() => import("./screens/Managers").then((m) => ({ default: m.JobOffersScreen })));
 const ManagerScreen = lazy(() => import("./screens/Managers").then((m) => ({ default: m.ManagerScreen })));
 const InboxScreen = lazy(() => import("./screens/Inbox").then((m) => ({ default: m.InboxScreen })));
 const SeasonReviewScreen = lazy(() => import("./screens/SeasonReview").then((m) => ({ default: m.SeasonReviewScreen })));
@@ -43,6 +44,7 @@ export function App() {
           <Route element={<RequireSave />}>
             <Route element={<GameShell />}>
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/jobs" element={<JobOffersScreen />} />
               <Route path="/squad" element={<SquadScreen />} />
               <Route path="/academy" element={<AcademyScreen />} />
               <Route path="/table" element={<TableScreen />} />

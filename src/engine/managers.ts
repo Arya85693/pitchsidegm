@@ -78,6 +78,23 @@ export interface Manager {
   retired?: string;
   /** A former player: his caps or playing id, for the manager page. */
   playerId?: string;
+  /** The user. */
+  user?: boolean;
+}
+
+export type Background = "international" | "pro" | "coach" | "unknown";
+
+/** What the user chooses for his own manager. */
+export interface UserManagerInput {
+  name: string;
+  nationality: string;
+  birthDate: string;
+  background: Background;
+  formation: Tactics["formation"];
+  pressing: Tactics["pressing"];
+  tempo: Tactics["tempo"];
+  /** His board can sack him. */
+  sackable: boolean;
 }
 
 /** One change of manager, for the Managers page and the news. */
@@ -154,6 +171,16 @@ export const MANAGER_TUNING = {
   /** Poaching: only from a club this much smaller; mid-season, this share of the time. */
   poachGap: 10,
   poachMidSeason: 0.25,
+  /** The user's starting reputation by background: a former international, a former pro, a
+   *  coach with badges and lower-league experience, a complete unknown. */
+  background: { international: 70, pro: 56, coach: 42, unknown: 28 } as Record<Background, number>,
+  /** Sacked: job offers from clubs up to this far above his reputation and this far below it. */
+  offersAbove: 6,
+  offersBelow: 30,
+  offers: 4,
+  /** Players weigh the user's reputation against his club's: pull points per point, and the cap. */
+  pullPerRep: 1 / 6,
+  pullCap: 3,
   /** Retirement from this age, per year over it. */
   retireFrom: 67,
   retirePerYear: 0.12,
@@ -486,8 +513,10 @@ export function sackRisk(world: GameWorld, club: Club, pos: number, n: number, f
 export function boardDay(world: GameWorld, date: string): void {
   if (!world.managers) return;
   for (const club of Object.values(world.clubs)) {
-    if (club.vacancy && date >= club.vacancy.fillOn) appoint(world, club, date);
+    // The user's old club waits while he chooses his next job.
+    if (club.vacancy && date >= club.vacancy.fillOn && !(world.meta.sacked && club.id === world.meta.userClubId)) appoint(world, club, date);
   }
+  refreshUserPull(world);
   if (weekday(date) !== 1) return;
   const user = world.meta.userClubId;
   for (const league of world.leagues) {
@@ -495,10 +524,13 @@ export function boardDay(world: GameWorld, date: string): void {
     const n = table.length;
     table.forEach((row, i) => {
       const club = world.clubs[row.clubId];
-      if (!club || club.id === user || !club.managerId || row.played < MANAGER_TUNING.minPlayed) return;
+      if (!club || !club.managerId || row.played < MANAGER_TUNING.minPlayed) return;
       if (row.played >= (n - 1) * 2) return;
+      if (club.id === user && !userSackable(world)) return;
       const risk = sackRisk(world, club, i + 1, n, lastFive(world, club.id, league.id), date);
-      if (next(createRng(hashSeed(world.meta.seed, "sack", club.id, date))) < risk) sack(world, club, date, i + 1, false);
+      if (next(createRng(hashSeed(world.meta.seed, "sack", club.id, date))) >= risk) return;
+      if (club.id === user) sackUser(world, date, i + 1, false);
+      else sack(world, club, date, i + 1, false);
     });
   }
 }
@@ -513,13 +545,17 @@ export function boardSummer(world: GameWorld, finalTables: Record<string, { club
     const n = table.length;
     table.forEach((row, i) => {
       const club = world.clubs[row.clubId];
-      if (!club || club.id === world.meta.userClubId || !club.managerId) return;
+      if (!club || !club.managerId) return;
+      const mine = club.id === world.meta.userClubId;
+      if (mine && !userSackable(world)) return;
       const m = managerOf(world, club.id)!;
       const gap = (i + 1 - (club.board?.expected || i + 1)) / n;
       let p = relegated.has(club.id) ? t.relegated : t.summerBase * Math.exp(t.summerGap * gap);
       if (m.since && daysBetween(m.since, date) < 120) p *= 0.3;
       p *= club.board?.patience ?? 1;
-      if (next(createRng(hashSeed(world.meta.seed, "summer-sack", club.id, world.meta.season))) < Math.min(0.9, p)) sack(world, club, date, i + 1, true);
+      if (next(createRng(hashSeed(world.meta.seed, "summer-sack", club.id, world.meta.season))) >= Math.min(0.9, p)) return;
+      if (mine) sackUser(world, date, i + 1, true);
+      else sack(world, club, date, i + 1, true);
     });
   }
 }
@@ -594,7 +630,7 @@ export function appoint(world: GameWorld, club: Club, date: string): Manager {
   const rng = createRng(hashSeed(world.meta.seed, "appoint", club.id, date));
   const summer = !world.fixtures.some((f) => f.result) || world.fixtures.every((f) => f.result);
   const poaching = summer || next(rng) < t.poachMidSeason;
-  const pool = Object.values(world.managers ?? {}).filter((m) => !m.retired && m.clubId !== club.id && suits(m, club, date)
+  const pool = Object.values(world.managers ?? {}).filter((m) => !m.retired && !m.user && m.clubId !== club.id && suits(m, club, date)
     && (!m.clubId || (poaching && m.clubId !== world.meta.userClubId && world.clubs[m.clubId] && world.clubs[m.clubId].reputation + t.poachGap <= club.reputation)));
   const ranked = pool.map((m) => ({ m, score: candidateScore(world, m, club, rng) - (m.clubId ? 2 : 0) })).sort((a, b) => b.score - a.score);
   const m = ranked[0]?.m ?? (() => {
@@ -683,6 +719,7 @@ export function managersSummer(world: GameWorld, finalTables: Record<string, { c
     const age = m.birthDate ? ageOn(m.birthDate, date) : 50;
     if (age < 45) m.ability = Math.min(95, m.ability + 0.5);
     if (age > 65) m.ability = Math.max(30, m.ability - 0.5);
+    if (m.user) continue;
     const tooOld = age >= t.retireFrom && next(rng) < (age - t.retireFrom + 1) * t.retirePerYear;
     const forgotten = !m.clubId && m.freeSince && daysBetween(m.freeSince, date) > 365 * t.freeYears;
     if (tooOld || forgotten) {
@@ -702,5 +739,182 @@ export function managersSummer(world: GameWorld, finalTables: Record<string, { c
 
 /** Free agents, best first. */
 export function freeAgents(world: GameWorld): Manager[] {
-  return Object.values(world.managers ?? {}).filter((m) => !m.clubId && !m.retired).sort((a, b) => b.reputation - a.reputation);
+  return Object.values(world.managers ?? {}).filter((m) => !m.clubId && !m.retired && !m.user).sort((a, b) => b.reputation - a.reputation);
+}
+
+// ---------------------------------------------------------------------------
+// The user's own manager
+// ---------------------------------------------------------------------------
+
+export const USER_MANAGER_ID = "m-you";
+
+/** The user's own manager, if he made one (older saves and quick starts have none). */
+export function userManager(world: GameWorld): Manager | null {
+  const id = world.meta.userManagerId;
+  return id ? world.managers?.[id] ?? null : null;
+}
+
+/** Puts the user's own manager in charge of his club at the start of a game. */
+export function createUserManager(world: GameWorld, input: UserManagerInput): Manager {
+  const t = MANAGER_TUNING;
+  const club = world.clubs[world.meta.userClubId];
+  const date = world.meta.date;
+  club.tactics = { ...club.tactics, formation: input.formation, pressing: input.pressing, tempo: input.tempo };
+  const m: Manager = {
+    id: USER_MANAGER_ID, name: input.name.trim() || "You", birthDate: input.birthDate || null, nationality: input.nationality,
+    real: false, user: true, ability: t.abilityMean, reputation: t.background[input.background] ?? t.background.coach,
+    style: styleFromTactics(club.tactics), clubId: club.id, since: date,
+    career: [{ clubId: club.id, club: club.name, from: date, to: null }],
+  };
+  (world.managers ??= {})[m.id] = m;
+  club.managerId = m.id;
+  club.managerName = m.name;
+  world.meta.userManagerId = m.id;
+  world.meta.sackable = input.sackable;
+  world.meta.sacked = null;
+  refreshUserPull(world);
+  return m;
+}
+
+function userSackable(world: GameWorld): boolean {
+  const m = userManager(world);
+  return !!world.meta.sackable && !!m && m.clubId === world.meta.userClubId && !world.meta.sacked;
+}
+
+/** Players weigh the user's name against his club's: a famous manager draws them, an unknown less so. */
+function refreshUserPull(world: GameWorld): void {
+  const m = userManager(world);
+  const club = world.clubs[world.meta.userClubId];
+  if (!club) return;
+  if (!m || m.clubId !== club.id) {
+    delete club.managerPull;
+    return;
+  }
+  const t = MANAGER_TUNING;
+  club.managerPull = Math.max(-t.pullCap, Math.min(t.pullCap, (m.reputation - club.reputation) * t.pullPerRep));
+}
+
+/** How the user's board feels about him: this week's chance of the sack, as a label. */
+export function boardConfidence(world: GameWorld): { label: string; tone: "pos" | "warn" | "neg"; risk: number; expected: number } | null {
+  const club = world.clubs[world.meta.userClubId];
+  const m = userManager(world);
+  if (!club || !m || m.clubId !== club.id || !club.board) return null;
+  const league = world.leagues.find((l) => l.id === club.leagueId);
+  const table = league ? tableFor(world, league.id) : [];
+  const i = table.findIndex((r) => r.clubId === club.id);
+  const played = i >= 0 ? table[i].played : 0;
+  const risk = played >= MANAGER_TUNING.minPlayed && i >= 0 ? sackRisk(world, club, i + 1, table.length, lastFive(world, club.id, league!.id), world.meta.date) : 0;
+  const expected = club.board.expected;
+  if (!world.meta.sackable) return { label: "Your job is safe (sackings off)", tone: "pos", risk: 0, expected };
+  if (risk < 0.01) return { label: "Secure", tone: "pos", risk, expected };
+  if (risk < 0.05) return { label: "Under pressure", tone: "warn", risk, expected };
+  if (risk < 0.15) return { label: "On thin ice", tone: "neg", risk, expected };
+  return { label: "Your job is on the line", tone: "neg", risk, expected };
+}
+
+/** The board sacks the user. The game waits while he chooses one of the jobs offered to him. */
+export function sackUser(world: GameWorld, date: string, position: number | undefined, summer: boolean): void {
+  const m = userManager(world);
+  const club = world.clubs[world.meta.userClubId];
+  if (!m || !club) return;
+  closeSpell(m, club.id, date, "sacked");
+  m.clubId = null;
+  m.since = null;
+  m.freeSince = date;
+  m.reputation = Math.max(15, m.reputation - 3);
+  club.managerId = null;
+  club.managerName = null;
+  delete club.managerPull;
+  logMove(world, { date, season: world.meta.season, clubId: club.id, outId: m.id, inId: null, how: "sacked", position });
+  const league = world.leagues.find((l) => l.id === club.leagueId);
+  postNews(world, {
+    date,
+    category: "board",
+    headline: `${club.shortName} sack ${m.name}`,
+    body: summer || position === undefined
+      ? `${club.name}'s board has decided to make a change after the season. ${m.name} leaves the club.`
+      : `${club.name}'s board has sacked ${m.name}, with the club ${ordinal(position)} in ${league?.name ?? "the league"}. A caretaker takes charge.`,
+    clubIds: [club.id],
+    playerIds: [],
+    importance: 3,
+  });
+  world.meta.sacked = { date, clubId: club.id, offers: jobOffers(world, club.id) };
+}
+
+/** Clubs that would hire the user: vacancies and boards ready for a change, around his reputation. */
+export function jobOffers(world: GameWorld, leftId: string): string[] {
+  const t = MANAGER_TUNING;
+  const m = userManager(world);
+  if (!m) return [];
+  const rng = createRng(hashSeed(world.meta.seed, "offers", world.meta.date));
+  const posOf = new Map<string, { pos: number; n: number }>();
+  for (const l of world.leagues) tableFor(world, l.id).forEach((r, i, all) => posOf.set(r.clubId, { pos: i + 1, n: all.length }));
+  const scored = Object.values(world.clubs)
+    .filter((c) => c.id !== leftId && posOf.has(c.id) && c.reputation <= m.reputation + t.offersAbove && c.reputation >= m.reputation - t.offersBelow)
+    .map((c) => {
+      const at = posOf.get(c.id)!;
+      const gap = c.board?.expected ? (at.pos - c.board.expected) / at.n : 0;
+      return { id: c.id, score: (c.managerId ? 0 : 100) + 60 * gap + 0.2 * c.reputation + normal(rng, 0, 4) };
+    })
+    .sort((a, b) => b.score - a.score);
+  const offers = scored.slice(0, t.offers).map((x) => x.id);
+  // Always somewhere to go: the clubs closest to his standing.
+  if (offers.length < 3) {
+    const near = Object.values(world.clubs)
+      .filter((c) => c.id !== leftId && posOf.has(c.id) && !offers.includes(c.id))
+      .sort((a, b) => Math.abs(a.reputation - m.reputation) - Math.abs(b.reputation - m.reputation));
+    for (const c of near) {
+      if (offers.length >= 3) break;
+      offers.push(c.id);
+    }
+  }
+  return offers;
+}
+
+/** The user takes one of the jobs offered after his sacking. */
+export function takeJob(world: GameWorld, clubId: string): { ok: boolean; text: string } {
+  const s = world.meta.sacked;
+  const m = userManager(world);
+  if (!s || !m) return { ok: false, text: "You're already in a job." };
+  if (!s.offers.includes(clubId)) return { ok: false, text: "That club hasn't offered you a job." };
+  const date = world.meta.date;
+  const club = world.clubs[clubId];
+  const old = world.clubs[s.clubId];
+  // The man in charge there makes way.
+  const prev = managerOf(world, club.id);
+  if (prev) {
+    closeSpell(prev, club.id, date, "sacked");
+    prev.clubId = null;
+    prev.since = null;
+    prev.freeSince = date;
+    logMove(world, { date, season: world.meta.season, clubId: club.id, outId: prev.id, inId: null, how: "sacked" });
+  }
+  delete club.vacancy;
+  club.tactics = { ...club.tactics, formation: old.tactics.formation, pressing: old.tactics.pressing, tempo: old.tactics.tempo };
+  world.meta.userClubId = club.id;
+  m.clubId = club.id;
+  m.since = date;
+  m.freeSince = null;
+  m.career.push({ clubId: club.id, club: club.name, from: date, to: null });
+  club.managerId = m.id;
+  club.managerName = m.name;
+  logMove(world, { date, season: world.meta.season, clubId: club.id, outId: null, inId: m.id, how: "appointed" });
+  // The old club appoints its own man in a couple of days.
+  old.vacancy = { since: s.date, fillOn: addDays(date, 2) };
+  // Nothing carries over: the team sheet, open talks, bids for the old club's players.
+  world.userLineup = null;
+  for (const n of world.negotiations ?? []) if (n.stage === "fee" || n.stage === "terms") n.stage = "off";
+  for (const o of world.offers ?? []) if (o.status === "pending" && world.players[o.playerId]?.clubId === old.id) o.status = "expired";
+  world.meta.sacked = null;
+  refreshUserPull(world);
+  postNews(world, {
+    date,
+    category: "board",
+    headline: `${club.shortName} appoint ${m.name}`,
+    body: `${m.name} is the new manager of ${club.name}${prev ? `, replacing ${prev.name}` : ""}.`,
+    clubIds: [club.id],
+    playerIds: [],
+    importance: 3,
+  });
+  return { ok: true, text: `You are the new manager of ${club.name}.` };
 }
