@@ -12,6 +12,7 @@ import type {
   Club, Fixture, League, MatchEvent, NewsItem, Player, SaveMeta, TableRow, TeamMatchStats,
 } from "./types";
 import type { TransferOffer, TransferRecord } from "./transfers/market";
+import type { Negotiation, Payment } from "./transfers/negotiation";
 
 /** What we keep about a finished match. Full detail is kept only for the user's matches. */
 export interface MatchSummary {
@@ -73,6 +74,10 @@ export interface GameWorld {
   shortlist?: string[];
   /** Bids made by or to the user (Phase 9). */
   offers?: TransferOffer[];
+  /** The user's transfer and contract talks (negotiation.ts). */
+  negotiations?: Negotiation[];
+  /** Instalments and add-ons still to be paid between clubs (negotiation.ts). */
+  payments?: Payment[];
   /** Every completed move, most recent last (Phase 9; the oldest are dropped after 3,000). */
   transfers?: TransferRecord[];
   /** Start date of the last transfer window in which computer clubs reviewed their squads. */

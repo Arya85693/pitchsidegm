@@ -8,6 +8,7 @@ import type { NewGameOptions, SimulatedMatch } from "../engine/season";
 import type { Tactics } from "../engine/types";
 import type { GameWorld, UserLineup } from "../engine/world";
 import type { BidInput } from "../engine/transfers/market";
+import type { DealPackage, PersonalTerms } from "../engine/transfers/negotiation";
 
 export type PlayMode =
   | "day"          // one day
@@ -36,9 +37,21 @@ export type Command =
   /** The youth academy: move a prospect into the first team, or let him go. */
   | { type: "promoteProspect"; playerId: string }
   | { type: "releaseProspect"; playerId: string }
+  /** Split time: a prospect joins the first-team squad but keeps playing for the academy; or a young player goes back down. */
+  | { type: "dualRegister"; playerId: string }
+  | { type: "sendToAcademy"; playerId: string }
+  | { type: "setDual"; playerId: string; on: boolean }
   | { type: "setListed"; playerId: string; listed: boolean; kind?: "listed" | "loanListed" }
   /** Ask to borrow a player, paying this share (0.25–1) of his wages. */
-  | { type: "loanBid"; playerId: string; wageShare: number }
+  | { type: "loanBid"; playerId: string; wageShare: number; buy?: { fee: number; obligation: boolean } | null }
+  | { type: "exerciseOption"; playerId: string }
+  /** Negotiations (negotiation.ts): open talks, bid a fee package, offer terms, walk away. */
+  | { type: "openTalks"; playerId: string }
+  | { type: "bidFee"; negId: string; pkg: DealPackage }
+  | { type: "offerTerms"; negId: string; terms: PersonalTerms }
+  | { type: "walkAway"; negId: string }
+  /** Name a price for a computer club's bid for one of the user's players. */
+  | { type: "counterOffer"; offerId: string; fee: number }
   | { type: "save" }
   | { type: "close" }
   /** Close the open save and delete it from this browser. */

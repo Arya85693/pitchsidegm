@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { newGame } from "../season";
 import { syntheticSnapshot } from "../testing/synthetic";
 import { negotiationTerms, termsCache } from "./market";
-import { recommendSignings, UNIT_POSITIONS } from "./recommend";
+import { recommendSignings, stillImproving, UNIT_POSITIONS } from "./recommend";
+import { overall } from "../ratings";
 
 function world(seed = 3) {
   const snap = syntheticSnapshot(2, 8, seed);
@@ -68,5 +69,43 @@ describe("chief scout's recommendations", () => {
     const cache = termsCache(w);
     const others = Object.values(w.players).filter((p) => p.clubId && p.clubId !== me).slice(0, 30);
     for (const p of others) expect(negotiationTerms(w, p.id, me, cache)).toEqual(negotiationTerms(w, p.id, me));
+  });
+
+  it("backs a young starter still improving, and turns on him once he stalls", () => {
+    const w = world();
+    const me = w.meta.userClubId;
+    const gk = keepers(w, me).sort((a, b) => overall(b) - overall(a));
+    // The first-choice keeper is far below the team, but 20 with plenty of growth left.
+    const kid = gk[0];
+    for (const k of Object.keys(kid.attrs) as (keyof typeof kid.attrs)[]) kid.attrs[k] = Math.min(kid.attrs[k], 45);
+    for (const other of gk.slice(1)) other.clubId = null;
+    w.players[gk[1].id].clubId = me; // keep cover so depth isn't the story
+    w.players[gk[2]?.id ?? gk[1].id].clubId = me;
+    for (const other of gk.slice(1)) for (const k of Object.keys(other.attrs) as (keyof typeof other.attrs)[]) other.attrs[k] = Math.min(other.attrs[k], 40);
+    kid.birthDate = "2006-03-01";
+    kid.potential = 88;
+    kid.history = [];
+    expect(stillImproving(kid, 20, overall(kid))).toBe(true);
+    const backed = recommendSignings(w).needs.find((n) => n.unit === "GK");
+    expect(backed?.reasons.join(" ") ?? "").not.toMatch(/below the team's level/);
+    // Two summers without progress: now he is a weakness.
+    kid.history = [
+      { season: "2024/2025", clubId: me, overall: overall(kid), potential: 88, value: kid.value },
+      { season: "2025/2026", clubId: me, overall: overall(kid), potential: 88, value: kid.value },
+    ];
+    const stalled = recommendSignings(w).needs.find((n) => n.unit === "GK");
+    expect(stalled?.reasons.join(" ")).toMatch(/stopped improving/);
+  });
+
+  it("still names players to target when nobody is affordable", () => {
+    const w = world();
+    const me = w.meta.userClubId;
+    for (const p of keepers(w, me).slice(1)) p.clubId = null;
+    w.clubs[me].finances.transferBudget = 0;
+    for (const p of Object.values(w.players)) if (!p.clubId) p.clubId = w.leagues[0].clubIds[1]; // no free agents
+    const rec = recommendSignings(w);
+    const named = rec.needs.flatMap((n) => [...n.targets, ...n.stretch, ...n.later]);
+    expect(named.length).toBeGreaterThan(0);
+    for (const n of rec.needs) for (const t of n.stretch) expect(t.asking).toBeGreaterThan(0);
   });
 });

@@ -13,6 +13,7 @@ import { POSITION_GROUP } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty, PageTitle, Panel, PlayerLink, PosTag, Rating, StatusTag } from "../components/bits";
 import { money, wage } from "../lib/format";
+import { CounterForm, GradeChip, TalksList } from "../components/Talks";
 import { age } from "../lib/select";
 
 type Tab = "scout" | "inbox" | "market" | "deals";
@@ -25,6 +26,7 @@ const STATUS_TEXT: Record<string, string> = {
   refused: "Player said no",
   expired: "Expired",
   completed: "Completed",
+  withdrawn: "Withdrawn",
 };
 
 export function TransfersScreen() {
@@ -34,7 +36,7 @@ export function TransfersScreen() {
   const pending = (world.offers ?? []).filter((o) => o.status === "pending" && o.sellerId === me);
   const [tab, setTab] = useState<Tab>(pending.length ? "inbox" : "scout");
   const window = windowStatus(world.meta.date);
-  const myBids = [...(world.offers ?? [])].filter((o) => o.buyerId === me).reverse().slice(0, 15);
+  const myBids = [...(world.offers ?? [])].filter((o) => o.buyerId === me && o.loan).reverse().slice(0, 15);
   const club = world.clubs[me];
 
   return (
@@ -76,20 +78,25 @@ export function TransfersScreen() {
                           <p className="text-xs text-muted">Value {money(p.value)} · expires {o.expires ? formatDate(o.expires) : "soon"}</p>
                         </div>
                       </div>
-                      <div className="mt-2 flex gap-2">
+                      <div className="mt-2 flex flex-wrap gap-2">
                         <button className="btn btn-primary text-xs" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: o.id, accept: true })}>Accept</button>
                         <button className="btn text-xs" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: o.id, accept: false })}>Reject</button>
+                        {!o.loan && <CounterForm offerId={o.id} />}
                       </div>
+                      {o.reason && <p className="mt-1 text-xs text-muted">{o.reason}</p>}
                     </li>
                   );
                 })}
               </ul>
             )}
-            {world.notice && !world.notice.ok && pending.length === 0 && <p className="mt-3 text-sm text-muted">{world.notice.text}</p>}
+            {world.notice && pending.length === 0 && <p className="mt-3 text-sm text-muted">{world.notice.text}</p>}
           </Panel>
-          <Panel title="Your recent bids">
+          <Panel title="Your talks">
+            <TalksList />
+          </Panel>
+          <Panel title="Your loan requests">
             {myBids.length === 0 ? (
-              <p className="text-sm text-muted">Open a player's page and use "Make an offer".</p>
+              <p className="text-sm text-muted">Ask about a loan on a player's page.</p>
             ) : (
               <table className="table-broadcast text-sm">
                 <thead><tr><th>Player</th><th className="text-right">Fee</th><th>Outcome</th></tr></thead>
@@ -119,6 +126,35 @@ export function TransfersScreen() {
   );
 }
 
+function TargetTable({ rows }: { rows: Need["targets"] }) {
+  const world = useWorld();
+  return (
+    <div className="overflow-x-auto">
+      <table className="table-broadcast text-sm min-w-[720px]">
+        <thead><tr><th>Player</th><th>Pos</th><th className="text-right">Age</th><th className="text-right">Rating</th><th>Club</th><th className="text-right">Asking</th><th className="text-right">Wants</th><th>Why</th></tr></thead>
+        <tbody>
+          {rows.map((x) => {
+            const p = world.players[x.playerId];
+            const club = p.clubId ? world.clubs[p.clubId] : null;
+            return (
+              <tr key={x.playerId}>
+                <td><PlayerLink player={p} /></td>
+                <td><PosTag pos={p.positions[0]} /></td>
+                <td className="num text-right">{x.age}</td>
+                <td className="text-right"><Rating value={x.rating} /></td>
+                <td>{club ? <span className="flex items-center gap-2"><ClubBadge club={club} size={18} /><Link to={`/club/${club.id}`} className="hover:text-accent">{club.shortName}</Link></span> : <span className="text-muted">Free agent</span>}</td>
+                <td className="num text-right">{club ? money(x.asking) : "Free"}</td>
+                <td className="num text-right">{wage(x.wage)}</td>
+                <td className="text-xs text-muted">{x.why}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 const urgencyDot = (u: Need["urgency"]) => (u === 3 ? "bg-neg" : u === 2 ? "bg-accent" : "bg-dim");
 
 /** The chief scout's needs for your squad, each with players you can afford. */
@@ -134,42 +170,31 @@ function Recommended() {
         <span className="num text-text font-semibold">{wage(rec.budget.wageRoom)}</span> more in wages.
         {!rec.window.open && " The window is shut: plan now and bid when it opens (1 January or 1 June). Free agents can be signed at any time."}
       </p>
+      {rec.backing.length > 0 && (
+        <ul className="space-y-0.5 text-sm text-pos">{rec.backing.map((b) => <li key={b}>{b}</li>)}</ul>
+      )}
       {rec.needs.length === 0 && <Panel title="No needs"><p className="text-sm text-muted">The squad is well covered everywhere. Nothing stands out.</p></Panel>}
       {rec.needs.map((n) => (
         <Panel key={n.unit} title={<span className="flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${urgencyDot(n.urgency)}`} />{n.title}</span>}>
           <ul className="mb-3 space-y-0.5 text-sm text-muted">
             {n.reasons.map((r) => <li key={r}>· {r}</li>)}
           </ul>
-          {n.targets.length === 0 ? (
-            <p className="text-sm">
-              {n.outOfReach
-                ? <>Nobody who would help is within budget. The most affordable is <PlayerLink player={world.players[n.outOfReach.playerId]} /> at <span className="num">{money(n.outOfReach.asking)}</span>: sell first, or look to the academy.</>
-                : "Nobody suitable is available right now. Look again in the next window, or to the academy."}
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="table-broadcast text-sm min-w-[720px]">
-                <thead><tr><th>Player</th><th>Pos</th><th className="text-right">Age</th><th className="text-right">Rating</th><th>Club</th><th className="text-right">Asking</th><th className="text-right">Wants</th><th>Why</th></tr></thead>
-                <tbody>
-                  {n.targets.map((x) => {
-                    const p = world.players[x.playerId];
-                    const club = p.clubId ? world.clubs[p.clubId] : null;
-                    return (
-                      <tr key={x.playerId}>
-                        <td><PlayerLink player={p} /></td>
-                        <td><PosTag pos={p.positions[0]} /></td>
-                        <td className="num text-right">{x.age}</td>
-                        <td className="text-right"><Rating value={x.rating} /></td>
-                        <td>{club ? <span className="flex items-center gap-2"><ClubBadge club={club} size={18} /><Link to={`/club/${club.id}`} className="hover:text-accent">{club.shortName}</Link></span> : <span className="text-muted">Free agent</span>}</td>
-                        <td className="num text-right">{club ? money(x.asking) : "Free"}</td>
-                        <td className="num text-right">{wage(x.wage)}</td>
-                        <td className="text-xs text-muted">{x.why}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+          {n.backing && <p className="mb-3 text-sm text-pos">{n.backing}</p>}
+          {n.targets.length > 0 && <TargetTable rows={n.targets} />}
+          {n.targets.length === 0 && n.stretch.length === 0 && n.later.length === 0 && (
+            <p className="text-sm">Nobody suitable is available right now. Look again in the next window, or to the academy.</p>
+          )}
+          {n.stretch.length > 0 && (
+            <>
+              <p className="mt-3 mb-1 text-xs font-semibold uppercase tracking-wide text-muted">{n.targets.length ? "Worth stretching for" : "Targets just out of reach"}</p>
+              <TargetTable rows={n.stretch} />
+            </>
+          )}
+          {n.later.length > 0 && (
+            <>
+              <p className="mt-3 mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Not for sale now, but watch</p>
+              <TargetTable rows={n.later} />
+            </>
           )}
         </Panel>
       ))}
@@ -323,7 +348,7 @@ function Deals() {
       ) : (
         <div className="overflow-x-auto">
           <table className="table-broadcast text-sm min-w-[720px]">
-            <thead><tr><th>Date</th><th>Player</th><th>From</th><th>To</th><th className="text-right">Fee</th></tr></thead>
+            <thead><tr><th>Date</th><th>Player</th><th>From</th><th>To</th><th className="text-right">Fee</th><th className="text-center" title="How good value the fee was against similar players">Grade</th></tr></thead>
             <tbody>
               {deals.map((t, i) => {
                 const p = world.players[t.playerId];
@@ -336,6 +361,7 @@ function Deals() {
                     <td>{from ? <span className="flex items-center gap-2"><ClubBadge club={from} size={18} />{from.shortName}</span> : <span className="text-muted">{t.kind === "abroad" ? "Abroad" : "Free agent"}</span>}</td>
                     <td>{to ? <span className="flex items-center gap-2"><ClubBadge club={to} size={18} />{to.shortName}</span> : <span className="text-muted">Abroad</span>}</td>
                     <td className="num text-right">{t.kind === "loan" ? <span className="text-muted">Loan</span> : t.fee > 0 ? money(t.fee) : "Free"}</td>
+                    <td className="text-center">{t.grade && t.fee > 0 ? <GradeChip grade={t.grade} /> : null}</td>
                   </tr>
                 );
               })}

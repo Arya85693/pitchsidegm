@@ -38,6 +38,7 @@ import { bookValue } from "../fairplay-books";
 import { LOAN_TUNING, wouldPlay } from "./loans";
 import { isFirstTeam, marketContext, sellerTerms, type MarketContext } from "./policy";
 import { askingPrice, contractYears, refusesToJoin, startersByGroup, wageDemand } from "./pricing";
+import { agreedFee, buyerLimit, releaseClauseOf, stance } from "./negotiation";
 
 export const AI_TUNING = {
   /** Chance a computer club looks at the market on a given window day. */
@@ -626,7 +627,7 @@ function tryToSign(
   const starters = startersByGroup(club.tactics.formation)[need.group];
   const groupOvrs = squad.filter((p) => POSITION_GROUP[p.positions[0]] === need.group).map((p) => cache.ovr.get(p.id) ?? overall(p));
 
-  type Option = { p: Player; fee: number; wage: number; score: number };
+  type Option = { p: Player; fee: number; wage: number; score: number; valuation: number };
   const options: Option[] = [];
   for (const p of cache.active) {
     if (p.clubId === club.id || p.loanFrom) continue;
@@ -655,8 +656,10 @@ function tryToSign(
     if (wage > wageRoom) continue;
     const terms = seller ? sellerTerms(world, p, sellerSquad, seller, club, ctx) : null;
     if (terms?.block) continue;
-    // A buyer that isn't big enough pays the seller's premium.
-    const fee = terms ? roundMoney(asking * terms.premium) : asking;
+    // A buyer that isn't big enough pays the seller's premium. The clubs then settle on a fee
+    // between the seller's floor and its ask (negotiation.ts), so fees spread around value.
+    const pos = seller ? stance(world, p, club, seller, asking * (terms?.premium ?? 1), isFirstTeam(p, sellerSquad), date) : null;
+    const fee = pos ? (seller!.id === user ? pos.floor : agreedFee(pos, rng)) : 0;
     if (fee > budget) continue;
     // Clubs keep enough bodies: no sales from a thin squad unless the player asked to go.
     if (seller && seller.id !== user && sellerSquad.length <= AI_TUNING.minSquadToSell && p.transferStatus !== "requested") continue;
@@ -665,7 +668,7 @@ function tryToSign(
     const growth = age <= 23 ? (p.potential - o) * 0.3 : 0;
     const status = p.transferStatus === "none" ? 0 : 1.5;
     const score = o + growth + status - (fee / Math.max(1, budget)) * 3 + normal(rng, 0, 1);
-    options.push({ p, fee, wage, score });
+    options.push({ p, fee, wage, score, valuation: pos?.valuation ?? 0 });
   }
   const choice = pickAllowed(world, club, options, rng);
   if (!choice) return { result: "none" };
@@ -674,7 +677,20 @@ function tryToSign(
   if (choice.p.clubId === user) {
     const already = world.offers?.some((o) => o.playerId === choice.p.id && o.status === "pending");
     if (already) return { result: "none" };
-    const fee = roundMoney(choice.fee * (0.88 + next(rng) * 0.14));
+    // A release clause the user set low enough is simply paid: he can't refuse it.
+    const clause = releaseClauseOf(world, choice.p);
+    if (clause && clause <= budget && clause <= choice.valuation * 1.1) {
+      pushNews(world, {
+        date, category: "transfers",
+        headline: `${club.shortName} pay ${choice.p.name}'s release clause`,
+        body: `${club.name} have paid the €${(clause / 1e6).toFixed(1)}M release clause in ${choice.p.name}'s contract. You can't stop the move.`,
+        clubIds: [club.id, user], playerIds: [choice.p.id], importance: 3,
+      });
+      completeTransfer(world, choice.p, club, clause, choice.wage, contractYears(age));
+      return { result: "signed", player: choice.p };
+    }
+    // Buyers open near the seller's floor and will go higher if the user counters.
+    const fee = roundMoney(choice.fee * (0.92 + next(rng) * 0.12));
     const offer: TransferOffer = {
       id: newId(world, "o"),
       playerId: choice.p.id,
@@ -686,6 +702,7 @@ function tryToSign(
       status: "pending",
       date,
       expires: addDaysIso(date, MARKET_TUNING.offerDays),
+      maxFee: buyerLimit(fee, choice.valuation, club, hashSeed(world.meta.seed, choice.p.id, club.id, date)),
     };
     (world.offers ??= []).push(offer);
     pushNews(world, {

@@ -2,7 +2,7 @@
  * The youth academy: the academy's rating and real graduates, and the user's prospects (15 to 20),
  * who can be promoted to the first team or let go.
  */
-import { ACADEMY_TUNING, academyRating, lastAgeFor, prospectsOf } from "../../engine/academy";
+import { ACADEMY_TUNING, DUAL_MIN_AGE, academyRating, lastAgeFor, prospectsOf } from "../../engine/academy";
 import { DEVELOPMENT_TUNING } from "../../engine/development";
 import type { Club, Player } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
@@ -82,7 +82,9 @@ export function AcademyScreen() {
   // or has gone (deleted, or a free agent from this academy).
   const id = world.notice?.playerId ?? "";
   const was = world.players[id];
-  const notice = world.notice && id && (world.prospects?.[id] || !was || (was.academy && (was.joined === world.meta.date || !was.clubId))) ? world.notice : null;
+  const notice = world.notice && id && (world.prospects?.[id] || !was || was.clubId === club.id || !was.clubId) ? world.notice : null;
+  // First-team players young enough for the academy: they can split time or go back down.
+  const young = squad(world, club.id).filter((p) => !p.loanFrom && age(world, p) <= last).sort((a, b) => age(world, a) - age(world, b));
 
   return (
     <div>
@@ -116,6 +118,10 @@ export function AcademyScreen() {
                         <td className="text-right"><Rating value={ovr(p)} size="sm" /></td>
                         <td className="num text-right">{potentialRange(p, a, last)}</td>
                         <td className="text-right whitespace-nowrap">
+                          {a >= DUAL_MIN_AGE && (
+                            <button className="btn text-xs mr-2" disabled={busy || full} title="Joins the first-team squad and plays for the academy when he isn't picked"
+                              onClick={() => run({ type: "dualRegister", playerId: p.id })}>Split time</button>
+                          )}
                           <button className="btn text-xs" disabled={busy || full} title={full ? "The first-team squad is full" : undefined}
                             onClick={() => run({ type: "promoteProspect", playerId: p.id })}>Promote</button>
                           <button className="btn text-xs ml-2 border-neg text-neg" disabled={busy}
@@ -130,6 +136,42 @@ export function AcademyScreen() {
           )}
         </Panel>
         <AcademyPanel club={club} />
+        {young.length > 0 && (
+          <Panel title="Young players with the first team" className="lg:col-span-2">
+            <p className="text-sm text-muted mb-3">
+              Players up to {last} can split time: they can be picked for the first team and play for the academy when they aren't,
+              so they keep playing and don't sulk on the bench. Or send them back to the academy.
+            </p>
+            <div className="overflow-x-auto">
+              <table className="table-broadcast text-sm min-w-[620px]">
+                <thead><tr><th>Pos</th><th>Player</th><th className="text-right">Age</th><th className="text-right">Ovr</th><th className="text-right">Pot</th><th>Status</th><th /></tr></thead>
+                <tbody>
+                  {young.map((p) => {
+                    const a = age(world, p);
+                    return (
+                      <tr key={p.id}>
+                        <td><PosTag pos={p.positions[0]} /></td>
+                        <td className="font-semibold"><PlayerLink player={p} /></td>
+                        <td className="num text-right">{a}</td>
+                        <td className="text-right"><Rating value={ovr(p)} size="sm" /></td>
+                        <td className="num text-right text-muted">{p.potential}</td>
+                        <td className="text-xs">{p.dual ? <span className="text-pos">First team and academy</span> : <span className="text-muted">First team</span>}</td>
+                        <td className="text-right whitespace-nowrap">
+                          {a >= DUAL_MIN_AGE && (
+                            <button className={`btn text-xs ${p.dual ? "btn-primary" : ""}`} disabled={busy}
+                              onClick={() => run({ type: "setDual", playerId: p.id, on: !p.dual })}>{p.dual ? "Stop splitting" : "Split time"}</button>
+                          )}
+                          <button className="btn text-xs ml-2" disabled={busy}
+                            onClick={() => run({ type: "sendToAcademy", playerId: p.id })}>To academy</button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        )}
       </div>
     </div>
   );

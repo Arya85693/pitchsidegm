@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
+import { growthCap,
   DEVELOPMENT_TUNING,
   applyChange,
   curveAge,
@@ -157,5 +157,23 @@ describe("summer of a whole world", () => {
       return JSON.stringify([report, Object.values(w.players).map((p) => [p.id, p.attrs, p.potential, p.value])]);
     };
     expect(run()).toBe(run());
+  });
+});
+
+describe("growth needs a season behind it", () => {
+  it("caps a summer's rise by the season played", () => {
+    // A right-back's 32 games at an ordinary rating: two points at most.
+    expect(growthCap(24, 32, 6.75)).toBe(2);
+    expect(growthCap(21, 32, 6.75)).toBe(3);
+    // A standout season lets a young player jump.
+    expect(growthCap(20, 30, 7.4)).toBe(6);
+    expect(growthCap(26, 30, 7.4)).toBe(4);
+    // A world-class season: the climb of a teenager who is already one of the best.
+    expect(growthCap(18, 35, 7.8)).toBe(8);
+    // Hardly playing: a point (two for a teenager still in youth football).
+    expect(growthCap(23, 3, 6.9)).toBe(1);
+    expect(growthCap(18, 0, null)).toBe(2);
+    // A teenager splitting time with the academy counts as playing regularly.
+    expect(growthCap(18, 2, null, true)).toBe(3);
   });
 });

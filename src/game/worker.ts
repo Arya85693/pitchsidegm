@@ -4,13 +4,14 @@
  */
 /// <reference lib="webworker" />
 import { deleteSave, writeWorld, loadWorld } from "../db/saves";
-import { initAcademies, promoteProspect, releaseProspect } from "../engine/academy";
+import { dualRegister, initAcademies, promoteProspect, releaseProspect, sendToAcademy, setDual } from "../engine/academy";
 import { engineSimulator } from "../engine/sim-adapter";
 import {
   newGame, playDay, playUntil, seasonComplete, userMatchToday,
   type DayReport, type MatchSimulator, type SimulatedMatch,
 } from "../engine/season";
-import { userLoanBid } from "../engine/transfers/loans";
+import { exerciseOption, userLoanBid } from "../engine/transfers/loans";
+import { bidFee, counterOffer, offerTerms, openTalks, walkAway } from "../engine/transfers/negotiation";
 import { releasePlayer, renewContract, respondToOffer, setListed, userBid } from "../engine/transfers/market";
 import { applyRealEvents, type EventFeed } from "../engine/realworld";
 import { setNameData } from "../engine/names";
@@ -164,6 +165,19 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         w.notice = { ok: r.ok, text: r.reason, playerId: command.playerId };
         break;
       }
+      case "dualRegister":
+      case "sendToAcademy": {
+        const w = need();
+        const r = command.type === "dualRegister" ? dualRegister(w, command.playerId) : sendToAcademy(w, command.playerId);
+        w.notice = { ok: r.ok, text: r.reason, playerId: command.playerId };
+        break;
+      }
+      case "setDual": {
+        const w = need();
+        const r = setDual(w, command.playerId, command.on);
+        w.notice = { ok: r.ok, text: r.reason, playerId: command.playerId };
+        break;
+      }
       case "promoteProspect": {
         const w = need();
         const r = promoteProspect(w, command.playerId);
@@ -181,8 +195,38 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         break;
       case "loanBid": {
         const w = need();
-        const offer = userLoanBid(w, command.playerId, command.wageShare);
+        const offer = userLoanBid(w, command.playerId, command.wageShare, command.buy);
         w.notice = { ok: offer.status === "completed", text: offer.reason ?? offer.status, playerId: offer.playerId };
+        break;
+      }
+      case "exerciseOption": {
+        const w = need();
+        const r = exerciseOption(w, command.playerId);
+        w.notice = { ok: r.ok, text: r.reason, playerId: command.playerId };
+        break;
+      }
+      case "openTalks": {
+        const w = need();
+        const r = openTalks(w, command.playerId);
+        w.notice = r.error ? { ok: false, text: r.error, playerId: command.playerId } : undefined;
+        break;
+      }
+      case "bidFee":
+      case "offerTerms":
+      case "walkAway": {
+        const w = need();
+        const r = command.type === "bidFee" ? bidFee(w, command.negId, command.pkg)
+          : command.type === "offerTerms" ? offerTerms(w, command.negId, command.terms)
+          : walkAway(w, command.negId);
+        const neg = w.negotiations?.find((n) => n.id === command.negId);
+        w.notice = { ok: r.ok, text: r.text, playerId: neg?.playerId };
+        break;
+      }
+      case "counterOffer": {
+        const w = need();
+        const r = counterOffer(w, command.offerId, command.fee);
+        const offer = w.offers?.find((o) => o.id === command.offerId);
+        w.notice = { ok: r.ok, text: r.text, playerId: offer?.playerId };
         break;
       }
       case "save":

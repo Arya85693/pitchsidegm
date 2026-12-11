@@ -128,7 +128,9 @@ Weekly news picks out the season's surprises, for example "X's recruitment is pa
 - **How the team is playing:** goals conceded or scored in the worst 40% of the league, and outfield starters whose average match rating this season is 0.4 or more below the team's (5+ games).
 - **What's coming:** starters aged 31 or over (keepers 34), contracts ending this summer, loanees, and players who are listed or want out.
 
-For each need it suggests up to four players who would help and whom you can afford. The selling club's asking price must fit your transfer budget, and his wage demand your wage room. Nobody whom the registration rules, the selling club or the player himself would block is suggested. Suggestions are ranked by what each player adds, his growth if he is young, his age and his cost against your budget. A successor need looks for players aged 24 or under who can grow into the role. When nobody fits the budget, the scout names the most affordable player who would help.
+A young starter who is still improving (23 or under, 3+ points of growth left, and a point better than a year ago) is backed, not replaced: the scout says so and looks at the units around him instead. Goals conceded behind a young keeper count against the defence in front of him. Once his progress stalls, he counts as a weakness like anyone else.
+
+For each need it suggests up to four players who would help and whom you can afford. The selling club's asking price must fit your transfer budget, and his wage demand your wage room. Nobody whom the registration rules, the selling club or the player himself would block is suggested. Suggestions are ranked by what each player adds, his growth if he is young, his age and his cost against your budget. A successor need looks for players aged 24 or under who can grow into the role. It always names someone. Players who would help but cost more than you have (up to four times the budget, or the budget plus €25M) are listed as "worth stretching for", with how far over they are: sell first, or offer instalments. Players not for sale now whose contracts end within a year are listed to watch: cheaper next window, free after.
 
 **Who sells.** A club sells when the player isn't needed, not just because someone bids:
 - **Fringe players** (outside the best 11 and not a regular) can go to anyone who pays.
@@ -163,15 +165,49 @@ Moves like Figo's are once in a generation.
 
 **What clubs buy:**
 - **Needs:** each computer club looks at gaps in its squad by position, judged against its league's norms.
-- **Price:** it pays the asking price, which depends on value, contract length and the seller's position, if its budget and wage room allow.
+- **Price:** the two clubs settle between the seller's walk-away price and its asking price (below), nearer the walk-away price when the seller wants him gone.
 - **Players who refuse:** players refuse a move that is a step down for their ambition. An ambitious player under 29 won't drop more than 5 points of pull. One who asked to leave wants a step up, unless he's 32 or older or not ambitious.
 - **Abroad:** clubs also sign from outside the five leagues (35% of the time when nothing fits, and smaller clubs look there first).
+
+**What fees are.** Calibrated on 7,604 real fees with a market value, for transfers involving top-five-league clubs, 2013 to 2025 (Transfermarkt export):
+
+| Age | Real fee ÷ value (median) | In the game |
+|---|---|---|
+| 20 or under | 1.69 | 1.50 |
+| 21–23 | 1.17 | 1.09 |
+| 24–27 | 1.00 | 1.00 |
+| 28–30 | 0.78 | 0.82 |
+| 31+ | 0.67 | 0.73 |
+
+- 43% of real fees are below market value; clubs selling out of the five leagues take less (0.80).
+- Expensive players go close to their value: for players worth €60M+, the real median is 0.99, and nine fees in ten land between 0.54 and 1.51 times value for players worth €20M+. Above €15M of value, a club's premium over value (age, importance) shrinks, to 20% of itself at €60M, so a 79-rated teenager isn't priced like a superstar.
+- Real seasons since 2017/18 have about 16 fees of €50M+ and about 2 of €100M+. The game (three simulated seasons, scripts/sim-fees.ts): about 15 fees of €50M+ and 1.3 of €100M+ a season, so €100M fees stay a little rarer than in reality.
+
+The selling club's valuation is the market value adjusted for age (above), contract (three quarters with a year left, under half in the final year), importance (1.25 for its best three players, 1.12 for a starter, 0.95 outside the best 16), its stance (listed 0.8, asked to leave 0.82, unsettled 0.92) and a rich owner (1.05). A buyer not quite big enough pays the premium in "Who sells".
+
+**Negotiating (a player's page → Transfer talks).**
+- The club opens 8–25% above its valuation and has a walk-away price around 90% of it (±7%), lower when it wants him gone or is short of money. Both are fixed for a window.
+- You never see the walk-away price. The scout gives a range: ±5% for a club in your league, ±9% in your country, ±14% elsewhere, 2 points narrower for a shortlisted player.
+- A bid at the asking price is accepted. One above the walk-away price gets a counter 35–60% of the way down to it, or a yes when it is close or patience is short. One below loses a round of patience; under 70% of the walk-away price is insulting and loses two. A raise of under 2% also costs a round.
+- Patience: 3 rounds, 4 when the club wants to sell, 2 for a key player, one fewer in the last three days of a window. When it runs out, the club won't talk for 10 days.
+- Deadline day: in the last three days, clubs drop the walk-away price by 8% for players they want gone and raise it by 6% for players they'd have to replace.
+- A bid is a package: the fee, paid at once or over up to four years (each year's delay is worth 7% less to the seller); an add-on paid after 25 appearances or a league title (counted at its chance, up to half the fee); a sell-on share of his next fee (up to 30%, worth more on a young player); and one of your players in part-exchange (85% of his value, if they want him and he'd go).
+- The board lets instalments and add-ons still owed reach your transfer budget.
+- Release clauses: every contract at a Spanish club has one (3× value, 4× at a club with reputation 75+, 6× at 85+). Paid in one go, it can't be refused. A clause you set low can be paid by a computer club too.
+- Rivals: while talks for a player worth €8M+ are open, another club may join the race (5% a day). The price and his demands rise 8% (4%), and you have three days to close or he joins them.
+
+**Personal terms.** His agent opens 4–14% above what the player expects and he'd sign for 90–98% of it, with three rounds of patience. A signing-on fee counts as wages spread over the contract. A promise of a starting place is worth up to 10% of his wage to him (regular football up to 4.5%), more to an ambitious player. A release clause he could leave for (2.5× value or less) is worth 4%. Players 30 or over value extra years. A broken promise (fewer than half of the league matches he was fit for started, or under a third played, judged after eight) costs 20 morale and unsettles him. Contract renewals use the same talks.
+
+**Bids for your players.** Computer clubs open near your walk-away price. Counter with a fee: within their limit (98–120% of your valuation, within their budget) they agree; up to 25% above it they improve their offer, twice at most; further, they walk away.
+
+**Deal grades.** Every transfer is graded A+ to F: what was paid (the fee, half of any add-on, a signing-on fee, and wages more than 10% above the market rate over the contract) against what such a player usually costs. That is the fees paid in the game for similar players (same position group, overall and age within 2, last three seasons, on the selling league's price level) blended with his value adjusted as above. Paid ÷ usual: 0.55 or under A+, 0.70 A, 0.85 A-, 1.00 B+, 1.15 B, 1.30 B-, 1.50 C+, 1.75 C, 2.10 D, above that F. The grade shows as you bid, in the news and in Done deals.
 
 **Loans:**
 - A young player outside the first team is loan-listed (60% chance at age 21 or under).
 - Borrowers pay at least half his wages if he's loan-listed, three quarters otherwise.
 - A club can have at most 3 players in on loan.
 - Loans end with the season.
+- A loan can carry an option to buy (the club wants 10% over its walk-away price) or an obligation (its walk-away price; the club's selling rules apply, so a first-team player can go this way). An obligation, or an option taken up, becomes a transfer when the loan ends.
 
 **Registration and nationality rules** (from each league's own texts; see the [Real Academies Report](Real%20Academies%20Report.md)):
 - Premier League and Championship: a list of 25, at most 17 not trained in England or Wales; under-21s need no place.
@@ -289,7 +325,18 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
     - full-backs half a year earlier;
     - wingers and attacking midfielders 1 year earlier.
   - **Longevity.** Every player has a hidden longevity trait: years by which his decline comes later or earlier, with a spread of 2 years. For real players it is read from their record: a regular at 36 is a slow ager (Modrić +5.8, Giroud +5.5). Nobody is set by hand.
-  - **Modifiers:** professionalism; playing time for under-24s (+1 for half the minutes, −0.8 for almost none); average match rating; and now how well a new signing settled.
+  - **Modifiers:** professionalism; playing time for under-24s (+1 for half the minutes, −0.8 for almost none); average match rating; and how well a new signing settled (his hidden fit × 20 points).
+  - **No big jump without the season to back it up.** A summer's rise is capped by the season he had (average match rating and appearances, all competitions):
+
+    | Season | 22 and over | 21 and under |
+    |---|---|---|
+    | World class: 7.6+ over 30+ games | +5 | +8 |
+    | Standout: 7.3+ over 25+ games | +4 | +6 |
+    | Very good: 7.0+ over 20+ games | +3 | +4 |
+    | A regular's ordinary season: 6.6+ over 15+ games | +2 | +3 |
+    | Little football | +1 | +1 (+2 at 19 or under) |
+
+    A full-back with 32 ordinary games goes from 78 to 80 at most; a teenager who is already one of the best players in the world (Yamal) can climb from the 70s to 90 in two or three seasons. Academy prospects rated 62 or more rise at most 5 a year until they play first-team football. The yearly correction that keeps ratings on today's scale (below) isn't counted as growth. Luck adds a spread of 1.2 points a year for young players.
   - Growth slows near the player's potential. Dribbling and pace fade first, then stamina; passing, vision and positioning barely fade.
   - **Ratings stay on today's scale.** A rating says how good a player is compared with today's game, and the real spread hardly changes from year to year. Each summer the game compares the 10th, 25th, 50th … 4,000th best player with where they stood when the save began. If the scale has drifted, every player at that level moves back by the same amount (at most 2 points a year), on every attribute. Who is better than whom never changes.
 - **Leaving the game:**
@@ -320,6 +367,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - Strong academies sign the best 16- and 17-year-olds from weaker ones, paying FIFA training compensation, within FIFA's rules on minors.
   - Released prospects good enough for a second-tier squad become free agents.
   - The user runs their own academy from the Academy screen: promote or release any prospect; each prospect has a player page with his development.
+  - **Splitting time.** From 16 to the academy's last age (19, 20 in Spain) a player can be with the first team and the academy at once: he can be picked, and when he isn't he plays youth football, so he isn't upset by the bench and counts as playing regularly for his development (and its cap). A young first-team player can also be sent back down to the academy. Past the last age he is a first-team player only.
   - See the [Youth and Academies Report](Youth%20and%20Academies%20Report.md) and the [Real Academies Report](Real%20Academies%20Report.md).
 - **Injuries.** See the [Injury Report](Injury%20Report.md).
   - **How often:** about 45 time-loss injuries per club a season, as in the UEFA Elite Club Injury Study. About half happen in matches and half in training.

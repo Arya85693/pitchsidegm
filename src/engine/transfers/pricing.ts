@@ -67,12 +67,52 @@ export function isStarter(p: Player, squad: Player[]): boolean {
   return groupRank(p, squad) <= USUAL_STARTERS[POSITION_GROUP[p.positions[0]]];
 }
 
+/**
+ * What fees really are against market value (fee / value, transfers involving top-five-league
+ * clubs 2013-2025, 7,604 fees; docs/How the World Works.md §5): about 1.0 at the median, 43%
+ * below value. Age moves it most (young players' potential is paid for, veterans go cheap);
+ * a club's key players cost a little more, but for players worth €20M+ nine fees in ten land
+ * between 0.54× and 1.51× value, so the premiums stay modest.
+ */
+export const FEE_MODEL = {
+  /** By age on 1 July: ≤20, 21-23, 24-27, 28-30, 31+. Tuned so the fees computer clubs agree
+   *  (after contract, importance, status and negotiation) have the real medians of fee / value
+   *  by age: 1.69, 1.17, 1.00, 0.78, 0.67 (scripts/sim-fees.ts). */
+  ageBands: [20, 23, 27, 30] as const,
+  ageFactor: [1.85, 1.34, 1.24, 1.0, 1.12] as const,
+  /** Best three in the squad / a starter / squad player (top 16) / the rest. */
+  importance: [1.25, 1.12, 1, 0.95] as const,
+  /** Expensive players go for close to their value (real median 0.99 for €60M+): above this
+   *  value the premium over value shrinks, down to this share of itself at `bigTo` (so a 79-rated
+   *  teenager worth €70M isn't priced like a superstar). */
+  bigFrom: 15_000_000,
+  bigTo: 60_000_000,
+  bigKeep: 0.2,
+  /** A club with a rich owner asks a little more. */
+  richOwner: 1.05,
+};
+
+/** Shrink a valuation's premium over market value for expensive players. */
+export function dampBigFee(valuation: number, value: number): number {
+  const m = FEE_MODEL;
+  if (value <= m.bigFrom || valuation <= value) return valuation;
+  const x = Math.min(1, (value - m.bigFrom) / (m.bigTo - m.bigFrom));
+  const keep = 1 - x * (1 - m.bigKeep);
+  return value * (1 + (valuation / value - 1) * keep);
+}
+
+export function ageFeeFactor(age: number): number {
+  const i = FEE_MODEL.ageBands.findIndex((b) => age <= b);
+  return FEE_MODEL.ageFactor[i < 0 ? FEE_MODEL.ageFactor.length - 1 : i];
+}
+
 /** How much the selling club values the player beyond the market: key players cost more. */
 export function importance(p: Player, squad: Player[]): number {
-  if (squadRank(p, squad) <= 3) return 1.6;
-  if (isStarter(p, squad)) return 1.35;
-  if (squadRank(p, squad) <= 16) return 1.05;
-  return 0.9;
+  const [best, starter, squadPlayer, rest] = FEE_MODEL.importance;
+  if (squadRank(p, squad) <= 3) return best;
+  if (isStarter(p, squad)) return starter;
+  if (squadRank(p, squad) <= 16) return squadPlayer;
+  return rest;
 }
 
 export const STATUS_DISCOUNT: Record<Player["transferStatus"], number> = {
@@ -84,13 +124,16 @@ export const STATUS_DISCOUNT: Record<Player["transferStatus"], number> = {
 };
 
 /**
- * The fee the selling club wants. `seasonEndYear` is the year the current season ends
- * (contracts expire on 30 June of their final year).
+ * What the selling club thinks the player is worth: market value adjusted for his age, his
+ * contract, how important he is to the club and whether it wants rid of him. Negotiations
+ * (negotiation.ts) open above this and can close a little below it. `seasonEndYear` is the
+ * year the current season ends (contracts expire on 30 June of their final year).
  */
 export function askingPrice(p: Player, squad: Player[], seasonEndYear: number, sellerWealth = 2): number {
   const yearsLeft = p.contract.expires - seasonEndYear; // 0 = in the final year
-  const rich = sellerWealth >= 4 ? 1.1 : 1;
-  const price = p.value * contractFactor(yearsLeft) * importance(p, squad) * STATUS_DISCOUNT[p.transferStatus] * rich;
+  const rich = sellerWealth >= 4 ? FEE_MODEL.richOwner : 1;
+  const age = ageOn(p.birthDate, `${seasonEndYear - 1}-07-01`);
+  const price = p.value * ageFeeFactor(age) * contractFactor(yearsLeft) * importance(p, squad) * STATUS_DISCOUNT[p.transferStatus] * rich;
   return roundMoney(Math.max(0, price));
 }
 

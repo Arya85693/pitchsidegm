@@ -52,7 +52,7 @@ export const DEVELOPMENT_TUNING = {
   /** A signing who settled well (or badly) is rated up (or down) the next summer: his hidden fit
    *  (e.g. +0.07 = 7% better in matches) times this many overall points. A sharp window's signings
    *  become better players and are worth more, the way real over-achievers' squads gain value. */
-  fitCarry: 40,
+  fitCarry: 20,
   /** Time out injured costs a young player (23 and under) this share of his growth: a whole
    *  season out costs 90% of it. */
   injuryGrowthLoss: 0.9,
@@ -73,8 +73,26 @@ export const DEVELOPMENT_TUNING = {
     hot: 0.05, hotSize: [0.02, 0.035] as [number, number], slumpAfterInjuryDays: 90, slumpAfterInjury: 2,
   },
   /** Spread of the yearly change (luck): young players are less predictable. */
-  noiseYoung: 1.8,
+  noiseYoung: 1.2,
+  /** Academy prospects (15 to 19) keep the wider spread their intakes were fitted with (academy.ts). */
+  noiseProspect: 1.8,
+  /** A prospect already this good rises at most `prospectCap` a year without first-team football. */
+  prospectCapFrom: 62,
+  prospectCap: 5,
   noiseOld: 1.0,
+  /**
+   * The most a player's overall can rise in one summer, by the season he had: a big jump needs a
+   * standout season. Ordinary seasons give a point or two, as real ratings move. Rows: average
+   * league-and-cup match rating and appearances needed, then the cap for 22 and over / 21 and under.
+   */
+  growthCaps: [
+    { avg: 7.6, apps: 30, cap: 5, young: 8 }, // world class: a teenager who is already one of the best (Yamal)
+    { avg: 7.3, apps: 25, cap: 4, young: 6 }, // a standout season
+    { avg: 7.0, apps: 20, cap: 3, young: 4 }, // a very good one
+    { avg: 6.6, apps: 15, cap: 2, young: 3 }, // a regular's ordinary season
+  ],
+  /** Little football: at most this (a teenager still learns in the academy and youth sides: one more up to 19). */
+  growthCapIdle: 1,
   /** Retirement chance by age when the contract is up or the player has no club. */
   retireChance: { 32: 0.04, 33: 0.08, 34: 0.15, 35: 0.25, 36: 0.38, 37: 0.55, 38: 0.75 } as Record<number, number>,
   /** From 35, players may also stop with a year still left on their deal, at this share of the chance. */
@@ -241,7 +259,8 @@ function minutesShare(world: GameWorld, p: Player, season: string): number {
   const league = world.leagues.find((l) => l.clubIds.includes(p.clubId ?? ""));
   const rounds = league ? (league.clubIds.length - 1) * 2 : 38;
   const minutes = p.stats.filter((s) => s.season === season).reduce((n, s) => n + s.minutes, 0);
-  return Math.min(1, minutes / (rounds * 90));
+  // A dual-registered teenager plays youth football when he isn't picked: he counts as playing regularly.
+  return Math.min(1, Math.max(p.dual ? 0.5 : 0, minutes / (rounds * 90)));
 }
 
 function averageRating(p: Player, season: string): number | null {
@@ -265,6 +284,18 @@ export interface DevelopmentChange {
 export function settledFit(p: Player, endYear: number): number {
   const s = p.settle;
   return s && s.until >= `${endYear - 1}-07-01` && s.until <= `${endYear}-07-01` ? s.fit * DEVELOPMENT_TUNING.fitCarry : 0;
+}
+
+/** The most a player's overall may rise this summer, from his season (see DEVELOPMENT_TUNING.growthCaps). */
+export function growthCap(age: number, apps: number, avg: number | null, dual = false): number {
+  const t = DEVELOPMENT_TUNING;
+  for (const row of t.growthCaps) {
+    if (avg !== null && avg >= row.avg && apps >= row.apps) return age <= 21 ? row.young : row.cap;
+  }
+  // A dual-registered teenager plays youth football: an ordinary season's cap.
+  const ordinary = t.growthCaps[t.growthCaps.length - 1];
+  if (dual) return age <= 21 ? ordinary.young : ordinary.cap;
+  return t.growthCapIdle + (age <= 19 ? 1 : 0);
 }
 
 export function eliteFactor(ovr: number): number {
@@ -591,11 +622,18 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
 
     // Back towards the save's rating scale first (players at clubs and free agents alike).
     shiftScale(p, rescale(before), rng);
+    const onScale = overall(p);
     const seasonFrom = `${endYear - 1}-07-01`;
     const injuredShare = daysInjuredBetween(p, seasonFrom, date) / 300;
     const planned = plannedChange(p, curveAge(p, age), minutesShare(world, p, season), averageRating(p, season), injuredShare) + settledFit(p, endYear);
     const noise = normal(rng, 0, age <= 23 ? t.noiseYoung : t.noiseOld);
     applyChange(p, planned + noise, rng);
+    // No big jump without the season to back it up.
+    const apps = p.stats.filter((s) => s.season === season).reduce((n, s) => n + s.apps, 0);
+    const cap = growthCap(age, apps, averageRating(p, season), p.dual);
+    // The scale correction isn't growth: the cap counts from after it.
+    const rise = overall(p) - onScale;
+    if (rise > cap) applyChange(p, cap - rise, rng);
     // "Never the same" after a long injury: a few points gone, and the decline comes sooner.
     const setback = p.medical?.setback ?? 0;
     if (setback > 0) {

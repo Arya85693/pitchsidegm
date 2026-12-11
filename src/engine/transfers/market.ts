@@ -17,8 +17,10 @@ import type { Club, NewsItem, Player } from "../types";
 import type { GameWorld } from "../world";
 import { newId } from "../world";
 import { signingBlock, solidarityPayment } from "../registration";
-import { marketContext, sellerTerms } from "./policy";
+import { isFirstTeam, marketContext, sellerTerms } from "./policy";
+import { stance } from "./negotiation";
 import { askingPrice, contractYears, refusesToJoin, roundWage, wageDemand } from "./pricing";
+import { gradeDeal } from "./grade";
 
 export interface TransferOffer {
   id: string;
@@ -31,7 +33,7 @@ export interface TransferOffer {
   wage: number;
   years: number;
   /** pending: waiting for the user's answer (bids for the user's players). */
-  status: "pending" | "accepted" | "countered" | "rejected" | "refused" | "expired" | "completed";
+  status: "pending" | "accepted" | "countered" | "rejected" | "refused" | "expired" | "completed" | "withdrawn";
   /** The fee the selling club would accept, when it countered. */
   counterFee?: number;
   /** The wage the player asked for, when they turned the terms down. */
@@ -41,6 +43,9 @@ export interface TransferOffer {
   expires?: string;
   /** A loan rather than a transfer: the share of the wage the borrowing club pays. */
   loan?: { wageShare: number };
+  /** Hidden: the most a computer club will pay when the user counters, and counters so far (negotiation.ts). */
+  maxFee?: number;
+  rounds?: number;
 }
 
 export interface TransferRecord {
@@ -53,6 +58,13 @@ export interface TransferRecord {
   wage: number;
   /** transfer: fee paid · free: free agent signed · release: contract ended or cancelled · abroad: arrived from outside the five leagues · loan: season-long loan (wage = the borrower's share) */
   kind: "transfer" | "free" | "release" | "abroad" | "loan";
+  /** The player's overall and age when he moved, for grading later deals against (grade.ts). */
+  ovr?: number;
+  age?: number;
+  /** How good value the fee was, A+ to F (grade.ts). */
+  grade?: string;
+  /** A negotiated deal's structure (negotiation.ts). */
+  terms?: { instalments: number; addOn: number; sellOn: number; exchangeId?: string };
 }
 
 export const MARKET_TUNING = {
@@ -105,13 +117,26 @@ export function completeTransfer(
   wage: number,
   years: number,
   kind: TransferRecord["kind"] = p.clubId ? "transfer" : "free",
+  /** cash: what is paid now when the fee is paid in instalments or partly in a player (default: all of it). */
+  opts: { cash?: number } = {},
 ): TransferRecord {
   const from = p.clubId;
+  const cash = opts.cash ?? fee;
   // FIFA solidarity: part of the fee goes to the academy that trained him (registration.ts).
   const solidarity = solidarityPayment(world, p, buyer, from, fee);
-  if (fee > 0) bookTransfer(world, buyer.id, from, fee - (solidarity?.amount ?? 0));
-  if (solidarity) bookTransfer(world, buyer.id, solidarity.clubId, solidarity.amount);
-  const record: TransferRecord = { date: world.meta.date, season: world.meta.season, playerId: p.id, fromClubId: from, toClubId: buyer.id, fee, wage, kind };
+  if (cash > 0) bookTransfer(world, buyer.id, from, Math.max(0, cash - (solidarity?.amount ?? 0)));
+  if (solidarity && cash > 0) bookTransfer(world, buyer.id, solidarity.clubId, solidarity.amount);
+  // A former club's sell-on share comes out of the selling club's fee.
+  if (p.sellOn && fee > 0 && from && p.sellOn.clubId !== from && world.clubs[p.sellOn.clubId]) {
+    bookTransfer(world, from, p.sellOn.clubId, Math.round(fee * p.sellOn.share));
+  }
+  if (fee > 0 || kind === "free") p.sellOn = null;
+  const age = ageOn(p.birthDate, world.meta.date);
+  const record: TransferRecord = {
+    date: world.meta.date, season: world.meta.season, playerId: p.id, fromClubId: from, toClubId: buyer.id, fee, wage, kind,
+    ovr: overall(p), age,
+  };
+  if (kind === "transfer" || kind === "free") record.grade = gradeDeal(world, p, fee, wage, buyer, { record: true }).grade;
   (world.transfers ??= []).push(record);
   if (world.transfers.length > 3000) world.transfers.splice(0, world.transfers.length - 3000);
 
@@ -181,7 +206,7 @@ function transferNews(world: GameWorld, r: TransferRecord): void {
     date: world.meta.date,
     category: "transfers",
     headline,
-    body: `${p.name} (${ageOn(p.birthDate, world.meta.date)}, ${p.positions[0]}, rated ${overall(p)}) moves for ${feeText} on ${Math.round(r.wage / 1000)}K a week until ${p.contract.expires}.`,
+    body: `${p.name} (${ageOn(p.birthDate, world.meta.date)}, ${p.positions[0]}, rated ${overall(p)}) moves for ${feeText} on ${Math.round(r.wage / 1000)}K a week until ${p.contract.expires}.${involvesUser && r.grade && r.kind === "transfer" ? ` Deal grade: ${r.grade}.` : ""}`,
     clubIds: [to.id, ...(from ? [from.id] : [])],
     playerIds: [p.id],
     importance: involvesUser ? 3 : r.fee >= 60_000_000 ? 3 : 2,
@@ -231,6 +256,16 @@ export function endLoans(world: GameWorld): string[] {
   for (const p of Object.values(world.players)) {
     if (!p.loanFrom) continue;
     const parent = p.loanFrom;
+    // A loan with an obligation, or an option taken up, becomes a transfer.
+    const buy = p.loan?.buy;
+    const borrower = p.clubId ? world.clubs[p.clubId] : null;
+    if (buy && borrower && !p.retired && (buy.obligation || buy.exercised)) {
+      p.clubId = parent;
+      p.loanFrom = null;
+      p.loan = null;
+      completeTransfer(world, p, borrower, buy.fee, Math.max(p.contract.wage, wageDemand(p, borrower, world.meta.date, world.clubs[parent])), contractYears(ageOn(p.birthDate, world.meta.date)));
+      continue;
+    }
     if (p.clubId === user) userReturned.push(p.id);
     if (parent === user) userBack.push(p.id);
     if (p.clubId === user) dropFromUserLineup(world, p.id);
@@ -309,7 +344,10 @@ export function negotiationTerms(world: GameWorld, playerId: string, buyerId: st
   const squad = seller ? cache?.squads.get(seller.id) ?? squadOfClub(world, seller.id) : [];
   const terms = seller ? sellerTerms(world, p, squad, seller, buyer, cache?.ctx ?? marketContext(world)) : null;
   // A buyer that isn't big enough for the seller pays a premium on the asking price.
-  const asking = seller ? roundMoney(askingPrice(p, squad, seasonEndYear(world), seller.finances.ownerWealth) * (terms?.premium ?? 1)) : 0;
+  // The seller's opening price this window (negotiation.ts): above its valuation, which includes the premium.
+  const asking = seller
+    ? stance(world, p, buyer, seller, askingPrice(p, squad, seasonEndYear(world), seller.finances.ownerWealth) * (terms?.premium ?? 1), isFirstTeam(p, squad)).ask
+    : 0;
   const wage = wageDemand(p, buyer, world.meta.date, seller);
   const years = contractYears(ageOn(p.birthDate, world.meta.date));
   const blocked = signingBlock(world, buyer, p) ?? terms?.block ?? null;

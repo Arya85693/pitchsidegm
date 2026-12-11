@@ -324,7 +324,12 @@ export function newProspect(
 /** One year of academy development. */
 export function developProspect(p: Player, club: Club, age: number, rng: Rng): void {
   const planned = plannedChange(p, age, 0, null) + (academyRating(club) - 50) * ACADEMY_TUNING.coachingPerPoint;
-  applyChange(p, planned + normal(rng, 0, DEVELOPMENT_TUNING.noiseYoung), rng);
+  const before = overall(p);
+  applyChange(p, planned + normal(rng, 0, DEVELOPMENT_TUNING.noiseProspect), rng);
+  // A prospect already close to first-team level needs first-team football for a big jump.
+  const t = DEVELOPMENT_TUNING;
+  const rise = overall(p) - before;
+  if (before >= t.prospectCapFrom && rise > t.prospectCap) applyChange(p, t.prospectCap - rise, rng);
   p.potential = reestimatePotential(p, age, rng);
 }
 
@@ -490,6 +495,12 @@ function tierOf(world: GameWorld, club: Club): number {
 /** The yearly academy step, run in the summer after first-team development. */
 export function academySummer(world: GameWorld, date: string): AcademyReport {
   initAcademies(world);
+  // Players past the academy's last age are first-team players only.
+  for (const p of Object.values(world.players)) {
+    if (!p.dual) continue;
+    const club = p.clubId ? world.clubs[p.clubId] : null;
+    if (!club || ageOn(p.birthDate, date) > lastAgeFor(club)) p.dual = false;
+  }
   const t = ACADEMY_TUNING;
   const rng = createRng(hashSeed(world.meta.seed, "academy-summer", date));
   const ctx = context(world);
@@ -667,6 +678,59 @@ export function promoteProspect(world: GameWorld, playerId: string): { ok: boole
   if (squad.length >= DEVELOPMENT_TUNING.maxSquad) return { ok: false, reason: `The squad is full (${DEVELOPMENT_TUNING.maxSquad} players). Release or sell someone first.` };
   promote(world, p, club, squad, world.meta.date);
   return { ok: true, reason: `${p.name} joins the first-team squad on a contract until ${p.contract.expires}.` };
+}
+
+/** Ages at which a player can split time between the academy and the first team. */
+export const DUAL_MIN_AGE = 16;
+
+/**
+ * The user registers a prospect with the first team as well: he joins the squad (and can be
+ * picked) but keeps playing youth football when he isn't, like a teenager who trains with the
+ * first team and plays for the youth or B side.
+ */
+export function dualRegister(world: GameWorld, playerId: string): { ok: boolean; reason: string } {
+  const p = world.prospects?.[playerId];
+  const club = world.clubs[world.meta.userClubId];
+  if (!p || p.clubId !== club.id) return { ok: false, reason: "Not one of your academy players." };
+  const age = ageOn(p.birthDate, world.meta.date);
+  if (age < DUAL_MIN_AGE) return { ok: false, reason: `${p.name} is ${age}: players join first-team training from ${DUAL_MIN_AGE}.` };
+  const r = promoteProspect(world, playerId);
+  if (!r.ok) return r;
+  p.dual = true;
+  return { ok: true, reason: `${p.name} trains with the first team and plays for the academy when he isn't picked.` };
+}
+
+/** The user lets a young first-team player also play for the academy (or stops it). */
+export function setDual(world: GameWorld, playerId: string, on: boolean): { ok: boolean; reason: string } {
+  const p = world.players[playerId];
+  const club = world.clubs[world.meta.userClubId];
+  if (!p || p.clubId !== club.id || p.loanFrom) return { ok: false, reason: "Not your player." };
+  const age = ageOn(p.birthDate, world.meta.date);
+  if (on && (age > lastAgeFor(club) || age < DUAL_MIN_AGE)) return { ok: false, reason: `Players split time between ${DUAL_MIN_AGE} and ${lastAgeFor(club)}.` };
+  p.dual = on;
+  return { ok: true, reason: on ? `${p.name} will play for the academy when he isn't picked.` : `${p.name} is a first-team player only.` };
+}
+
+/** The user sends a young first-team player back to the academy (no older than the academy's last age). */
+export function sendToAcademy(world: GameWorld, playerId: string): { ok: boolean; reason: string } {
+  const p = world.players[playerId];
+  const club = world.clubs[world.meta.userClubId];
+  if (!p || p.clubId !== club.id || p.retired) return { ok: false, reason: "Not your player." };
+  if (p.loanFrom) return { ok: false, reason: `${p.name} is on loan from ${world.clubs[p.loanFrom].shortName}.` };
+  const age = ageOn(p.birthDate, world.meta.date);
+  if (age > lastAgeFor(club)) return { ok: false, reason: `${p.name} is ${age}: too old for the academy (up to ${lastAgeFor(club)}).` };
+  delete world.players[p.id];
+  p.dual = false;
+  p.captain = false;
+  p.shirtNumber = null;
+  (world.prospects ??= {})[p.id] = p;
+  if (world.userLineup) {
+    world.userLineup = {
+      starters: world.userLineup.starters.map((id) => (id === p.id ? "" : id)),
+      bench: world.userLineup.bench.filter((id) => id !== p.id),
+    };
+  }
+  return { ok: true, reason: `${p.name} goes back to the academy.` };
 }
 
 /** The user lets one of their prospects go. */

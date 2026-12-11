@@ -69,6 +69,8 @@ export interface Personality {
 export interface Contract {
   wage: number;        // euros per week
   expires: number;     // the year the contract ends (on 30 June of that year)
+  /** Fee at which his club must let him go (every contract in Spain has one; negotiation.ts). */
+  releaseClause?: number;
 }
 
 /** Kinds of injury the game knows (injuries.ts holds how common and how long each is). */
@@ -169,6 +171,9 @@ export interface Player {
   joined: string;
   /** Came through this club's academy. */
   academy: boolean;
+  /** Registered with the first team while still young enough for the academy: he plays youth
+   *  football when not picked, so the bench doesn't hold him back (academy.ts). */
+  dual?: boolean;
   /** Where he was trained, for the homegrown rules (registration.ts): the club and the country
    *  where he spent three seasons between 15 and 21. Missing when not known. */
   trainedAt?: string | null;
@@ -187,12 +192,21 @@ export interface Player {
   /** On loan from another club, if any (clubId is then the club he is on loan at). */
   loanFrom: string | null;
   /** While on loan: when it ends and the share of his wage the borrowing club pays (0 to 1). */
-  loan?: { until: string; wageShare: number } | null;
+  loan?: {
+    until: string;
+    wageShare: number;
+    /** An option to buy (the borrower may take it up) or an obligation, at this fee, when the loan ends (negotiation.ts). */
+    buy?: { fee: number; obligation: boolean; exercised?: boolean };
+  } | null;
   /**
    * listed: the club will sell · loanListed: the club wants him out on loan ·
    * requested: he has asked to leave · unsettled: unhappy, may ask to leave.
    */
   transferStatus: "none" | "listed" | "loanListed" | "requested" | "unsettled";
+  /** Playing time his club promised when he signed, for that season (promises.ts). */
+  promise?: { role: "starter" | "rotation"; clubId: string; season: string; from: string; broken?: boolean } | null;
+  /** A former club's share of his next fee (negotiation.ts). */
+  sellOn?: { clubId: string; share: number } | null;
   /** What his club paid, spread over his first contract for the books (fairplay.ts). */
   book?: { cost: number; from: number; years: number } | null;
   /** Hidden: years by which this player's decline comes later (+) or earlier (-) than usual.

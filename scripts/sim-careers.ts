@@ -44,4 +44,19 @@ for (let s = 0; s < seasons; s++) {
   const free = Object.values(world.players).filter((p) => !p.retired && !p.clubId).length;
   census(`${world.meta.season}`);
   console.log(`           retired ${retired} · free agents ${free} · generated so far ${youth} · ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+  // The summer's rises: how many big jumps, and the biggest with the season behind them.
+  const last = world.history.at(-1)?.season;
+  const rises = Object.values(world.players)
+    .filter((p) => !p.retired && p.clubId && p.history?.at(-1)?.season === last)
+    .map((p) => {
+      const st = p.stats.filter((x) => x.season === last);
+      const apps = st.reduce((n, x) => n + x.apps, 0);
+      const avg = apps ? st.reduce((n, x) => n + x.ratingSum, 0) / apps : 0;
+      return { p, d: overall(p) - p.history!.at(-1)!.overall, apps, avg, goals: st.reduce((n, x) => n + x.goals, 0) };
+    });
+  const n = rises.length || 1;
+  console.log(`           rises: +3 or more ${((100 * rises.filter((r) => r.d >= 3).length) / n).toFixed(1)}% · +5 or more ${rises.filter((r) => r.d >= 5).length} · mean change ${(rises.reduce((a, r) => a + r.d, 0) / n).toFixed(2)}`);
+  for (const r of rises.sort((a, b) => b.d - a.d).slice(0, 5)) {
+    console.log(`             +${r.d} ${r.p.name} (${ageOn(r.p.birthDate, world.meta.date)}, ${r.p.positions[0]}) now ${overall(r.p)}: ${r.apps} apps, ${r.goals} goals, avg ${r.avg.toFixed(2)}`);
+  }
 }

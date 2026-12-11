@@ -31,7 +31,8 @@ export function playingTimeMorale(squad: Player[], featured: Set<string>, availa
   const fit = squad.filter(available).sort((a, b) => overall(b) - overall(a));
   const expect = new Set(fit.slice(0, t.expectedPlayers).map((p) => p.id));
   for (const p of squad) {
-    if (expect.has(p.id) && !featured.has(p.id)) {
+    // A dual-registered teenager plays for the academy when left out, so he isn't upset.
+    if (expect.has(p.id) && !featured.has(p.id) && !p.dual) {
       p.morale = Math.max(0, p.morale - (t.benchedBase + p.personality.ambition / 20));
     } else if (p.morale < t.content) {
       p.morale = Math.min(t.content, p.morale + t.drift);

@@ -9,9 +9,14 @@
  *   - how the team is playing: goals conceded or scored against the rest of the league, and
  *     starters whose match ratings this season are well below the team's;
  *   - what is coming: starters ageing, out of contract this season or wanting to leave.
+ * A young starter who is still improving isn't a weakness to replace: the scout backs him and
+ * looks at the units around him instead (a young keeper behind a leaky defence needs better
+ * defenders). Only once his progress stalls does he count against the unit.
  * For each need it lists players who would improve the unit and whom the club can afford: the
  * selling club's asking price within the transfer budget, the player's wage demand within the
- * wage budget, nobody the rules or the player himself would block. It only reads the world.
+ * wage budget, nobody the rules or the player himself would block. It always names someone:
+ * players just over the budget (to sell first, or to wait for), and players not for sale now
+ * whose contracts are running down. It only reads the world.
  */
 import { FORMATIONS } from "../match/formations";
 import { weeklyWageBill } from "../finance";
@@ -40,6 +45,14 @@ export const RECOMMEND_TUNING = {
   /** Candidates checked in full (asking price, wages, the rules) per need. */
   shortlist: 25,
   maxAge: 33,
+  /** A starter this age or younger with this much growth left, still improving, is backed rather than replaced. */
+  youngAge: 23,
+  youngRoom: 3,
+  /** Over-budget targets: asking price up to this multiple of the budget (or the budget plus `stretchPlus`), and how many to show. */
+  stretchBudget: 4,
+  stretchPlus: 25_000_000,
+  maxStretch: 3,
+  maxLater: 2,
 } as const;
 
 export type Unit = "GK" | "CB" | "FB" | "CM" | "AM" | "W" | "ST";
@@ -84,8 +97,12 @@ export interface Need {
   /** Rating a signing should reach to help. */
   target: number;
   targets: Target[];
-  /** When nobody fits the budget: the cheapest player who would help, for context. */
-  outOfReach?: { playerId: string; asking: number; wage: number };
+  /** Players who would help but cost more than the budget allows: sell first, or wait for. */
+  stretch: Target[];
+  /** Players who would help but aren't for sale now, with contracts running down. */
+  later: Target[];
+  /** Young starters in this unit the scout is backing. */
+  backing?: string;
 }
 
 /** A need while it is being worked out: its score, and whether it is for a young successor. */
@@ -98,6 +115,8 @@ export interface Recommendations {
   needs: Need[];
   budget: { fee: number; wageRoom: number };
   window: { open: boolean; label: string };
+  /** Young starters the scout backs rather than replaces. */
+  backing: string[];
 }
 
 /** A player's rating in the best position of a unit that he plays. */
@@ -189,6 +208,28 @@ function computeNorms(world: GameWorld): Norms {
   return out;
 }
 
+/**
+ * A young starter still improving: young, with room to grow, and not stalled (he gained at
+ * least a point last summer; in a first season, his room to grow is enough).
+ */
+export function stillImproving(p: Player, age: number, rating: number): boolean {
+  const t = RECOMMEND_TUNING;
+  if (age > t.youngAge || p.potential < rating + t.youngRoom) return false;
+  const h = p.history ?? [];
+  if (h.length >= 2) return h[h.length - 1].overall - h[h.length - 2].overall >= 1;
+  return true;
+}
+
+/** A young starter who has stopped improving. */
+function stalled(p: Player, age: number, rating: number): boolean {
+  return age <= RECOMMEND_TUNING.youngAge && !stillImproving(p, age, rating);
+}
+
+/** Blocks no wait will lift: the league's rules, Athletic's policy. */
+function signingBlocked(reason: string): boolean {
+  return /squad list|non-EU|quota|Basque|minors|under 18|transfer ban/i.test(reason);
+}
+
 const surname = (p: Player) => p.name.split(" ").slice(-1)[0] || p.name;
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
 
@@ -226,12 +267,22 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
   const starterForm = squad.filter((p) => p.positions[0] !== "GK").map((p) => ({ p, ...form(p, season, club.leagueId) })).filter((x) => x.apps >= t.formApps);
   const teamForm = starterForm.length ? starterForm.reduce((n, x) => n + x.avg, 0) / starterForm.length : 0;
 
+  // Young starters still improving, by unit: backed, not replaced.
+  const backed = new Map<Unit, Player>();
+  for (const u of UNITS) {
+    const unit = shape.units[u];
+    const weak = unit.starters ? unit.ranked[unit.starters - 1] : undefined;
+    if (weak && stillImproving(weak.p, ageOn(weak.p.birthDate, date), weak.rating)) backed.set(u, weak.p);
+  }
+  const backedKeeper = backed.get("GK");
+
   const needs: Draft[] = [];
   for (const u of UNITS) {
     const unit = shape.units[u];
     if (!unit.starters) continue;
     const reasons: { text: string; weight: number }[] = [];
     const starters = unit.ranked.slice(0, unit.starters);
+    const young = backed.get(u);
 
     // Depth.
     const wanted = u === "GK" ? 3 : unit.starters + Math.max(1, Math.round(unit.starters * 0.8));
@@ -252,15 +303,23 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
     }
 
     // Quality against what is normal for the unit.
-    const lag = (shape.level - unit.weakest - norms[u].mean) / norms[u].sd;
+    // A young starter still improving is backed: the gap is expected to close.
+    const lag = young ? 0 : (shape.level - unit.weakest - norms[u].mean) / norms[u].sd;
     if (lag > 0.6 && starters.length) {
       const weak = starters[starters.length - 1];
-      reasons.push({ weight: lag, text: `${weak.p.name} (${Math.round(weak.rating)}) is ${Math.round(shape.level - weak.rating)} below the team's level, more than usual here.` });
+      const age = ageOn(weak.p.birthDate, date);
+      reasons.push({
+        weight: lag,
+        text: stalled(weak.p, age, weak.rating)
+          ? `${weak.p.name} (${Math.round(weak.rating)}, ${age}) has stopped improving and is ${Math.round(shape.level - weak.rating)} below the team's level.`
+          : `${weak.p.name} (${Math.round(weak.rating)}) is ${Math.round(shape.level - weak.rating)} below the team's level, more than usual here.`,
+      });
     }
 
-    // How the team is playing.
-    if (weakDefence && DEFENSIVE.includes(u) && u !== "CM") {
-      reasons.push({ weight: 0.8, text: `The team has conceded ${(row!.goalsAgainst / row!.played).toFixed(1)} a game, ${ordinal(concededRank)} in the league.` });
+    // How the team is playing. Goals conceded behind a young keeper still learning point at the defence in front of him.
+    if (weakDefence && DEFENSIVE.includes(u) && u !== "CM" && !(u === "GK" && young)) {
+      const help = backedKeeper && u !== "GK" ? ` Better defenders would help ${surname(backedKeeper)} grow.` : "";
+      reasons.push({ weight: 0.8 + (help ? 0.4 : 0), text: `The team has conceded ${(row!.goalsAgainst / row!.played).toFixed(1)} a game, ${ordinal(concededRank)} in the league.${help}` });
     }
     if (weakAttack && ATTACKING.includes(u)) {
       reasons.push({ weight: 0.8, text: `The team scores ${(row!.goalsFor / row!.played).toFixed(1)} a game, ${ordinal(scoredRank)} in the league.` });
@@ -298,7 +357,8 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
     const title = short >= 1 && !qualityNeed
       ? `${UNIT_NAME[u]}: more cover`
       : youngOnly ? `${UNIT_NAME[u]}: a successor` : `${UNIT_NAME[u]}: an upgrade`;
-    needs.push({ unit: u, urgency, title, reasons: reasons.map((r) => r.text).slice(0, 3), target, targets: [], score, youngOnly });
+    const backing = young ? `${young.name} (${Math.round(unitRating(young, u))}, ${ageOn(young.birthDate, date)}) is still improving: back him rather than replace him.` : undefined;
+    needs.push({ unit: u, urgency, title, reasons: reasons.map((r) => r.text).slice(0, 3), target, targets: [], stretch: [], later: [], backing, score, youngOnly });
   }
   needs.sort((a, b) => b.urgency - a.urgency || b.score - a.score);
   const chosen = needs.slice(0, t.maxNeeds);
@@ -307,6 +367,7 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
   const pool = Object.values(world.players).filter((p) => !p.retired && p.clubId !== clubId && p.loanFrom !== clubId);
   const taken = new Set<string>();
   const cache = termsCache(world);
+  const stretchMax = Math.max(budget.fee * t.stretchBudget, budget.fee + t.stretchPlus);
   /** How good a signing would be: what he adds, his growth, his age, and his cost against the budget. */
   const worth = (gain: number, age: number, room: number, fee: number, wage: number) =>
     gain * 1.5 + (age <= 23 ? Math.max(0, room) * 0.3 : 0) - (age >= 30 ? (age - 29) * 1.5 : 0)
@@ -322,21 +383,38 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
       .filter((o) => !youngOnly || (o.age <= 24 && o.p.potential >= (unit.ranked[0]?.rating ?? need.target) - 2))
       // Quick price check before the full one: the market value against the budget, and the
       // likeliest value for money first.
-      .filter((o) => !o.p.clubId || o.p.value <= budget.fee * 1.6)
+      .filter((o) => !o.p.clubId || o.p.value <= stretchMax)
       .map((o) => ({ ...o, pre: worth(o.rating - unit.weakest, o.age, o.p.potential - o.rating, o.p.clubId ? o.p.value : 0, 0) }))
       .sort((a, b) => b.pre - a.pre)
       .slice(0, t.shortlist);
     const fits: (Target & { score: number })[] = [];
-    let cheapest: Need["outOfReach"];
+    const stretch: (Target & { score: number })[] = [];
+    const later: (Target & { score: number })[] = [];
     for (const o of options) {
       const terms = negotiationTerms(world, o.p.id, clubId, cache);
-      if (terms.blocked || terms.refuses) continue;
-      const affordable = terms.asking <= budget.fee && terms.wage <= budget.wageRoom;
-      if (!affordable) {
-        if (!cheapest || terms.asking < cheapest.asking) cheapest = { playerId: o.p.id, asking: terms.asking, wage: terms.wage };
+      if (terms.refuses) continue;
+      const gain = o.rating - unit.weakest;
+      const base = { playerId: o.p.id, rating: Math.round(o.rating), age: o.age, asking: terms.asking, wage: terms.wage };
+      if (terms.blocked) {
+        // Not for sale now, but his contract is running down: cheaper next window, free after.
+        const yearsLeft = o.p.contract.expires - endYear;
+        if (o.p.clubId && yearsLeft <= 1 && !signingBlocked(terms.blocked)) {
+          later.push({ ...base, why: yearsLeft <= 0 ? `Contract ends this summer: free then, or cheap in January.` : `Contract ends in ${o.p.contract.expires}: his club may sell next window.`, score: gain * 1.5 + o.rating * 0.1 });
+        }
         continue;
       }
-      const gain = o.rating - unit.weakest;
+      const affordable = terms.asking <= budget.fee && terms.wage <= budget.wageRoom;
+      if (!affordable) {
+        const overFee = terms.asking - budget.fee;
+        const overWage = terms.wage - budget.wageRoom;
+        if (terms.asking <= stretchMax) {
+          const why = overFee > 0
+            ? `€${(overFee / 1e6).toFixed(1)}M over your budget: sell first, or offer instalments.`
+            : `His wage is €${Math.round(overWage / 1000)}K a week over your wage room: move someone on first.`;
+          stretch.push({ ...base, why, score: gain * 1.5 - Math.max(0, overFee) / Math.max(1, budget.fee || 1_000_000) * 3 });
+        }
+        continue;
+      }
       const score = worth(gain, o.age, o.p.potential - o.rating, terms.asking, terms.wage);
       const weakest = unit.ranked[unit.starters - 1];
       const why = !weakest
@@ -348,15 +426,17 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
           : `Solid cover at ${Math.round(o.rating)}${o.p.clubId ? "" : ", a free agent"}.`;
       fits.push({ playerId: o.p.id, rating: Math.round(o.rating), age: o.age, asking: terms.asking, wage: terms.wage, why, score });
     }
-    fits.sort((a, b) => b.score - a.score);
-    need.targets = fits.slice(0, t.maxTargets).map(({ score: _s, ...x }) => x);
-    for (const x of need.targets) taken.add(x.playerId);
-    if (!need.targets.length && cheapest) need.outOfReach = cheapest;
+    const strip = (list: (Target & { score: number })[], n: number) => list.sort((a, b) => b.score - a.score).slice(0, n).map(({ score: _s, ...x }) => x);
+    need.targets = strip(fits, t.maxTargets);
+    need.stretch = strip(stretch, need.targets.length >= t.maxTargets ? 0 : t.maxStretch);
+    need.later = strip(later, t.maxLater);
+    for (const x of [...need.targets, ...need.stretch, ...need.later]) taken.add(x.playerId);
   }
 
   return {
     needs: chosen.map(({ score: _s, youngOnly: _y, ...need }) => need),
     budget,
     window: windowStatus(date),
+    backing: [...backed.entries()].map(([u, p]) => `${p.name} (${Math.round(unitRating(p, u))}, ${ageOn(p.birthDate, date)}) is still improving at ${UNIT_NAME[u].toLowerCase()}: back him rather than replace him.`),
   };
 }

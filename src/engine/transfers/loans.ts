@@ -18,6 +18,8 @@ import { startLoan, windowOpen, type TransferOffer } from "./market";
 import { isFirstTeam } from "./policy";
 import { signingBlock } from "../registration";
 import { startersByGroup } from "./pricing";
+import { sellerPosition } from "./negotiation";
+import { roundMoney } from "../value";
 
 export const LOAN_TUNING = {
   /** Most players a club can have in on loan at once. */
@@ -76,8 +78,12 @@ export function loanTerms(world: GameWorld, playerId: string, borrowerId: string
   return { blocked, refuses, minShare };
 }
 
-/** The user asks to take a player on loan, paying `wageShare` of his wage. */
-export function userLoanBid(world: GameWorld, playerId: string, wageShare: number): TransferOffer {
+/**
+ * The user asks to take a player on loan, paying `wageShare` of his wage, perhaps with an option
+ * or an obligation to buy him at the end. An obligation is a sale put off to the summer, so the
+ * owner's selling rules apply and it wants at least its floor; an option, a little more.
+ */
+export function userLoanBid(world: GameWorld, playerId: string, wageShare: number, buy?: { fee: number; obligation: boolean } | null): TransferOffer {
   const p = world.players[playerId];
   const borrower = world.clubs[world.meta.userClubId];
   const share = Math.max(0, Math.min(1, Math.round(wageShare * 4) / 4));
@@ -100,6 +106,21 @@ export function userLoanBid(world: GameWorld, playerId: string, wageShare: numbe
     return offer;
   };
   const t = loanTerms(world, p.id, borrower.id);
+  let deal: { fee: number; obligation: boolean } | null = null;
+  if (buy && p.clubId && buy.fee > 0) {
+    const owner = world.clubs[p.clubId];
+    const squad = Object.values(world.players).filter((q) => q.clubId === owner.id && !q.retired);
+    const pos = sellerPosition(world, p, borrower, squad);
+    // An obligation is a sale, so a first-team player can go if the club would sell him.
+    if (buy.obligation && !pos.blocked) t.blocked = signingBlock(world, borrower, p);
+    const want = buy.obligation ? pos.floor : roundMoney(pos.floor * 1.1);
+    if (!t.blocked && buy.fee < want) {
+      return finish("countered", `${owner.shortName} want at least €${(want / 1e6).toFixed(1)}M for ${buy.obligation ? "an obligation" : "an option"} to buy.`);
+    }
+    if (buy.fee > borrower.finances.transferBudget) return finish("rejected", "The board won't commit a fee above your transfer budget.");
+    deal = { fee: roundMoney(buy.fee), obligation: buy.obligation };
+    offer.fee = deal.fee;
+  }
   if (!windowOpen(world.meta.date)) return finish("rejected", "Loans can only be agreed while a transfer window is open.");
   if (borrower.transferBanUntil && borrower.transferBanUntil > world.meta.date) return finish("rejected", `You are under a transfer ban until ${borrower.transferBanUntil}.`);
   if (t.blocked) return finish("rejected", t.blocked);
@@ -112,5 +133,17 @@ export function userLoanBid(world: GameWorld, playerId: string, wageShare: numbe
   if (weeklyWageBill(world, borrower.id) + offer.wage > borrower.finances.wageBudget * 1.02) return finish("rejected", "The board won't let the wage bill go over budget.");
   if (t.refuses) return finish("refused", t.refuses);
   startLoan(world, p, borrower, share);
-  return finish("completed", `${p.name} joins on loan until the end of the season.`);
+  if (deal && p.loan) p.loan.buy = deal;
+  return finish("completed", `${p.name} joins on loan until the end of the season${deal ? (deal.obligation ? `, then for €${(deal.fee / 1e6).toFixed(1)}M` : ` with an option to buy for €${(deal.fee / 1e6).toFixed(1)}M`) : ""}.`);
+}
+
+/** The user takes up the option to buy a loanee: he joins for good when the loan ends. */
+export function exerciseOption(world: GameWorld, playerId: string): { ok: boolean; reason: string } {
+  const p = world.players[playerId];
+  const me = world.clubs[world.meta.userClubId];
+  if (!p || p.clubId !== me.id || !p.loan?.buy) return { ok: false, reason: "There is no option to buy him." };
+  if (p.loan.buy.exercised || p.loan.buy.obligation) return { ok: false, reason: "The deal is already agreed." };
+  if (p.loan.buy.fee > me.finances.transferBudget) return { ok: false, reason: "The fee is above your transfer budget." };
+  p.loan.buy.exercised = true;
+  return { ok: true, reason: `You take up the option: ${p.name} joins for €${(p.loan.buy.fee / 1e6).toFixed(1)}M when the loan ends.` };
 }

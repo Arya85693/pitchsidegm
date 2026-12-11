@@ -28,6 +28,8 @@ import { playingTimeMorale } from "./morale";
 import { closeSeasonFinances, financeDay, initFinances } from "./finance";
 import { marketDay } from "./transfers/ai";
 import { endLoans, expireContracts, windowOpen } from "./transfers/market";
+import { talksDay } from "./transfers/negotiation";
+import { checkPromises } from "./transfers/promises";
 import { injuryNews, injuryStory, leagueMatchStory, postNews, tableFor, userMatchReport, weeklyRoundups } from "./news";
 import { advanceCompetitions, competitionsComplete, createSeasonCompetitions } from "./competitions";
 import { promoteAndRelegate, startPlayoffs } from "./pyramid";
@@ -337,6 +339,8 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   trainingInjuries(world, date);
   financeDay(world, date, todays);
   const market = marketDay(world, date);
+  talksDay(world, date);
+  if (weekday(date) === 1) checkPromises(world, date);
   recoverOvernight(world, date);
   world.meta.date = addDays(date, 1);
   return { date, played: todays.map((f) => f.id), userFixtureId, seasonEnded: false, offersToUser: market.offersToUser };
