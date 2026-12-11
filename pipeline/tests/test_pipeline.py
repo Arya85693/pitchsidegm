@@ -331,3 +331,22 @@ def test_veterans_still_playing_are_slow_agers():
     # Keepers age later, so a 36-year-old keeper is less unusual than a 36-year-old winger.
     assert R.longevity(36, "GK", 2000, k) < R.longevity(36, "LW", 2000, k)
     assert -4 <= R.longevity(22, "ST", 0, "p2") <= 6
+
+
+def test_big_games_count_in_the_performance_level():
+    league_only, mins = R.with_europe(80.0, 1000, [])
+    assert (league_only, mins) == (80.0, 1000)
+    # A strong Champions League run lifts the level; a European minute counts more than a league one.
+    lifted, mins = R.with_europe(80.0, 1000, [(42, 7.6, 500)])
+    assert lifted > 80.0 and mins == 1000 + 500 * R.EUROPE_MINUTE_WEIGHT
+    # The same rating is worth more in the Champions League than in the Conference League.
+    ucl, _ = R.with_europe(80.0, 1000, [(42, 7.2, 500)])
+    uecl, _ = R.with_europe(80.0, 1000, [(10216, 7.2, 500)])
+    assert ucl > uecl
+
+
+def test_youth_discount_shrinks_for_teenagers_already_at_the_top():
+    prospect = R.value_level(50e6, 19, "esp1", "RW", p_level=72.0)
+    star = R.value_level(50e6, 19, "esp1", "RW", p_level=88.0)
+    assert star > prospect  # less of a star's value can be growth premium
+    assert R.value_level(50e6, 28, "esp1", "RW", p_level=88.0) == R.value_level(50e6, 28, "esp1", "RW")

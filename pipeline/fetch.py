@@ -32,6 +32,11 @@ ROOT = Path(__file__).resolve().parent
 RAW = ROOT / "data" / "raw"
 
 LEAGUES = {47: "premier-league", 87: "laliga", 54: "bundesliga", 55: "serie", 53: "ligue-1"}
+# Competitions outside the leagues whose match ratings feed player ratings: big games show what
+# rotation-heavy league seasons hide. FotMob ids. World Cup seasons are named by year ("2026").
+EUROPE = {42: "champions-league", 73: "europa-league", 10216: "conference-league", 77: "world-cup"}
+# Only these stat files are needed from them.
+EUROPE_STATS = {"rating", "mins_played", "goals", "goal_assist"}
 # Second divisions (added for Phase 12). Player pages are not fetched for these; see build_world.py.
 SECOND_TIER = {48: "championship", 140: "laliga2", 146: "2-bundesliga", 86: "serie-b", 110: "ligue-2"}
 
@@ -227,11 +232,39 @@ def fetch_stats(leagues: dict[int, str] = LEAGUES) -> None:
                 print(f"stats {lid} {season}: {len(list(season_dir.glob('*.json')))} files", flush=True)
 
 
+def europe_seasons() -> list[str]:
+    """Club seasons used for ratings, plus the World Cup played between the last two."""
+    return SEASONS + [HISTORY_SEASON] + [SEASONS[1][-4:]]
+
+
+def fetch_europe() -> None:
+    """Match ratings and minutes from the Champions League, Europa League, Conference League and
+    World Cup, same public pages and files as the league stats."""
+    fetch_leagues(EUROPE)
+    for lid in EUROPE:
+        links = stat_links(lid)
+        for season in europe_seasons():
+            for rel in links.get(season, []):
+                season_dir = stats_dir(lid, season)
+                top = season_dir / "topstats.json"
+                if not fetch(f"https://data.fotmob.com/{rel}", top):
+                    continue
+                data = json.loads(top.read_text(encoding="utf-8"))
+                for cat in (data.get("TopLists") or []) + (data.get("ExtraTopLists") or []):
+                    name, url = cat.get("StatName"), cat.get("StatLocation")
+                    if name in EUROPE_STATS and url:
+                        fetch(url, season_dir / f"{name}.json")
+                print(f"europe {lid} {season}: {len(list(season_dir.glob('*.json')))} files", flush=True)
+
+
 if __name__ == "__main__":
     # python pipeline/fetch.py <leagues|teams|stats|players|all> [--second-tier]
     # --second-tier fetches the five second divisions instead (no player pages for them).
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     what = args[0] if args else "all"
+    if what == "europe":
+        fetch_europe()
+        sys.exit(0)
     chosen = SECOND_TIER if "--second-tier" in sys.argv else LEAGUES
     if what in ("leagues", "all"):
         fetch_leagues(chosen)

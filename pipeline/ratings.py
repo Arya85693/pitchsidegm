@@ -57,9 +57,9 @@ LEAGUE_VALUE_DEFLATOR = {"eng1": 2.03, "esp1": 0.95, "ger1": 1.22, "ita1": 1.25,
 # Market value -> level, by age: young players' values include future growth (marked down),
 # older players' values are depressed by resale and contract length (marked up). Fitted with the
 # league and keeper terms against the EA FC 27 launch ratings (season-start set, 2,737 players).
-AGE_VALUE_ADJ = {a: float({16: -10, 17: -9, 18: -8, 19: -6.5, 20: -5, 21: -4, 22: -3.4, 23: -2.4,
-                           24: -1.4, 25: -0.3, 26: 0.9, 27: 0.9, 28: 0.9, 29: 3.2, 30: 5.2, 31: 6.0,
-                           32: 8.0}.get(a, 9.4)) for a in range(16, 39)}
+AGE_VALUE_ADJ = {a: float({16: -10.2, 17: -9.2, 18: -8.2, 19: -6.7, 20: -5.2, 21: -4.2, 22: -3.75,
+                           23: -2.75, 24: -1.75, 25: -0.65, 26: 1.0, 27: 1.0, 28: 1.0, 29: 3.35,
+                           30: 5.35, 31: 6.6, 32: 8.6}.get(a, 9.05)) for a in range(16, 39)}
 # Keepers' market values run low for their quality.
 GK_VALUE_BONUS = 1.2
 # Keepers peak and decline about three years after outfield players (aging research).
@@ -276,7 +276,24 @@ def clamp(x: float, lo: float = 1, hi: float = 99) -> float:
 
 # ------------------------------------------------------------------ level
 
-def value_level(value_eur: float, age: int, league_id: str, position: str = "") -> float:
+# The market's mark-up on young players is a bet on growth, and nobody grows past the top of the
+# scale: a teenager already performing near it has little room left, so less of his value can be
+# growth premium. The youth discount is scaled by min(1, room / typical growth at that age), where
+# room is YOUTH_CEILING minus his performance level.
+YOUTH_CEILING = 90.0  # the level that stretches to the top of the scale (about 93-94)
+
+
+def youth_discount_share(age: int, p_level: float | None) -> float:
+    if p_level is None or age > 25:
+        return 1.0
+    growth = GROWTH_BY_AGE.get(age, 16 if age < 16 else 0)
+    if growth <= 0:
+        return 1.0
+    return max(0.0, min(1.0, (YOUTH_CEILING - p_level) / growth))
+
+
+def value_level(value_eur: float, age: int, league_id: str, position: str = "",
+                p_level: float | None = None) -> float:
     """Market value -> overall level.
 
     log-linear: every doubling of value adds about 3.3 points.
@@ -291,6 +308,8 @@ def value_level(value_eur: float, age: int, league_id: str, position: str = "") 
     if position == "GK":
         age -= GK_AGE_OFFSET
     age_adj = AGE_VALUE_ADJ[min(max(age, 16), 38)]
+    if age_adj < 0:
+        age_adj *= youth_discount_share(age, p_level)
     gk = GK_VALUE_BONUS if position == "GK" else 0.0
     return level + age_adj + gk + LEAGUE_VALUE_BONUS.get(league_id, 0.0)
 
@@ -317,6 +336,36 @@ PERF_TRUST = {"ST": 1.0, "W": 0.86, "AM": 0.83, "MID": 0.83, "FB": 0.53, "CB": 0
 PERF_TRUST_GROUP = {"GK": "GK", "CB": "CB", "RB": "FB", "LB": "FB", "RWB": "FB", "LWB": "FB",
                     "DM": "MID", "CM": "MID", "AM": "AM", "RM": "W", "LM": "W", "RW": "W", "LW": "W",
                     "ST": "ST"}
+
+
+# European and World Cup match ratings, in level points against an average top-flight rating
+# (fitted against the EA FC 27 ratings and checked against the 2026 Ballon d'Or), and how much a
+# minute there counts against a league minute. FotMob ids: 42 Champions League, 73 Europa League,
+# 10216 Conference League, 77 World Cup.
+EUROPE_PERF_BONUS = {42: 5.0, 73: 1.0, 10216: -2.0, 77: 3.0}
+EUROPE_MINUTE_WEIGHT = 2.0
+
+
+def with_europe(p_level: float | None, minutes: float, europe: list[tuple[int, float, float]],
+                bonus: dict[int, float] | None = None, weight: float | None = None
+                ) -> tuple[float | None, float]:
+    """League performance level combined with European and World Cup ratings.
+
+    `europe` is (competition id, position-adjusted rating, season-weighted minutes). Each
+    competition's rating becomes a level on the league scale plus its strength bonus; the levels
+    are averaged by minutes, a European minute counting `weight` league minutes (big games against
+    strong sides say more about a player than a routine league game). Returns (level, minutes).
+    """
+    bonus = EUROPE_PERF_BONUS if bonus is None else bonus
+    weight = EUROPE_MINUTE_WEIGHT if weight is None else weight
+    parts = [] if p_level is None else [(p_level, minutes)]
+    for comp, rating, mins in europe:
+        if mins > 0 and comp in bonus:
+            parts.append((72 + PERF_AMPLITUDE * math.tanh(rating - 6.75) + bonus[comp], mins * weight))
+    total = sum(m for _, m in parts)
+    if not parts or total <= 0:
+        return p_level, minutes
+    return sum(lv * m for lv, m in parts) / total, total
 
 
 def blend_level(v_level: float, p_level: float | None, minutes: float, position: str = "ST",

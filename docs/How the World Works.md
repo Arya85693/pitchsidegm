@@ -225,7 +225,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - The overall is a position-weighted average of the attributes.
   - Out of position: 92% within the same group (defence, midfield, attack), 75% outside it, 35% for a keeper outfield or an outfielder in goal.
   - Pace is half measured top speed (published for about 2,800 players across league, UEFA and World Cup tracking) and half quickness. Strength, stamina and aerial ability are only loosely tied to how good a player is.
-  - How good a player is blends his market value, with each league's price inflation taken out, and his FotMob match ratings, corrected for team strength and position. League and age settings were fitted to the EA FC 27 launch ratings; no player is copied. Keepers sit about 3 points below EA on purpose, and the top is checked against the 2026 Ballon d'Or.
+  - How good a player is blends his market value, with each league's price inflation taken out, and his FotMob match ratings, corrected for team strength and position, including Champions League, Europa League, Conference League and World Cup matches. A teenager already performing at the top is not marked down as if his value were all future growth. League and age settings were fitted to the EA FC 27 launch ratings; no player is copied. Keepers sit about 3 points below EA on purpose, and the top is checked against the 2026 Ballon d'Or.
   - A Start of Season save uses ratings as they stood on 1 August 2026. A Live save uses what is known today.
   - See the [player ratings report](Player%20Ratings%20Report.md).
 - **Development, every summer:**
@@ -258,7 +258,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - Being left out costs more for ambitious players.
   - An ambitious player at 25 or below becomes unsettled.
 - **Value** follows a formula fitted to 5,059 real market values: overall, age, potential and league, capped near €250M.
-  - Each league has its own price level: Premier League ×2.45, Serie A ×1.56, Ligue 1 ×1.39, Bundesliga ×1.37, LaLiga ×1.12, second tiers ×0.5–1.16.
+  - Each league has its own price level: Premier League ×2.43, Serie A ×1.56, Ligue 1 ×1.38, Bundesliga ×1.37, LaLiga ×1.12, second tiers ×0.5–1.17.
   - A move between leagues re-prices the player.
   - Real players keep part of their real-world premium, which fades each year.
 

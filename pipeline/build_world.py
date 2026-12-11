@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ratings as R  # noqa: E402
-from fetch import HISTORY_SEASON, LEAGUES, SECOND_TIER, SEASONS, team_path  # noqa: E402
+from fetch import EUROPE, HISTORY_SEASON, LEAGUES, SECOND_TIER, SEASONS, europe_seasons, team_path  # noqa: E402
 from parse import (LEAGUE_META, all_team_ids, injury_until, load_stat_files, parse_league,  # noqa: E402
                    season_team_ids,
                    parse_player, parse_team)
@@ -248,6 +248,16 @@ def main() -> None:
                         t2_rows[pid][season][stat] = row
                         t2_league[pid][season] = lid
 
+    # European and World Cup ratings: pid -> club season -> [(competition, rating, minutes)].
+    # The World Cup (named by year) counts with the club season it closes.
+    euro_rows: dict[int, dict[str, list[tuple[int, float, float]]]] = defaultdict(lambda: defaultdict(list))
+    for lid in EUROPE:
+        for season in europe_seasons():
+            bucket = season if "/" in season else f"{int(season) - 1}/{season}"
+            for pid, row in load_stat_files(lid, season).get("rating", {}).items():
+                if row.get("value") is not None and row.get("minutes"):
+                    euro_rows[pid][bucket].append((lid, float(row["value"]), float(row["minutes"])))
+
     def season_minutes(rows: dict | None) -> float:
         return max((float(r.get("minutes") or 0) for r in (rows or {}).values()), default=0.0)
 
@@ -434,9 +444,15 @@ def main() -> None:
             perf_leagues = player_stats(pid, tid)[1]
             newest = next((perf_leagues[s] for s in season_weight if s in perf_leagues), team_league[tid])
             perf_league_id = LEAGUE_META[newest]["id"]
-            v_level = R.value_level(value_of(pid), age, league_id, positions[0])
             p_level = R.perf_level(perf_rating.get(pid), minutes, perf_league_id)
-            level = R.blend_level(v_level, p_level, minutes, positions[0], age)
+            # Big games: European and World Cup ratings, position-adjusted like league ratings.
+            europe = [(comp, r - pos_dev.get(primary(pid), 0.0), mins * w)
+                      for season, w in season_weight.items()
+                      for comp, r, mins in euro_rows.get(pid, {}).get(season, [])]
+            p_level, perf_minutes = R.with_europe(p_level, minutes, europe)
+            v_level = R.value_level(value_of(pid), age, league_id, positions[0],
+                                    p_level if perf_minutes >= 900 else None)
+            level = R.blend_level(v_level, p_level, perf_minutes, positions[0], age)
             level = R.stretch_level(R.clamp(level, 40, 93))
 
             group = R.GROUP[positions[0]]
@@ -451,7 +467,7 @@ def main() -> None:
                              "level": level, "minutes": minutes, "prof": prof, "pct": pct, "quick": quick,
                              "value": value_of(pid), "club": tid, "club_league": league_id,
                              "perf_rating": perf_rating.get(pid), "perf_league": perf_league_id,
-                             "seasons": season_ratings(pid)})
+                             "seasons": season_ratings(pid), "europe": europe})
             pace = R.blended_pace(positions[0], R.pace_rating(positions[0], age, prof, minutes), quick)
             attrs = R.build_attributes(level, positions[0], pct, key, pace)
             ovr = R.overall_at(attrs, positions[0])
