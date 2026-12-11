@@ -1,12 +1,13 @@
 /**
- * Transfers: bids for your players, your own recent bids, who is available, and every
- * deal done around Europe.
+ * Transfers: the chief scout's recommendations, bids for your players, your own recent bids,
+ * who is available, and every deal done around Europe.
  */
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatDate, formatDay } from "../../engine/calendar";
 import { overall } from "../../engine/ratings";
 import { negotiationTerms, windowStatus } from "../../engine/transfers/market";
+import { recommendSignings, type Need } from "../../engine/transfers/recommend";
 import type { PositionGroup } from "../../engine/types";
 import { POSITION_GROUP } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
@@ -14,7 +15,7 @@ import { ClubBadge, Empty, PageTitle, Panel, PlayerLink, PosTag, Rating, StatusT
 import { money, wage } from "../lib/format";
 import { age } from "../lib/select";
 
-type Tab = "inbox" | "market" | "deals";
+type Tab = "scout" | "inbox" | "market" | "deals";
 
 const STATUS_TEXT: Record<string, string> = {
   pending: "Waiting for you",
@@ -31,7 +32,7 @@ export function TransfersScreen() {
   const { run, busy } = useGame();
   const me = world.meta.userClubId;
   const pending = (world.offers ?? []).filter((o) => o.status === "pending" && o.sellerId === me);
-  const [tab, setTab] = useState<Tab>(pending.length ? "inbox" : "market");
+  const [tab, setTab] = useState<Tab>(pending.length ? "inbox" : "scout");
   const window = windowStatus(world.meta.date);
   const myBids = [...(world.offers ?? [])].filter((o) => o.buyerId === me).reverse().slice(0, 15);
   const club = world.clubs[me];
@@ -44,6 +45,7 @@ export function TransfersScreen() {
         right={<span className="text-sm text-muted">Budget <span className="num text-text font-semibold">{money(club.finances.transferBudget)}</span></span>}
       />
       <div className="flex gap-2 mb-4">
+        <button className={`btn text-sm ${tab === "scout" ? "btn-primary" : ""}`} onClick={() => setTab("scout")}>Recommended</button>
         <button className={`btn text-sm ${tab === "inbox" ? "btn-primary" : ""}`} onClick={() => setTab("inbox")}>
           Offers {pending.length > 0 && <span className="ml-1 rounded-full bg-bg px-1.5 num">{pending.length}</span>}
         </button>
@@ -110,8 +112,67 @@ export function TransfersScreen() {
         </div>
       )}
 
+      {tab === "scout" && <Recommended />}
       {tab === "market" && <Available />}
       {tab === "deals" && <Deals />}
+    </div>
+  );
+}
+
+const urgencyDot = (u: Need["urgency"]) => (u === 3 ? "bg-neg" : u === 2 ? "bg-accent" : "bg-dim");
+
+/** The chief scout's needs for your squad, each with players you can afford. */
+function Recommended() {
+  const world = useWorld();
+  const rec = useMemo(() => recommendSignings(world), [world]);
+  return (
+    <div className="grid gap-4">
+      <p className="text-sm text-muted">
+        Your chief scout reads the squad against your formation (depth, the weakest starters, form, age and contracts) and how
+        the team is playing, then lists players who would help and whom you can afford: transfer budget{" "}
+        <span className="num text-text font-semibold">{money(rec.budget.fee)}</span>, room for{" "}
+        <span className="num text-text font-semibold">{wage(rec.budget.wageRoom)}</span> more in wages.
+        {!rec.window.open && " The window is shut: plan now and bid when it opens (1 January or 1 June). Free agents can be signed at any time."}
+      </p>
+      {rec.needs.length === 0 && <Panel title="No needs"><p className="text-sm text-muted">The squad is well covered everywhere. Nothing stands out.</p></Panel>}
+      {rec.needs.map((n) => (
+        <Panel key={n.unit} title={<span className="flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${urgencyDot(n.urgency)}`} />{n.title}</span>}>
+          <ul className="mb-3 space-y-0.5 text-sm text-muted">
+            {n.reasons.map((r) => <li key={r}>· {r}</li>)}
+          </ul>
+          {n.targets.length === 0 ? (
+            <p className="text-sm">
+              {n.outOfReach
+                ? <>Nobody who would help is within budget. The most affordable is <PlayerLink player={world.players[n.outOfReach.playerId]} /> at <span className="num">{money(n.outOfReach.asking)}</span>: sell first, or look to the academy.</>
+                : "Nobody suitable is available right now. Look again in the next window, or to the academy."}
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="table-broadcast text-sm min-w-[720px]">
+                <thead><tr><th>Player</th><th>Pos</th><th className="text-right">Age</th><th className="text-right">Rating</th><th>Club</th><th className="text-right">Asking</th><th className="text-right">Wants</th><th>Why</th></tr></thead>
+                <tbody>
+                  {n.targets.map((x) => {
+                    const p = world.players[x.playerId];
+                    const club = p.clubId ? world.clubs[p.clubId] : null;
+                    return (
+                      <tr key={x.playerId}>
+                        <td><PlayerLink player={p} /></td>
+                        <td><PosTag pos={p.positions[0]} /></td>
+                        <td className="num text-right">{x.age}</td>
+                        <td className="text-right"><Rating value={x.rating} /></td>
+                        <td>{club ? <span className="flex items-center gap-2"><ClubBadge club={club} size={18} /><Link to={`/club/${club.id}`} className="hover:text-accent">{club.shortName}</Link></span> : <span className="text-muted">Free agent</span>}</td>
+                        <td className="num text-right">{club ? money(x.asking) : "Free"}</td>
+                        <td className="num text-right">{wage(x.wage)}</td>
+                        <td className="text-xs text-muted">{x.why}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      ))}
     </div>
   );
 }

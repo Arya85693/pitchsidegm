@@ -284,13 +284,30 @@ export interface BidInput {
   years: number;
 }
 
+/** Lookups to reuse when many players' terms are worked out at once (transfers/recommend.ts). */
+export interface TermsCache {
+  squads: Map<string, Player[]>;
+  ctx: ReturnType<typeof marketContext>;
+}
+
+export function termsCache(world: GameWorld): TermsCache {
+  const squads = new Map<string, Player[]>();
+  for (const p of Object.values(world.players)) {
+    if (p.retired || !p.clubId) continue;
+    let s = squads.get(p.clubId);
+    if (!s) squads.set(p.clubId, (s = []));
+    s.push(p);
+  }
+  return { squads, ctx: marketContext(world) };
+}
+
 /** What a bid would need: the asking price and the player's wage demand. */
-export function negotiationTerms(world: GameWorld, playerId: string, buyerId: string) {
+export function negotiationTerms(world: GameWorld, playerId: string, buyerId: string, cache?: TermsCache) {
   const p = world.players[playerId];
   const buyer = world.clubs[buyerId];
   const seller = p.clubId ? world.clubs[p.clubId] : null;
-  const squad = seller ? squadOfClub(world, seller.id) : [];
-  const terms = seller ? sellerTerms(world, p, squad, seller, buyer, marketContext(world)) : null;
+  const squad = seller ? cache?.squads.get(seller.id) ?? squadOfClub(world, seller.id) : [];
+  const terms = seller ? sellerTerms(world, p, squad, seller, buyer, cache?.ctx ?? marketContext(world)) : null;
   // A buyer that isn't big enough for the seller pays a premium on the asking price.
   const asking = seller ? roundMoney(askingPrice(p, squad, seasonEndYear(world), seller.finances.ownerWealth) * (terms?.premium ?? 1)) : 0;
   const wage = wageDemand(p, buyer, world.meta.date, seller);

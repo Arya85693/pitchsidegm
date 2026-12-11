@@ -122,6 +122,14 @@ Weekly news picks out the season's surprises, for example "X's recruitment is pa
 
 ## 5. Transfers
 
+**The chief scout's recommendations (Transfers → Recommended).** The scout reads your squad against your formation, unit by unit (keepers, centre-backs, full-backs, central midfield, attacking midfield, wingers, strikers), and lists up to four needs with their reasons:
+- **Depth:** fit players for each place, with cover (three keepers). Players out for six weeks or more don't count.
+- **Quality:** the weakest starter in a unit against the team's level, judged against what is normal for that unit across all clubs.
+- **How the team is playing:** goals conceded or scored in the worst 40% of the league, and outfield starters whose average match rating this season is 0.4 or more below the team's (5+ games).
+- **What's coming:** starters aged 31 or over (keepers 34), contracts ending this summer, loanees, and players who are listed or want out.
+
+For each need it suggests up to four players who would help and whom you can afford. The selling club's asking price must fit your transfer budget, and his wage demand your wage room. Nobody whom the registration rules, the selling club or the player himself would block is suggested. Suggestions are ranked by what each player adds, his growth if he is young, his age and his cost against your budget. A successor need looks for players aged 24 or under who can grow into the role. When nobody fits the budget, the scout names the most affordable player who would help.
+
 **Who sells.** A club sells when the player isn't needed, not just because someone bids:
 - **Fringe players** (outside the best 11 and not a regular) can go to anyone who pays.
 - **Clubs are compared by pull**, not just this season's reputation: pull is 60% reputation and 40% prestige (section 8). Manchester United in a bad spell still out-draws a club with a better season and no history.
