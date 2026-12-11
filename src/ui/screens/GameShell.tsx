@@ -41,7 +41,7 @@ export function GameShell() {
   const pendingOffers = (world.offers ?? []).filter((o) => o.status === "pending" && o.sellerId === club.id).length;
   const opponent = next ? world.clubs[next.homeId === club.id ? next.awayId : next.homeId] : null;
 
-  const play = async (mode: "day" | "toMatchday" | "week" | "toSeasonEnd") => {
+  const play = async (mode: "day" | "toMatchday" | "week" | "toSeasonEnd" | "toWindow" | "toDeadline") => {
     setMenuOpen(false);
     await run({ type: "play", mode });
   };
@@ -107,10 +107,12 @@ export function GameShell() {
                   ▾
                 </button>
                 {menuOpen && (
-                  <div className="absolute right-0 top-full mt-1 w-56 card p-1 shadow-xl z-40">
+                  <div className="absolute right-0 top-full mt-1 w-72 card p-1 shadow-xl z-40">
                     <MenuItem onClick={() => play("day")}>Next day</MenuItem>
                     <MenuItem onClick={() => play("week")}>Next week</MenuItem>
                     <MenuItem onClick={() => play("toMatchday")}>To next match day</MenuItem>
+                    <MenuItem onClick={() => play("toWindow")}>To next transfer window ({nextWindowLabel(world.meta.date)})</MenuItem>
+                    <MenuItem onClick={() => play("toDeadline")}>To transfer deadline day ({deadlineLabel(world.meta.date)})</MenuItem>
                     <MenuItem onClick={() => play("toSeasonEnd")}>Simulate to end of season</MenuItem>
                   </div>
                 )}
@@ -172,4 +174,21 @@ function MenuItem({ onClick, children }: { onClick: () => void; children: React.
       {children}
     </button>
   );
+}
+
+/** When the next transfer window opens: 1 June or 1 January. */
+function nextWindowLabel(date: string): string {
+  const year = Number(date.slice(0, 4));
+  const md = date.slice(5);
+  if (md < "06-01") return `1 Jun ${year}`;
+  return `1 Jan ${year + 1}`;
+}
+
+/** Deadline day of the window that is open, or of the next one: 31 August or 31 January. */
+function deadlineLabel(date: string): string {
+  const year = Number(date.slice(0, 4));
+  const md = date.slice(5);
+  if (md < "01-31") return `31 Jan ${year}`;
+  if (md < "08-31") return `31 Aug ${year}`;
+  return `31 Jan ${year + 1}`;
 }

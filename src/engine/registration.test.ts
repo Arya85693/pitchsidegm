@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import {
+  countsAsNonEu, eligible, nonEuCount, settleStartingPassports, signingBlock, solidarityPayment, updateRegistrations,
+} from "./registration";
+import { newGame } from "./season";
+import { syntheticSnapshot } from "./testing/synthetic";
+import type { Club, Player } from "./types";
+import type { GameWorld } from "./world";
+
+
+function world(): GameWorld {
+  const snap = syntheticSnapshot(2, 6, 5);
+  return newGame(snap, { userClubId: snap.leagues[0].clubIds[0], startMode: "season-start", seed: 5 });
+}
+
+function squad(w: GameWorld, club: Club): Player[] {
+  return Object.values(w.players).filter((p) => p.clubId === club.id);
+}
+
+/** Give a club exactly n players of a kind: others are moved out. */
+function shape(w: GameWorld, club: Club, players: Partial<Player>[]): Player[] {
+  const mine = squad(w, club);
+  const others = Object.values(w.players).filter((p) => p.clubId && p.clubId !== club.id && p.clubId !== w.meta.userClubId);
+  const all = [...mine, ...others];
+  for (const p of mine.slice(players.length)) p.clubId = null;
+  return players.map((x, i) => Object.assign(all[i], { clubId: club.id, birthDate: "1996-03-01", passports: undefined, academy: false, trainedAt: null, trainedIn: null, loanFrom: null, ...x }));
+}
+
+describe("registration", () => {
+  it("Premier League: at most 17 players not trained in England, under-21s free", () => {
+    const w = world();
+    const club = Object.values(w.clubs)[1];
+    club.leagueId = "eng1";
+    club.country = "ENG";
+    const ps = shape(w, club, [
+      ...Array.from({ length: 20 }, () => ({ nationality: "BRA" })),
+      ...Array.from({ length: 5 }, () => ({ nationality: "ENG", trainedIn: "ENG" })),
+      { nationality: "BRA", birthDate: "2007-05-01" },
+    ]);
+    updateRegistrations(w, true);
+    const reg = w.registration![club.id].league!;
+    expect(reg.out.length).toBe(3);
+    expect(reg.listed.length).toBe(22);
+    // The under-21 is on no list and plays.
+    expect(eligible(w, ps[25], club.id, "eng1")).toBe(true);
+    expect(ps.filter((p) => !eligible(w, p, club.id, "eng1")).every((p) => p.nationality === "BRA" && !p.trainedIn)).toBe(true);
+  });
+
+  it("Serie A: places for club- and Italy-trained players can't go to others", () => {
+    const w = world();
+    const club = Object.values(w.clubs)[1];
+    club.leagueId = "ita1";
+    club.country = "ITA";
+    shape(w, club, [
+      ...Array.from({ length: 22 }, () => ({ nationality: "ARG" })),
+      ...Array.from({ length: 6 }, () => ({ nationality: "ARG", trainedIn: "ITA" })),
+    ]);
+    updateRegistrations(w, true);
+    const reg = w.registration![club.id].league!;
+    // 17 others, plus 4 Italy-trained in the reserved places (the other 2 count as others).
+    expect(reg.listed.length).toBe(21);
+    expect(reg.out.length).toBe(7);
+  });
+
+  it("LaLiga: three non-EU places; Samoa Agreement states and a second EU passport don't count", () => {
+    const w = world();
+    const club = Object.values(w.clubs)[1];
+    club.leagueId = "esp1";
+    club.country = "ESP";
+    shape(w, club, [
+      ...Array.from({ length: 4 }, () => ({ nationality: "BRA" })),
+      { nationality: "SEN" },
+      { nationality: "ARG", passports: ["ITA"] },
+      ...Array.from({ length: 14 }, () => ({ nationality: "ESP" })),
+    ]);
+    const ps = squad(w, club);
+    expect(countsAsNonEu(ps.find((p) => p.nationality === "SEN")!, "ESP")).toBe(false);
+    expect(countsAsNonEu(ps.find((p) => p.nationality === "ARG")!, "ESP")).toBe(false);
+    expect(countsAsNonEu(ps[0], "ENG")).toBe(false);
+    updateRegistrations(w, true);
+    expect(w.registration![club.id].league!.out.length).toBe(1);
+    // A new non-EU signing is refused while the places are full.
+    const target = Object.values(w.players).find((p) => p.clubId && p.clubId !== club.id)!;
+    Object.assign(target, { nationality: "COL", passports: undefined, birthDate: "1998-01-01" });
+    expect(signingBlock(w, club, target)).toMatch(/non-EU/);
+    // At the start of a game the real club is assumed to comply: its longest-serving extra is given papers.
+    settleStartingPassports(w);
+    expect(nonEuCount(w, club)).toBe(3);
+  });
+
+  it("Ligue 1 counts players with Maghreb association agreements as free; Serie B signs no non-EU player from abroad", () => {
+    const w = world();
+    const [, fr, it_] = Object.values(w.clubs);
+    Object.assign(fr, { leagueId: "fra1", country: "FRA" });
+    Object.assign(it_, { leagueId: "ita2", country: "ITA" });
+    shape(w, fr, [...Array.from({ length: 4 }, () => ({ nationality: "BRA" })), { nationality: "MAR" }, ...Array.from({ length: 15 }, () => ({ nationality: "FRA" }))]);
+    expect(nonEuCount(w, fr)).toBe(4);
+    const target = Object.values(w.players).find((p) => p.clubId && ![fr.id, it_.id].includes(p.clubId))!;
+    Object.assign(target, { nationality: "URU", passports: undefined, birthDate: "1998-01-01" });
+    expect(signingBlock(w, fr, target)).toMatch(/non-EU/);
+    expect(signingBlock(w, it_, target)).toMatch(/Serie B/);
+    target.passports = ["ITA"];
+    expect(signingBlock(w, it_, target)).toBeNull();
+  });
+
+  it("FIFA Article 19: no move abroad under 18, except an EU national within the EU from 16", () => {
+    const w = world();
+    const [eng, esp, fra] = Object.values(w.clubs);
+    Object.assign(eng, { country: "ENG", leagueId: "eng1" });
+    Object.assign(esp, { country: "ESP", leagueId: "esp1" });
+    Object.assign(fra, { country: "FRA", leagueId: "fra1" });
+    const kid = squad(w, esp)[0];
+    const y = Number(w.meta.date.slice(0, 4));
+    Object.assign(kid, { birthDate: `${y - 17}-01-01`, nationality: "ESP", passports: undefined });
+    expect(signingBlock(w, eng, kid)).toMatch(/FIFA/);
+    expect(signingBlock(w, fra, kid)).toBeNull();
+    kid.nationality = "ARG";
+    expect(signingBlock(w, fra, kid)).toMatch(/FIFA/);
+  });
+
+  it("Athletic Club only signs Basque players", () => {
+    const w = world();
+    const [club, other] = Object.values(w.clubs);
+    Object.assign(club, { name: "Athletic Club", shortName: "Athletic", country: "ESP", leagueId: "esp1" });
+    const p = squad(w, other)[0];
+    Object.assign(p, { basque: false, nationality: "ESP", birthDate: "1998-01-01" });
+    expect(signingBlock(w, club, p)).toMatch(/Basque/);
+    p.basque = true;
+    expect(signingBlock(w, club, p)).toBeNull();
+  });
+
+  it("pays FIFA solidarity to the training club only on an international move", () => {
+    const w = world();
+    const [a, b, c] = Object.values(w.clubs);
+    Object.assign(a, { country: "ENG" });
+    Object.assign(b, { country: "ENG" });
+    Object.assign(c, { country: "ESP" });
+    const p = squad(w, b)[0];
+    p.trainedAt = a.id;
+    expect(solidarityPayment(w, p, c, b.id, 10_000_000)).toEqual({ clubId: a.id, amount: 250_000 });
+    expect(solidarityPayment(w, p, Object.assign({}, c, { country: "ENG" }), b.id, 10_000_000)).toBeNull();
+    p.trainedAt = c.id;
+    // A foreign training club is paid on a domestic move too.
+    const d = Object.values(w.clubs)[3];
+    Object.assign(d, { country: "ENG" });
+    expect(solidarityPayment(w, p, d, b.id, 10_000_000)?.clubId).toBe(c.id);
+  });
+});

@@ -13,7 +13,9 @@ export type PlayMode =
   | "day"          // one day
   | "toMatchday"   // until the user's next match day (stops before kick-off)
   | "week"         // seven days
-  | "toSeasonEnd"; // until every fixture is played
+  | "toSeasonEnd"  // until every fixture is played
+  | "toWindow"     // until the next transfer window opens (1 June or 1 January)
+  | "toDeadline";  // until deadline day of the current or next window (31 August or 31 January)
 
 export type Command =
   | { type: "new"; snapshotUrl: string; options: NewGameOptions }

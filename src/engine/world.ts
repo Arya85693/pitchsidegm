@@ -7,6 +7,7 @@
  */
 import type { Competition } from "./competitions";
 import type { Move } from "./pyramid";
+import type { ClubRegistration } from "./registration";
 import type {
   Club, Fixture, League, MatchEvent, NewsItem, Player, SaveMeta, TableRow, TeamMatchStats,
 } from "./types";
@@ -76,6 +77,8 @@ export interface GameWorld {
   transfers?: TransferRecord[];
   /** Start date of the last transfer window in which computer clubs reviewed their squads. */
   lastSquadReview?: string;
+  /** Each club's league and Champions League lists (registration.ts). */
+  registration?: Record<string, ClubRegistration>;
   /** Outcome of the user's last market action (bid, renewal, release), for the screen to show. */
   notice?: { ok: boolean; text: string; playerId?: string };
 }

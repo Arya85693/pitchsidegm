@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
 from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
@@ -16,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import academy as A  # noqa: E402
+import youth as Y  # noqa: E402
 import injury_history as IH  # noqa: E402
 import legacy as LG  # noqa: E402
 import rotation as RT  # noqa: E402
@@ -692,6 +694,44 @@ def main() -> None:
             credits[club].append((p["id"], p["_overall"]))
     for c, acad in A.academies(clubs, credits).items():
         next(x for x in clubs if x["id"] == c)["academy"] = acad
+
+    # ---------------- training and real academy players (youth.py)
+    trained = Y.training(players, details, alias, fotmob_to_club, clubs)
+    # A player credited to an academy above counts as trained there even without three full seasons
+    # in his record (youth spells are often missing from it).
+    for club, grads in credits.items():
+        for pid, _ in grads:
+            t = trained[pid]
+            t["trainedAt"] = t["trainedAt"] or club
+            t["trainedIn"] = t["trainedIn"] or next(c["country"] for c in clubs if c["id"] == club)
+    for p in players:
+        t = trained[p["id"]]
+        if t["trainedAt"]:
+            p["trainedAt"] = t["trainedAt"]
+        if t["trainedIn"]:
+            p["trainedIn"] = t["trainedIn"]
+    profiles = Y.load_profiles()
+    matched = IH.match(players, {c["id"]: c["name"] for c in clubs}, profiles)
+    by_record = {r["player_id"]: r for r in profiles}
+    for pid in Y.basque_players(players, matched, by_record, trained, clubs):
+        next(p for p in players if p["id"] == pid)["basque"] = True
+    # Second passports from the real records (an EU passport decides non-EU status in Spain and France).
+    codes = Y.nation_codes(players)
+    for p in players:
+        r = by_record.get(matched.get(p["id"]))
+        if not r:
+            continue
+        extra = {codes.get(n.strip().lower()) for n in re.split(r"\s{2,}", r.get("citizenship") or "")}
+        extra = sorted(c for c in extra if c and c != p["nationality"])
+        if extra:
+            p["passports"] = extra
+    summer = date(int(CURRENT[:4]), 7, 1)
+    youth = Y.real_youth(players, clubs, leagues, profiles, matched, Y.load_news(), summer)
+    for cid, mix in Y.academy_nations(youth, players, trained).items():
+        next(x for x in clubs if x["id"] == cid)["academy"]["nations"] = mix
+    print(f"training: {sum(1 for p in players if p.get('trainedAt'))} club-trained, "
+          f"{sum(1 for p in players if p.get('trainedIn'))} trained in a game country; "
+          f"{sum(1 for p in players if p.get('basque'))} Basque-eligible")
     best = sorted(clubs, key=lambda c: -c["academy"]["rating"])[:8]
     print(f"academies: {sum(len(v) for v in credits.values())} graduates credited; best "
           + ", ".join(f"{c['shortName']} {c['academy']['rating']}" for c in best))
@@ -746,6 +786,7 @@ def main() -> None:
         "fixtures": fixtures,
         "tables": tables,
         "adjustments": adjustments,
+        "youth": youth,
     }
     if DUMP is not None:
         Path(sys.argv[sys.argv.index("--dump") + 1]).write_text(json.dumps(DUMP), encoding="utf-8")

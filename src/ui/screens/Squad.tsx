@@ -5,6 +5,7 @@
 import { useMemo, useState } from "react";
 import { FORMATIONS, FORMATION_NAMES } from "../../engine/match/formations";
 import { ratingInPosition } from "../../engine/ratings";
+import { eligible, registrationSummary } from "../../engine/registration";
 import type { Formation, Player, Tactics } from "../../engine/types";
 import type { UserLineup } from "../../engine/world";
 import { useGame, useWorld } from "../../game/GameContext";
@@ -26,7 +27,14 @@ export function SquadScreen() {
   );
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
   const slots = FORMATIONS[tactics.formation];
-  const problems = lineupProblems(lineup, world.players, world.meta.date);
+  const problems = [
+    ...lineupProblems(lineup, world.players, world.meta.date),
+    ...lineup.starters
+      .map((id) => world.players[id])
+      .filter((p) => p && !eligible(world, p, club.id, club.leagueId))
+      .map((p) => `${p.name} is not on the league squad list and can't play league matches.`),
+  ];
+  const registration = registrationSummary(world, club);
 
   const saveLineup = (l: UserLineup | null) => run({ type: "setLineup", lineup: l });
   const setTactic = async (patch: Partial<Tactics>) => {
@@ -117,6 +125,23 @@ export function SquadScreen() {
           )}
         </Panel>
       </div>
+
+      {registration.length > 0 && (
+        <Panel title="Registration" className="mb-5">
+          <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+            {registration.map((r) => (
+              <div key={r.label} className="contents">
+                <dt className="text-muted">{r.label}</dt>
+                <dd className={r.ok ? "" : "text-neg"}>{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-xs text-muted">
+            Lists are redrawn while a transfer window is open (best players first) and fixed in between. Players left off can't play in
+            that competition; under-age players don't need a place.
+          </p>
+        </Panel>
+      )}
 
       <Panel title={`Squad · ${players.length} players`}>
         <div className="overflow-x-auto">

@@ -37,6 +37,7 @@ import type { GameWorld } from "../world";
 import { rivalryTier } from "./rivals";
 import { isStarter, squadRank } from "./pricing";
 
+import { isAthletic } from "../academy";
 export const POLICY_TUNING = {
   /** Within this many of the squad's best players, or a regular starter, a player is "first team". */
   firstTeamRank: 11,
@@ -99,6 +100,16 @@ export const POLICY_TUNING = {
   /** A top-flight club this many points from safety by January is heading down. */
   doomedGap: 6,
   doomedMinPlayed: 17,
+  /** Second-division clubs sell their young players (this age or under) on: half of their
+   *  graduates who reach a top flight have been sold by 20, against a third elsewhere. */
+  youngSaleAge: 21,
+  /** Athletic Club keeps its first-team players: one goes only when an ambitious player wants a
+   *  clearly bigger club, which pays his release clause (Laporte, Kepa, Javi Martínez), in this
+   *  share of seasons. */
+  athleticAmbition: 14,
+  athleticGap: 6,
+  athleticChance: 0.3,
+  releaseClause: 1.5,
 };
 
 export interface MarketContext {
@@ -264,6 +275,15 @@ export function sellerTerms(world: GameWorld, p: Player, squad: Player[], seller
   }
   // Ordinary players outside the first team can go anywhere: the club is happy to move them on.
   if (!notable) return OPEN;
+  if (isAthletic(seller)) {
+    // Athletic can't replace a first-team player from the open market, so it doesn't sell one.
+    // A player who wants a much bigger club can leave by having his release clause paid.
+    const wants = p.personality.ambition >= t.athleticAmbition || p.transferStatus === "requested";
+    if (ctx.window === "summer" && wants && pull(buyer) - pull(seller) >= t.athleticGap && seasonRoll(world, p, "clause") < t.athleticChance) {
+      return { block: null, premium: t.releaseClause };
+    }
+    return no(`${seller.shortName} don't sell first-team players; only a bigger club paying his release clause could take ${p.name}.`);
+  }
 
   const tier = rivalryTier(seller.id, buyer.id);
   if (tier && !rivalSaleOpen(world, p, tier)) return no(`${seller.shortName} won't sell ${p.name} to their rivals ${buyer.shortName}.`);
@@ -313,9 +333,12 @@ export function sellerTerms(world: GameWorld, p: Player, squad: Player[], seller
   if (best && european && status !== "unsettled" && p.personality.ambition < t.starAmbition && gap < t.bestGap) {
     return no(`${p.name} is happy at ${seller.shortName} and isn't pushing for a move.`);
   }
-  const need = p.academy && isStarter(p, squad)
+  let need = p.academy && isStarter(p, squad)
     ? t.academyGap
     : best ? (european ? t.europeanBestGap : t.bestGap) : (european ? t.europeanStarterGap : t.starterGap);
+  // A second-division club sells a young player on to any bigger club: that is its business.
+  const sellerTier = world.leagues.find((l) => l.id === seller.leagueId)?.tier ?? 1;
+  if (sellerTier >= 2 && age <= t.youngSaleAge) need = Math.min(need, t.starterGap);
   const short = need - gap;
   if (short <= 0) return OPEN;
   // A buyer that isn't big enough can still get him with an offer the club respects: the

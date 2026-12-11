@@ -2,7 +2,7 @@
  * The youth academy: the academy's rating and real graduates, and the user's prospects (15 to 20),
  * who can be promoted to the first team or let go.
  */
-import { ACADEMY_TUNING, academyRating, prospectsOf } from "../../engine/academy";
+import { ACADEMY_TUNING, academyRating, lastAgeFor, prospectsOf } from "../../engine/academy";
 import { DEVELOPMENT_TUNING } from "../../engine/development";
 import type { Club, Player } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
@@ -14,11 +14,12 @@ export function academyLabel(rating: number): string {
   return rating >= 78 ? "Elite" : rating >= 68 ? "Excellent" : rating >= 56 ? "Good" : rating >= 46 ? "Average" : "Basic";
 }
 
-/** Academy rating and the real players it produced, for any club. */
+/** Academy rating, its best prospects and the real players it produced, for any club. */
 export function AcademyPanel({ club }: { club: Club }) {
   const world = useWorld();
-  const rating = academyRating(club);
+  const rating = Math.round(academyRating(club));
   const graduates = (club.academy?.graduates ?? []).map((id) => world.players[id]).filter((p): p is Player => !!p);
+  const best = club.id === world.meta.userClubId ? [] : prospectsOf(world, club.id).sort((a, b) => b.potential - a.potential).slice(0, 5);
   return (
     <Panel title="Academy">
       <div className="flex items-baseline gap-3">
@@ -28,6 +29,19 @@ export function AcademyPanel({ club }: { club: Club }) {
       <p className="text-sm text-muted mt-1">
         From real records: how many of today's top-flight players came through the club, and how good they are.
       </p>
+      {best.length > 0 && (
+        <>
+          <p className="label mt-3">Best prospects</p>
+          <ul className="mt-1 space-y-1 text-sm">
+            {best.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-2">
+                <span><PlayerLink player={p} />{p.realYouth && <RealTag />}</span>
+                <span className="num text-muted text-xs">{age(world, p)} · {potentialRange(p, age(world, p), lastAgeFor(club))}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {graduates.length > 0 && (
         <>
           <p className="label mt-3">Graduates in the game</p>
@@ -45,16 +59,22 @@ export function AcademyPanel({ club }: { club: Club }) {
   );
 }
 
-/** Scouts' range for a prospect's potential: wide at 15, narrow at 20. */
-function potentialRange(p: Player, a: number): string {
-  const spread = Math.max(1, ACADEMY_TUNING.lastAge + 1 - a);
+/** Scouts' range for a prospect's potential: wide at 15, narrowing each year to his last academy year. */
+export function potentialRange(p: Player, a: number, lastAge: number): string {
+  const spread = Math.max(1, lastAge + 1 - a);
   return `${Math.max(ovr(p), p.potential - spread)}–${Math.min(99, p.potential + spread)}`;
+}
+
+/** Marks a real academy player (from records or the press) as against a generated one. */
+export function RealTag() {
+  return <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted" title="A real academy player">Real</span>;
 }
 
 export function AcademyScreen() {
   const world = useWorld();
   const { run, busy } = useGame();
   const club = userClub(world);
+  const last = lastAgeFor(club);
   const prospects = prospectsOf(world, club.id).sort((a, b) => age(world, b) - age(world, a) || b.potential - a.potential);
   const squadSize = squad(world, club.id).filter((p) => !p.loanFrom).length;
   const full = squadSize >= DEVELOPMENT_TUNING.maxSquad;
@@ -70,9 +90,9 @@ export function AcademyScreen() {
       <div className="grid gap-5 lg:grid-cols-3">
         <Panel title={`Prospects (${prospects.length})`} className="lg:col-span-2">
           <p className="text-sm text-muted mb-3">
-            Prospects join at {ACADEMY_TUNING.intakeAge} and can stay until {ACADEMY_TUNING.lastAge}. Promote them when they are ready:
-            they develop faster with first-team minutes. At {ACADEMY_TUNING.lastAge + 1} they join the first team if they are good
-            enough, otherwise they leave. First-team squad: {squadSize}/{DEVELOPMENT_TUNING.maxSquad}.
+            Prospects join at {ACADEMY_TUNING.intakeAge} and can stay until {last}. Promote them when they are ready:
+            they develop faster with first-team minutes. After their age-{last} season they join the first team if they are good
+            enough (or go out on loan), otherwise they leave. Scouts' potential ranges narrow as they grow. First-team squad: {squadSize}/{DEVELOPMENT_TUNING.maxSquad}.
           </p>
           {notice && <p className={`mb-3 text-sm font-semibold ${notice.ok ? "text-pos" : "text-neg"}`}>{notice.text}</p>}
           {prospects.length === 0 ? <Empty>No prospects right now. A new intake joins every summer.</Empty> : (
@@ -88,12 +108,13 @@ export function AcademyScreen() {
                       <tr key={p.id}>
                         <td><PosTag pos={p.positions[0]} /></td>
                         <td>
-                          <span className="font-semibold">{p.name}</span>
+                          <span className="font-semibold"><PlayerLink player={p} /></span>
+                          {p.realYouth && <RealTag />}
                           <span className="text-muted text-xs ml-2">{p.nationalityName}</span>
                         </td>
                         <td className="num text-right">{a}</td>
                         <td className="text-right"><Rating value={ovr(p)} size="sm" /></td>
-                        <td className="num text-right">{potentialRange(p, a)}</td>
+                        <td className="num text-right">{potentialRange(p, a, last)}</td>
                         <td className="text-right whitespace-nowrap">
                           <button className="btn text-xs" disabled={busy || full} title={full ? "The first-team squad is full" : undefined}
                             onClick={() => run({ type: "promoteProspect", playerId: p.id })}>Promote</button>

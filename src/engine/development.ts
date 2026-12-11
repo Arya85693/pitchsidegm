@@ -21,10 +21,11 @@ import { postNews } from "./news";
 import { daysInjuredBetween, medicalOf } from "./injuries";
 import { addDays, seasonStartYear } from "./calendar";
 import { ageOn, clampRating, overall, overallAt } from "./ratings";
+import { summerPassports } from "./registration";
 import { createRng, hashSeed, int, next, normal, pick, weightedIndex, type Rng } from "./rng";
 import type { Attributes, Club, Player, Position } from "./types";
 import { ATTRIBUTE_KEYS } from "./types";
-import { ACADEMY_TUNING, academySummer, prospectsOf } from "./academy";
+import { ACADEMY_TUNING, academySummer, isAthletic, prospectsOf } from "./academy";
 import { bookTransfer } from "./finance";
 import { modelValue, revalue, roundMoney } from "./value";
 import type { GameWorld, SeasonRecord } from "./world";
@@ -404,10 +405,16 @@ export function namePools(players: Player[]): NamePools {
     if (parts.length !== 2) continue;
     const pool = (byNation[p.nationality] ??= { first: [], last: [], name: p.nationalityName });
     pool.first.push(parts[0]);
-    pool.last.push(parts[1]);
+    // Well-known surnames would make made-up players look like relatives of stars.
+    if (overall(p) < NAME_FAME && p.value < NAME_FAME_VALUE) pool.last.push(parts[1]);
   }
+  for (const pool of Object.values(byNation)) if (!pool.last.length) pool.last.push(...pool.first);
   return { byNation };
 }
+
+/** Players this good (or valuable) don't lend their surnames to generated players. */
+const NAME_FAME = 77;
+const NAME_FAME_VALUE = 15_000_000;
 
 const INTAKE_POSITIONS: Position[] = ["GK", "CB", "CB", "RB", "LB", "DM", "CM", "CM", "AM", "RW", "LW", "ST", "ST"];
 
@@ -452,7 +459,8 @@ export function youthPlayer(
   const profile = profiles[position] ?? profiles.CM;
   const attrs = {} as Attributes;
   for (const k of ATTRIBUTE_KEYS) attrs[k] = clampRating(Math.round(current + profile[k] + normal(rng, 0, 4)));
-  const nation = academyNation(world, club, pools, rng);
+  // Athletic Club's squad is filled from the Basque Country (academy.ts).
+  const nation = isAthletic(club) && pools.byNation.ESP ? "ESP" : academyNation(world, club, pools, rng);
   const pool = pools.byNation[nation] ?? Object.values(pools.byNation)[0];
   const name = uniqueName(pool, taken, rng);
   taken.add(name);
@@ -483,6 +491,9 @@ export function youthPlayer(
     condition: 100,
     joined: `${startYear}-07-01`,
     academy: true,
+    trainedAt: club.id,
+    trainedIn: club.country,
+    basque: isAthletic(club) || undefined,
     captain: false,
     generated: true,
     loanFrom: null,
@@ -644,6 +655,7 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
 
   // Academies: development, promotions and a new intake (academy.ts).
   const academy = academySummer(world, date);
+  summerPassports(world, createRng(hashSeed(world.meta.seed, `passports${date}`)));
   const intake = [...academy.promoted];
 
   // Squads still short of players: the academy's best step up first, then (if the academy is

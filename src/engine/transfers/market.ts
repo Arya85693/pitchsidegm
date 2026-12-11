@@ -16,6 +16,7 @@ import { leaguePrice, roundMoney } from "../value";
 import type { Club, NewsItem, Player } from "../types";
 import type { GameWorld } from "../world";
 import { newId } from "../world";
+import { signingBlock, solidarityPayment } from "../registration";
 import { marketContext, sellerTerms } from "./policy";
 import { askingPrice, contractYears, refusesToJoin, roundWage, wageDemand } from "./pricing";
 
@@ -106,7 +107,10 @@ export function completeTransfer(
   kind: TransferRecord["kind"] = p.clubId ? "transfer" : "free",
 ): TransferRecord {
   const from = p.clubId;
-  if (fee > 0) bookTransfer(world, buyer.id, from, fee);
+  // FIFA solidarity: part of the fee goes to the academy that trained him (registration.ts).
+  const solidarity = solidarityPayment(world, p, buyer, from, fee);
+  if (fee > 0) bookTransfer(world, buyer.id, from, fee - (solidarity?.amount ?? 0));
+  if (solidarity) bookTransfer(world, buyer.id, solidarity.clubId, solidarity.amount);
   const record: TransferRecord = { date: world.meta.date, season: world.meta.season, playerId: p.id, fromClubId: from, toClubId: buyer.id, fee, wage, kind };
   (world.transfers ??= []).push(record);
   if (world.transfers.length > 3000) world.transfers.splice(0, world.transfers.length - 3000);
@@ -291,7 +295,7 @@ export function negotiationTerms(world: GameWorld, playerId: string, buyerId: st
   const asking = seller ? roundMoney(askingPrice(p, squad, seasonEndYear(world), seller.finances.ownerWealth) * (terms?.premium ?? 1)) : 0;
   const wage = wageDemand(p, buyer, world.meta.date, seller);
   const years = contractYears(ageOn(p.birthDate, world.meta.date));
-  const blocked = terms?.block ?? null;
+  const blocked = signingBlock(world, buyer, p) ?? terms?.block ?? null;
   const refuses = refusesToJoin(p, buyer, seller, world.meta.date);
   return { asking, wage, years, blocked, refuses };
 }

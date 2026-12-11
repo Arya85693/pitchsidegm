@@ -1,6 +1,9 @@
 /**
- * Player profile: ratings, attributes, contract, season stats and a scout's note.
+ * Player profile: ratings, attributes, contract, season stats and a scout's note. Academy
+ * prospects get the same page with a scouts' potential range in place of the market panels.
  */
+import { lastAgeFor } from "../../engine/academy";
+import { potentialRange, RealTag } from "./Academy";
 import { settlingNote } from "../../engine/settling";
 import { Link, useParams } from "react-router-dom";
 import { formatDay } from "../../engine/calendar";
@@ -22,7 +25,8 @@ export function PlayerScreen() {
   const world = useWorld();
   const { run } = useGame();
   const { playerId } = useParams();
-  const p = playerId ? world.players[playerId] : undefined;
+  const prospect = !!playerId && !world.players[playerId] && !!world.prospects?.[playerId];
+  const p = playerId ? world.players[playerId] ?? world.prospects?.[playerId] : undefined;
   if (!p) return <Empty>Player not found.</Empty>;
   const starred = world.shortlist?.includes(p.id);
   const club = p.clubId ? world.clubs[p.clubId] : null;
@@ -42,8 +46,8 @@ export function PlayerScreen() {
             <p className="label">Overall</p>
           </div>
           <div className="text-center">
-            <span className="num text-4xl font-bold text-muted">{p.potential}</span>
-            <p className="label">Potential</p>
+            <span className="num text-4xl font-bold text-muted">{prospect && club ? potentialRange(p, age(world, p), lastAgeFor(club)) : p.potential}</span>
+            <p className="label">{prospect ? "Potential (scouts' range)" : "Potential"}</p>
           </div>
         </div>
         <div className="min-w-0">
@@ -54,8 +58,13 @@ export function PlayerScreen() {
             {p.height ? ` · ${p.height} cm` : ""}
             {p.shirtNumber ? ` · #${p.shirtNumber}` : ""}
             {p.captain ? " · Captain" : ""}
-            {p.academy ? " · Academy graduate" : ""}
+            {p.academy && !prospect ? " · Academy graduate" : ""}
           </p>
+          {prospect && (
+            <p className="mt-1 text-sm text-muted">
+              Academy prospect{p.realYouth ? <RealTag /> : null} · not yet in the first team
+            </p>
+          )}
           {(p.loanFrom || p.transferStatus !== "none") && !p.retired && (
             <p className="mt-2"><StatusTag player={p} withReason /></p>
           )}
@@ -73,7 +82,7 @@ export function PlayerScreen() {
         </div>
         <div className="flex gap-2">
           <Link to={`/scout?like=${p.id}`} className="btn text-sm">Find similar</Link>
-          {p.clubId !== world.meta.userClubId && !p.retired && (
+          {p.clubId !== world.meta.userClubId && !p.retired && !prospect && (
             <button className={`btn text-sm ${starred ? "btn-primary" : ""}`} onClick={() => run({ type: "toggleShortlist", playerId: p.id })}>
               {starred ? "★ Shortlisted" : "☆ Shortlist"}
             </button>
@@ -105,15 +114,19 @@ export function PlayerScreen() {
             ))}
           </ul>
           <p className="mt-4 text-xs text-muted">
-            {p.generated
-              ? "Academy graduate created by the game."
+            {p.realYouth
+              ? "A real academy player. His ratings are estimated from his age, his academy and how highly the press rates him."
+              : p.generated
+              ? "Academy player created by the game."
               : "Starting attributes were calculated from this player's real per-90 statistics, not copied from any game."}
           </p>
         </Panel>
 
         <div className="grid gap-5 content-start">
           <Panel title="Contract & value">
-            {p.retired ? (
+            {prospect ? (
+              <p className="text-sm text-muted">Academy player: no professional contract yet. He can be promoted to the first team from the Academy screen.</p>
+            ) : p.retired ? (
               <p className="text-sm text-muted">No longer playing in the five leagues this game covers.</p>
             ) : (
             <dl className="grid grid-cols-2 gap-y-2 text-sm">
@@ -126,7 +139,7 @@ export function PlayerScreen() {
             </dl>
             )}
           </Panel>
-          <TransferPanel player={p} />
+          {!prospect && <TransferPanel player={p} />}
           <Panel title="Best positions">
             <ul className="grid grid-cols-3 gap-2 text-sm">
               {bestPositions(p).map(({ pos, r }) => (
@@ -145,6 +158,7 @@ export function PlayerScreen() {
         </div>
 
         <Panel title={`Season ${world.meta.season}`}>
+          {prospect && <p className="text-sm text-muted mb-3">Youth matches aren't simulated: his first-team record starts when he is promoted.</p>}
           <dl className="grid grid-cols-2 gap-y-2 text-sm">
             <dt className="text-muted">Appearances</dt><dd className="num text-right">{totals.apps} ({totals.starts} starts)</dd>
             <dt className="text-muted">Minutes</dt><dd className="num text-right">{totals.minutes}</dd>
@@ -180,19 +194,19 @@ export function PlayerScreen() {
         </Panel>
       </div>
 
-      {p.history && p.history.length > 0 && <Progression player={p} current={ovr(p)} season={world.meta.season} />}
+      {((p.history && p.history.length > 0) || prospect) && <Progression player={p} current={ovr(p)} season={world.meta.season} hidePotential={prospect} />}
     </div>
   );
 }
 
 /** Overall and potential at the end of every season played in this save, plus today. */
-function Progression({ player, current, season }: { player: Player; current: number; season: string }) {
+function Progression({ player, current, season, hidePotential = false }: { player: Player; current: number; season: string; hidePotential?: boolean }) {
   const world = useWorld();
-  const rows = [...player.history!, ...(player.retired ? [] : [{ season, clubId: player.clubId, overall: current, potential: player.potential, value: player.value }])];
+  const rows = [...(player.history ?? []), ...(player.retired ? [] : [{ season, clubId: player.clubId, overall: current, potential: player.potential, value: player.value }])];
   const w = 560;
   const h = 120;
   const lo = Math.min(...rows.map((r) => r.overall)) - 3;
-  const hi = Math.max(...rows.map((r) => r.potential)) + 3;
+  const hi = Math.max(...rows.map((r) => (hidePotential ? r.overall + 6 : r.potential))) + 3;
   const x = (i: number) => (rows.length === 1 ? w / 2 : 24 + (i * (w - 48)) / (rows.length - 1));
   const y = (v: number) => h - 16 - ((v - lo) / Math.max(1, hi - lo)) * (h - 32);
   const line = (key: "overall" | "potential") => rows.map((r, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(r[key]).toFixed(1)}`).join(" ");
@@ -200,7 +214,7 @@ function Progression({ player, current, season }: { player: Player; current: num
     <Panel title="Career progression" className="mt-5">
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <svg viewBox={`0 0 ${w} ${h}`} className="w-full" role="img" aria-label="Overall and potential by season">
-          <path d={line("potential")} fill="none" stroke="currentColor" strokeOpacity={0.35} strokeWidth={2} strokeDasharray="4 4" />
+          {!hidePotential && <path d={line("potential")} fill="none" stroke="currentColor" strokeOpacity={0.35} strokeWidth={2} strokeDasharray="4 4" />}
           <path d={line("overall")} fill="none" stroke="var(--color-accent)" strokeWidth={2.5} />
           {rows.map((r, i) => (
             <g key={r.season}>
@@ -210,15 +224,15 @@ function Progression({ player, current, season }: { player: Player; current: num
           ))}
         </svg>
         <table className="table-broadcast text-sm">
-          <thead><tr><th>Season</th><th>Club</th><th className="text-right">Ovr</th><th className="text-right">Pot</th><th className="text-right">Value</th></tr></thead>
+          <thead><tr><th>Season</th><th>Club</th><th className="text-right">Ovr</th>{!hidePotential && <th className="text-right">Pot</th>}{!hidePotential && <th className="text-right">Value</th>}</tr></thead>
           <tbody>
             {[...rows].reverse().map((r) => (
               <tr key={r.season}>
                 <td className="num">{r.season}{r.season === season && !player.retired ? " (now)" : ""}</td>
                 <td>{r.clubId ? world.clubs[r.clubId]?.shortName ?? "–" : "Free agent"}</td>
                 <td className="num text-right font-semibold">{r.overall}</td>
-                <td className="num text-right text-muted">{r.potential}</td>
-                <td className="num text-right">{money(r.value)}</td>
+                {!hidePotential && <td className="num text-right text-muted">{r.potential}</td>}
+                {!hidePotential && <td className="num text-right">{money(r.value)}</td>}
               </tr>
             ))}
           </tbody>

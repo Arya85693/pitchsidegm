@@ -8,7 +8,8 @@ import type { WorldSnapshot } from "./types";
 const snap = JSON.parse(readFileSync("public/data/world.json", "utf8")) as WorldSnapshot;
 const world = (seed = 3) => newGame(snap, { userClubId: snap.leagues[0].clubIds[0], startMode: "season-start", seed });
 
-describe("settling in", () => {
+// Each test builds the full real world (about 2 s), some twice.
+describe("settling in", { timeout: 30_000 }, () => {
   it("gives this summer's real signings a hidden fit at the start", () => {
     const w = world();
     const fresh = Object.values(w.players).filter((p) => p.clubId && p.joined >= "2026-06-01" && p.joined <= "2027-05-31");

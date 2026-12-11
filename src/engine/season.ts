@@ -21,12 +21,13 @@ import type {
 import type { GameWorld, MatchSummary, SeasonRecord, UserLineup } from "./world";
 import { ageOn } from "./ratings";
 import { initAcademies } from "./academy";
+import { eligible, settleStartingPassports, updateRegistrations } from "./registration";
 import { developWorld, ratingScale } from "./development";
 import { rankPrestige, updateLegacies } from "./legacy";
 import { playingTimeMorale } from "./morale";
 import { closeSeasonFinances, financeDay, initFinances } from "./finance";
 import { marketDay } from "./transfers/ai";
-import { endLoans, expireContracts } from "./transfers/market";
+import { endLoans, expireContracts, windowOpen } from "./transfers/market";
 import { injuryNews, injuryStory, leagueMatchStory, postNews, tableFor, userMatchReport, weeklyRoundups } from "./news";
 import { advanceCompetitions, competitionsComplete, createSeasonCompetitions } from "./competitions";
 import { promoteAndRelegate, startPlayoffs } from "./pyramid";
@@ -191,7 +192,9 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   // Cups and Europe (Phase 12) need the whole season, so a Live save joins them next season.
   if (opts.startMode === "season-start") createSeasonCompetitions(world, europeQualifiers(world, null));
   initRecruitment(world);
-  initAcademies(world);
+  initAcademies(world, clone.youth);
+  settleStartingPassports(world);
+  updateRegistrations(world, true);
   world.ratingScale = ratingScale(world);
   rankPrestige(world);
   estimateOpeningBooks(world);
@@ -308,6 +311,7 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   weeklyRoundups(world, date);
   surpriseStories(world, date);
 
+  if (todays.length > 0 || windowOpen(date)) updateRegistrations(world, windowOpen(date));
   if (todays.length > 0) {
     const byClub = playersByClub(world);
     const userLeague = world.clubs[userId]?.leagueId;
@@ -383,8 +387,8 @@ export function matchContext(world: GameWorld, fixture: Fixture, byClub = player
     fixture,
     home: world.clubs[fixture.homeId],
     away: world.clubs[fixture.awayId],
-    homeSquad: matchSquad(byClub.get(fixture.homeId) ?? [], date),
-    awaySquad: matchSquad(byClub.get(fixture.awayId) ?? [], date),
+    homeSquad: matchSquad((byClub.get(fixture.homeId) ?? []).filter((p) => eligible(world, p, fixture.homeId, fixture.competitionId)), date),
+    awaySquad: matchSquad((byClub.get(fixture.awayId) ?? []).filter((p) => eligible(world, p, fixture.awayId, fixture.competitionId)), date),
     userLineup:
       isUser && world.userLineup
         ? { side: fixture.homeId === userId ? "home" : "away", lineup: world.userLineup }

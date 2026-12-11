@@ -27,6 +27,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   7. The financial rules are checked.
   8. Next season's fixtures are drawn.
 - **Transfer windows:** the summer window runs 1 June to 31 August, the winter window 1 to 31 January.
+- **Continue menu:** besides a day, a week, the next match and the end of the season, it can jump to the next window opening (1 June or 1 January) or to deadline day (31 August or 31 January).
 
 ## 2. Leagues, cups and Europe
 
@@ -152,6 +153,20 @@ Moves like Figo's are once in a generation.
 - A club can have at most 3 players in on loan.
 - Loans end with the season.
 
+**Registration and nationality rules** (from each league's own texts; see the [Real Academies Report](Real%20Academies%20Report.md)):
+- Premier League and Championship: a list of 25, at most 17 not trained in England or Wales; under-21s need no place.
+- Serie A: a list of 25 with 4 places for club-trained and 4 for Italy-trained players, at most 17 others; under-23s need no place. Serie B: 18 "over" players, 2 who have been at the club 4 seasons, under-23s free.
+- LaLiga and LaLiga2: 25 first-team licences, at most 3 (2) non-EU; academy players under 23 play on B-team licences.
+- Ligue 1 and Ligue 2: at most 4 (2) non-EU players under contract.
+- Bundesliga: no cap; the squad screen shows the 12 Germans and 8 locally trained players clubs need.
+- Champions League: List A of 25 with 8 places for locally trained players; List B for under-21s at the club two years.
+- Players from Samoa Agreement countries (and Algeria, Morocco and Tunisia in France) don't count as non-EU; a second EU passport frees a place. A Latin American player in Spain may become Spanish after two years.
+- Italy limits non-EU signings from abroad (2 or 3 a season); Serie B may make none.
+- FIFA: no move to another country under 18, except an EU national within the EU from 16 (not to England since 2021).
+- Lists are redrawn while a window is open and fixed in between. A player left off can't play in that competition; computer clubs list him for sale or loan, and don't sign players who wouldn't make their list.
+- FIFA solidarity: 2.5% of a fee goes to the club that trained the player, on an international move (or when the training club is in another country).
+- Athletic Club signs only players born or trained in the Basque Country (Biscay, Gipuzkoa, Álava, Navarre and the French Basque Country), for the user too. It can still lose players to big clubs (release clauses), mostly in summer.
+
 **Free agents and contracts:**
 - At season end, computer clubs renew the players they want; the rest become free agents.
 - A free agent still unsigned a year later leaves the game.
@@ -263,14 +278,16 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - **Moves abroad.** Every summer a player at a computer club may move to a league outside the game: 1% a year at 17, 3.5% at 24, 8% at 29, 10% at 31, then less again. A player above his league's median goes less often, one below it more often (a weak player drops to a lower division). Keepers and slow agers count as younger. A player with time left on his deal fetches 50–80% of his value.
   - Clubs keep veterans who are among their best 18 players, and sign free agents up to 36 (keepers and slow agers older).
   - Computer clubs trim squads to 28, and fill them to 26 with their best academy teenagers, as real clubs register theirs.
-- **Academies.** Every club has a youth squad of 15- to 20-year-olds, outside the first team.
-  - The academy rating (37 to 83) comes from real records: how many of today's top-flight players came through the club, and how good they are. Best: Real Madrid 83, Manchester City, Chelsea and Barcelona 82.
-  - Each summer 2 to 5 prospects join at 15, more and better at a stronger academy. About 4 a year across the game have a potential of 85 or more.
-  - Prospects develop on the usual curve, a little faster at a better academy.
-  - Computer clubs promote prospects good enough for the squad (from 17) or real prospects (from 19), and let go of those with no future. At 21 a prospect joins the first team or leaves.
+- **Academies.** Every club has a youth squad of 15- to 19-year-olds (to 20 in LaLiga, where clubs promote later), outside the first team.
+  - The academy rating (37 to 83) comes from real records: how many of today's top-flight players came through the club, and how good they are. Best: Real Madrid 83, Manchester City, Chelsea and Barcelona 82. It drifts a little each season with the players the academy produces.
+  - A save starts with the real academy players: about 1,500 found in player records and press reports, 920 of them placed (the rest of each squad is generated). Real youth the press rates highly start with a higher potential.
+  - Academies keep 16 to 20 prospects. Each summer a year group joins at 15, and places left by early promotions are filled with 16-year-olds. Generated prospects take the academy's nationality mix and are born early in the year more often (the relative-age effect).
+  - Potential: 36 + 0.48 × the academy rating on average, with a 2% chance of a gem; never above 96. Scouts show a range that narrows each year.
+  - Computer clubs promote prospects who would make the squad, or who fill a thin position, and decide at the last academy age: first team, first team and out on loan, or released. Second-division clubs promote earlier.
+  - Strong academies sign the best 16- and 17-year-olds from weaker ones, paying FIFA training compensation, within FIFA's rules on minors.
   - Released prospects good enough for a second-tier squad become free agents.
-  - The user runs their own academy from the Academy screen: promote or release any prospect. Only the 21-year-olds are decided for them.
-  - See the [Youth and Academies Report](Youth%20and%20Academies%20Report.md).
+  - The user runs their own academy from the Academy screen: promote or release any prospect; each prospect has a player page with his development.
+  - See the [Youth and Academies Report](Youth%20and%20Academies%20Report.md) and the [Real Academies Report](Real%20Academies%20Report.md).
 - **Injuries.** See the [Injury Report](Injury%20Report.md).
   - **How often:** about 45 time-loss injuries per club a season, as in the UEFA Elite Club Injury Study. About half happen in matches and half in training.
     - In a match, contact injuries come from tackles and fouls.

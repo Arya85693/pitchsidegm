@@ -23,6 +23,8 @@
  */
 import { keepScore, namePools, positionProfiles, retireAge, uniqueName, clampTrait, freeShirtNumber } from "../development";
 import { ageOn, clampRating, overall, overallAt } from "../ratings";
+import { isAthletic, mayField } from "../academy";
+import { signingBlock, wouldBeLeftOut } from "../registration";
 import { createRng, hashSeed, int, next, normal, pick, weightedIndex, type Rng } from "../rng";
 import { POSITION_GROUP, type Attributes, type Club, type Player, type Position, type PositionGroup } from "../types";
 import { ATTRIBUTE_KEYS } from "../types";
@@ -80,8 +82,13 @@ export const AI_TUNING = {
   maxKeepers: 3,
   maxDefenders: 9,
   maxFront: 13,
-  /** Chance a young player outside the first team is put on the loan list when a window opens. */
+  /** Chance a young player outside the first team is put on the loan list when a window opens,
+   *  for a league whose clubs loan out at the average rate. Each league's own rate comes from
+   *  real academy graduates who went out on loan and came back (FotMob careers). */
   loanOutChance: 0.6,
+  loanRates: { eng1: 0.64, eng2: 0.56, ita1: 0.47, esp1: 0.4, ger1: 0.38, fra1: 0.3 } as Record<string, number>,
+  loanRateOther: 0.22,
+  loanRateAverage: 0.42,
   loanOutMaxAge: 21,
   /** Chance a club looks for a loan when it can't (or won't) buy. */
   loanChance: 0.6,
@@ -372,11 +379,14 @@ export function emergencySignings(world: GameWorld, date: string): number {
     let best: { p: Player; wage: number } | null = null;
     for (const p of free) {
       if (POSITION_GROUP[p.positions[0]] !== group || p.clubId) continue;
+      if (!mayField(club, p)) continue;
       if (retireAge(p, ageOn(p.birthDate, date)) > 36) continue;
       const wage = wageDemand(p, club, date, null);
       if (wage > Math.max(wageRoom, 0) + club.finances.wageBudget * 0.02) continue;
       if (refusesToJoin(p, club, null, date)) continue;
-      if (!best || overall(p) > overall(best.p)) best = { p, wage };
+      if (best && overall(p) <= overall(best.p)) continue;
+      if (signingBlock(world, club, p) || wouldBeLeftOut(world, club, p)) continue;
+      best = { p, wage };
     }
     if (!best) continue;
     completeTransfer(world, best.p, club, 0, best.wage, 1);
@@ -467,6 +477,13 @@ function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng
           else list(p, "listed", `Surplus at ${AREA_NAME[area]}`);
         }
       }
+      // Left off the league's squad list: he can't play, so he goes (young ones on loan).
+      for (const id of world.registration?.[club.id]?.league?.out ?? []) {
+        const p = world.players[id];
+        if (!p || p.clubId !== club.id || p.loanFrom || p.transferStatus !== "none") continue;
+        if (ageOn(p.birthDate, date) <= 23) list(p, "loanListed", "Left off the squad list");
+        else list(p, "listed", "Left off the squad list");
+      }
       const starters = startersByGroup(club.tactics.formation);
       for (const p of squad) {
         if (p.transferStatus !== "none") continue;
@@ -474,9 +491,10 @@ function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng
         const firstTeam = isFirstTeam(p, squad);
         const g = POSITION_GROUP[p.positions[0]];
         const rank = squad.filter((q) => POSITION_GROUP[q.positions[0]] === g && overall(q) > overall(p)).length + 1;
-        if (!firstTeam && age <= t.loanOutMaxAge && rank > starters[g] + 1 && next(rng) < t.loanOutChance) {
+        const loanOut = loanOutChance(club.leagueId);
+        if (!firstTeam && age <= t.loanOutMaxAge && rank > starters[g] + 1 && next(rng) < loanOut) {
           list(p, "loanListed", "Needs first-team football");
-        } else if (!firstTeam && age <= 23 && p.potential >= overall(p) + 6 && rank > starters[g] + 2 && next(rng) < t.loanOutChance / 2) {
+        } else if (!firstTeam && age <= 23 && p.potential >= overall(p) + 6 && rank > starters[g] + 2 && next(rng) < loanOut / 2) {
           list(p, "loanListed", "Needs first-team football");
         } else if (p.injury && daysUntil(date, p.injury.until) >= t.longInjuryDays && age >= 28 && squadRankOf(p, squad) > 3 && next(rng) < t.longInjuryChance) {
           list(p, "listed", "Long-term injury");
@@ -563,6 +581,12 @@ function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng
   }
 }
 
+/** How readily a league's clubs loan out young players outside the first team. */
+export function loanOutChance(leagueId: string): number {
+  const t = AI_TUNING;
+  return Math.min(0.95, (t.loanOutChance * (t.loanRates[leagueId] ?? t.loanRateOther)) / t.loanRateAverage);
+}
+
 function daysUntil(from: string, to: string): number {
   return (Date.parse(to) - Date.parse(from)) / 86_400_000;
 }
@@ -606,6 +630,7 @@ function tryToSign(
   for (const p of cache.active) {
     if (p.clubId === club.id || p.loanFrom) continue;
     if (POSITION_GROUP[p.positions[0]] !== need.group) continue;
+    if (!mayField(club, p)) continue;
     // A player in outstanding form this season is judged a little better than his rating:
     // clubs chase the season's breakout players.
     const o = (cache.ovr.get(p.id) ?? 0) + (ctx.hot?.has(p.id) ? AI_TUNING.inFormBonus : 0);
@@ -641,9 +666,8 @@ function tryToSign(
     const score = o + growth + status - (fee / Math.max(1, budget)) * 3 + normal(rng, 0, 1);
     options.push({ p, fee, wage, score });
   }
-  if (!options.length) return { result: "none" };
-  options.sort((a, b) => b.score - a.score);
-  const choice = options[Math.min(options.length - 1, Math.floor(next(rng) * Math.min(3, options.length)))];
+  const choice = pickAllowed(world, club, options, rng);
+  if (!choice) return { result: "none" };
   const age = ageOn(choice.p.birthDate, date);
 
   if (choice.p.clubId === user) {
@@ -700,6 +724,7 @@ function tryToLoan(world: GameWorld, club: Club, need: SquadNeed, cache: DayCach
   for (const p of cache.active) {
     if (p.transferStatus !== "loanListed" || !p.clubId || p.clubId === club.id || p.loanFrom) continue;
     if (POSITION_GROUP[p.positions[0]] !== need.group) continue;
+    if (!mayField(club, p)) continue;
     const owner = world.clubs[p.clubId];
     if (owner.reputation < club.reputation - 3) continue;
     const o = cache.ovr.get(p.id) ?? 0;
@@ -713,9 +738,8 @@ function tryToLoan(world: GameWorld, club: Club, need: SquadNeed, cache: DayCach
     const score = o + (age <= 21 ? (p.potential - o) * 0.2 : 0) + normal(rng, 0, 1);
     options.push({ p, share, score });
   }
-  if (!options.length) return "none";
-  options.sort((a, b) => b.score - a.score);
-  const choice = options[Math.min(options.length - 1, Math.floor(next(rng) * Math.min(3, options.length)))];
+  const choice = pickAllowed(world, club, options, rng);
+  if (!choice) return "none";
 
   if (choice.p.clubId === user) {
     const offer: TransferOffer = {
@@ -771,8 +795,24 @@ function profilesFor(world: GameWorld) {
   return profileCache;
 }
 
+/**
+ * One of the three best options the league's rules allow (quotas, FIFA's rules on minors, Athletic's
+ * policy, a place on the squad list). The rules are checked best first and only until three pass.
+ */
+function pickAllowed<T extends { p: Player; score: number }>(world: GameWorld, club: Club, options: T[], rng: Rng): T | null {
+  options.sort((a, b) => b.score - a.score);
+  const allowed: T[] = [];
+  for (const o of options) {
+    if (!signingBlock(world, club, o.p) && !wouldBeLeftOut(world, club, o.p)) allowed.push(o);
+    if (allowed.length >= 3) break;
+  }
+  return allowed.length ? allowed[Math.floor(next(rng) * allowed.length)] : null;
+}
+
 /** Create a player from a league outside the five and sign them. */
 export function signFromAbroad(world: GameWorld, club: Club, need: SquadNeed, rng: Rng, date: string): boolean {
+  // Athletic Club's Basque-only policy: no signings from abroad.
+  if (isAthletic(club)) return false;
   const { profiles, pools } = profilesFor(world);
   const position = pick(rng, GROUP_POSITIONS[need.group]);
   const age = 20 + weightedIndex(rng, AI_TUNING.abroadAges);
@@ -820,6 +860,7 @@ export function signFromAbroad(world: GameWorld, club: Club, need: SquadNeed, rn
     transferStatus: "none",
     stats: [],
   };
+  if (signingBlock(world, club, p) || wouldBeLeftOut(world, club, p)) return false;
   world.players[p.id] = p;
   const wage = wageDemand(p, club, date, null);
   completeTransfer(world, p, club, value, wage, contractYears(age), "abroad");

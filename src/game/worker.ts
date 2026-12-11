@@ -86,6 +86,11 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         } else if (command.mode === "week") {
           const stopDate = addDaysIso(w.meta.date, 7);
           playUntil(w, simulate, withEvents((x) => x.meta.date >= stopDate || userMatchToday(x) || seasonComplete(x)), 400, inbox);
+        } else if (command.mode === "toWindow" || command.mode === "toDeadline") {
+          // Matches on the way are simulated, as when simulating to the end of the season.
+          const start = w.meta.date;
+          const days = command.mode === "toWindow" ? ["06-01", "01-01"] : ["08-31", "01-31"];
+          playUntil(w, simulate, withEvents((x) => (x.meta.date !== start && days.includes(x.meta.date.slice(5))) || seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 400, inbox);
         } else if (command.mode === "toSeasonEnd") {
           playUntil(w, simulate, withEvents((x) => seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 420, inbox);
         }

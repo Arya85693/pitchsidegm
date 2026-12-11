@@ -45,8 +45,9 @@ describe("academies", () => {
   it("takes in more prospects at a stronger academy", () => {
     const rng = createRng(1);
     const avg = (r: number) => Array.from({ length: 400 }, () => intakeSize(r, rng)).reduce((a, b) => a + b, 0) / 400;
-    expect(avg(35)).toBeCloseTo(2, 0);
-    expect(avg(85)).toBeCloseTo(5, 0);
+    // A fifth of the squad (16 to 20) each year, a little more to cover releases.
+    expect(avg(35)).toBeCloseTo(3.5, 0);
+    expect(avg(85)).toBeCloseTo(4.4, 0);
   });
 
   it("develops, promotes, releases and takes in a new intake every summer", () => {
@@ -55,7 +56,8 @@ describe("academies", () => {
     const before = structuredClone(w.prospects!);
     const report = academySummer(w, summer);
     expect(report.intake.length).toBeGreaterThan(0);
-    for (const id of report.intake) expect(ageOn(w.prospects![id].birthDate, summer)).toBe(ACADEMY_TUNING.intakeAge);
+    // The year group of 15s, topped up with 16-year-olds where places are free.
+    for (const id of report.intake) expect([ACADEMY_TUNING.intakeAge, ACADEMY_TUNING.intakeAge + 1]).toContain(ageOn(w.prospects![id].birthDate, summer));
     // Nobody is left in an academy past the last age.
     for (const p of Object.values(w.prospects!)) expect(ageOn(p.birthDate, summer)).toBeLessThanOrEqual(ACADEMY_TUNING.lastAge);
     // Promoted players are in the first team with a contract; released ones are gone or free agents.

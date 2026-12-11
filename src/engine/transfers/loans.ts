@@ -16,6 +16,7 @@ import type { GameWorld } from "../world";
 import { newId } from "../world";
 import { startLoan, windowOpen, type TransferOffer } from "./market";
 import { isFirstTeam } from "./policy";
+import { signingBlock } from "../registration";
 import { startersByGroup } from "./pricing";
 
 export const LOAN_TUNING = {
@@ -69,6 +70,8 @@ export function loanTerms(world: GameWorld, playerId: string, borrowerId: string
   let blocked: string | null = null;
   if (!listed && isFirstTeam(p, squad)) blocked = `${owner.shortName} won't loan out a first-team player.`;
   else if (!listed && age > LOAN_TUNING.maxAgeUnlisted) blocked = `${owner.shortName} only loan out young players unless they're on the loan list.`;
+  // The league's rules come first (quotas, FIFA's rules on minors, Athletic's policy).
+  blocked = signingBlock(world, borrower, p) ?? blocked;
   const refuses = wouldPlay(world, p, borrower) ? null : `${p.name} wants regular football and wouldn't get it at ${borrower.shortName}.`;
   return { blocked, refuses, minShare };
 }

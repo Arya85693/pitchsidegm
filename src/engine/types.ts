@@ -169,6 +169,18 @@ export interface Player {
   joined: string;
   /** Came through this club's academy. */
   academy: boolean;
+  /** Where he was trained, for the homegrown rules (registration.ts): the club and the country
+   *  where he spent three seasons between 15 and 21. Missing when not known. */
+  trainedAt?: string | null;
+  trainedIn?: string | null;
+  /** Other nationalities he holds (from the real records, or gained by residence): an EU passport
+   *  keeps him off the non-EU quotas (registration.ts). */
+  passports?: string[];
+  /** Born or trained in the Basque Country: Athletic Club may field him. */
+  basque?: boolean;
+  /** Academy players: a real youth player (from records or the news) rather than a generated one,
+   *  and how much the press talks about him (0 to 3). */
+  realYouth?: { level: number; ageEstimated?: boolean };
   captain: boolean;
   /** True for players created by the game (youth intake), false for real players. */
   generated: boolean;
@@ -257,7 +269,16 @@ export interface Club {
   recruitment?: number;
   /** Youth academy (academy.ts): rating about 35 to 85 from real records, and real graduates
    *  (player ids) now in the game, best first. */
-  academy?: { rating: number; graduates: string[] };
+  academy?: {
+    rating: number;
+    graduates: string[];
+    /** Nationalities of the academy's real youth players and graduates, as shares. */
+    nations?: Record<string, number>;
+    /** For the rating's drift (academy.ts): the rating the save started with, and the score of
+     *  the academy's graduates in the game at that time. */
+    base?: number;
+    start?: number;
+  };
   /** The club's record (legacy.ts): honours points (league titles 1, European Cups 3, fading over
    *  60 years) and standing points (high finishes, fading over 3 years). */
   legacy?: { honours: number; standing: number };
@@ -443,6 +464,23 @@ export interface WorldSnapshot {
   tables: Record<string, TableRow[]>;
   /** Real points adjustments already in force at snapshot time, per club id. */
   adjustments: Record<string, number>;
+  /** Real academy players (pipeline/youth.py): academies start with these, then generated ones. */
+  youth?: SnapshotYouth[];
+}
+
+export interface SnapshotYouth {
+  id: string;
+  name: string;
+  birthDate: string;
+  nationality: string;
+  position: Position | null;
+  height: number | null;
+  clubId: string;
+  /** 0 = in the records only; 1 to 3 = prospect, highly rated, wonderkid in the news. */
+  level: number;
+  debuted?: boolean;
+  basque?: boolean;
+  ageEstimated?: boolean;
 }
 
 export type Restriction = "laliga-limit" | "saldo-zero" | "dncg-supervision" | "dncg-ban";

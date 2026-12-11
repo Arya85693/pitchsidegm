@@ -1,0 +1,448 @@
+/**
+ * Squad registration and the rules on who a club may sign or field, taken from each league's own
+ * texts (docs/Real Academies Report.md lists the sources):
+ *
+ * - Premier League and Championship: a list of 25, at most 17 not homegrown; under-21s outside it.
+ *   The Championship also needs 7 homegrown players on each team sheet (EFL Regs 34.8, 44.9).
+ * - Serie A: a list of 25 with 4 places for club-trained and 4 for Italy-trained players, at most
+ *   17 others; under-23s outside it (FIGC C.U. 245/A).
+ * - Serie B: 18 "over" players, 2 "bandiera" players (4 seasons at the club), under-23s free.
+ * - LaLiga and LaLiga2: 25 first-team licences, at most 3 (2) non-EU; academy players under 23 play
+ *   on B-team licences (RFEF NRBC 2026/27, Art 22 and 24). No homegrown quota.
+ * - Ligue 1 and Ligue 2: at most 4 (2) non-EU players under contract (LFP Charte, Art 553).
+ * - Bundesliga: no cap; 12 Germans, 8 locally trained and 4 club-trained are minimums the clubs
+ *   plan around (shown, not enforced).
+ * - Champions League: List A of 25 with 8 places for locally trained players (at most 4 trained
+ *   elsewhere in the country); List B for under-21s who have been at the club two years.
+ * - Italy: non-EU players from abroad are limited per season (FIGC C.U. 240/A); Serie B may sign none.
+ * - FIFA Article 19: no international transfer under 18, except within the EU/EEA from 16.
+ *
+ * Lists are redrawn while a window is open (best players first) and frozen in between; a player
+ * who joins between windows is added only if he fits.
+ */
+import { ageOn, overall } from "./ratings";
+import { addDays, seasonStartYear } from "./calendar";
+import { isAthletic, mayField, minorMayMove } from "./academy";
+import { next, type Rng } from "./rng";
+import type { Club, Player } from "./types";
+import type { GameWorld } from "./world";
+
+export const REGISTRATION_TUNING = {
+  /** Spain grants nationality after two years' residence to Ibero-American, Portuguese,
+   *  Andorran, Filipino and Equatorial Guinean nationals (Civil Code art. 22); the papers take
+   *  time, so each summer after that an eligible player gets it with this chance. */
+  spainResidenceYears: 2,
+  spainPassportChance: 0.5,
+  /** FIFA solidarity: 5% of a fee goes to the clubs that trained the player, 0.25% for each year
+   *  at 12 to 15 and 0.5% for each at 16 to 23. Our records give only the club he spent his teens
+   *  at, so it gets the share for 12 to 18: 4 x 0.25% + 3 x 0.5%. */
+  solidarityShare: 0.025,
+};
+
+// ---------------------------------------------------------------------------
+// Nationality
+// ---------------------------------------------------------------------------
+
+/** EU and EEA states, plus Switzerland (treated as EU by every league here). Curaçao, Guadeloupe
+ *  and Martinique players hold Dutch or French passports. The UK left on 1 January 2021. */
+const EU = new Set([
+  "AUT", "BEL", "BUL", "CRO", "CYP", "CZE", "DEN", "EST", "FIN", "FRA", "GER", "GRE", "HUN", "IRL",
+  "ITA", "LVA", "LTU", "LUX", "MLT", "NED", "POL", "POR", "ROU", "SVK", "SVN", "ESP", "SWE",
+  "ISL", "NOR", "LIE", "SUI", "CUW", "GLP", "MTQ",
+]);
+/** Samoa Agreement (formerly Cotonou) states: Spain and France don't count them as non-EU. */
+const ACP = new Set([
+  "ANG", "BDI", "BEN", "BFA", "BRB", "CGO", "CHA", "CIV", "CMR", "COD", "COM", "CPV", "CTA", "DOM",
+  "EQG", "GAB", "GAM", "GHA", "GNB", "GUI", "HAI", "JAM", "KEN", "MAD", "MLI", "MOZ", "MTN", "MWI",
+  "NAM", "NGA", "NIG", "RSA", "SEN", "SKN", "SLE", "STL", "SUR", "TAN", "TOG", "TRI", "UGA", "ZAM",
+  "ZIM", "ETH", "LBR", "RWA", "SDN", "SOM", "ERI", "DJI", "LES", "SWZ", "BOT", "SEY", "MRI", "STP",
+  "BAH", "BLZ", "GUY", "GRN", "DMA", "VIN", "ATG", "CUB", "FIJ", "PNG", "SAM", "SOL", "VAN", "TGA",
+]);
+/** Association agreements the LFP lists (Malaja case law): France only. */
+const FRANCE_ASSOCIATION = new Set(["ALG", "MAR", "TUN"]);
+/** Nationals who can become Spanish after two years' residence. */
+const SPAIN_FAST = new Set([
+  "ARG", "BOL", "BRA", "CHI", "COL", "CRC", "CUB", "DOM", "ECU", "SLV", "GUA", "HON", "MEX", "NCA",
+  "PAN", "PAR", "PER", "PUR", "URU", "VEN", "POR", "AND", "PHI", "EQG",
+]);
+
+export function passportsOf(p: Player): string[] {
+  return [p.nationality, ...(p.passports ?? [])];
+}
+
+export function isEu(p: Player): boolean {
+  return passportsOf(p).some((c) => EU.has(c));
+}
+
+/** Does the player take one of a league's non-EU places? (Only Spain and France have them.) */
+export function countsAsNonEu(p: Player, country: string): boolean {
+  if (country !== "ESP" && country !== "FRA") return false;
+  const all = passportsOf(p);
+  if (all.some((c) => EU.has(c) || ACP.has(c))) return false;
+  return !(country === "FRA" && all.some((c) => FRANCE_ASSOCIATION.has(c)));
+}
+
+/** Non-EU places per league: LaLiga 3, LaLiga2 2, Ligue 1 4, Ligue 2 2. */
+export function nonEuCap(leagueId: string): number | null {
+  return ({ esp1: 3, esp2: 2, fra1: 4, fra2: 2 } as Record<string, number>)[leagueId] ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Training status
+// ---------------------------------------------------------------------------
+
+export function clubTrained(p: Player, club: Club): boolean {
+  return p.trainedAt === club.id;
+}
+
+/** Trained in the club's country (club-trained included). England and Wales are one system. */
+export function countryTrained(p: Player, club: Club): boolean {
+  return clubTrained(p, club) || (!!p.trainedIn && p.trainedIn === club.country);
+}
+
+// ---------------------------------------------------------------------------
+// Lists
+// ---------------------------------------------------------------------------
+
+type Kind = "club" | "country" | "other";
+
+interface ListRule {
+  name: string;
+  size: number;
+  /** Most "other" players (outside the reserved places). */
+  others: number;
+  /** Reserved places that players trained elsewhere in the country may take (the rest need
+   *  club-trained players). Infinity when any homegrown player will do. */
+  countryShare: number;
+  /** Players who need no place on the list. */
+  exempt: (p: Player) => boolean;
+  /** Extra places for a kind of player, beside the list (Serie B's bandiera players). */
+  extra?: { size: number; fits: (p: Player) => boolean };
+  /** Most players who count as non-EU, if the league has a limit. */
+  nonEu?: number;
+}
+
+/** Born on or after 1 January of the given year. */
+const bornFrom = (p: Player, year: number) => p.birthDate >= `${year}-01-01`;
+
+function leagueRule(world: GameWorld, club: Club): ListRule | null {
+  const y = seasonStartYear(world.meta.season);
+  const kind = (p: Player): Kind => (clubTrained(p, club) ? "club" : countryTrained(p, club) ? "country" : "other");
+  switch (club.leagueId) {
+    case "eng1":
+      return { name: "Premier League squad list", size: 25, others: 17, countryShare: Infinity, exempt: (p) => bornFrom(p, y - 21) };
+    case "eng2":
+      // Championship: under-21s on loan still need a place (Reg 44.9.2).
+      return { name: "EFL squad list", size: 25, others: 17, countryShare: Infinity, exempt: (p) => bornFrom(p, y - 21) && !p.loanFrom };
+    case "ita1":
+      return { name: "Serie A list", size: 25, others: 17, countryShare: 4, exempt: (p) => bornFrom(p, y - 22) };
+    case "ita2": {
+      // Under-23s are free in 2026/27; from 2027/28 only under-21s (Lega B, 17 Feb 2026).
+      const under = y >= 2027 ? y - 21 : y - 23;
+      const fourSeasons = (p: Player) => kind(p) === "club" || p.joined <= `${y - 4}-07-01`;
+      return {
+        name: "Serie B list", size: 18, others: 18, countryShare: Infinity, exempt: (p) => bornFrom(p, under),
+        extra: { size: 2, fits: (p) => !p.loanFrom && fourSeasons(p) },
+      };
+    }
+    case "esp1":
+    case "esp2":
+      // Academy players under 23 play on B-team licences (no first-team place needed).
+      return {
+        name: "LaLiga first-team licences", size: 25, others: 25, countryShare: Infinity,
+        exempt: (p) => p.academy && ageOn(p.birthDate, `${y}-09-01`) < 23,
+        nonEu: nonEuCap(club.leagueId)!,
+      };
+    default:
+      return null;
+  }
+}
+
+/** Champions League List A; List B is the exemption. */
+function europeRule(world: GameWorld, club: Club): ListRule {
+  const y = seasonStartYear(world.meta.season);
+  const twoYears = (p: Player) => p.joined <= addDays(world.meta.date, -730) || (p.academy && clubTrained(p, club));
+  return { name: "Champions League List A", size: 25, others: 17, countryShare: 4, exempt: (p) => bornFrom(p, y - 21) && twoYears(p) };
+}
+
+/** Would one more player of this kind still fit? */
+function fits(rule: ListRule, counts: Record<Kind, number>, kind: Kind, nonEu: number, isNonEu: boolean): boolean {
+  if (counts.club + counts.country + counts.other >= rule.size) return false;
+  if (isNonEu && rule.nonEu !== undefined && nonEu >= rule.nonEu) return false;
+  const others = (c: Record<Kind, number>) => c.other + Math.max(0, c.country - rule.countryShare);
+  const next = { ...counts, [kind]: counts[kind] + 1 };
+  return kind === "club" || others(next) <= rule.others;
+}
+
+export interface Registration {
+  rule: string;
+  /** Players on the list (exempt players are not counted). */
+  listed: string[];
+  /** Players left off: they can't play in that competition. */
+  out: string[];
+}
+
+function kindOf(p: Player, club: Club): Kind {
+  return clubTrained(p, club) ? "club" : countryTrained(p, club) ? "country" : "other";
+}
+
+/**
+ * Fill a list best player first. Between windows a `frozen` list stands: its players keep their
+ * places (or stay off), and only newcomers are tried in the room left.
+ */
+function drawList(rule: ListRule, club: Club, squad: Player[], frozen?: Registration): Registration {
+  const counts: Record<Kind, number> = { club: 0, country: 0, other: 0 };
+  let nonEu = 0;
+  let extra = 0;
+  const listed: string[] = [];
+  const out: string[] = [];
+  const place = (p: Player, force = false) => {
+    const kind = kindOf(p, club);
+    const n = countsAsNonEu(p, club.country);
+    // Serie B's bandiera players take their own places first, leaving the main list for others.
+    if (rule.extra && extra < rule.extra.size && rule.extra.fits(p)) {
+      extra += 1;
+      listed.push(p.id);
+    } else if (force || fits(rule, counts, kind, nonEu, n)) {
+      counts[kind] += 1;
+      if (n) nonEu += 1;
+      listed.push(p.id);
+    } else out.push(p.id);
+  };
+  const needing = squad.filter((p) => !rule.exempt(p));
+  const ovr = new Map(needing.map((p) => [p.id, overall(p)]));
+  const best = (a: Player, b: Player) => ovr.get(b.id)! - ovr.get(a.id)!;
+  if (!frozen) {
+    for (const p of needing.sort(best)) place(p);
+    return { rule: rule.name, listed, out };
+  }
+  const was = new Set(frozen.listed);
+  const wasOut = new Set(frozen.out);
+  for (const p of needing.filter((q) => was.has(q.id)).sort(best)) place(p, true);
+  for (const p of needing) if (wasOut.has(p.id)) out.push(p.id);
+  for (const p of needing.filter((q) => !was.has(q.id) && !wasOut.has(q.id)).sort(best)) place(p);
+  return { rule: rule.name, listed, out };
+}
+
+function squadAt(world: GameWorld, clubId: string): Player[] {
+  return Object.values(world.players).filter((p) => p.clubId === clubId && !p.retired);
+}
+
+export interface ClubRegistration {
+  league?: Registration;
+  europe?: Registration;
+}
+
+/**
+ * Redraw every club's lists while a window is open; between windows keep them, adding a newcomer
+ * (a free agent) only where he fits. Called each day before the matches.
+ */
+export function updateRegistrations(world: GameWorld, windowIsOpen: boolean): void {
+  const store = (world.registration ??= {});
+  const inEurope = europeClubs(world);
+  const byClub = new Map<string, Player[]>();
+  for (const p of Object.values(world.players)) {
+    if (!p.clubId || p.retired) continue;
+    const list = byClub.get(p.clubId);
+    if (list) list.push(p);
+    else byClub.set(p.clubId, [p]);
+  }
+  for (const club of Object.values(world.clubs)) {
+    const squad = byClub.get(club.id) ?? [];
+    const prev = store[club.id];
+    const rule = leagueRule(world, club);
+    const draw = (r: ListRule, before?: Registration) => drawList(r, club, squad, windowIsOpen ? undefined : before);
+    store[club.id] = {
+      league: rule ? draw(rule, prev?.league) : undefined,
+      europe: inEurope.has(club.id) ? draw(europeRule(world, club), prev?.europe) : undefined,
+    };
+  }
+}
+
+function europeClubs(world: GameWorld): Set<string> {
+  const out = new Set<string>();
+  for (const f of world.fixtures) {
+    if (f.competitionId === "ucl") {
+      out.add(f.homeId);
+      out.add(f.awayId);
+    }
+  }
+  return out;
+}
+
+/** May this player play in this competition for his club (is he on its list, or free of it)? */
+export function eligible(world: GameWorld, p: Player, clubId: string, competitionId: string): boolean {
+  const reg = world.registration?.[clubId];
+  if (!reg) return true;
+  const club = world.clubs[clubId];
+  const list = competitionId === "ucl" ? reg.europe : competitionId === club?.leagueId ? reg.league : undefined;
+  return !list || !list.out.includes(p.id);
+}
+
+// ---------------------------------------------------------------------------
+// Signings
+// ---------------------------------------------------------------------------
+
+/** Non-EU players a club holds under contract, as Spain or France count them. France also
+ *  counts its non-EU players out on loan, all but the first (Charte, Art 553). */
+export function nonEuCount(world: GameWorld, club: Club): number {
+  const here = squadAt(world, club.id).filter((p) => countsAsNonEu(p, club.country) && !(club.country === "ESP" && p.academy && ageOn(p.birthDate, world.meta.date) < 23));
+  if (club.country !== "FRA") return here.length;
+  const away = Object.values(world.players).filter((p) => p.loanFrom === club.id && countsAsNonEu(p, club.country)).length;
+  return here.length + Math.max(0, away - 1);
+}
+
+const BRITISH = new Set(["ENG", "SCO", "WAL", "NIR"]);
+
+/** Non-EU players an Italian club may still sign from abroad this season (C.U. 240/A). */
+export function italyAbroadSlots(world: GameWorld, club: Club, p: Player): number {
+  if (club.leagueId === "ita2") return 0;
+  const squad = squadAt(world, club.id);
+  const held = squad.filter((q) => !isEu(q)).length;
+  const signed = (world.transfers ?? []).filter((t) => {
+    if (t.toClubId !== club.id || t.season !== world.meta.season) return false;
+    const q = world.players[t.playerId];
+    const from = t.fromClubId ? world.clubs[t.fromClubId] : null;
+    return q && !isEu(q) && (!from || from.country !== "ITA") && !BRITISH.has(q.nationality) && q.nationality !== "ALB";
+  }).length;
+  // One British and one Albanian player from abroad may come outside the slots (Serie A).
+  if (BRITISH.has(p.nationality) || p.nationality === "ALB") {
+    const same = (world.transfers ?? []).some((t) => {
+      const q = world.players[t.playerId];
+      const from = t.fromClubId ? world.clubs[t.fromClubId] : null;
+      return t.toClubId === club.id && t.season === world.meta.season && q && (!from || from.country !== "ITA") &&
+        (BRITISH.has(p.nationality) ? BRITISH.has(q.nationality) : q.nationality === "ALB");
+    });
+    if (!same) return 1;
+  }
+  return Math.max(0, (held === 0 ? 3 : 2) - signed);
+}
+
+/** Where the player is coming from: his club's country, or his last club's for a free agent. */
+function fromCountry(world: GameWorld, p: Player): string | null {
+  if (p.clubId) return world.clubs[p.clubId]?.country ?? null;
+  const last = [...(p.history ?? [])].reverse().find((h) => h.clubId);
+  return last?.clubId ? world.clubs[last.clubId]?.country ?? null : null;
+}
+
+/**
+ * Why this club can't sign (or borrow) this player under the rules, or null if it can. Used by
+ * the computer clubs and the user alike.
+ */
+export function signingBlock(world: GameWorld, buyer: Club, p: Player): string | null {
+  if (!mayField(buyer, p)) {
+    return `${buyer.shortName} only field players born or trained in the Basque Country, and ${p.name} is neither.`;
+  }
+  const age = ageOn(p.birthDate, world.meta.date);
+  const from = fromCountry(world, p);
+  if (from && !minorMayMove(age, from, buyer.country, isEu(p))) {
+    return `FIFA rules: ${p.name} is ${age} and can't move to another country until he is 18.`;
+  }
+  const cap = nonEuCap(buyer.leagueId);
+  if (cap !== null && countsAsNonEu(p, buyer.country) && !(buyer.country === "ESP" && age < 23 && p.trainedAt === buyer.id)) {
+    const held = nonEuCount(world, buyer);
+    if (held >= cap) return `${buyer.shortName} already have ${held} non-EU players, the most the league allows (${cap}).`;
+  }
+  if (buyer.country === "ITA" && !isEu(p) && from !== "ITA" && italyAbroadSlots(world, buyer, p) <= 0) {
+    return buyer.leagueId === "ita2"
+      ? "Serie B clubs may not sign non-EU players from abroad."
+      : `${buyer.shortName} have used this season's places for non-EU players from abroad.`;
+  }
+  return null;
+}
+
+/** Is a club's league list full for a player like this (a signing the computer should skip)? */
+export function wouldBeLeftOut(world: GameWorld, club: Club, p: Player): boolean {
+  const rule = leagueRule(world, club);
+  if (!rule || rule.exempt(p)) return false;
+  const reg = drawList(rule, club, [...squadAt(world, club.id), p]);
+  return reg.out.includes(p.id);
+}
+
+/**
+ * FIFA's solidarity payment on a transfer fee: due on an international move, or on a domestic one
+ * when the club that trained him is in another country; never on a purely domestic move.
+ */
+export function solidarityPayment(world: GameWorld, p: Player, buyer: Club, sellerId: string | null, fee: number): { clubId: string; amount: number } | null {
+  if (fee <= 0 || !sellerId || !p.trainedAt) return null;
+  const seller = world.clubs[sellerId];
+  const trainer = world.clubs[p.trainedAt];
+  if (!seller || !trainer || trainer.id === seller.id || trainer.id === buyer.id) return null;
+  const international = seller.country !== buyer.country || trainer.country !== buyer.country;
+  if (!international) return null;
+  return { clubId: trainer.id, amount: Math.round(fee * REGISTRATION_TUNING.solidarityShare) };
+}
+
+// ---------------------------------------------------------------------------
+// Passports
+// ---------------------------------------------------------------------------
+
+/**
+ * At the start of a game: a real club over its non-EU limit is not breaking the rules; its extra
+ * players must hold papers the records miss (residence, family). Give the longest-serving the
+ * league country's passport until the club fits.
+ */
+export function settleStartingPassports(world: GameWorld): void {
+  const capped = Object.values(world.clubs).filter((c) => nonEuCap(c.leagueId) !== null);
+  // Only clubs with more non-EU players than places need a look (one pass over the players).
+  const seen = new Map<string, number>();
+  for (const p of Object.values(world.players)) {
+    const c = p.clubId ? world.clubs[p.clubId] : null;
+    if (c && countsAsNonEu(p, c.country)) seen.set(c.id, (seen.get(c.id) ?? 0) + 1);
+  }
+  for (const club of capped) {
+    const cap = nonEuCap(club.leagueId)!;
+    if ((seen.get(club.id) ?? 0) <= cap) continue;
+    const extra = squadAt(world, club.id)
+      .filter((p) => countsAsNonEu(p, club.country) && !(club.country === "ESP" && p.academy && ageOn(p.birthDate, world.meta.date) < 23))
+      .sort((a, b) => (a.joined < b.joined ? -1 : a.joined > b.joined ? 1 : 0));
+    for (const p of extra.slice(0, Math.max(0, nonEuCount(world, club) - cap))) {
+      p.passports = [...(p.passports ?? []), club.country];
+    }
+  }
+}
+
+/** Each summer: players at Spanish clubs from Ibero-American countries (and the others the law
+ *  names) may become Spanish after two years there. */
+export function summerPassports(world: GameWorld, rng: Rng): void {
+  const cutoff = addDays(world.meta.date, -Math.round(365.25 * REGISTRATION_TUNING.spainResidenceYears));
+  for (const p of Object.values(world.players)) {
+    const club = p.clubId ? world.clubs[p.clubId] : null;
+    if (!club || club.country !== "ESP" || isEu(p) || p.retired) continue;
+    if (!passportsOf(p).some((c) => SPAIN_FAST.has(c)) || p.joined > cutoff) continue;
+    if (next(rng) < REGISTRATION_TUNING.spainPassportChance) p.passports = [...(p.passports ?? []), "ESP"];
+  }
+}
+
+/** Squad screen summary: homegrown and nationality counts next to each rule. */
+export function registrationSummary(world: GameWorld, club: Club): { label: string; value: string; ok: boolean }[] {
+  const squad = squadAt(world, club.id);
+  const reg = world.registration?.[club.id];
+  const out: { label: string; value: string; ok: boolean }[] = [];
+  const rule = leagueRule(world, club);
+  if (rule && reg?.league) {
+    const listed = reg.league.listed.map((id) => world.players[id]).filter(Boolean);
+    const home = listed.filter((p) => kindOf(p, club) !== "other").length;
+    out.push({ label: rule.name, value: `${listed.length} of ${rule.size + (rule.extra?.size ?? 0)} places, ${home} trained in ${club.country === "ENG" ? "England" : "the country"}`, ok: true });
+    if (reg.league.out.length) out.push({ label: "Left off the league list", value: reg.league.out.map((id) => world.players[id]?.name).filter(Boolean).join(", "), ok: false });
+  }
+  const cap = nonEuCap(club.leagueId);
+  if (cap !== null) {
+    const n = nonEuCount(world, club);
+    out.push({ label: "Non-EU players", value: `${n} of ${cap}`, ok: n <= cap });
+  }
+  if (club.country === "GER") {
+    const germans = squad.filter((p) => passportsOf(p).includes("GER")).length;
+    const local = squad.filter((p) => countryTrained(p, club)).length;
+    const own = squad.filter((p) => clubTrained(p, club)).length;
+    out.push({ label: "German players (12 needed)", value: String(germans), ok: germans >= 12 });
+    out.push({ label: "Locally trained (8 needed, 4 from the club)", value: `${local}, ${own} from the club`, ok: local >= 8 && own >= 4 });
+  }
+  if (reg?.europe) {
+    out.push({ label: "Champions League List A", value: `${reg.europe.listed.length} of 25`, ok: true });
+    if (reg.europe.out.length) out.push({ label: "Left off List A", value: reg.europe.out.map((id) => world.players[id]?.name).filter(Boolean).join(", "), ok: false });
+  }
+  return out;
+}
+
+export { isAthletic };
