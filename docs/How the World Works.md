@@ -462,6 +462,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
     - age over 29;
     - coming back from a muscle injury: for two months the same injury is likelier, and a recurrence lasts longer.
   - **Coming back:** a player returns short of match fitness.
+  - **Match sharpness:** after 4+ weeks out he is also a little rusty on match days: 2% weaker (4 to 8 weeks out), 3% (2 to 3 months) or 4% (longer). Each full match brings back 1% (subs' minutes count) and training brings it back slowly, so it's gone after about four games or six weeks. Pre-season clears it. It shows on his player page and in team selection; his rating and value don't change.
   - **After a long injury (120+ days):**
     - Most players return as good as before.
     - Some lose a little pace and stamina (10% at 26, more with age).

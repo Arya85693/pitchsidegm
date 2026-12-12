@@ -260,6 +260,7 @@ function PitchCard({ player, pos, picked, dragging, hot, target, drag }: {
       <span className="flex w-full items-center justify-between text-[10px] font-bold">
         <span className={picked ? "" : "text-muted"}>{pos}</span>
         {player.dual && <span className="rounded bg-white/15 px-0.5" title="Also plays for the academy">A</span>}
+        {player.sharpness !== undefined && <span className="text-warn" title={`Match sharpness ${Math.floor(player.sharpness)}% after a long injury`}>{Math.floor(player.sharpness)}%</span>}
         {out && <span className="text-neg" title={player.injury ? player.injury.description : "Suspended"}>+</span>}
       </span>
       <span className={`num text-base sm:text-xl font-bold leading-none ${!natural && !picked ? "text-warn" : ""}`}>{fit}</span>
@@ -292,6 +293,7 @@ function PlayerRow({ player, picked, over, drag, drop, onClick }: {
       <span className="min-w-0 flex-1 truncate">
         {player.name}
         {player.dual && <span className="ml-1 text-[10px] text-muted" title="Also plays for the academy">(A)</span>}
+        {player.sharpness !== undefined && <span className="ml-1 text-[10px] text-warn" title="Match sharpness after a long injury">sharpness {Math.floor(player.sharpness)}%</span>}
         {out && <span className="ml-1 font-bold text-neg" title={player.injury ? player.injury.description : "Suspended"}>+</span>}
       </span>
       <span className="w-10"><Bar value={player.condition} /></span>

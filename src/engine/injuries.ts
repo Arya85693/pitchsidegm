@@ -70,6 +70,13 @@ export const INJURY_TUNING = {
   /** Condition on the day he is back: 100 minus this per day out, at most `returnMaxLoss`. */
   returnLossPerDay: 0.35,
   returnMaxLoss: 35,
+  /** Match sharpness after a long lay-off (this many days or more): a small match-day handicap,
+   *  in percent, by days out (the longest that applies). It comes back with minutes played
+   *  (`sharpnessPer90` a full match) and slowly in training (`sharpnessPerDay`). */
+  sharpnessFrom: 28,
+  sharpnessLoss: [[90, 4], [60, 3], [28, 2]] as [number, number][],
+  sharpnessPer90: 1,
+  sharpnessPerDay: 0.1,
   /** A long injury (this many days) can take pace and stamina away for good... */
   lastingFrom: 120,
   /** ...with this chance at 26 and under, rising per year over 26, capped. */
@@ -409,7 +416,24 @@ export function returnFromInjury(p: Player, date: string): void {
   m.returned = { type: inj.type ?? "other", date };
   const loss = Math.min(t.returnMaxLoss, Math.round(days * t.returnLossPerDay));
   p.condition = Math.min(p.condition, 100 - loss);
+  const rust = sharpnessLoss(days);
+  if (rust > 0) p.sharpness = Math.min(p.sharpness ?? 100, 100 - rust);
   p.injury = null;
+}
+
+/** Sharpness (percent) lost after `days` out: nothing under four weeks, at most 4. */
+export function sharpnessLoss(days: number): number {
+  if (days < INJURY_TUNING.sharpnessFrom) return 0;
+  return INJURY_TUNING.sharpnessLoss.find(([from]) => days >= from)?.[1] ?? 0;
+}
+
+/** Sharpness coming back: `minutes` played in a match, or `days` of training. Gone at 100. */
+export function regainSharpness(p: Player, minutes: number, days = 0): void {
+  if (p.sharpness === undefined) return;
+  const t = INJURY_TUNING;
+  const next = p.sharpness + (minutes / 90) * t.sharpnessPer90 + days * t.sharpnessPerDay;
+  if (next >= 100) delete p.sharpness;
+  else p.sharpness = Math.round(next * 100) / 100;
 }
 
 /** Overnight: recent injury days and the match workload fade. */

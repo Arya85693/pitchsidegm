@@ -52,6 +52,10 @@ describe("settling in", { timeout: 30_000 }, () => {
     expect(signingFit(p, "2027-03-01")).toBe(p.settle!.fit);
     expect(signingFit(p, "2027-07-01")).toBe(0);
     expect(matchForm(w, p, "2027-03-01")).toBeCloseTo(1 + p.settle!.fit + clubSpirit(w, a.id) + managerForm(w, p), 10);
+    // Back from a long injury, 4% short of match sharpness: 0.04 off his match form.
+    const sharp = matchForm(w, p, "2027-03-01");
+    p.sharpness = 96;
+    expect(matchForm(w, p, "2027-03-01")).toBeCloseTo(sharp - 0.04, 10);
   });
 
   it("stays hidden until he has played a few league games", () => {

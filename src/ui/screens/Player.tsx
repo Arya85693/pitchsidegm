@@ -136,6 +136,7 @@ export function PlayerScreen() {
               <dt className="text-muted">Contract ends</dt><dd className="num text-right">June {p.contract.expires}</dd>
               <dt className="text-muted">At club since</dt><dd className="num text-right">{p.joined.slice(0, 4)}</dd>
               <dt className="text-muted">Condition</dt><dd className="num text-right">{p.condition}%</dd>
+              {p.sharpness !== undefined && <><dt className="text-muted" title="Short of games after a long injury: back to 100% with match minutes">Match sharpness</dt><dd className="num text-right text-warn">{Math.floor(p.sharpness)}%</dd></>}
               <dt className="text-muted">Morale</dt><dd className="num text-right">{p.morale}</dd>
             </dl>
             )}

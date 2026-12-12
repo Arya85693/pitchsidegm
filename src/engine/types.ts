@@ -167,6 +167,9 @@ export interface Player {
   seasonForm?: number;
   morale: number;              // 0 to 100, 60 = content
   condition: number;           // 0 to 100 match fitness
+  /** Match sharpness after a long injury, in percent (missing = 100): a little short of his
+   *  best on match days until he has played some games (injuries.ts). */
+  sharpness?: number;
   /** Date the player joined the current club (ISO). */
   joined: string;
   /** Came through this club's academy. */

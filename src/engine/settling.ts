@@ -129,9 +129,11 @@ export function signingFit(p: Player, date: string): number {
   return s && s.clubId === p.clubId && date <= s.until ? s.fit : 0;
 }
 
-/** Multiplier on a player's attributes in a match: 1 + fit + spirit + the manager (ability and system fit). */
+/** Multiplier on a player's attributes in a match: 1 + fit + spirit + the manager (ability and
+ *  system fit), less any sharpness still missing after a long injury. */
 export function matchForm(world: GameWorld, p: Player, date: string): number {
-  return (p.seasonForm ?? 1) + signingFit(p, date) + (p.clubId ? clubSpirit(world, p.clubId) : 0) + managerForm(world, p);
+  return (p.seasonForm ?? 1) + signingFit(p, date) + (p.clubId ? clubSpirit(world, p.clubId) : 0) + managerForm(world, p)
+    - (100 - (p.sharpness ?? 100)) / 100;
 }
 
 /** What the player page says about a recent signing, once he has played enough. */

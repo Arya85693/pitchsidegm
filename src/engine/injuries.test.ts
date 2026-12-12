@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
 import {
   CATALOGUE, INJURY_TUNING, addMatchLoad, daysInjuredBetween, fadeRecent, injuryRisk, isMuscle, medicalOf,
-  recordIllness, recordInjury, returnFromInjury, rollInjury, type InjuryCause,
+  recordIllness, recordInjury, regainSharpness, returnFromInjury, rollInjury, sharpnessLoss, type InjuryCause,
 } from "./injuries";
 import { createRng } from "./rng";
 import { plannedChange } from "./development";
@@ -148,6 +148,29 @@ describe("the medical record", () => {
     expect(neverSame / n).toBeGreaterThan(0.03);
     expect(neverSame / n).toBeLessThan(0.15);
     expect(retiring / n).toBeLessThan(0.01);
+  });
+
+  it("match sharpness: lost only after four weeks out, at most 4%, back after about four full games", () => {
+    expect([10, 27, 28, 59, 60, 89, 90, 300].map(sharpnessLoss)).toEqual([0, 0, 2, 2, 3, 3, 4, 4]);
+    const short = player({ medical: { fragility: 1, recent: 0, log: [] } });
+    recordInjury(short, { type: "hamstring", description: "Hamstring strain", days: 20 }, DATE, createRng(1));
+    returnFromInjury(short, addDays(DATE, 20));
+    expect(short.sharpness).toBeUndefined();
+
+    const p = player({ medical: { fragility: 1, recent: 0, log: [] } });
+    recordInjury(p, { type: "acl", description: "Cruciate ligament tear", days: 200 }, DATE, createRng(1));
+    returnFromInjury(p, addDays(DATE, 200));
+    expect(p.sharpness).toBe(96);
+    regainSharpness(p, 30);
+    expect(p.sharpness).toBeCloseTo(96.33);
+    for (let i = 0; i < 4; i++) regainSharpness(p, 90);
+    expect(p.sharpness).toBeUndefined();
+
+    const benched = player({ sharpness: 96 });
+    regainSharpness(benched, 0, 39);
+    expect(benched.sharpness).toBeLessThan(100);
+    regainSharpness(benched, 0, 1);
+    expect(benched.sharpness).toBeUndefined();
   });
 
   it("counts days out within a season for development", () => {

@@ -13,7 +13,7 @@ import { fairPlayReview } from "./fairplay";
 import { driftRecruitment, initRecruitment, matchForm, settleSigning, surpriseStories } from "./settling";
 import { addDays, daysBetween, seasonName, seasonStartYear, weekday } from "./calendar";
 import { chance, createRng, hashSeed } from "./rng";
-import { addMatchLoad, fadeRecent, INJURY_TUNING, injuryRisk, recordIllness, recordInjury, returnFromInjury, rollIllness, playsThrough, rollInjury } from "./injuries";
+import { addMatchLoad, fadeRecent, INJURY_TUNING, injuryRisk, recordIllness, recordInjury, returnFromInjury, rollIllness, playsThrough, regainSharpness, rollInjury } from "./injuries";
 import { generateLeagueFixtures, standardCalendar } from "./schedule";
 import { buildTable } from "./table";
 import type {
@@ -482,6 +482,7 @@ function applyMatch(world: GameWorld, fixture: Fixture, sim: SimulatedMatch, byC
       const tracked = endConditions.get(p.id);
       const loss = (t.conditionLossBase - p.attrs.stamina / t.conditionLossStaminaDivisor) * (line.minutes / 90);
       p.condition = Math.max(30, Math.round(tracked ?? p.condition - loss));
+      regainSharpness(p, line.minutes);
 
       // Morale follows the result for everyone who featured.
       const us = line.side === "home" ? result.homeGoals : result.awayGoals;
@@ -577,6 +578,7 @@ export function trainingInjuries(world: GameWorld, date: string): void {
 function recoverOvernight(world: GameWorld, date: string): void {
   const t = SEASON_TUNING;
   for (const p of Object.values(world.players)) {
+    if (!p.injury) regainSharpness(p, 0, 1);
     if (p.injury && p.injury.until <= date) returnFromInjury(p, date);
     if (p.medical) fadeRecent(p.medical);
     if (p.condition < 100) {
@@ -739,7 +741,8 @@ function startNextSeason(world: GameWorld): void {
   setExpectations(world);
   // The calendar carries on through the summer: the transfer window is open, wages are
   // paid, and the first match of the new season is in August.
-  for (const p of Object.values(world.players)) p.condition = 100;
+  // Pre-season gets everyone fit and sharp again.
+  for (const p of Object.values(world.players)) { p.condition = 100; delete p.sharpness; }
 }
 
 // ---------------------------------------------------------------------------
