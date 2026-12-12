@@ -93,6 +93,8 @@ export interface GameWorld {
   lastSquadReview?: string;
   /** Each club's league and Champions League lists (registration.ts). */
   registration?: Record<string, ClubRegistration>;
+  /** When the starting squads were recorded (registration.ts recordStartingSquads). */
+  startSquads?: string;
   /** Every manager in the game, employed or free, by id (managers.ts). */
   managers?: Record<string, Manager>;
   /** Sackings and appointments, oldest first. */

@@ -290,6 +290,7 @@ The selling club's valuation is the market value adjusted for age (above), contr
 - Players from Samoa Agreement countries (and Algeria, Morocco and Tunisia in France) don't count as non-EU; a second EU passport frees a place. A Latin American player in Spain may become Spanish after two years.
 - Italy limits non-EU signings from abroad (2 or 3 a season); Serie B may make none.
 - FIFA: no move to another country under 18, except an EU national within the EU from 16 (not to England since 2021).
+- **The real squads stand as they are.** Every player in a club's squad when the save begins (and every player out on loan from it) keeps his place on its lists, even over a limit, until he is sold or released. Newcomers must fit around them, so a club over a limit (Fenerbahçe with 15 foreigners) can't add to it, and the rules take hold as the starting players leave and retire. Older saves keep their squads as they were when first loaded.
 - Lists are redrawn while a window is open and fixed in between. A player left off can't play in that competition; computer clubs list him for sale or loan, and don't sign players who wouldn't make their list.
 - FIFA solidarity: 2.5% of a fee goes to the club that trained the player, on an international move (or when the training club is in another country).
 - Athletic Club signs only players born or trained in the Basque Country (Biscay, Gipuzkoa, Álava, Navarre and the French Basque Country), for the user too. It can still lose players to big clubs (release clauses), mostly in summer.

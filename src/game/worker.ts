@@ -8,6 +8,7 @@ import { academyOverflow, dualRegister, initAcademies, promoteProspect, releaseP
 import { engineSimulator } from "../engine/sim-adapter";
 import { inboxDay, markRead } from "../engine/inbox";
 import { initManagers, setManagerData, takeJob } from "../engine/managers";
+import { recordStartingSquads } from "../engine/registration";
 import { initInternational, setIntlData } from "../engine/international";
 import { answerJob, applyForJob } from "../engine/careers";
 import {
@@ -117,6 +118,7 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         initAcademies(world); // saves from before the academies get theirs now
         initManagers(world); // and before managers
         initInternational(world); // and before international football
+        recordStartingSquads(world); // and before the starting squads were kept whole
         break;
       }
       case "loadWorld":
@@ -124,6 +126,7 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         initAcademies(world);
         initManagers(world);
         initInternational(world);
+        recordStartingSquads(world);
         break;
       case "play": {
         const w = need();

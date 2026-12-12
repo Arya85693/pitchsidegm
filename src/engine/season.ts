@@ -24,7 +24,7 @@ import type {
 import type { GameWorld, MatchSummary, SeasonRecord, UserLineup } from "./world";
 import { ageOn } from "./ratings";
 import { initAcademies } from "./academy";
-import { eligible, settleStartingPassports, updateRegistrations } from "./registration";
+import { eligible, recordStartingSquads, settleStartingPassports, updateRegistrations } from "./registration";
 import { developWorld, ratingScale } from "./development";
 import { rankPrestige, updateLegacies } from "./legacy";
 import { playingTimeMorale } from "./morale";
@@ -222,6 +222,7 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   initRecruitment(world);
   initAcademies(world, clone.youth);
   settleStartingPassports(world);
+  recordStartingSquads(world);
   updateRegistrations(world, true);
   world.ratingScale = ratingScale(world);
   rankPrestige(world);

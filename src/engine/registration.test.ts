@@ -25,10 +25,29 @@ function shape(w: GameWorld, club: Club, players: Partial<Player>[]): Player[] {
   const others = Object.values(w.players).filter((p) => p.clubId && p.clubId !== club.id && p.clubId !== w.meta.userClubId);
   const all = [...mine, ...others];
   for (const p of mine.slice(players.length)) p.clubId = null;
-  return players.map((x, i) => Object.assign(all[i], { clubId: club.id, birthDate: "1996-03-01", passports: undefined, academy: false, trainedAt: null, trainedIn: null, loanFrom: null, ...x }));
+  // Newcomers: none of them counts as part of the starting squad.
+  return players.map((x, i) => Object.assign(all[i], { clubId: club.id, birthDate: "1996-03-01", passports: undefined, academy: false, trainedAt: null, trainedIn: null, loanFrom: null, startClubs: undefined, ...x }));
 }
 
 describe("registration", () => {
+  it("keeps the starting squad whole over a limit; newcomers must fit around it", () => {
+    const w = world();
+    const club = Object.values(w.clubs)[1];
+    club.leagueId = "tur1";
+    club.country = "TUR";
+    const ps = shape(w, club, Array.from({ length: 17 }, () => ({ nationality: "BRA" })));
+    for (const p of ps.slice(0, 16)) p.startClubs = [club.id];
+    updateRegistrations(w, true);
+    const reg = w.registration![club.id].league!;
+    // All 16 from the start are listed (two over 14, six over the 10 older places); the newcomer isn't.
+    expect(reg.listed.length).toBe(16);
+    expect(reg.out).toEqual([ps[16].id]);
+    // One of them is sold: he has to fit at his new club like anyone else.
+    ps[0].startClubs = undefined;
+    updateRegistrations(w, true);
+    expect(w.registration![club.id].league!.out).toContain(ps[0].id);
+  });
+
   it("Süper Lig: 14 foreign players, at most 10 born before 2004; Turks and Turkic nationals free", () => {
     const w = world();
     const club = Object.values(w.clubs)[1];

@@ -150,6 +150,8 @@ export function completeTransfer(
   }
   p.clubId = buyer.id;
   p.joined = world.meta.date;
+  // A new club: he has to fit its registration lists like any newcomer.
+  delete p.startClubs;
   // A deal of N years runs to 30 June N seasons from now, counting the current season.
   p.contract = { wage, expires: seasonEndYear(world) + years - 1 };
   p.transferStatus = "none";

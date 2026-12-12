@@ -176,6 +176,9 @@ export interface Player {
   intl?: { caps: number; goals: number; debut?: string; last?: string; honours?: string[] };
   /** Date the player joined the current club (ISO). */
   joined: string;
+  /** Clubs whose squad he was in when the save began (his club, and his parent club if he was on
+   *  loan): he keeps his place on their registration lists until he is sold or released. */
+  startClubs?: string[];
   /** Came through this club's academy. */
   academy: boolean;
   /** Registered with the first team while still young enough for the academy: he plays youth

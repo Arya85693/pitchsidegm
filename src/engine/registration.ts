@@ -23,6 +23,10 @@
  *
  * Lists are redrawn while a window is open (best players first) and frozen in between; a player
  * who joins between windows is added only if he fits.
+ *
+ * The real squads stand as they are when the save begins: every player in one keeps his place on
+ * his club's lists (even over a limit) until he is sold or released. Newcomers must fit around
+ * them, so the rules take hold as the starting players leave and retire.
  */
 import { ageOn, overall } from "./ratings";
 import { addDays, seasonStartYear } from "./calendar";
@@ -205,6 +209,21 @@ export interface Registration {
   out: string[];
 }
 
+/** Records the starting squads (new games, and older saves when first loaded). */
+export function recordStartingSquads(world: GameWorld): void {
+  if (world.startSquads) return;
+  world.startSquads = world.meta.date;
+  for (const p of Object.values(world.players)) {
+    if (!p.clubId || p.retired) continue;
+    p.startClubs = p.loanFrom ? [p.clubId, p.loanFrom] : [p.clubId];
+  }
+}
+
+/** In the club's squad when the save began, and never sold or released since. */
+export function fromStartingSquad(p: Player, club: Club): boolean {
+  return !!p.startClubs?.includes(club.id);
+}
+
 function kindOf(p: Player, club: Club): Kind {
   return clubTrained(p, club) ? "club" : countryTrained(p, club) ? "country" : "other";
 }
@@ -238,15 +257,18 @@ function drawList(rule: ListRule, club: Club, squad: Player[], frozen?: Registra
   const needing = squad.filter((p) => !rule.exempt(p));
   const ovr = new Map(needing.map((p) => [p.id, overall(p)]));
   const best = (a: Player, b: Player) => ovr.get(b.id)! - ovr.get(a.id)!;
+  // Players from the starting squad keep their places first, whatever the limits.
+  const kept = (p: Player) => fromStartingSquad(p, club);
   if (!frozen) {
-    for (const p of needing.sort(best)) place(p);
+    for (const p of needing.filter(kept).sort(best)) place(p, true);
+    for (const p of needing.filter((q) => !kept(q)).sort(best)) place(p);
     return { rule: rule.name, listed, out };
   }
   const was = new Set(frozen.listed);
   const wasOut = new Set(frozen.out);
-  for (const p of needing.filter((q) => was.has(q.id)).sort(best)) place(p, true);
-  for (const p of needing) if (wasOut.has(p.id)) out.push(p.id);
-  for (const p of needing.filter((q) => !was.has(q.id) && !wasOut.has(q.id)).sort(best)) place(p);
+  for (const p of needing.filter((q) => was.has(q.id) || kept(q)).sort(best)) place(p, true);
+  for (const p of needing) if (wasOut.has(p.id) && !kept(p)) out.push(p.id);
+  for (const p of needing.filter((q) => !was.has(q.id) && !wasOut.has(q.id) && !kept(q)).sort(best)) place(p);
   return { rule: rule.name, listed, out };
 }
 
@@ -467,11 +489,14 @@ export function registrationSummary(world: GameWorld, club: Club): { label: stri
     const listed = reg.league.listed.map((id) => world.players[id]).filter(Boolean);
     const home = listed.filter((p) => kindOf(p, club) !== "other").length;
     const older = rule.older ? listed.filter((p) => rule.older!.is(p)).length : 0;
+    const kept = listed.length > rule.size + (rule.extra?.size ?? 0) || (rule.older && older > rule.older.max)
+      ? " (over the limit with players from the starting squad: newcomers must wait until some leave)" : "";
     out.push({
       label: rule.name,
-      value: rule.older
+      value: (rule.older
         ? `${listed.length} of ${rule.size} places, ${older} of the ${rule.older.max} for players born before ${seasonStartYear(world.meta.season) - 22}`
-        : `${listed.length} of ${rule.size + (rule.extra?.size ?? 0)} places, ${home} trained in ${club.country === "ENG" ? "England" : "the country"}`,
+        : `${listed.length} of ${rule.size + (rule.extra?.size ?? 0)} places, ${home} trained in ${club.country === "ENG" ? "England" : "the country"}`)
+        + kept,
       ok: true,
     });
     if (reg.league.out.length) out.push({ label: "Left off the league list", value: reg.league.out.map((id) => world.players[id]?.name).filter(Boolean).join(", "), ok: false });
