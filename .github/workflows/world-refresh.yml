@@ -1,12 +1,14 @@
-# Phase 13: rebuild public/data/world.json every week so new saves start from current
-# squads, ratings and tables. Existing saves are never touched: each save keeps the
-# snapshot it started from.
+# Rebuild public/data/world.json and public/data/international.json every week, so a new save
+# started on "Today" begins from this week's squads, ratings, tables, European results and
+# international results. Existing saves are never touched: each save keeps the snapshot it
+# started from.
 #
-# The new file must pass two gates before it replaces the published one:
+# The new world must pass two gates before it replaces the published one:
 #   pipeline/check_world.py  the data (leagues, squad sizes, attributes, fixtures)
 #   scripts/smoke-world.ts   the game (both save modes start and play five weeks)
-# Free on a public repository. A full download takes about two hours (one request
-# every ~2 seconds), well inside the 6-hour job limit.
+# Free on a public repository. The download is about 8,000 FotMob requests at one every two
+# seconds (about 4.5 hours the first time). Past seasons' stat files never change, so they are
+# kept between runs and later runs download about 1,000 fewer.
 name: Weekly world refresh
 
 on:
@@ -24,7 +26,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,10 +40,38 @@ jobs:
       - run: npm ci
       - run: python -m pytest pipeline/tests -q
 
-      - name: Download (top flights, then second tiers)
+      - name: Restore past seasons' stat files
+        uses: actions/cache/restore@v4
+        with:
+          path: pipeline/data/raw/stats
+          key: raw-stats-${{ github.run_id }}
+          restore-keys: raw-stats-
+
+      - name: Drop the current season's stat files, so they download fresh
+        run: |
+          current=$(cd pipeline && python -c "from fetch import SEASONS; print(SEASONS[0].replace('/', '-'))")
+          find pipeline/data/raw/stats -mindepth 2 -maxdepth 2 -type d -name "$current" -exec rm -rf {} + 2>/dev/null || true
+
+      - name: Download (top flights, second tiers, other top flights, Europe, guest clubs)
         run: |
           python pipeline/fetch.py all
           python pipeline/fetch.py all --second-tier
+          python pipeline/fetch.py all --other-top
+          python pipeline/fetch.py europe
+          python pipeline/fetch.py guests
+
+      - name: Download ClubElo, the FIFA country codes, the injury table and international football
+        run: |
+          python pipeline/managers.py weekly
+          python pipeline/injury_history.py fetch
+          python pipeline/international.py fetch
+
+      - name: Keep past seasons' stat files for next week
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: pipeline/data/raw/stats
+          key: raw-stats-${{ github.run_id }}
 
       - name: Build
         run: python pipeline/build_world.py --with-second-tier --out public/data/world-next.json
@@ -51,15 +81,19 @@ jobs:
           python pipeline/check_world.py public/data/world-next.json
           npx tsx scripts/smoke-world.ts public/data/world-next.json
 
-      - name: Publish if changed
+      - name: International football (reads the new world)
         run: |
           mv public/data/world-next.json public/data/world.json
-          if git diff --quiet -- public/data/world.json; then
+          python pipeline/international.py build || git checkout -- public/data/international.json
+
+      - name: Publish if changed
+        run: |
+          if git diff --quiet -- public/data/world.json public/data/international.json; then
             echo "World unchanged."
           else
             git config user.name "pitchsidegm-data"
             git config user.email "pitchsidegm-data@users.noreply.github.com"
-            git add public/data/world.json
+            git add public/data/world.json public/data/international.json
             git commit -m "Weekly world refresh"
             git pull --rebase
             git push

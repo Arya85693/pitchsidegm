@@ -385,6 +385,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - The Dutch, Portuguese, Turkish and Belgian leagues are rated the same way, against the big five's players (whose ratings they leave unchanged). Their league settings put each league's clubs on the line from ClubElo strength to squad level that the ten other leagues follow, with the spread of their best players set against FIFA's. Eredivisie match ratings count for less (lopsided games), and Süper Lig values are marked down a little.
   - Clubs from outside the game's leagues: real players, rated the same way, and each country's clubs set at their ClubElo strength.
   - A Start of Season save uses ratings as they stood on 1 August 2026. A Live save uses what is known today.
+  - **The Live data is rebuilt every week** (Mondays, after the weekend's games): squads, ratings, tables, European and international results. A new Live save starts from that week; a save already started keeps the data it began with. A new world is published only if it passes the data check and five weeks of play in both modes.
   - See the [player ratings report](Player%20Ratings%20Report.md).
 - **Development, every summer:**
 

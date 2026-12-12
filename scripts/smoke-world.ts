@@ -10,6 +10,7 @@ import { addDays } from "../src/engine/calendar";
 import { newGame, playUntil } from "../src/engine/season";
 import { engineSimulator } from "../src/engine/sim-adapter";
 import type { WorldSnapshot } from "../src/engine/types";
+import { isExternalClub } from "../src/engine/world";
 
 const path = process.argv[2] ?? "public/data/world.json";
 const snap = JSON.parse(readFileSync(path, "utf8")) as WorldSnapshot;
@@ -28,7 +29,8 @@ for (const startMode of ["season-start", "live"] as const) {
   console.log(`${startMode}: ${start} → ${world.meta.date}, ${played} matches played, ${comps} competitions`);
   if (played < 50) failures.push(`${startMode}: only ${played} matches played in five weeks`);
   if (startMode === "season-start" && comps < 6) failures.push(`season-start: ${comps} competitions (expected 5 cups + Europe)`);
-  if (Object.values(world.clubs).some((c) => !c.finances?.plan)) failures.push(`${startMode}: a club has no budget plan`);
+  // Clubs from the rest of Europe only play in Europe and have no budget.
+  if (Object.values(world.clubs).some((c) => !isExternalClub(world, c.id) && !c.finances?.plan)) failures.push(`${startMode}: a club has no budget plan`);
 }
 
 if (failures.length) {

@@ -35,6 +35,12 @@ DATA = Path(__file__).resolve().parent / "data"
 RAW = DATA / "raw" / "injuries" / "zenodo-23208961"
 KAGGLE = DATA / "raw" / "injuries" / "kaggle-european-2020-2025" / "full_dataset_thesis - 1.csv"
 NEWS = DATA / "injuries_news.json"
+# The rows of the 2020-2025 table for players in the game, for builds without the table (the weekly
+# refresh on GitHub can't download it): `python pipeline/injury_history.py pack-kaggle`.
+KAGGLE_PACK = DATA / "injuries_kaggle.json"
+# The main table's files on Zenodo (open, CC BY 4.0), for builds without them:
+# `python pipeline/injury_history.py fetch`.
+ZENODO = "https://zenodo.org/api/records/23208961/files/{}/content"
 
 FIRST_SEASON = 2016       # records before 2016/17 are much thinner
 SHRINK_SEASONS = 2.0      # a record this many (weighted) seasons long counts half its own rate, half the norm
@@ -215,12 +221,14 @@ def game_type(kind: str) -> str:
     return kind if kind in GAME_TYPES else "other"
 
 
-def load_kaggle(path: Path = KAGGLE) -> dict[frozenset, list[dict]]:
-    """Name -> injuries (with the player's age at each) from the 2020-2025 table."""
+def kaggle_rows(path: Path = KAGGLE) -> list[dict]:
+    """The 2020-2025 table's injuries: name, reason, start, days out and the player's age."""
     if not path.exists():
-        return {}
+        if path == KAGGLE and KAGGLE_PACK.exists():
+            return json.loads(KAGGLE_PACK.read_text(encoding="utf-8"))
+        return []
     text = path.read_bytes().decode("utf-8", errors="replace")
-    out: dict[frozenset, list[dict]] = defaultdict(list)
+    rows = []
     for row in csv.DictReader(text.splitlines()):
         try:
             m, d, y = (int(x) for x in row["injury_from_parsed"].split("/"))
@@ -229,9 +237,30 @@ def load_kaggle(path: Path = KAGGLE) -> dict[frozenset, list[dict]]:
             age = int(row["player_age"])
         except (ValueError, KeyError):
             continue
-        out[frozenset(norm_tokens(row["player_name"]))].append({
-            "reason": row["Injury"], "type": injury_type(row["Injury"]), "from": start, "days": max(1, days), "age": age})
+        rows.append({"name": row["player_name"], "reason": row["Injury"], "from": start.isoformat(), "days": max(1, days), "age": age})
+    return rows
+
+
+def load_kaggle(path: Path = KAGGLE) -> dict[frozenset, list[dict]]:
+    """Name -> injuries (with the player's age at each) from the 2020-2025 table."""
+    out: dict[frozenset, list[dict]] = defaultdict(list)
+    for r in kaggle_rows(path):
+        out[frozenset(norm_tokens(r["name"]))].append({
+            "reason": r["reason"], "type": injury_type(r["reason"]), "from": date.fromisoformat(r["from"]),
+            "days": r["days"], "age": r["age"]})
     return out
+
+
+def pack_kaggle(world: dict) -> int:
+    """Keep the table's rows for players in the game (same name and birth year as the build matches)."""
+    born = defaultdict(set)
+    for p in world["players"]:
+        if p.get("birthDate"):
+            born[frozenset(norm_tokens(p["name"]))].add(int(p["birthDate"][:4]))
+    keep = [r for r in kaggle_rows(KAGGLE)
+            if any(abs(int(r["from"][:4]) - r["age"] - y) <= 1 for y in born.get(frozenset(norm_tokens(r["name"])), ()))]
+    KAGGLE_PACK.write_text(json.dumps(keep, ensure_ascii=False, indent=0), encoding="utf-8")
+    return len(keep)
 
 
 def load_news(path: Path = NEWS) -> dict[tuple, dict]:
@@ -391,4 +420,17 @@ def coverage(world: dict, today: date) -> None:
 if __name__ == "__main__":
     import sys
     world = json.load(open(Path(__file__).resolve().parent.parent / "public" / "data" / "world.json", encoding="utf-8"))
+    if sys.argv[1:2] == ["fetch"]:
+        import requests
+        RAW.mkdir(parents=True, exist_ok=True)
+        for name in ("profiles.csv", "injuries.csv"):
+            if not (RAW / name).exists():
+                r = requests.get(ZENODO.format(name), timeout=300, headers={"User-Agent": "pitchsidegm-data"})
+                r.raise_for_status()
+                (RAW / name).write_bytes(r.content)
+                print(f"  zenodo {name}: {len(r.content) / 1e6:.1f} MB", flush=True)
+        sys.exit(0)
+    if sys.argv[1:2] == ["pack-kaggle"]:
+        print(f"kept {pack_kaggle(world)} rows in {KAGGLE_PACK}")
+        sys.exit(0)
     coverage(world, date.fromisoformat(world["generatedAt"][:10]) if len(sys.argv) < 2 else date.fromisoformat(sys.argv[1]))

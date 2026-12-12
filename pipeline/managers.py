@@ -2163,5 +2163,10 @@ if __name__ == "__main__":
         build()
     elif cmd == "elo":
         build_elo_snapshots()
+    elif cmd == "weekly":
+        # What the world build and international.py need from this module, for the weekly refresh
+        # (which doesn't keep raw files): today's ClubElo ratings and the FIFA country codes.
+        fetch_clubelo_home()
+        fetch_fifa_list()
     else:
         print(__doc__)
