@@ -10,10 +10,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { gradeDeal } from "../../engine/transfers/grade";
 import {
-  NEGOTIATION_TUNING, activeTalks, clauseRequired, exchangeValue, scoutEstimate, suggestedTerms, tension,
-  type DealPackage, type Negotiation, type Promise,
+  NEGOTIATION_TUNING, activeTalks, bidEstimate, bidTension, clauseRequired, exchangeValue, scoutEstimate, suggestedTerms, tension,
+  type DealPackage, type Negotiation, type Promise, type Tension,
 } from "../../engine/transfers/negotiation";
-import { negotiationTerms, windowStatus } from "../../engine/transfers/market";
+import { negotiationTerms, windowStatus, type TransferOffer } from "../../engine/transfers/market";
 import { overall } from "../../engine/ratings";
 import type { Player } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
@@ -34,8 +34,7 @@ export function GradeChip({ grade }: { grade: string }) {
 }
 
 /** How tense the talks are: a bar from calm to breaking point, with what it means. */
-function TensionMeter({ neg }: { neg: Negotiation }) {
-  const x = tension(neg);
+function TensionMeter({ x }: { x: Tension }) {
   const tone = x.level >= 80 ? "bg-neg" : x.level >= 50 ? "bg-warn" : x.level >= 20 ? "bg-accent" : "bg-pos";
   return (
     <div className="mb-3">
@@ -82,7 +81,7 @@ export function Talks({ player, title, className = "", notice = true }: { player
             <span className="font-semibold">{world.clubs[neg.rival.clubId].shortName}</span> are also in for him. Close the deal by {neg.rival.until}.
           </p>
         )}
-        <TensionMeter neg={neg} />
+        <TensionMeter x={tension(neg)} />
         {neg.stage === "fee" ? <FeeStage player={player} neg={neg} /> : <TermsStage neg={neg} />}
         <button className="btn mt-2 w-full text-xs" disabled={busy} onClick={() => run({ type: "walkAway", negId: neg.id })}>Walk away</button>
         <Log neg={neg} />
@@ -329,6 +328,21 @@ function TermsStage({ neg }: { neg: Negotiation }) {
         <button type="submit" className="btn btn-primary col-span-2 mt-1" disabled={busy}>Offer contract</button>
       </form>
     </>
+  );
+}
+
+/** A computer club's bid for one of your players: the scout's read of its most, the tension, and a counter. */
+export function BidTalks({ offer }: { offer: TransferOffer }) {
+  const world = useWorld();
+  const est = bidEstimate(world, offer);
+  return (
+    <div className="mt-3 border-t border-line pt-3">
+      <p className="mb-3 flex items-baseline justify-between text-xs">
+        <span className="label" title="The most they would pay, by the scout's read. Narrower for clubs in leagues he knows">Scout: they'd go to</span>
+        <span className="num font-semibold">{money(est.low)} – {money(est.high)}</span>
+      </p>
+      <TensionMeter x={bidTension(offer)} />
+    </div>
   );
 }
 

@@ -14,7 +14,7 @@ import { POSITION_GROUP } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty, PageTitle, Panel, PlayerLink, PosTag, Rating, StatusTag, FitChip } from "../components/bits";
 import { money, wage } from "../lib/format";
-import { CounterForm, GradeChip, TalksList } from "../components/Talks";
+import { BidTalks, CounterForm, GradeChip, TalksList } from "../components/Talks";
 import { age } from "../lib/select";
 
 type Tab = "scout" | "inbox" | "market" | "deals";
@@ -50,7 +50,7 @@ export function TransfersScreen() {
       <div className="flex gap-2 mb-4">
         <button className={`btn text-sm ${tab === "scout" ? "btn-primary" : ""}`} onClick={() => setTab("scout")}>Recommended</button>
         <button className={`btn text-sm ${tab === "inbox" ? "btn-primary" : ""}`} onClick={() => setTab("inbox")}>
-          Offers {pending.length > 0 && <span className="ml-1 rounded-full bg-bg px-1.5 num">{pending.length}</span>}
+          Offers {pending.length > 0 && <span className="ml-1 rounded-full bg-bg px-1.5 text-text num">{pending.length}</span>}
         </button>
         <button className={`btn text-sm ${tab === "market" ? "btn-primary" : ""}`} onClick={() => setTab("market")}>Available</button>
         <button className={`btn text-sm ${tab === "deals" ? "btn-primary" : ""}`} onClick={() => setTab("deals")}>Done deals</button>
@@ -85,6 +85,7 @@ export function TransfersScreen() {
                         {!o.loan && <CounterForm offerId={o.id} />}
                       </div>
                       {o.reason && <p className="mt-1 text-xs text-muted">{o.reason}</p>}
+                      {!o.loan && <BidTalks offer={o} />}
                     </li>
                   );
                 })}

@@ -34,7 +34,7 @@ import { roundMoney } from "../value";
 import type { GameWorld } from "../world";
 import { newId } from "../world";
 import {
-  completeTransfer, pushNews, seasonEndYear, windowOpen, type TransferRecord,
+  completeTransfer, pushNews, seasonEndYear, windowOpen, type TransferOffer, type TransferRecord,
 } from "./market";
 import { isFirstTeam, marketContext, sellerTerms, type MarketContext } from "./policy";
 import { ageFeeFactor, askingPrice, dampBigFee, contractYears, refusesToJoin, roundWage, startersByGroup, wageDemand } from "./pricing";
@@ -926,6 +926,39 @@ export function buyerLimit(firstBid: number, valuation: number, buyer: Club, see
   return roundMoney(Math.max(firstBid, Math.min(buyer.finances.transferBudget, valuation * h)));
 }
 
+/**
+ * The scout's read of the most a bidding club would pay: a range around its hidden limit,
+ * narrower for clubs in leagues he knows. Never below what it already offers.
+ */
+export function bidEstimate(world: GameWorld, offer: TransferOffer): { low: number; high: number } {
+  const t = NEGOTIATION_TUNING;
+  const me = world.clubs[world.meta.userClubId];
+  const buyer = world.clubs[offer.buyerId];
+  const w = buyer.leagueId === me.leagueId ? t.scoutWidth.league
+    : buyer.leagueId.slice(0, 3) === me.leagueId.slice(0, 3) ? t.scoutWidth.country
+    : t.scoutWidth.other;
+  const limit = offer.maxFee ?? offer.fee;
+  const off = (u(world.meta.seed, "bidscout", offer.id) - 0.5) * w;
+  const low = Math.max(offer.fee, roundMoney(limit * (1 - w + off)));
+  return { low, high: Math.max(low, roundMoney(limit * (1 + w + off))) };
+}
+
+/**
+ * How tense talks over a bid are: each counter uses up the buyer's patience, more when the
+ * last one was far above what it will pay. At breaking point one more too-high counter ends it.
+ */
+export function bidTension(offer: TransferOffer): Tension {
+  const t = NEGOTIATION_TUNING;
+  const rounds = offer.rounds ?? 0;
+  const limit = offer.maxFee ?? offer.fee;
+  const over = offer.lastAsk ? Math.min(1, Math.max(0, (offer.lastAsk / limit - 1) / (t.counterTooFar - 1))) : 0;
+  const level = Math.round(Math.min(100, (rounds / t.counterRounds) * 80 + 20 * over));
+  if (rounds >= t.counterRounds) return { level, label: "Breaking point", hint: "They won't take another counter above their limit. Accept, or name a price they can meet." };
+  if (level >= 45) return { level, label: "Tense", hint: "That ask was well above what they want to pay. Another like it and they may walk away." };
+  if (rounds > 0) return { level, label: "Businesslike", hint: "Normal haggling. They have moved and may move again." };
+  return { level, label: "Calm", hint: "Their first offer. Counter once or twice to push the price up; asking far too much ends talks." };
+}
+
 /** The user names a price for a computer club's bid. It meets it, comes part of the way or walks away. */
 export function counterOffer(world: GameWorld, offerId: string, fee: number): { ok: boolean; text: string } {
   const t = NEGOTIATION_TUNING;
@@ -936,6 +969,7 @@ export function counterOffer(world: GameWorld, offerId: string, fee: number): { 
   const want = roundMoney(fee);
   const limit = offer.maxFee ?? offer.fee;
   offer.rounds = (offer.rounds ?? 0) + 1;
+  offer.lastAsk = want;
   if (want <= offer.fee) return { ok: false, text: `They already offer ${fmt(offer.fee)}: accept it instead.` };
   if (want <= limit) {
     offer.fee = want;

@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { formatDay } from "../../engine/calendar";
 import { loanTerms } from "../../engine/transfers/loans";
 import { severance, windowStatus } from "../../engine/transfers/market";
-import { CounterForm, Talks } from "./Talks";
+import { BidTalks, CounterForm, Talks } from "./Talks";
 import type { Player } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { money, wage } from "../lib/format";
@@ -160,6 +160,8 @@ function OwnPlayer({ player }: { player: Player }) {
             <button className="btn text-xs" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: o.id, accept: false })}>Reject</button>
             {!o.loan && <CounterForm offerId={o.id} />}
           </div>
+          {o.reason && <p className="mt-1 text-xs text-muted">{o.reason}</p>}
+          {!o.loan && <BidTalks offer={o} />}
         </div>
       ))}
       <div className="mt-3 grid grid-cols-2 gap-2">

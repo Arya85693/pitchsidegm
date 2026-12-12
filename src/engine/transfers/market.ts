@@ -47,6 +47,8 @@ export interface TransferOffer {
   /** Hidden: the most a computer club will pay when the user counters, and counters so far (negotiation.ts). */
   maxFee?: number;
   rounds?: number;
+  /** The user's last counter, for the tension of the talks. */
+  lastAsk?: number;
 }
 
 export interface TransferRecord {

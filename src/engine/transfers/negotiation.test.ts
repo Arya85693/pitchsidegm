@@ -6,7 +6,7 @@ import { syntheticSnapshot } from "../testing/synthetic";
 import type { Fixture } from "../types";
 import { gradeDeal, gradeOf } from "./grade";
 import {
-  NEGOTIATION_TUNING, activeTalks, agreedFee, bidFee, counterOffer, openTalks, offerTerms, packageValue,
+  NEGOTIATION_TUNING, activeTalks, agreedFee, bidEstimate, bidFee, bidTension, counterOffer, openTalks, offerTerms, packageValue,
   scoutEstimate, sellerPosition, settlePayments, suggestedTerms, talksDay, walkAway,
 } from "./negotiation";
 import { checkPromises } from "./promises";
@@ -230,6 +230,28 @@ describe("countering a computer club's bid", () => {
     expect(o.fee).toBeGreaterThan(10_000_000);
     expect(o.status).toBe("pending");
     counterOffer(w, "o1", 30_000_000);
+    expect(o.status).toBe("withdrawn");
+  });
+  it("gives a scout's range around the buyer's most, never below its bid", () => {
+    const { w, o } = offer();
+    const est = bidEstimate(w, o);
+    const width = NEGOTIATION_TUNING.scoutWidth.league;
+    expect(est.low).toBeGreaterThanOrEqual(o.fee);
+    expect(est.low).toBeLessThanOrEqual(13_000_000);
+    expect(est.high).toBeGreaterThanOrEqual(13_000_000);
+    expect(est.high).toBeLessThanOrEqual(13_000_000 * (1 + 1.5 * width) + 100_000);
+  });
+  it("grows tense with each counter and reaches breaking point before it walks away", () => {
+    const { w, o } = offer();
+    expect(bidTension(o).label).toBe("Calm");
+    counterOffer(w, "o1", 14_000_000);
+    const first = bidTension(o);
+    expect(first.level).toBeGreaterThan(20);
+    expect(first.level).toBeLessThan(80);
+    counterOffer(w, "o1", 14_000_000);
+    expect(bidTension(o).label).toBe("Breaking point");
+    expect(o.status).toBe("pending");
+    counterOffer(w, "o1", 14_000_000);
     expect(o.status).toBe("withdrawn");
   });
 });
