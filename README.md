@@ -1,6 +1,6 @@
 # PitchsideGM
 
-A free soccer management game that runs in your browser. Play as a club's real manager or create your own, and take charge of a real club from Europe's top five leagues, their second divisions, or the Eredivisie, Liga Portugal, Süper Lig and Pro League, play for the Champions League, Europa League, Conference League and Super Cup, alongside the real managers of every other club, with player ratings calculated from real match statistics and a world that keeps reacting to real football news.
+A free soccer management game that runs in your browser. Play as a club's real manager or create your own, and take charge of a real club from Europe's top five leagues, their second divisions, or the Eredivisie, Liga Portugal, Süper Lig and Pro League, play for the Champions League, Europa League, Conference League and Super Cup while your players go off to the Nations League, the Euros, the Copa América, the Africa Cup of Nations and the World Cup, alongside the real managers of every other club, with player ratings calculated from real match statistics and a world that keeps reacting to real football news.
 
 **Start with [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md).** It covers the full design, every phase, and the decisions behind them. Each finished phase has a detailed report in [`docs/`](docs/).
 

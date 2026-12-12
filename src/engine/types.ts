@@ -170,6 +170,10 @@ export interface Player {
   /** Match sharpness after a long injury, in percent (missing = 100): a little short of his
    *  best on match days until he has played some games (injuries.ts). */
   sharpness?: number;
+  /** Away with his national team (or on holiday after a summer tournament) until this date (international.ts). */
+  away?: { nation: string; until: string; comp: string; holiday?: boolean } | null;
+  /** Caps and goals for his country in this save, and the tournaments he won. */
+  intl?: { caps: number; goals: number; debut?: string; last?: string; honours?: string[] };
   /** Date the player joined the current club (ISO). */
   joined: string;
   /** Came through this club's academy. */

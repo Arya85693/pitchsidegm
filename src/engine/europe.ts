@@ -25,6 +25,7 @@ import { contractYears, wageDemand } from "./transfers/pricing";
 import { freeShirtNumber } from "./development";
 import type { Club, Fixture, League, Player, Position, SnapshotEurope } from "./types";
 import { modelValue, roundMoney } from "./value";
+import { windowDays } from "./international";
 import { playedLeagues, isExternalClub as isGuest, type GameWorld, type SeasonRecord } from "./world";
 
 export type EuropeId = "ucl" | "uel" | "uecl";
@@ -342,6 +343,8 @@ export function matchDay(comp: EuropeId, wednesday: string, half = 1): string {
 export function europeCalendar(world: GameWorld, startYear: number, realEnd?: string): EuropeCalendar | null {
   const tops = new Set(playedLeagues(world).filter((l) => l.tier === 1).map((l) => l.id));
   const busy = new Set(world.fixtures.filter((f) => tops.has(f.competitionId)).map((f) => f.date));
+  // No European nights in international windows (international.ts).
+  for (const day of windowDays(world, startYear)) busy.add(day);
   const free: string[] = [];
   let d = `${startYear}-09-08`;
   while (weekday(d) !== 3) d = addDays(d, 1);

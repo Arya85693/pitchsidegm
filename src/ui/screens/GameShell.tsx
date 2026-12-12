@@ -22,6 +22,7 @@ const NAV = [
   { to: "/calendar", label: "Calendar" },
   { to: "/table", label: "Table" },
   { to: "/competitions", label: "Cups" },
+  { to: "/international", label: "International" },
   { to: "/leaders", label: "Stats" },
   { to: "/managers", label: "Managers" },
   { to: "/jobs", label: "Jobs" },

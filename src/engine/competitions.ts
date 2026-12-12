@@ -25,6 +25,7 @@ import { buildTable } from "./table";
 import type { Fixture, NewsItem, SnapshotEurope, TableRow } from "./types";
 import type { GameWorld } from "./world";
 import { postNews } from "./news";
+import { windowDays } from "./international";
 
 export type CompetitionKind = "cup" | "europe" | "super" | "playoff";
 
@@ -166,6 +167,9 @@ export function freeWednesdays(world: CompWorld, from: string, to: string, compe
   const busy = new Set(
     world.fixtures.filter((f) => !competitionIds || competitionIds.has(f.competitionId)).map((f) => f.date),
   );
+  // International windows too (international.ts).
+  const year = Number(from.slice(0, 4)) - (from.slice(5) < "07-01" ? 1 : 0);
+  for (const y of [year, year + 1]) for (const day of windowDays(world, y)) busy.add(day);
   let d = from;
   while (weekday(d) !== 3) d = addDays(d, 1);
   const out: string[] = [];

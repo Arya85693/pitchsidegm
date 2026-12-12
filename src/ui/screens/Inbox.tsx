@@ -16,7 +16,7 @@ const FILTERS: { id: string; label: string; kinds: InboxKind[] | null }[] = [
   { id: "unread", label: "Unread", kinds: null },
   { id: "medical", label: "Medical", kinds: ["injury", "fit"] },
   { id: "transfers", label: "Transfers", kinds: ["offer", "loan-offer", "request", "unhappy", "arrival", "departure", "contracts"] },
-  { id: "club", label: "Club & board", kinds: ["club", "board"] },
+  { id: "club", label: "Club & board", kinds: ["club", "board", "international"] },
   { id: "season", label: "Season reviews", kinds: ["season"] },
 ];
 

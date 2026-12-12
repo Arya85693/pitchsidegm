@@ -21,6 +21,7 @@ const PlayerScreen = lazy(() => import("./screens/Player").then((m) => ({ defaul
 const LeadersScreen = lazy(() => import("./screens/Leaders").then((m) => ({ default: m.LeadersScreen })));
 const InjuriesScreen = lazy(() => import("./screens/Injuries").then((m) => ({ default: m.InjuriesScreen })));
 const ManagersScreen = lazy(() => import("./screens/Managers").then((m) => ({ default: m.ManagersScreen })));
+const InternationalScreen = lazy(() => import("./screens/International").then((m) => ({ default: m.InternationalScreen })));
 const JobOffersScreen = lazy(() => import("./screens/Managers").then((m) => ({ default: m.JobOffersScreen })));
 const ManagerScreen = lazy(() => import("./screens/Managers").then((m) => ({ default: m.ManagerScreen })));
 const InboxScreen = lazy(() => import("./screens/Inbox").then((m) => ({ default: m.InboxScreen })));
@@ -54,6 +55,8 @@ export function App() {
               <Route path="/calendar" element={<CalendarScreen />} />
               <Route path="/competitions" element={<CompetitionsScreen />} />
               <Route path="/competitions/:compId" element={<CompetitionsScreen />} />
+              <Route path="/international" element={<InternationalScreen />} />
+              <Route path="/international/:compId" element={<InternationalScreen />} />
               <Route path="/match/:fixtureId" element={<MatchScreen />} />
               <Route path="/live/:fixtureId" element={<LiveMatchScreen />} />
               <Route path="/club/:clubId" element={<ClubScreen />} />

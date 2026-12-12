@@ -31,6 +31,16 @@ export function available(world: GameWorld, p: Player): boolean {
   return isAvailable(p, world.meta.date);
 }
 
+/** Why a player can't be picked today, in a few words. */
+export function outReason(world: GameWorld, p: Player): string {
+  if (p.injury && p.injury.until > world.meta.date) return p.injury.description;
+  if (p.away && p.away.until > world.meta.date) {
+    const nation = world.intl?.nations[p.away.nation]?.name ?? p.away.nation;
+    return `${p.away.holiday ? "On holiday after the tournament" : `Away with ${nation}`} until ${p.away.until}`;
+  }
+  return "Suspended";
+}
+
 export function userClub(world: GameWorld) {
   return world.clubs[world.meta.userClubId];
 }

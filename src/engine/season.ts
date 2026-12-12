@@ -40,6 +40,7 @@ import { advanceCompetitions, competitionsComplete, createSeasonCompetitions } f
 import { benchSize } from "./matchday";
 import { promoteAndRelegate, startPlayoffs } from "./pyramid";
 import { playedLeagues } from "./world";
+import { initInternational, intlDay } from "./international";
 
 // ---------------------------------------------------------------------------
 // Match simulator contract
@@ -213,6 +214,8 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   initFinances(world);
   // Clubs from outside the game's leagues that this season's European draw needs (europe.ts).
   addGuestClubs(world, clone.europe, generatePlayer, guestPlayers);
+  // National teams first: the cups and Europe keep clear of their windows.
+  initInternational(world);
   // Europe and the cups (Phase 12). A Live save plays the rest of this season's real European
   // league phase; its domestic cups start next season.
   createSeasonCompetitions(world, europeEntrants(world, null), { real: clone.europe, live: opts.startMode === "live" });
@@ -290,6 +293,7 @@ export interface DayReport {
 export function isAvailable(p: Player, date: string): boolean {
   if (p.injury && p.injury.until > date) return false;
   if ((p.suspendedMatches ?? 0) > 0) return false;
+  if (p.away && p.away.until > date) return false;
   return true;
 }
 
@@ -346,6 +350,8 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
     startPlayoffs(world, (id) => leagueTable(world, id));
   }
 
+  // National teams: call-ups, their matches, players coming home.
+  intlDay(world, date);
   trainingInjuries(world, date);
   financeDay(world, date, todays);
   const market = marketDay(world, date);

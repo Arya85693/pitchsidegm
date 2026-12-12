@@ -8,6 +8,7 @@ import { academyOverflow, dualRegister, initAcademies, promoteProspect, releaseP
 import { engineSimulator } from "../engine/sim-adapter";
 import { inboxDay, markRead } from "../engine/inbox";
 import { initManagers, setManagerData, takeJob } from "../engine/managers";
+import { initInternational, setIntlData } from "../engine/international";
 import { answerJob, applyForJob } from "../engine/careers";
 import {
   newGame, playDay, playUntil, seasonComplete, userMatchToday,
@@ -67,6 +68,19 @@ async function loadManagers(): Promise<void> {
     // Offline: made-up managers.
   }
 }
+/** National teams and their fixtures (international.ts), fetched once. Without them there is no
+ *  international football. */
+let intlLoaded = false;
+async function loadInternational(): Promise<void> {
+  if (intlLoaded) return;
+  intlLoaded = true;
+  try {
+    const res = await fetch("/data/international.json");
+    if (res.ok) setIntlData(await res.json());
+  } catch {
+    // Offline: no international football.
+  }
+}
 /** Wraps a stop condition so real events are applied at the start of every simulated day. */
 const withEvents = (stop: (x: GameWorld) => boolean) => (x: GameWorld) => {
   applyRealEvents(x, feed);
@@ -87,7 +101,7 @@ function post(reply: Reply) {
 self.onmessage = async (event: MessageEvent<Envelope>) => {
   const { requestId, command } = event.data;
   try {
-    if (command.type !== "close" && command.type !== "deleteOpen") await Promise.all([refreshFeed(), loadNames(), loadManagers()]);
+    if (command.type !== "close" && command.type !== "deleteOpen") await Promise.all([refreshFeed(), loadNames(), loadManagers(), loadInternational()]);
     switch (command.type) {
       case "new": {
         const res = await fetch(command.snapshotUrl);
@@ -102,12 +116,14 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         world = loaded;
         initAcademies(world); // saves from before the academies get theirs now
         initManagers(world); // and before managers
+        initInternational(world); // and before international football
         break;
       }
       case "loadWorld":
         world = command.world;
         initAcademies(world);
         initManagers(world);
+        initInternational(world);
         break;
       case "play": {
         const w = need();

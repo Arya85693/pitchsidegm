@@ -15,7 +15,7 @@ import { Bar, Panel, PlayerLink, PosTag, Rating, StatusTag } from "../components
 import { money, shortName, wage } from "../lib/format";
 import { autoLineup, lineupProblems, moveInLineup, spotOf, type Spot } from "../lib/lineup";
 import { benchSize } from "../../engine/matchday";
-import { age, available, ovr, squad, userClub } from "../lib/select";
+import { age, available, outReason, ovr, squad, userClub } from "../lib/select";
 
 type Tab = "sheet" | "stats" | "list";
 
@@ -261,7 +261,7 @@ function PitchCard({ player, pos, picked, dragging, hot, target, drag }: {
         <span className={picked ? "" : "text-muted"}>{pos}</span>
         {player.dual && <span className="rounded bg-white/15 px-0.5" title="Also plays for the academy">A</span>}
         {player.sharpness !== undefined && <span className="text-warn" title={`Match sharpness ${Math.floor(player.sharpness)}% after a long injury`}>{Math.floor(player.sharpness)}%</span>}
-        {out && <span className="text-neg" title={player.injury ? player.injury.description : "Suspended"}>+</span>}
+        {out && <span className="text-neg" title={outReason(world, player)}>+</span>}
       </span>
       <span className={`num text-base sm:text-xl font-bold leading-none ${!natural && !picked ? "text-warn" : ""}`}>{fit}</span>
       <span className="mt-0.5 w-full truncate text-[10px] sm:text-[11px] leading-tight">{shortName(player.name)}</span>
@@ -294,7 +294,7 @@ function PlayerRow({ player, picked, over, drag, drop, onClick }: {
         {player.name}
         {player.dual && <span className="ml-1 text-[10px] text-muted" title="Also plays for the academy">(A)</span>}
         {player.sharpness !== undefined && <span className="ml-1 text-[10px] text-warn" title="Match sharpness after a long injury">sharpness {Math.floor(player.sharpness)}%</span>}
-        {out && <span className="ml-1 font-bold text-neg" title={player.injury ? player.injury.description : "Suspended"}>+</span>}
+        {out && <span className="ml-1 font-bold text-neg" title={outReason(world, player)}>+</span>}
       </span>
       <span className="w-10"><Bar value={player.condition} /></span>
       <Rating value={ovr(player)} size="sm" />

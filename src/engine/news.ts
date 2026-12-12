@@ -307,7 +307,7 @@ export function injuryNews(world: GameWorld, fixture: Fixture, result: MatchResu
  *  star in the user's league out three weeks or more. */
 export function injuryStory(
   world: GameWorld, playerId: string, days: number, description: string, date: string,
-  recurrence = false, training = false,
+  recurrence = false, training = false, duty?: string,
 ): void {
   const t = NEWS_TUNING;
   const userId = world.meta.userClubId;
@@ -325,7 +325,7 @@ export function injuryStory(
     ? `${club.shortName} blow as ${p.name} faces ${weeksText(days)} out`
     : `${p.name} out for ${weeksText(days)} with ${description.toLowerCase()}`;
   const what = `${/^[aeiou]/i.test(description) ? "an" : "a"} ${description.toLowerCase()}`;
-  const how = recurrence ? `has suffered ${what} again, soon after coming back from the same problem,` : `picked up ${what}${training ? " in training" : ""}`;
+  const how = recurrence ? `has suffered ${what} again, soon after coming back from the same problem,` : `picked up ${what}${training ? " in training" : duty ? ` on international duty with ${duty}` : ""}`;
   postNews(world, {
     date,
     category: "injuries",

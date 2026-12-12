@@ -15,7 +15,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   6. Overnight recovery.
 - **Seasons** start on the first Saturday on or after 8 August.
   - About 40% of each round is played on the Sunday.
-  - Four Saturdays have no league games, for international breaks: the 1st in September, the 2nd in October, the 3rd in November and the 4th in March.
+  - Four Saturdays have no league games, for international breaks: the 1st in September, the 2nd in October, the 3rd in November and the 4th in March. No cup or European night falls in those windows (in 2026/27, the real windows).
   - Leagues with more rounds than free weekends add Tuesday rounds. The Premier League has 3; the Championship has 11.
 - **The season ends** once every league, cup and play-off is finished. Then, in order:
   1. Loans end.
@@ -598,3 +598,45 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
 - Without a manager (older saves), you are simply "You" and can't be sacked.
 
 **Where to see it:** the Managers screen (who is in charge, free agents, sackings and appointments), each club's page and each manager's profile (philosophy, career).
+
+## 12. International football
+
+**The nations.** 216 national teams, each rated by its Elo on eloratings.net when the save starts. A team's strength then moves with:
+- **its squad:** the best XI it can pick from the game's players now against the one it had at the start, at 20 Elo points per rating point, measured against the average nation's change (as stars age and retire, every squad thins a little), at most ±150. Missing places are filled at the level of players outside the game for a nation of that rating. Nations with fewer than 14 players in the game keep their Elo;
+- **its results:** an Elo-style form score (K 60 at the World Cup, 50 at the Euros, Copa América and AFCON, 40 in the Nations League and qualifiers) that fades back over about a year and a half.
+
+Russia is suspended.
+
+**A match** is worked out from the two strengths, not played through the match engine: one goal of supremacy per 225 points, 100 points for home advantage (hosts at their own tournament too), about 2.5 goals in an even game. Knockout ties go to extra time and penalties; two-legged ties count aggregate goals (no away goals).
+
+**The competitions.**
+- **2026/27 is real** (Wikipedia):
+  - the Nations League's four leagues and their groups;
+  - Euro 2028 qualifying: the real groups, with the Nations League quarter-finalists placed once the quarter-finals are played. If the game's quarter-finalists differ from the real ones, each one already drawn into a group swaps places with a real one left out;
+  - AFCON 2027 qualifying.
+
+  A Start of Season save plays it all from September; a Live save keeps the real results to December. Real autumn 2027 dates move onto the game's windows.
+- **The game's cycle after that:**
+
+  | Competition | When | Format |
+  |---|---|---|
+  | Nations League | League phase September to November of even years; quarter-finals in March, finals in June | Leagues A–C of 4 groups of 4, D of 2 groups of 3; group winners of B, C and D go up, the bottom of A and B and the two worst fourth-placed teams of C go down; League A's top two reach two-legged quarter-finals, then semi-finals, a third-place match and a final |
+  | Euro qualifying | March to November the year before, play-offs in March | 12 groups of 4 or 5 (the Nations League quarter-finalists in the groups of 4); group winners and the 8 best runners-up qualify, up to 2 hosts get reserved places, and the rest play off in paths of four (semi-final and final) |
+  | Euros (2028, 2032…) | June to July | 24 teams in 6 groups; the top two and the 4 best third-placed teams reach the round of 16; no third-place match. Hosts: England, Ireland, Scotland and Wales in 2028, Italy and Turkey in 2032 |
+  | Copa América (2028, 2032…) | June to July | CONMEBOL's ten and CONCACAF's six strongest (standing in for the Gold Cup), 4 groups of 4, quarter-finals on; the USA host in 2028 |
+  | AFCON qualifying | September to November the year before (2027's: real, to March) | The 48 strongest of CAF in 12 groups of 4; the top two qualify; in a host's group, the host and the best of the rest |
+  | Africa Cup of Nations (2027, 2029…) | June to July | 24 teams in 6 groups, round of 16 with the 4 best third-placed teams, third-place match. Every two years in the summer is an assumption: CAF's plans after 2027 are unsettled |
+  | World Cup qualifying | UEFA as for the Euros (group winners qualify, the next best play off); CONMEBOL one group, two to three years; CAF, AFC, CONCACAF and OFC groups, best placed through | Places as in 2026: UEFA 16, CAF 9, AFC 8, CONMEBOL 6, CONCACAF 6, OFC 1, hosts included, plus 2 from a six-team play-off in March of the World Cup year |
+  | World Cup (2030, 2034…) | June to July | 48 teams, 12 groups, the top two and 8 best third-placed teams reach the round of 32, third-place match. 2030: Morocco, Portugal and Spain host, Argentina, Paraguay and Uruguay qualify too; 2034: Saudi Arabia. Later hosts the game picks |
+
+  Draws use pots by rating, hosts first; at the World Cup no group has two teams from one confederation (two from UEFA).
+- **Windows:** two match days (Thursday and Sunday) around each free Saturday in September, October, November and March, and one in early June.
+
+**Players.**
+- **Call-ups:** 23 for a window, 26 for a tournament. That's three keepers and the best of the rest by rating, with enough defenders, midfielders and forwards; injured players stay home. A nation's code from FotMob (Antigua, Lebanon, St Lucia) is matched to FIFA's.
+- **When they're away:** players join on the Monday of a window, three days before its first match, or ten days before a tournament, and miss their clubs' matches until the day after their last game. Only the Championship's and LaLiga2's Tuesday rounds and Spain's June play-offs play on in a window, as they really do.
+- **Tournaments:** players stay as long as their team is in, then take three weeks' holiday.
+- **In a match:** a 4-3-3 of the best available, three to five substitutes, goals shared by position and finishing (some to players outside the game). Players lose condition and add match load. They can get hurt like at their clubs, about 19 injuries per 1,000 caps; an injured player goes back to his club.
+- **Record:** caps, goals and tournaments won in this save, on the player page.
+
+**Where to see it:** the International screen (groups, rounds, fixtures and results with scorers, the world rankings, past winners, your internationals). The inbox tells you who is called up.

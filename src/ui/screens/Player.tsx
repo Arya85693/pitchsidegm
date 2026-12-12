@@ -138,6 +138,9 @@ export function PlayerScreen() {
               <dt className="text-muted">Condition</dt><dd className="num text-right">{p.condition}%</dd>
               {p.sharpness !== undefined && <><dt className="text-muted" title="Short of games after a long injury: back to 100% with match minutes">Match sharpness</dt><dd className="num text-right text-warn">{Math.floor(p.sharpness)}%</dd></>}
               <dt className="text-muted">Morale</dt><dd className="num text-right">{p.morale}</dd>
+              {p.away && p.away.until > world.meta.date && <><dt className="text-muted">{p.away.holiday ? "On holiday" : `With ${world.intl?.nations[p.away.nation]?.name ?? p.away.nation}`}</dt><dd className="num text-right text-warn">back {formatDay(p.away.until)}</dd></>}
+              {p.intl && <><dt className="text-muted" title="For his country in this save">Caps · goals</dt><dd className="num text-right"><Link to="/international" className="hover:text-accent">{p.intl.caps} · {p.intl.goals}</Link></dd></>}
+              {p.intl?.honours?.length ? <><dt className="text-muted">Won</dt><dd className="text-right">{p.intl.honours.join(", ")}</dd></> : null}
             </dl>
             )}
           </Panel>

@@ -53,6 +53,8 @@ export interface UserLineup {
 
 export interface GameWorld {
   meta: SaveMeta;
+  /** National teams and their competitions (international.ts). */
+  intl?: import("./international").IntlState;
   /** The user's applications and the clubs that came to him (careers.ts). */
   jobLeads?: import("./careers").JobLead[];
   leagues: League[];
