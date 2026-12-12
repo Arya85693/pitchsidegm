@@ -111,6 +111,9 @@ AGE_VALUE_ADJ = {a: float({16: -10.2, 17: -9.2, 18: -8.2, 19: -6.7, 20: -5.2, 21
 GK_VALUE_BONUS = 1.2
 # Keepers peak and decline about three years after outfield players (aging research).
 GK_AGE_OFFSET = 3
+# A keeper's price is not a bet on growth the way a young outfield player's is: his youth markdown
+# is at most this. (Joan García at 25 lost 3.75 points, read as a 22-year-old.)
+GK_MIN_AGE_ADJ = -1.0
 # Second-tier market values are depressed relative to ability (less visibility, fewer buyers),
 # so second-tier players get points added to their value level. Top tiers: 0.
 LEAGUE_VALUE_BONUS = {"eng2": 2.1, "esp2": 4.9, "ger2": 4.5, "ita2": 4.0, "fra2": 3.0}
@@ -357,6 +360,8 @@ def value_level(value_eur: float, age: int, league_id: str, position: str = "",
     age_adj = AGE_VALUE_ADJ[min(max(age, 16), 38)]
     if age_adj < 0:
         age_adj *= youth_discount_share(age, p_level)
+    if position == "GK":
+        age_adj = max(age_adj, GK_MIN_AGE_ADJ)
     gk = GK_VALUE_BONUS if position == "GK" else 0.0
     return level + age_adj + gk + LEAGUE_VALUE_BONUS.get(league_id, 0.0)
 
@@ -377,9 +382,11 @@ def perf_level(rating: float | None, minutes: float, league_id: str) -> float | 
 # How much FotMob's rating says about a player's quality, by position: its correlation with
 # market value among 1,406 top-flight players with 900+ minutes was ST 0.55, W 0.51, AM 0.50,
 # DM/CM 0.50, CB 0.40, FB 0.40, GK 0.15. The rating's weight is scaled by (corr / 0.55)^2, so a
-# high-rated wing-back or centre-back moves less than a high-rated striker. Keepers are floored
-# at 0.3 because their market values are a weak guide too.
-PERF_TRUST = {"ST": 1.0, "W": 0.86, "AM": 0.83, "MID": 0.83, "FB": 0.53, "CB": 0.53, "GK": 0.3}
+# high-rated wing-back or centre-back moves less than a high-rated striker. Keepers count fully:
+# the low correlation says their market values are a poor guide, not their ratings, and at 0.3 the
+# price carried 85% of a keeper's level (Raya and Joan García, the two best performers, sat 7th
+# and 13th behind keepers lifted by the old-age markup).
+PERF_TRUST = {"ST": 1.0, "W": 0.86, "AM": 0.83, "MID": 0.83, "FB": 0.53, "CB": 0.53, "GK": 1.0}
 PERF_TRUST_GROUP = {"GK": "GK", "CB": "CB", "RB": "FB", "LB": "FB", "RWB": "FB", "LWB": "FB",
                     "DM": "MID", "CM": "MID", "AM": "AM", "RM": "W", "LM": "W", "RW": "W", "LW": "W",
                     "ST": "ST"}
