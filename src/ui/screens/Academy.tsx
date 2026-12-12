@@ -2,7 +2,7 @@
  * The youth academy: the academy's rating and real graduates, and the user's prospects (15 to 20),
  * who can be promoted to the first team or let go.
  */
-import { ACADEMY_TUNING, DUAL_MIN_AGE, academyRating, lastAgeFor, prospectsOf } from "../../engine/academy";
+import { ACADEMY_TUNING, DUAL_MIN_AGE, academyLimit, academyOverflow, academyRating, lastAgeFor, prospectsOf } from "../../engine/academy";
 import { DEVELOPMENT_TUNING } from "../../engine/development";
 import type { Club, Player } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
@@ -78,6 +78,7 @@ export function AcademyScreen() {
   const prospects = prospectsOf(world, club.id).sort((a, b) => age(world, b) - age(world, a) || b.potential - a.potential);
   const squadSize = squad(world, club.id).filter((p) => !p.loanFrom).length;
   const full = squadSize >= DEVELOPMENT_TUNING.maxSquad;
+  const overflow = academyOverflow(world);
   // Show the outcome of the last academy action: the prospect is still here, was just promoted,
   // or has gone (deleted, or a free agent from this academy).
   const id = world.notice?.playerId ?? "";
@@ -92,10 +93,15 @@ export function AcademyScreen() {
       <div className="grid gap-5 lg:grid-cols-3">
         <Panel title={`Prospects (${prospects.length})`} className="lg:col-span-2">
           <p className="text-sm text-muted mb-3">
-            Prospects join at {ACADEMY_TUNING.intakeAge} and can stay until {last}. Promote them when they are ready:
+            Prospects join at {ACADEMY_TUNING.intakeAge} and can stay until {last}; the academy holds up to {academyLimit(club)}. Promote them when they are ready:
             they develop faster with first-team minutes. After their age-{last} season they join the first team if they are good
             enough (or go out on loan), otherwise they leave. Scouts' potential ranges narrow as they grow. First-team squad: {squadSize}/{DEVELOPMENT_TUNING.maxSquad}.
           </p>
+          {overflow && (
+            <p className="mb-3 text-sm font-semibold text-neg">
+              The academy has {overflow.count} players and room for {overflow.limit}. Promote or release {overflow.count - overflow.limit} to play on.
+            </p>
+          )}
           {notice && <p className={`mb-3 text-sm font-semibold ${notice.ok ? "text-pos" : "text-neg"}`}>{notice.text}</p>}
           {prospects.length === 0 ? <Empty>No prospects right now. A new intake joins every summer.</Empty> : (
             <div className="overflow-x-auto">

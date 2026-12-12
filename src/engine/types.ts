@@ -318,6 +318,8 @@ export interface Club {
   /** Financial rules: recent checks, allowances and restrictions (fairplay.ts). */
   fairPlay?: FairPlayState;
   source?: { fotmobId: number };
+  /** ClubElo rating when the snapshot was built (pipeline/europe.py), where the club was matched. */
+  elo?: number;
 }
 
 export interface League {
@@ -331,6 +333,8 @@ export interface League {
   europe: { ucl: number[]; uel: number[]; uecl: number[] };
   relegation: number[];   // table positions relegated (1-based)
   source?: { fotmobId: number };
+  /** Not played in the game: the clubs from countries outside it that only play in Europe (europe.ts). */
+  external?: boolean;
 }
 
 /** One team's side of a finished match. */
@@ -494,6 +498,28 @@ export interface WorldSnapshot {
   adjustments: Record<string, number>;
   /** Real academy players (pipeline/youth.py): academies start with these, then generated ones. */
   youth?: SnapshotYouth[];
+  /** This season's European competitions as they really stand (pipeline/europe.py). */
+  europe?: SnapshotEurope;
+}
+
+/** The real Champions League, Europa League and Conference League of the snapshot's season. */
+export interface SnapshotEurope {
+  season: string;
+  competitions: Partial<Record<"ucl" | "uel" | "uecl", {
+    clubs: string[];
+    fixtures: { round: number; date: string; homeId: string; awayId: string; result: { homeGoals: number; awayGoals: number } | null }[];
+  }>>;
+  /** UEFA's knockout calendar for the season: the Wednesday of each week (two per two-legged round), and the finals. */
+  calendar?: { playoff: string[]; r16: string[]; quarters: string[]; semis: string[]; finals: Record<"ucl" | "uel" | "uecl", string> };
+  /** Clubs from countries outside the game, playing only European football. */
+  others: {
+    id: string; fotmobId: number; name: string; shortName: string; badgeUrl: string; country: string | null; elo: number | null; entered: string;
+    colors?: { primary: string; secondary: string }; stadium?: string | null; capacity?: number | null;
+  }[];
+  /** Their real squads, rated on the game's scale (pipeline/build_world.py place_guests). */
+  players?: SnapshotPlayer[];
+  /** The Super Cup at the start of the season: last season's Champions League and Europa League winners. */
+  superCup?: { homeId: string; awayId: string; date: string; result?: { homeGoals: number; awayGoals: number } | null };
 }
 
 export interface SnapshotYouth {

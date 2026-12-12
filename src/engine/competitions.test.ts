@@ -3,13 +3,19 @@ import {
   advanceCompetitions, competitionsComplete, createPlayoff, createSeasonCompetitions, leaguePhaseTable,
   resolveTie, type CompWorld,
 } from "./competitions";
+import type { Entrants } from "./europe";
 import { createRng, hashSeed, int } from "./rng";
 import { newGame } from "./season";
 import { syntheticSnapshot } from "./testing/synthetic";
 
 function world(): CompWorld {
   const snap = syntheticSnapshot(2, 20, 4);
-  return newGame(snap, { userClubId: snap.leagues[0].clubIds[0], startMode: "season-start", seed: 4 });
+  const w: CompWorld = newGame(snap, { userClubId: snap.leagues[0].clubIds[0], startMode: "season-start", seed: 4 });
+  // The tests make the season's competitions themselves.
+  const leagues = new Set(w.leagues.map((l) => l.id));
+  w.fixtures = w.fixtures.filter((f) => leagues.has(f.competitionId));
+  w.competitions = [];
+  return w;
 }
 
 /** Give every unplayed fixture up to `date` a deterministic score (no match engine needed). */
@@ -21,8 +27,9 @@ function playTo(w: CompWorld, date: string): void {
   }
 }
 
-function europeEntrants(w: CompWorld): string[] {
-  return w.leagues.flatMap((l) => [...l.clubIds].sort((a, b) => w.clubs[b].reputation - w.clubs[a].reputation).slice(0, 10));
+function europeEntrants(w: CompWorld): Entrants {
+  const ucl = w.leagues.flatMap((l) => [...l.clubIds].sort((a, b) => w.clubs[b].reputation - w.clubs[a].reputation).slice(0, 10));
+  return { ucl, uel: [], uecl: [] };
 }
 
 /** Run the season day by day until every competition has a winner. */

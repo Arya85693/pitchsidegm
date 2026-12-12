@@ -39,6 +39,10 @@ export const VALUE_MODEL = {
   leaguePrice: {
     eng1: 2.43, ita1: 1.57, fra1: 1.38, ger1: 1.38, esp1: 1.12,
     eng2: 1.17, fra2: 0.65, ita2: 0.6, esp2: 0.52, ger2: 0.48,
+    // Fitted the same way (median real value over the model's) on the 2026/27 squads.
+    tur1: 1.24, ned1: 1.11, por1: 1.11, bel1: 0.9,
+    // Clubs from outside the game's leagues (Celtic, Salzburg, Slavia...).
+    eur: 0.66,
   } as Record<string, number>,
 };
 

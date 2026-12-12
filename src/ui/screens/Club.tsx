@@ -16,7 +16,9 @@ export function ClubScreen() {
   if (!club) return <Empty>Club not found.</Empty>;
   const league = world.leagues.find((l) => l.id === club.leagueId);
   const players = squad(world, club.id);
-  const position = league ? table(world, league.id).findIndex((r) => r.clubId === club.id) + 1 : 0;
+  // A club from outside the game's leagues plays only in Europe: no table, no manager on record.
+  const guest = !!league?.external;
+  const position = league && !guest ? table(world, league.id).findIndex((r) => r.clubId === club.id) + 1 : 0;
   const squadValue = players.reduce((s, p) => s + p.value, 0);
   const wages = players.reduce((s, p) => s + p.contract.wage, 0);
   const results = world.fixtures.filter((f) => f.result && (f.homeId === club.id || f.awayId === club.id)).slice(-6).reverse();
@@ -28,12 +30,12 @@ export function ClubScreen() {
         <div className="flex flex-wrap items-center gap-5 p-5">
           <ClubBadge club={club} size={88} />
           <div className="min-w-0">
-            <p className="label">{league?.name}</p>
+            <p className="label">{guest ? `${club.country} · European football only` : league?.name}</p>
             <h1 className="text-5xl leading-none">{club.name}</h1>
             <p className="text-muted mt-1">
               {club.stadium ?? "Stadium unknown"}
               {club.capacity ? ` · ${club.capacity.toLocaleString()} seats` : ""}
-              {club.id === world.meta.userClubId ? " · Manager: You" : club.managerName ? ` · Manager: ${club.managerName}` : world.managers ? " · Caretaker in charge" : ""}
+              {club.id === world.meta.userClubId ? " · Manager: You" : club.managerName ? ` · Manager: ${club.managerName}` : world.managers && !guest ? " · Caretaker in charge" : ""}
             </p>
           </div>
           <dl className="ml-auto grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-1 text-right">
@@ -64,7 +66,7 @@ export function ClubScreen() {
           </table>
         </Panel>
         <div className="grid gap-5 content-start">
-          <ManagerPanel club={club} />
+          {!guest && <ManagerPanel club={club} />}
           <Panel title="Form"><FormDots results={clubForm(world, club.id, 6)} /></Panel>
           <Panel title="Recent results">
             {results.length === 0 ? <Empty>No matches yet.</Empty> : (

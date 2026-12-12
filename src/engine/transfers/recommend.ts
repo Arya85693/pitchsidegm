@@ -28,6 +28,7 @@ import { leagueTable } from "../season";
 import type { Club, Player, Position } from "../types";
 import type { GameWorld } from "../world";
 import { negotiationTerms, seasonEndYear, termsCache, windowStatus } from "./market";
+import { isExternalClub } from "../world";
 
 export const RECOMMEND_TUNING = {
   /** Injured players out this many days or more don't count as cover. */
@@ -207,7 +208,7 @@ function computeNorms(world: GameWorld): Norms {
   const gaps = Object.fromEntries(UNITS.map((u) => [u, [] as number[]])) as Record<Unit, number[]>;
   for (const club of Object.values(world.clubs)) {
     const squad = byClub.get(club.id);
-    if (!squad || squad.length < 15) continue;
+    if (!squad || squad.length < 15 || isExternalClub(world, club.id)) continue;
     const s = shapeOf(world, club, squad);
     for (const u of UNITS) if (s.units[u].starters) gaps[u].push(s.level - s.units[u].weakest);
   }

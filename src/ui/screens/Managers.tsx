@@ -12,6 +12,7 @@ import type { Club } from "../../engine/types";
 import type { GameWorld } from "../../engine/world";
 import { useGame, useWorld } from "../../game/GameContext";
 import { Bar, ClubBadge, Empty, PageTitle, Panel } from "../components/bits";
+import { playedLeagues } from "../../engine/world";
 
 function age(world: GameWorld, m: Manager): string {
   return m.birthDate ? String(ageOn(m.birthDate, world.meta.date)) : "–";
@@ -61,7 +62,7 @@ export function ManagersScreen() {
         ))}
         {tab === "jobs" && (
           <select className="ml-auto rounded-md bg-raised border border-line-strong px-2 py-1.5 text-sm" value={league} onChange={(e) => setLeague(e.target.value)}>
-            {world.leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            {playedLeagues(world).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
         )}
       </div>

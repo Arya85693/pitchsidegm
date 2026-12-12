@@ -45,6 +45,7 @@ import { moveClub } from "./pyramid";
 import { createRng, hashSeed, next } from "./rng";
 import type { Club, FairPlayCheck, FairPlayState, League, Restriction } from "./types";
 import type { GameWorld, SeasonRecord } from "./world";
+import { isExternalClub, playedLeagues } from "./world";
 
 const M = 1_000_000;
 
@@ -201,7 +202,7 @@ export function fairPlayReview(world: GameWorld, record: SeasonRecord): FairPlay
   const nextSeason = seasonName(year + 1);
   const out: FairPlayCheck[] = [];
 
-  for (const league of world.leagues) {
+  for (const league of playedLeagues(world)) {
     const table = record.tables[league.id] ?? [];
     for (const row of table) {
       const club = world.clubs[row.clubId];
@@ -223,6 +224,7 @@ export function fairPlayReview(world: GameWorld, record: SeasonRecord): FairPlay
     }
   }
   for (const club of Object.values(world.clubs)) {
+    if (isExternalClub(world, club.id)) continue;
     gamble(world, club, record, nextSeason);
     mustSell(world, club);
   }

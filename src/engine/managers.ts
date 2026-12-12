@@ -25,6 +25,7 @@ import { ageOn, overall } from "./ratings";
 import { createRng, hashSeed, int, next, normal, pick, type Rng } from "./rng";
 import type { Club, Fixture, Formation, Player, Tactics } from "./types";
 import type { GameWorld } from "./world";
+import { playedLeagues } from "./world";
 
 export interface ManagerStyle {
   formation: Formation;
@@ -226,6 +227,8 @@ export function initManagers(world: GameWorld): void {
     const m: Manager = data
       ? { ...structuredClone(data), clubId: null, since: null }
       : generateManager(world, rng, club.country, club.reputation);
+    // No record of him: a made-up career, but the real coach's name where FotMob gives it.
+    if (!data && club.managerName && club.managerName !== "You") m.name = club.managerName;
     const open = [...m.career].reverse().find((s) => s.clubId === club.id && !s.to);
     m.clubId = club.id;
     m.since = open?.from && open.from <= date ? open.from : date;
@@ -462,7 +465,7 @@ export function setExpectations(world: GameWorld): void {
     const top = list.sort((a, b) => b - a).slice(0, 14);
     strength.set(id, top.reduce((s, x) => s + x, 0) / Math.max(1, top.length));
   }
-  for (const league of world.leagues) {
+  for (const league of playedLeagues(world)) {
     const ranked = [...league.clubIds].sort((a, b) => (strength.get(b) ?? 0) - (strength.get(a) ?? 0));
     ranked.forEach((id, i) => {
       const club = world.clubs[id];
@@ -531,7 +534,7 @@ export function boardDay(world: GameWorld, date: string): void {
   refreshUserPull(world);
   if (weekday(date) !== 1) return;
   const user = world.meta.userClubId;
-  for (const league of world.leagues) {
+  for (const league of playedLeagues(world)) {
     const table = tableFor(world, league.id);
     const n = table.length;
     table.forEach((row, i) => {
@@ -552,7 +555,7 @@ export function boardSummer(world: GameWorld, finalTables: Record<string, { club
   if (!world.managers) return;
   const t = MANAGER_TUNING;
   const date = world.meta.date;
-  for (const league of world.leagues) {
+  for (const league of playedLeagues(world)) {
     const table = finalTables[league.id] ?? [];
     const n = table.length;
     table.forEach((row, i) => {
@@ -860,7 +863,7 @@ export function jobOffers(world: GameWorld, leftId: string): string[] {
   if (!m) return [];
   const rng = createRng(hashSeed(world.meta.seed, "offers", world.meta.date));
   const posOf = new Map<string, { pos: number; n: number }>();
-  for (const l of world.leagues) tableFor(world, l.id).forEach((r, i, all) => posOf.set(r.clubId, { pos: i + 1, n: all.length }));
+  for (const l of playedLeagues(world)) tableFor(world, l.id).forEach((r, i, all) => posOf.set(r.clubId, { pos: i + 1, n: all.length }));
   const scored = Object.values(world.clubs)
     .filter((c) => c.id !== leftId && posOf.has(c.id) && c.reputation <= m.reputation + t.offersAbove && c.reputation >= m.reputation - t.offersBelow)
     .map((c) => {

@@ -8,7 +8,7 @@
 
 ## 1. What PitchsideGM is
 
-PitchsideGM is a free soccer management game that runs in a web browser. You take charge of a real club from one of Europe's top five leagues. You manage the squad, pick the team, set tactics, buy and sell players, and try to build a dynasty, one season after another.
+PitchsideGM is a free soccer management game that runs in a web browser. You take charge of a real club from one of Europe's top five leagues (or their second divisions, or the Dutch, Portuguese, Turkish and Belgian top flights). You manage the squad, pick the team, set tactics, buy and sell players, and try to build a dynasty, one season after another.
 
 It belongs to the same genre as Basketball GM (a fast, browser-based management sim), but it is written from scratch for soccer and has its own design.
 
@@ -313,6 +313,9 @@ Each phase ends with a check that has to pass ("Done when"), a detailed report i
 | 2026-12-10 | FotMob public pages instead of Transfermarkt | Transfermarkt and FotMob's API block automated requests; the public pages have everything we need |
 | 2026-12-11 | The game writes its own rumours instead of reading them from RSS | Rumours that fit the save's own world (who would really go where) and don't depend on outside feeds |
 | 2026-12-11 | Real sanctions never hit the user's club, and real news only applies in the season it happened | A user who followed the rules shouldn't pay for what the real club did; the game's own financial rules judge your club |
+| 2026-12-11 | Netherlands, Portugal, Turkey and Belgium added as playable top flights, without promotion or relegation | Their clubs fill much of the real European competitions; no second tiers to keep the data fetch and the world size down |
+| 2026-12-11 | Clubs from other countries in Europe are real clubs with their real squads, set at their ClubElo strength, and play only European football | Full 36-club competitions with real clubs and players, without making whole leagues playable |
+| 2026-12-11 | Ratings for the four new leagues are tied to the big five by FIFA 23's rank of each league's players and ClubElo, not by their own stats alone | Stats in weaker leagues flatter players; the same ruler keeps a 75 in Portugal equal to a 75 in England |
 
 ---
 
@@ -326,7 +329,8 @@ npm run build        # production build (what Vercel will run)
 
 # Data pipeline (Python 3.13)
 pip install -r pipeline/requirements.txt
-python pipeline/build_world.py     # see the Phase 1 report for every step
+python pipeline/fetch.py all       # the big five (--second-tier, --other-top for the rest; europe for UEFA)
+python pipeline/build_world.py --with-second-tier     # see the Phase 1 report for every step
 python -m pytest pipeline/tests
 ```
 
@@ -376,3 +380,4 @@ python -m pytest pipeline/tests
 | Update | ✅ Done: real-world sanctions (points, transfer bans, fines) at your own club are reported but never applied, and real news from an earlier season than the save is skipped | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: the game writes its own transfer rumours (links, exits, contract talk from reliable, national and tabloid sources; reliable links usually come true) that lift, knock, unsettle or don't touch a player by his personality, in a Rumours section of the news; clubs bid for your players whether or not they're listed, with long-shot bids opening low | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: a Calendar tab: a month at a time with every match of yours in every competition, results, transfer windows and deadline days, and "play to this day" (your matches on the way are quick-simmed); Continue and its menu stay | — |
+| Update | ✅ Done: the Eredivisie, Liga Portugal, Süper Lig and Pro League as playable leagues with their cups; the Champions League, Europa League and Conference League in the real 36-club format (league phase, play-offs, knockouts, real places by country, holders' places) with 51 real clubs from the rest of Europe and their real squads, rated on the same scale; the UEFA Super Cup (Champions League winners v Europa League winners); the first season keeps the real draw and dates; your academy can't go over its limit without you promoting or releasing players | [How the world works](docs/How%20the%20World%20Works.md) |

@@ -13,6 +13,7 @@ import { useGame, useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty, FitChip, PageTitle, PlayerLink, PosTag, Rating } from "../components/bits";
 import { systemFit } from "../../engine/managers";
 import { money } from "../lib/format";
+import { playedLeagues } from "../../engine/world";
 
 const EXAMPLES = [
   "fast left back under 23 under €25M",
@@ -37,7 +38,7 @@ export function ScoutScreen() {
 
   const players = useMemo(() => Object.values(world.players), [world.players]);
   const parsed = useMemo(
-    () => (query ? parseQuery(query, { leagues: world.leagues, players, seasonEndYear: seasonStartYear(world.meta.season) + 1 }) : null),
+    () => (query ? parseQuery(query, { leagues: playedLeagues(world), players, seasonEndYear: seasonStartYear(world.meta.season) + 1 }) : null),
     [query, world.leagues, world.meta.season, players],
   );
 

@@ -41,7 +41,15 @@ GROUP = {"GK": "GK", "RB": "DEF", "CB": "DEF", "LB": "DEF", "RWB": "DEF", "LWB":
 # League strength, in rating points added to the performance signal.
 LEAGUE_PERF_BONUS = {"eng1": 2.5, "esp1": 1.5, "ger1": 0.5, "ita1": 0.5, "fra1": -1.0,
                      # Second tiers (Phase 12): a 7.0 there is worth much less than a 7.0 in the top flight.
-                     "eng2": -6.5, "esp2": -9.5, "ger2": -9.5, "ita2": -9.5, "fra2": -9.5}
+                     "eng2": -6.5, "esp2": -9.5, "ger2": -9.5, "ita2": -9.5, "fra2": -9.5,
+                     # The four other leagues: fitted so each league's clubs sit on the line from ClubElo
+                     # to squad level that the ten leagues follow, and their best players' spread
+                     # (1st, 5th... 200th best) is FIFA 23's against Ligue 1's.
+                     "ned1": -2.0, "por1": -4.0, "tur1": -2.0, "bel1": 0.0}
+# Match ratings in the Eredivisie say less about quality (its dominant clubs' players rate high in
+# lopsided games): they count this share of their usual weight (same fit).
+# The guest clubs (rest of Europe) the same: their leagues' dominant clubs win most games easily.
+LEAGUE_PERF_TRUST = {"ned1": 0.45, "eur": 0.45}
 PERF_AMPLITUDE = 15.0
 # Share of the team's rating lift taken out of each player's FotMob rating (see build_world).
 TEAM_RATING_SHARE = 0.30     # half of the 0.06-per-0.1 effect measured on outfield players
@@ -91,7 +99,8 @@ def rating_spreads(by_position: dict[str, list[float]]) -> dict[str, float]:
 # league-wide settings are fitted; no player is copied. The price gap stays in the game's market
 # values (src/engine/value.ts leaguePrice), just not in the ratings.
 LEAGUE_VALUE_DEFLATOR = {"eng1": 2.03, "esp1": 0.95, "ger1": 1.22, "ita1": 1.25, "fra1": 1.19,
-                         "eng2": 1.25, "esp2": 1.0, "ger2": 1.0, "ita2": 1.0, "fra2": 1.0}
+                         "eng2": 1.25, "esp2": 1.0, "ger2": 1.0, "ita2": 1.0, "fra2": 1.0,
+                         "tur1": 1.3}  # Süper Lig values run high for the quality (same fit as the bonus)
 # Market value -> level, by age: young players' values include future growth (marked down),
 # older players' values are depressed by resale and contract length (marked up). Fitted with the
 # league and keeper terms against the EA FC 27 launch ratings (season-start set, 2,737 players).
@@ -407,7 +416,7 @@ def with_europe(p_level: float | None, minutes: float, europe: list[tuple[int, f
 
 
 def blend_level(v_level: float, p_level: float | None, minutes: float, position: str = "ST",
-                age: int = 27) -> float:
+                age: int = 27, perf_league: str = "") -> float:
     """Trust performance more with more minutes (up to ~0.45 of the level over a full season for a
     striker) and less at positions where the rating says less about quality (PERF_TRUST).
 
@@ -419,6 +428,7 @@ def blend_level(v_level: float, p_level: float | None, minutes: float, position:
     trust = PERF_TRUST[PERF_TRUST_GROUP.get(position, "MID")]
     if age <= YOUNG_AGE:
         trust = min(1.0, trust * YOUNG_PERF_TRUST)
+    trust *= LEAGUE_PERF_TRUST.get(perf_league, 1.0)
     w = 0.6 * minutes / (minutes + 900) * trust
     return (1 - w) * v_level + w * p_level
 
@@ -828,11 +838,15 @@ def longevity(age: int, position: str, minutes: float, key: str) -> float:
 # Fitted (grid search, log error) against 19 reported club wage bills, 9 reported star wages and
 # the per-league targets for a 72-rated regular; see the Phase 1 report.
 WAGE_AT_72 = {"eng1": 36_000, "esp1": 25_000, "ger1": 25_000, "ita1": 21_000, "fra1": 16_000,
-              "eng2": 18_000, "esp2": 7_000, "ger2": 9_000, "ita2": 7_000, "fra2": 6_000}
+              "eng2": 18_000, "esp2": 7_000, "ger2": 9_000, "ita2": 7_000, "fra2": 6_000,
+              # Eredivisie average salary about EUR 280k a year; Turkish wages are about 88% of revenue.
+              "ned1": 9_000, "por1": 8_000, "tur1": 14_000, "bel1": 7_000,
+              "eur": 6_000}  # the guest clubs from the rest of Europe (Celtic to Lincoln Red Imps)
 ELITE_WAGE_AT_72 = 80_000          # what the very richest clubs pay a 72, whatever the league
 ELITE_FROM, ELITE_FULL = 70, 88    # reputation where the elite pay scale starts / fully applies
 WAGE_FLOOR = {"eng1": 15_000, "esp1": 8_000, "ger1": 9_000, "ita1": 7_000, "fra1": 7_000,
-              "eng2": 3_000, "esp2": 1_500, "ger2": 2_000, "ita2": 1_500, "fra2": 1_500}
+              "eng2": 3_000, "esp2": 1_500, "ger2": 2_000, "ita2": 1_500, "fra2": 1_500,
+              "ned1": 2_500, "por1": 1_500, "tur1": 3_000, "bel1": 2_000, "eur": 800}
 WAGE_CAP = 650_000
 
 

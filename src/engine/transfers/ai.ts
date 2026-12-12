@@ -43,6 +43,7 @@ import { isFirstTeam, marketContext, sellerTerms, type MarketContext } from "./p
 import { askingPrice, contractYears, refusesToJoin, startersByGroup, wageDemand } from "./pricing";
 import { agreedFee, buyerLimit, releaseClauseOf, stance } from "./negotiation";
 import { RUMOUR_TUNING, rumouredTargets } from "../rumours";
+import { isExternalClub } from "../world";
 
 export const AI_TUNING = {
   /** Chance a computer club looks at the market on a given window day. */
@@ -309,7 +310,7 @@ export function marketDay(world: GameWorld, date: string): MarketDayReport {
     return true;
   };
 
-  const clubs = Object.values(world.clubs).filter((c) => c.id !== user);
+  const clubs = Object.values(world.clubs).filter((c) => c.id !== user && !isExternalClub(world, c.id));
   const ovrOf = (p: Player) => cache.ovr.get(p.id) ?? overall(p);
   const norms = groupNorms(clubs.map((c) => groupShape(cache.squads.get(c.id) ?? [], c.tactics.formation, ovrOf)));
   // Shuffle so the same clubs don't always move first.
@@ -513,6 +514,7 @@ function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng
   const user = world.meta.userClubId;
   const date = ctx.date;
   for (const club of Object.values(world.clubs)) {
+    if (isExternalClub(world, club.id)) continue;
     const squad = (cache.squads.get(club.id) ?? []).filter((p) => !p.loanFrom);
     if (club.id !== user) {
       for (const p of squad) if (p.transferStatus === "listed" || p.transferStatus === "loanListed") { p.transferStatus = "none"; p.statusReason = undefined; }
@@ -864,13 +866,13 @@ function addDaysIso(date: string, days: number): string {
 // Signings from abroad
 // ---------------------------------------------------------------------------
 
-let profileCache: { key: number; profiles: Record<string, Attributes>; pools: ReturnType<typeof namePools> } | null = null;
+let profileCache: { world: GameWorld; season: string; profiles: Record<string, Attributes>; pools: ReturnType<typeof namePools> } | null = null;
 
 function profilesFor(world: GameWorld) {
-  const key = world.meta.seed ^ Object.keys(world.players).length;
-  if (!profileCache || profileCache.key !== key) {
+  // Once a season per save: a few new players don't change what a position looks like.
+  if (!profileCache || profileCache.world !== world || profileCache.season !== world.meta.season) {
     const active = Object.values(world.players).filter((p) => !p.retired);
-    profileCache = { key, profiles: positionProfiles(active), pools: namePools(active) };
+    profileCache = { world, season: world.meta.season, profiles: positionProfiles(active), pools: namePools(active) };
   }
   return profileCache;
 }
@@ -889,34 +891,30 @@ function pickAllowed<T extends { p: Player; score: number }>(world: GameWorld, c
   return allowed.length ? allowed[Math.floor(next(rng) * allowed.length)] : null;
 }
 
-/** Create a player from a league outside the five and sign them. */
-export function signFromAbroad(world: GameWorld, club: Club, need: SquadNeed, rng: Rng, date: string): boolean {
-  // Athletic Club's Basque-only policy: no signings from abroad.
-  if (isAthletic(club)) return false;
+/**
+ * A made-up player at a given level: attributes shaped like real players in his position, a name
+ * from his country's pool. Not added to the world.
+ */
+export function generatePlayer(
+  world: GameWorld,
+  o: { position: Position; age: number; current: number; potential: number; value: number; nation: string; date: string; rng: Rng },
+): Player {
   const { profiles, pools } = profilesFor(world);
-  const position = need.positions ? need.positions[0] : pick(rng, GROUP_POSITIONS[need.group]);
-  const age = 20 + weightedIndex(rng, AI_TUNING.abroadAges);
-  // Players good enough to be bought from abroad top out around 83. A club only brings one
-  // in at about its own level, if he would start (or, when it is short of players, as cover).
-  const current = clampRating(Math.min(AI_TUNING.abroadMaxOverall, need.target + int(rng, -2, 2)));
-  if (!need.thin && current < need.weakest + 1) return false;
-  const potential = clampRating(Math.max(current, current + Math.round(Math.max(0, 25 - age) * 0.8 + normal(rng, 0, 1.5))));
-  // Clubs outside the big five sell for less than the same player would cost inside them.
-  const value = roundMoney(modelValue(current, age, potential, club.leagueId) * (0.55 + next(rng) * 0.3));
-  if (value > club.finances.transferBudget) return false;
-  const nations = AI_TUNING.abroadNations.filter((n) => pools.byNation[n]);
-  const nation = nations.length ? pick(rng, nations) : club.country;
+  const { position, age, current, potential, value, date, rng } = o;
+  const nation = pools.byNation[o.nation] ? o.nation : Object.keys(pools.byNation)[0];
   const pool = pools.byNation[nation] ?? Object.values(pools.byNation)[0];
-  const taken = new Set(Object.values(world.players).map((p) => p.name));
+  const taken = takenNames(world);
   const profile = profiles[position] ?? profiles.CM;
   const attrs = {} as Attributes;
   for (const k of ATTRIBUTE_KEYS) attrs[k] = clampRating(Math.round(current + profile[k] + normal(rng, 0, 4)));
   const drift = current - overallAt(attrs, position);
   if (drift) for (const k of ATTRIBUTE_KEYS) attrs[k] = clampRating(attrs[k] + drift);
   const year = Number(date.slice(0, 4)) - age;
-  const p: Player = {
+  const name = generatedName(nation, pool, taken, rng);
+  taken.add(name);
+  return {
     id: newId(world, "g"),
-    name: generatedName(nation, pool, taken, rng),
+    name,
     birthDate: `${year}-${String(int(rng, 1, 12)).padStart(2, "0")}-${String(int(rng, 1, 28)).padStart(2, "0")}`,
     nationality: nation,
     nationalityName: pool.name,
@@ -940,6 +938,37 @@ export function signFromAbroad(world: GameWorld, club: Club, need: SquadNeed, rn
     transferStatus: "none",
     stats: [],
   };
+}
+
+/** Names already used, kept for the save while its player count stays the same. */
+let takenCache: { world: GameWorld; date: string; names: Set<string> } | null = null;
+function takenNames(world: GameWorld): Set<string> {
+  // Names made here go into the set as they are made; it is rebuilt once a day for players who
+  // came some other way (a youth intake).
+  if (!takenCache || takenCache.world !== world || takenCache.date !== world.meta.date) {
+    takenCache = { world, date: world.meta.date, names: new Set(Object.values(world.players).map((p) => p.name)) };
+  }
+  return takenCache.names;
+}
+
+/** Create a player from a league outside the five and sign them. */
+export function signFromAbroad(world: GameWorld, club: Club, need: SquadNeed, rng: Rng, date: string): boolean {
+  // Athletic Club's Basque-only policy: no signings from abroad.
+  if (isAthletic(club)) return false;
+  const { pools } = profilesFor(world);
+  const position = need.positions ? need.positions[0] : pick(rng, GROUP_POSITIONS[need.group]);
+  const age = 20 + weightedIndex(rng, AI_TUNING.abroadAges);
+  // Players good enough to be bought from abroad top out around 83. A club only brings one
+  // in at about its own level, if he would start (or, when it is short of players, as cover).
+  const current = clampRating(Math.min(AI_TUNING.abroadMaxOverall, need.target + int(rng, -2, 2)));
+  if (!need.thin && current < need.weakest + 1) return false;
+  const potential = clampRating(Math.max(current, current + Math.round(Math.max(0, 25 - age) * 0.8 + normal(rng, 0, 1.5))));
+  // Clubs outside the big five sell for less than the same player would cost inside them.
+  const value = roundMoney(modelValue(current, age, potential, club.leagueId) * (0.55 + next(rng) * 0.3));
+  if (value > club.finances.transferBudget) return false;
+  const nations = AI_TUNING.abroadNations.filter((n) => pools.byNation[n]);
+  const nation = nations.length ? pick(rng, nations) : club.country;
+  const p = generatePlayer(world, { position, age, current, potential, value, nation, date, rng });
   if (signingBlock(world, club, p) || wouldBeLeftOut(world, club, p)) return false;
   world.players[p.id] = p;
   const wage = wageDemand(p, club, date, null);

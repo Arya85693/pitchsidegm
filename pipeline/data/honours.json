@@ -2676,6 +2676,11 @@
    "season": "2024-25",
    "winner": "Paris Saint-Germain",
    "country": "France"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Paris Saint-Germain",
+   "country": "France"
   }
  ],
  "uefa_cup": [
@@ -2947,6 +2952,11 @@
   {
    "season": "2024-25",
    "winner": "Tottenham Hotspur",
+   "country": "England"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Aston Villa",
    "country": "England"
   }
  ],
@@ -3235,6 +3245,1703 @@
    "season": "2024-25",
    "winner": "Chelsea",
    "country": "England"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Crystal Palace",
+   "country": "England"
+  }
+ ],
+ "netherlands_league": [
+  {
+   "season": "1888-89",
+   "winner": "VV Concordia"
+  },
+  {
+   "season": "1889-90",
+   "winner": "HFC"
+  },
+  {
+   "season": "1890-91",
+   "winner": "HVV"
+  },
+  {
+   "season": "1891-92",
+   "winner": "RAP"
+  },
+  {
+   "season": "1892-93",
+   "winner": "HFC"
+  },
+  {
+   "season": "1893-94",
+   "winner": "RAP"
+  },
+  {
+   "season": "1894-95",
+   "winner": "HFC"
+  },
+  {
+   "season": "1895-96",
+   "winner": "HVV"
+  },
+  {
+   "season": "1896-97",
+   "winner": "RAP"
+  },
+  {
+   "season": "1897-98",
+   "winner": "RAP"
+  },
+  {
+   "season": "1898-99",
+   "winner": "RAP"
+  },
+  {
+   "season": "1899-00",
+   "winner": "HVV"
+  },
+  {
+   "season": "1900-01",
+   "winner": "HVV"
+  },
+  {
+   "season": "1901-02",
+   "winner": "HVV"
+  },
+  {
+   "season": "1902-03",
+   "winner": "HVV"
+  },
+  {
+   "season": "1903-04",
+   "winner": "HBS Craeyenhout"
+  },
+  {
+   "season": "1904-05",
+   "winner": "HVV"
+  },
+  {
+   "season": "1905-06",
+   "winner": "HBS Craeyenhout"
+  },
+  {
+   "season": "1906-07",
+   "winner": "HVV"
+  },
+  {
+   "season": "1907-08",
+   "winner": "Quick Den Haag"
+  },
+  {
+   "season": "1908-09",
+   "winner": "Sparta"
+  },
+  {
+   "season": "1909-10",
+   "winner": "HVV"
+  },
+  {
+   "season": "1910-11",
+   "winner": "Sparta"
+  },
+  {
+   "season": "1911-12",
+   "winner": "Sparta"
+  },
+  {
+   "season": "1912-13",
+   "winner": "Sparta"
+  },
+  {
+   "season": "1913-14",
+   "winner": "HVV"
+  },
+  {
+   "season": "1914-15",
+   "winner": "Sparta"
+  },
+  {
+   "season": "1915-16",
+   "winner": "Willem II"
+  },
+  {
+   "season": "1916-17",
+   "winner": "Go Ahead"
+  },
+  {
+   "season": "1917-18",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1918-19",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1919-20",
+   "winner": "Be Quick 1887"
+  },
+  {
+   "season": "1920-21",
+   "winner": "NAC"
+  },
+  {
+   "season": "1921-22",
+   "winner": "Go Ahead"
+  },
+  {
+   "season": "1922-23",
+   "winner": "RCH"
+  },
+  {
+   "season": "1923-24",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1924-25",
+   "winner": "HBS Craeyenhout"
+  },
+  {
+   "season": "1925-26",
+   "winner": "SC Enschede"
+  },
+  {
+   "season": "1926-27",
+   "winner": "Heracles"
+  },
+  {
+   "season": "1927-28",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1928-29",
+   "winner": "PSV"
+  },
+  {
+   "season": "1929-30",
+   "winner": "Go Ahead"
+  },
+  {
+   "season": "1930-31",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1931-32",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1932-33",
+   "winner": "Go Ahead"
+  },
+  {
+   "season": "1933-34",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1934-35",
+   "winner": "PSV"
+  },
+  {
+   "season": "1935-36",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1936-37",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1937-38",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1938-39",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1939-40",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1940-41",
+   "winner": "Heracles"
+  },
+  {
+   "season": "1941-42",
+   "winner": "ADO"
+  },
+  {
+   "season": "1942-43",
+   "winner": "ADO"
+  },
+  {
+   "season": "1943-44",
+   "winner": "De Volewijckers"
+  },
+  {
+   "season": "1945-46",
+   "winner": "Haarlem"
+  },
+  {
+   "season": "1946-47",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1947-48",
+   "winner": "BVV Den Bosch"
+  },
+  {
+   "season": "1948-49",
+   "winner": "SVV"
+  },
+  {
+   "season": "1949-50",
+   "winner": "Limburgia"
+  },
+  {
+   "season": "1950-51",
+   "winner": "PSV"
+  },
+  {
+   "season": "1951-52",
+   "winner": "Willem II"
+  },
+  {
+   "season": "1952-53",
+   "winner": "RCH"
+  },
+  {
+   "season": "1953-54",
+   "winner": "FC Eindhoven"
+  },
+  {
+   "season": "1954-55",
+   "winner": "Willem II"
+  },
+  {
+   "season": "1955-56",
+   "winner": "Rapid JC"
+  },
+  {
+   "season": "1956-57",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1957-58",
+   "winner": "D.O.S."
+  },
+  {
+   "season": "1958-59",
+   "winner": "Sparta"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1962-63",
+   "winner": "PSV"
+  },
+  {
+   "season": "1963-64",
+   "winner": "DWS"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1974-75",
+   "winner": "PSV"
+  },
+  {
+   "season": "1975-76",
+   "winner": "PSV"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1977-78",
+   "winner": "PSV"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1980-81",
+   "winner": "AZ '67"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1985-86",
+   "winner": "PSV"
+  },
+  {
+   "season": "1986-87",
+   "winner": "PSV"
+  },
+  {
+   "season": "1987-88",
+   "winner": "PSV"
+  },
+  {
+   "season": "1988-89",
+   "winner": "PSV"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1990-91",
+   "winner": "PSV"
+  },
+  {
+   "season": "1991-92",
+   "winner": "PSV"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1996-97",
+   "winner": "PSV"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Ajax"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "1999-00",
+   "winner": "PSV"
+  },
+  {
+   "season": "2000-01",
+   "winner": "PSV"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Ajax"
+  },
+  {
+   "season": "2002-03",
+   "winner": "PSV"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Ajax"
+  },
+  {
+   "season": "2004-05",
+   "winner": "PSV"
+  },
+  {
+   "season": "2005-06",
+   "winner": "PSV"
+  },
+  {
+   "season": "2006-07",
+   "winner": "PSV"
+  },
+  {
+   "season": "2007-08",
+   "winner": "PSV"
+  },
+  {
+   "season": "2008-09",
+   "winner": "AZ"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Twente"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Ajax"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Ajax"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Ajax"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Ajax"
+  },
+  {
+   "season": "2014-15",
+   "winner": "PSV"
+  },
+  {
+   "season": "2015-16",
+   "winner": "PSV"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "2017-18",
+   "winner": "PSV"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Ajax"
+  },
+  {
+   "season": "2019-20",
+   "winner": "Competition abandoned due to the COVID-19 pandemic [ 3 ] [ 4 ]"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Ajax"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Ajax"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Feyenoord"
+  },
+  {
+   "season": "2023-24",
+   "winner": "PSV"
+  },
+  {
+   "season": "2024-25",
+   "winner": "PSV"
+  },
+  {
+   "season": "2025-26",
+   "winner": "PSV"
+  }
+ ],
+ "portugal_league": [
+  {
+   "season": "1934-35",
+   "winner": "Porto"
+  },
+  {
+   "season": "1935-36",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1936-37",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1937-38",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1938-39",
+   "winner": "Porto"
+  },
+  {
+   "season": "1939-40",
+   "winner": "Porto"
+  },
+  {
+   "season": "1940-41",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1941-42",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1942-43",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1943-44",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1944-45",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1945-46",
+   "winner": "Belenenses"
+  },
+  {
+   "season": "1946-47",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1947-48",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1948-49",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1949-50",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1950-51",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1951-52",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1952-53",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1953-54",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1954-55",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1955-56",
+   "winner": "Porto"
+  },
+  {
+   "season": "1956-57",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1957-58",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1958-59",
+   "winner": "Porto"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1962-63",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1963-64",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1977-78",
+   "winner": "Porto"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Porto"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Porto"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Porto"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1987-88",
+   "winner": "Porto"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Porto"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Porto"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Porto"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Benfica"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Porto"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Porto"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Porto"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Porto"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Boavista"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Porto"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Porto"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Benfica"
+  },
+  {
+   "season": "2005-06",
+   "winner": "Porto"
+  },
+  {
+   "season": "2006-07",
+   "winner": "Porto"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Porto"
+  },
+  {
+   "season": "2008-09",
+   "winner": "Porto"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Benfica"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Porto"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Porto"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Porto"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Benfica"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Benfica"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Benfica"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Benfica"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Porto"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Benfica"
+  },
+  {
+   "season": "2019-20",
+   "winner": "Porto"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Porto"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Benfica"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Sporting CP"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Porto"
+  }
+ ],
+ "turkey_league": [
+  {
+   "season": "1959",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "1962-63",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "1963-64",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Trabzonspor"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Trabzonspor"
+  },
+  {
+   "season": "1977-78",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Trabzonspor"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Trabzonspor"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Trabzonspor"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Trabzonspor"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "1987-88",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "2005-06",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "2006-07",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "2008-09",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Bursaspor"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Fenerbahçe"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "2019-20",
+   "winner": "İstanbul Başakşehir"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Beşiktaş"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Trabzonspor"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Galatasaray"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Galatasaray"
+  }
+ ],
+ "belgium_league": [
+  {
+   "season": "1895-96",
+   "winner": "FC Liégeois"
+  },
+  {
+   "season": "1896-97",
+   "winner": "Racing de Bruxelles"
+  },
+  {
+   "season": "1897-98",
+   "winner": "FC Liégeois"
+  },
+  {
+   "season": "1898-99",
+   "winner": "FC Liégeois"
+  },
+  {
+   "season": "1899-00",
+   "winner": "Racing de Bruxelles"
+  },
+  {
+   "season": "1900-01",
+   "winner": "Racing de Bruxelles"
+  },
+  {
+   "season": "1901-02",
+   "winner": "Racing de Bruxelles"
+  },
+  {
+   "season": "1902-03",
+   "winner": "Racing de Bruxelles"
+  },
+  {
+   "season": "1903-04",
+   "winner": "R Union Saint-Gilloise"
+  },
+  {
+   "season": "1904-05",
+   "winner": "R Union Saint-Gilloise"
+  },
+  {
+   "season": "1905-06",
+   "winner": "R Union Saint-Gilloise"
+  },
+  {
+   "season": "1906-07",
+   "winner": "R Union Saint-Gilloise"
+  },
+  {
+   "season": "1907-08",
+   "winner": "Racing de Bruxelles"
+  },
+  {
+   "season": "1908-09",
+   "winner": "R Union Saint-Gilloise"
+  },
+  {
+   "season": "1909-10",
+   "winner": "R Union Saint-Gilloise"
+  },
+  {
+   "season": "1910-11",
+   "winner": "CS Brugeois"
+  },
+  {
+   "season": "1911-12",
+   "winner": "Daring Club de Bruxelles"
+  },
+  {
+   "season": "1912-13",
+   "winner": "R Union Saint-Gilloise"
+  },
+  {
+   "season": "1913-14",
+   "winner": "Daring Club de Bruxelles"
+  },
+  {
+   "season": "1915-16",
+   "winner": "League suspended due to the First World War"
+  },
+  {
+   "season": "1919-20",
+   "winner": "FC Brugeois"
+  },
+  {
+   "season": "1920-21",
+   "winner": "Daring Club de Bruxelles SR"
+  },
+  {
+   "season": "1921-22",
+   "winner": "K Beerschot VAC"
+  },
+  {
+   "season": "1922-23",
+   "winner": "R Union Saint-Gilloise"
+  },
+  {
+   "season": "1923-24",
+   "winner": "K Beerschot VAC"
+  },
+  {
+   "season": "1924-25",
+   "winner": "K Beerschot VAC"
+  },
+  {
+   "season": "1925-26",
+   "winner": "K Beerschot VAC"
+  },
+  {
+   "season": "1926-27",
+   "winner": "RCS Brugeois"
+  },
+  {
+   "season": "1927-28",
+   "winner": "K Beerschot VAC"
+  },
+  {
+   "season": "1928-29",
+   "winner": "R Antwerp FC"
+  },
+  {
+   "season": "1929-30",
+   "winner": "RCS Brugeois"
+  },
+  {
+   "season": "1930-31",
+   "winner": "R Antwerp FC"
+  },
+  {
+   "season": "1931-32",
+   "winner": "K Liersche SK"
+  },
+  {
+   "season": "1932-33",
+   "winner": "R Union Saint-Gilloise"
+  },
+  {
+   "season": "1933-34",
+   "winner": "R Union Saint-Gilloise"
+  },
+  {
+   "season": "1934-35",
+   "winner": "R Union Saint-Gilloise"
+  },
+  {
+   "season": "1935-36",
+   "winner": "Daring Club de Bruxelles SR"
+  },
+  {
+   "season": "1936-37",
+   "winner": "Daring Club de Bruxelles SR"
+  },
+  {
+   "season": "1937-38",
+   "winner": "R Beerschot AC"
+  },
+  {
+   "season": "1938-39",
+   "winner": "R Beerschot AC"
+  },
+  {
+   "season": "1939-40",
+   "winner": "League suspended due to the Second World War"
+  },
+  {
+   "season": "1941-42",
+   "winner": "K Liersche SK"
+  },
+  {
+   "season": "1942-43",
+   "winner": "RFC Malinois"
+  },
+  {
+   "season": "1943-44",
+   "winner": "R Antwerp FC"
+  },
+  {
+   "season": "1944-45",
+   "winner": "League suspended due to the Second World War"
+  },
+  {
+   "season": "1945-46",
+   "winner": "RFC Malinois"
+  },
+  {
+   "season": "1946-47",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1947-48",
+   "winner": "RFC Malinois"
+  },
+  {
+   "season": "1948-49",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1949-50",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1950-51",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1951-52",
+   "winner": "RFC Liège"
+  },
+  {
+   "season": "1952-53",
+   "winner": "RFC Liège"
+  },
+  {
+   "season": "1953-54",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1954-55",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1955-56",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1956-57",
+   "winner": "R Antwerp FC"
+  },
+  {
+   "season": "1957-58",
+   "winner": "R Standard Liège"
+  },
+  {
+   "season": "1958-59",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1959-60",
+   "winner": "K Lierse SK"
+  },
+  {
+   "season": "1960-61",
+   "winner": "R Standard Liège"
+  },
+  {
+   "season": "1961-62",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1962-63",
+   "winner": "R Standard Liège"
+  },
+  {
+   "season": "1963-64",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1964-65",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1965-66",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1966-67",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1967-68",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1968-69",
+   "winner": "R Standard Liège"
+  },
+  {
+   "season": "1969-70",
+   "winner": "R Standard Liège"
+  },
+  {
+   "season": "1970-71",
+   "winner": "R Standard Liège"
+  },
+  {
+   "season": "1971-72",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "1973-74",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1974-75",
+   "winner": "R White Daring Molenbeek"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "1977-78",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "1978-79",
+   "winner": "KSK Beveren"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "1980-81",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1981-82",
+   "winner": "R Standard Liège"
+  },
+  {
+   "season": "1982-83",
+   "winner": "R Standard Liège"
+  },
+  {
+   "season": "1983-84",
+   "winner": "KSK Beveren"
+  },
+  {
+   "season": "1984-85",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1985-86",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1986-87",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1987-88",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "1988-89",
+   "winner": "KV Mechelen"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "1990-91",
+   "winner": "RSC Anderlechtois"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "1992-93",
+   "winner": "RSC Anderlecht"
+  },
+  {
+   "season": "1993-94",
+   "winner": "RSC Anderlecht"
+  },
+  {
+   "season": "1994-95",
+   "winner": "RSC Anderlecht"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "1996-97",
+   "winner": "K Lierse SK"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "1998-99",
+   "winner": "KRC Genk"
+  },
+  {
+   "season": "1999-00",
+   "winner": "RSC Anderlecht"
+  },
+  {
+   "season": "2000-01",
+   "winner": "RSC Anderlecht"
+  },
+  {
+   "season": "2001-02",
+   "winner": "KRC Genk"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "2003-04",
+   "winner": "RSC Anderlecht"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "2005-06",
+   "winner": "RSC Anderlecht"
+  },
+  {
+   "season": "2006-07",
+   "winner": "RSC Anderlecht"
+  },
+  {
+   "season": "2007-08",
+   "winner": "R Standard Liège"
+  },
+  {
+   "season": "2008-09",
+   "winner": "R Standard Liège"
+  },
+  {
+   "season": "2009-10",
+   "winner": "RSC Anderlecht"
+  },
+  {
+   "season": "2010-11",
+   "winner": "KRC Genk"
+  },
+  {
+   "season": "2011-12",
+   "winner": "RSC Anderlecht"
+  },
+  {
+   "season": "2012-13",
+   "winner": "RSC Anderlecht"
+  },
+  {
+   "season": "2013-14",
+   "winner": "RSC Anderlecht"
+  },
+  {
+   "season": "2014-15",
+   "winner": "KAA Gent"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "2016-17",
+   "winner": "RSC Anderlecht"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "2018-19",
+   "winner": "KRC Genk"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "2022-23",
+   "winner": "R Antwerp FC"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Club Brugge KV"
+  },
+  {
+   "season": "2024-25",
+   "winner": "R Union Saint-Gilloise"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Club Brugge KV"
   }
  ]
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACADEMY_TUNING, academyRating, academySummer, initAcademies, intakeSize, promoteProspect, prospectsOf, releaseProspect } from "./academy";
+import { ACADEMY_TUNING, academyLimit, academyOverflow, academyRating, academySummer, initAcademies, intakeSize, promoteProspect, prospectsOf, releaseProspect } from "./academy";
 import { DEVELOPMENT_TUNING, developWorld, moveOnChance, ratingScale, scaleCorrection, shiftScale } from "./development";
 import { ageOn, overall } from "./ratings";
 import { createRng } from "./rng";
@@ -106,6 +106,26 @@ describe("academies", () => {
     const squad = Object.values(w.players).filter((p) => p.clubId === user && !p.loanFrom);
     expect(squad.length).toBeLessThanOrEqual(DEVELOPMENT_TUNING.maxSquad);
     expect(added).toBeGreaterThan(0);
+  });
+
+  it("leaves the user's academy over its limit to the user, with an urgent message", () => {
+    const w = freshWorld(5, [60]);
+    const club = w.clubs[w.meta.userClubId];
+    const limit = academyLimit(club);
+    // Fill the academy right up before the summer intake arrives.
+    const other = Object.values(w.clubs).find((c) => c.id !== club.id)!;
+    for (const p of prospectsOf(w, other.id)) if (prospectsOf(w, club.id).length < limit) p.clubId = club.id;
+    academySummer(w, "2027-07-01");
+    const over = academyOverflow(w);
+    expect(over).not.toBeNull();
+    expect(over!.count).toBeGreaterThan(limit);
+    expect((w.inbox ?? []).some((m) => m.title.startsWith("Urgent: the academy is over its limit") && m.link?.to === "/academy")).toBe(true);
+    // Computer-run academies are still kept to size.
+    for (const c of Object.values(w.clubs)) if (c.id !== club.id) expect(prospectsOf(w, c.id).length).toBeLessThanOrEqual(academyLimit(c));
+    // Releasing enough clears it.
+    const extra = prospectsOf(w, club.id).sort((a, b) => a.potential - b.potential).slice(0, over!.count - over!.limit);
+    for (const p of extra) expect(releaseProspect(w, p.id).ok).toBe(true);
+    expect(academyOverflow(w)).toBeNull();
   });
 
   it("is the same for the same seed", () => {

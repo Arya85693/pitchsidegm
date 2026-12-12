@@ -38,6 +38,7 @@ import { rivalryTier } from "./rivals";
 import { isStarter, squadRank } from "./pricing";
 
 import { isAthletic } from "../academy";
+import { playedLeagues } from "../world";
 export const POLICY_TUNING = {
   /** Within this many of the squad's best players, or a regular starter, a player is "first team". */
   firstTeamRank: 11,
@@ -143,7 +144,7 @@ export function marketContext(world: GameWorld, date = world.meta.date): MarketC
   const zone = new Set<string>();
   const played = new Map<string, number>();
   const last = world.history[world.history.length - 1];
-  for (const league of world.leagues) {
+  for (const league of playedLeagues(world)) {
     const fixtures = world.fixtures.filter((f) => f.competitionId === league.id);
     const adjustments: Record<string, number> = {};
     for (const id of league.clubIds) adjustments[id] = world.clubs[id]?.pointsAdjustment ?? 0;

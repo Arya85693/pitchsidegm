@@ -18,6 +18,8 @@ Usage (from the project root):
     python pipeline/fetch.py all
     python pipeline/fetch.py all --second-tier   # the five second divisions (no player pages)
     python pipeline/fetch.py all --other-top     # the Netherlands, Portugal, Turkey and Belgium (with player pages)
+    python pipeline/fetch.py guests              # the other clubs in this season's European competitions:
+                                                 # squads and player pages (needs `europe` and every league)
 """
 from __future__ import annotations
 
@@ -261,6 +263,73 @@ def fetch_europe() -> None:
                 print(f"europe {lid} {season}: {len(list(season_dir.glob('*.json')))} files", flush=True)
 
 
+def guest_team_ids() -> list[int]:
+    """Clubs in this season's Champions League, Europa League and Conference League that play in
+    none of the game's leagues (Celtic, Olympiacos, Slavia...)."""
+    home = {tid for lid in {**LEAGUES, **SECOND_TIER, **OTHER_TOP} for tid in league_team_ids(lid)}
+    out: list[int] = []
+    for lid in (42, 73, 10216):
+        league = league_obj(lid)
+        for t in league["table"]:
+            data = t["data"]
+            groups = [data] if "table" in data else []
+            groups += [g for g in data.get("tables") or []]
+            for g in groups:
+                for r in (g.get("table") or {}).get("all") or []:
+                    tid = int(r["id"])
+                    if tid not in home and tid not in out:
+                        out.append(tid)
+    return out
+
+
+def europe_squad(team_id: int) -> list[int]:
+    """Players of a club whose squad page lists nobody: those with minutes for it in this
+    season's European competitions."""
+    ids: list[int] = []
+    for lid in (42, 73, 10216):
+        path = stats_dir(lid, SEASONS[0]) / "mins_played.json"
+        if not path.exists():
+            continue
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for block in data.get("TopLists") or []:
+            for row in block.get("StatList") or []:
+                if row.get("TeamId") == team_id and int(row["ParticiantId"]) not in ids:
+                    ids.append(int(row["ParticiantId"]))
+    return ids
+
+
+def fetch_guests() -> None:
+    """Squad pages and player pages of the guest clubs."""
+    tids = guest_team_ids()
+    print(f"guest clubs: {len(tids)}", flush=True)
+    for tid in tids:
+        ok = fetch(f"https://www.fotmob.com/teams/{tid}/squad/x", team_path(tid))
+        if not ok:
+            print(f"team {tid}: FAILED", flush=True)
+    ids: list[int] = []
+    for tid in tids:
+        if team_path(tid).exists():
+            team = fallback_entry(next_data(team_path(tid)), "team-")
+            groups = (team.get("squad") or {}).get("squad") or []
+            if not groups:
+                found = europe_squad(tid)
+                print(f"team {tid}: no squad listed, {len(found)} players from the European stats", flush=True)
+                ids += found
+            for group in groups:
+                if group.get("title") != "coach":
+                    ids += [int(m["id"]) for m in group["members"]]
+    todo = [i for i in ids if not player_path(i).exists()]
+    print(f"guest players: {len(ids)} in squads, {len(todo)} still to fetch", flush=True)
+    failed = []
+    for n, pid in enumerate(todo, 1):
+        if not fetch(f"https://www.fotmob.com/players/{pid}/x", player_path(pid)):
+            failed.append(pid)
+        if n % 50 == 0:
+            print(f"  {n}/{len(todo)} fetched, {len(failed)} failed", flush=True)
+    (RAW / "players_failed_guests.json").write_text(json.dumps(failed))
+    print(f"guests done, {len(failed)} failed", flush=True)
+
+
 if __name__ == "__main__":
     # python pipeline/fetch.py <leagues|teams|stats|players|all> [--second-tier]
     # --second-tier fetches the five second divisions instead (no player pages for them).
@@ -268,6 +337,9 @@ if __name__ == "__main__":
     what = args[0] if args else "all"
     if what == "europe":
         fetch_europe()
+        sys.exit(0)
+    if what == "guests":
+        fetch_guests()
         sys.exit(0)
     chosen = SECOND_TIER if "--second-tier" in sys.argv else OTHER_TOP if "--other-top" in sys.argv else LEAGUES
     if what in ("leagues", "all"):

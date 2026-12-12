@@ -113,11 +113,18 @@ def build_nation(raw: dict) -> dict:
     return out
 
 
+# FotMob's country codes that differ from the name files' (FIFA's): Lebanon is LIB on FotMob.
+CODE_ALIASES = {"LIB": "LBN"}
+
+
 def build(source: Path = SOURCE) -> dict[str, dict]:
     out = {}
     for f in sorted(source.glob("*.json")):
         raw = json.loads(f.read_text(encoding="utf-8"))
         out[raw["code"]] = build_nation(raw)
+    for alias, code in CODE_ALIASES.items():
+        if code in out:
+            out[alias] = out[code]
     return out
 
 

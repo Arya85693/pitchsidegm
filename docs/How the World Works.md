@@ -31,7 +31,9 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
 
 ## 2. Leagues, cups and Europe
 
-- **Ten leagues,** two per country: England, Spain, Germany, Italy and France. Tier 2 has no relegation.
+- **Fourteen leagues:**
+  - two per country in England, Spain, Germany, Italy and France (tier 2 has no relegation);
+  - the top flights of the Netherlands, Portugal, Turkey and Belgium, 18 clubs each. Nobody goes up or down in these four.
 
   | Country | Automatic promotion | Play-off |
   |---|---|---|
@@ -43,18 +45,34 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - Spain and Italy: head-to-head first.
   - Everyone else: goal difference, then goals scored.
   - Points deductions from the financial rules or real-world news are applied to the table.
-- **Cups:** each country's cup includes every club in its two leagues.
+- **Cups:** each country's cup includes every club in its leagues (the KNVB Cup, Taça de Portugal, Turkish Cup and Belgian Cup too).
   - Every tie is one match, and a draw goes straight to penalties.
   - The lower-division club plays at home.
   - The strongest clubs get byes when the numbers are uneven.
-- **Champions League:**
-  - 20 clubs: the top four from each top flight.
-  - League phase: 8 games each.
-  - The top 4 go straight to the quarter-finals; 5th to 12th play two-legged play-offs.
-  - The final is one match.
-  - The Europa League and Conference League places bring money but have no matches.
-- **When they start:** a Start of Season save plays the cups and the Champions League from the first season. A Live save starts in December, part-way through, so it joins them from the next season.
-- **Finding them:** one Competition dropdown on the Table and Cups pages lists the ten leagues, this season's cups, Europe and play-offs. Competitions not running yet are shown as "From next season".
+- **European competitions:** the Champions League, Europa League and Conference League, 36 clubs each.
+  - **League phase:** 8 games each (6 in the Conference League), half at home, against clubs drawn from pots by standing. A club never meets one from its own country, nor more than two from any one country.
+  - **Knockouts:** the top 8 go into the round of 16. 9th to 24th play two-legged play-offs (9th v 24th, 10th v 23rd...), the lower-placed club at home first. The bracket is fixed from then on: 1st meets the winner of 16th v 17th, and 1st and 2nd can only meet in the final. Ties are two legs up to the semi-finals; the final is one match.
+  - **Days:** the Champions League on Tuesday and Wednesday, the other two on Thursday. The finals come after the leagues end: the Europa League's, then the Conference League's a week later, then the Champions League's on a Saturday.
+  - **Who qualifies** (no qualifying rounds in the game):
+
+    | Country | Champions League | Europa League | Conference League |
+    |---|---|---|---|
+    | England, Spain, Italy, Germany | 1st–4th | 5th | 6th |
+    | France | 1st–3rd | 4th | 5th |
+    | Netherlands, Portugal | 1st–2nd | 3rd | 4th |
+    | Belgium, Turkey | 1st | 2nd | 3rd |
+
+    Each cup winner also gets a Europa League place (if he's already in, it goes down the table). The Champions League and Europa League winners play next season's Champions League, and the Conference League winners the Europa League.
+  - **Clubs from other countries:** the other places go to real clubs from outside the game's leagues (Celtic, Salzburg, Olympiacos, Slavia...), the ones in this season's real draw.
+    - They have their real squads (about 1,500 players), rated like everyone else's: market value, FotMob's ratings in their own league, and European nights. Each country's clubs are then set at the strength ClubElo gives them (the same line from ClubElo to squad level that the game's top flights follow). Shakhtar and Sabah, whose squad pages list nobody, are made from their players in this season's European stats.
+    - Their players can be signed. A squad that drops below 22 players is filled up at its level in the summer.
+    - At most two from one country enter a competition.
+    - Their players can be signed. They don't buy, and they play no league.
+  - **Super Cup:** in August, last season's Champions League winners against the Europa League winners, one match. In 2026 it is PSG v Aston Villa.
+- **When they start:** the first season uses the real European draw and UEFA's dates.
+  - A Start of Season save plays everything from the first matchday.
+  - A Live save starts in December. It picks up the real league phase with the real results so far, and joins the cups from the next season.
+- **Finding them:** one Competition dropdown on the Table and Cups pages lists the leagues, this season's cups, the European competitions and play-offs. Competitions not running yet are shown as "From next season".
 
 ## 3. How a match is decided
 
@@ -85,8 +103,9 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
 
     | Competition | Substitutes |
     |---|---|
-    | Premier League, Championship, Bundesliga, 2. Bundesliga, Ligue 1 | 9 |
-    | LaLiga, LaLiga2 (Spanish federation rules), Serie B, European cups | 12 |
+    | Premier League, Championship, Bundesliga, 2. Bundesliga, Ligue 1, Pro League | 9 |
+    | Süper Lig | 10 |
+    | LaLiga, LaLiga2 (Spanish federation rules), Serie B, Eredivisie, Liga Portugal (from 2026/27), European competitions | 12 |
     | Serie A | 15 |
     | Ligue 2 | 7 |
 
@@ -263,7 +282,8 @@ The selling club's valuation is the market value adjusted for age (above), contr
 - LaLiga and LaLiga2: 25 first-team licences, at most 3 (2) non-EU; academy players under 23 play on B-team licences.
 - Ligue 1 and Ligue 2: at most 4 (2) non-EU players under contract.
 - Bundesliga: no cap; the squad screen shows the 12 Germans and 8 locally trained players clubs need.
-- Champions League: List A of 25 with 8 places for locally trained players; List B for under-21s at the club two years.
+- European competitions: List A of 25 with 8 places for locally trained players; List B for under-21s at the club two years.
+- The Netherlands, Portugal, Turkey and Belgium: no list in the game. Turkey's foreign-player limit and Belgium's six home-trained players on the team sheet are not modelled.
 - Players from Samoa Agreement countries (and Algeria, Morocco and Tunisia in France) don't count as non-EU; a second EU passport frees a place. A Latin American player in Spain may become Spanish after two years.
 - Italy limits non-EU signings from abroad (2 or 3 a season); Serie B may make none.
 - FIFA: no move to another country under 18, except an EU national within the EU from 16 (not to England since 2021).
@@ -342,6 +362,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 **Prestige and pull.** A club's history counts in the market too. Each club has a legacy with two parts, both fitted on real transfers (see the [Transfer Pull Report](Transfer%20Pull%20Report.md)):
 - **Honours:** league titles (1 point) and European Cups (3) fade very slowly (half-life 60 years). A fallen giant keeps them for decades.
 - **Standing:** each season's top-flight finish, and 1 point for winning the Champions League, fade fast (half-life 3 years). The clubs winning now gain quickly; a giant in a slump loses this part within a few seasons.
+- **Smaller leagues and trophies:** a title or a finish in the Dutch, Portuguese, Turkish or Belgian league counts 0.3 to 0.4 of one in the big five. Ajax's and Benfica's European Cups count in full. In the game, a Europa League win counts 0.4 of a Champions League win, a Conference League win 0.2.
 - **Prestige** ranks every club's legacy onto the reputation scale. **Pull = 60% reputation + 40% prestige**, so recent success counts most: at the start, Real Madrid, Barcelona, Bayern and PSG pull hardest.
 - **Over time:** a Como that keeps finishing in the top four climbs a few prestige points a season, and much faster if it wins trophies. A relegated Manchester United keeps its prestige but its reputation falls, so its pull drops about 10 points in four years in the second tier. It still pulls more than a second-tier club with no history.
 
@@ -353,6 +374,8 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - Out of position: 92% within the same group (defence, midfield, attack), 75% outside it, 35% for a keeper outfield or an outfielder in goal.
   - Pace is half measured top speed (published for about 2,800 players across league, UEFA and World Cup tracking) and half quickness. Strength, stamina and aerial ability are only loosely tied to how good a player is.
   - How good a player is blends his market value, with each league's price inflation taken out, and his FotMob match ratings, corrected for team strength and position, including Champions League, Europa League, Conference League and World Cup matches. A teenager already performing at the top is not marked down as if his value were all future growth. League and age settings were fitted to the EA FC 27 launch ratings; no player is copied. Keepers sit about 3 points below EA on purpose, and the top is checked against the 2026 Ballon d'Or.
+  - The Dutch, Portuguese, Turkish and Belgian leagues are rated the same way, against the big five's players (whose ratings they leave unchanged). Their league settings put each league's clubs on the line from ClubElo strength to squad level that the ten other leagues follow, with the spread of their best players set against FIFA's. Eredivisie match ratings count for less (lopsided games), and Süper Lig values are marked down a little.
+  - Clubs from outside the game's leagues: real players, rated the same way, and each country's clubs set at their ClubElo strength.
   - A Start of Season save uses ratings as they stood on 1 August 2026. A Live save uses what is known today.
   - See the [player ratings report](Player%20Ratings%20Report.md).
 - **Development, every summer:**
@@ -418,6 +441,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - Strong academies sign the best 16- and 17-year-olds from weaker ones, paying FIFA training compensation, within FIFA's rules on minors.
   - Released prospects good enough for a second-tier squad become free agents.
   - The user runs their own academy from the Academy screen: promote or release any prospect; each prospect has a player page with his development.
+  - **Limit.** An academy holds its 16 to 20 places plus 2. Computer clubs let the least promising go when the summer intake takes them over. The user's are left to the user: an urgent message arrives, the top bar shows "Academy full" instead of Continue, and nothing is played until they promote or release enough. A first-team player can't be sent down to a full academy.
   - **Splitting time.** From 16 to the academy's last age (19, 20 in Spain) a player can be with the first team and the academy at once: he can be picked, and when he isn't he plays youth football, so he isn't upset by the bench and counts as playing regularly for his development (and its cap). A young first-team player can also be sent back down to the academy. Past the last age he is a first-team player only.
   - See the [Youth and Academies Report](Youth%20and%20Academies%20Report.md) and the [Real Academies Report](Real%20Academies%20Report.md).
 - **Injuries.** See the [Injury Report](Injury%20Report.md).

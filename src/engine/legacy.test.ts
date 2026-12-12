@@ -70,7 +70,7 @@ describe("club legacy", () => {
     const w = world();
     const ids = w.leagues[0].clubIds;
     const c = w.clubs[ids[0]];
-    w.competitions = [{ ...(w.competitions?.find((x) => x.kind === "europe") ?? ({} as never)), kind: "europe", season: "2026-27", winnerId: c.id }];
+    w.competitions = [{ ...(w.competitions?.find((x) => x.kind === "europe") ?? ({} as never)), id: "ucl", kind: "europe", season: "2026-27", winnerId: c.id }];
     updateLegacies(w, season(w, ids, 2026));
     expect(c.legacy!.honours).toBeCloseTo(LEGACY_TUNING.leagueTitle + LEGACY_TUNING.europeanCup);
     expect(c.legacy!.standing).toBeCloseTo(finishScore(1, ids.length) + LEGACY_TUNING.europeanCupStanding);

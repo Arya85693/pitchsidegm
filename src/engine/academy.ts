@@ -24,7 +24,8 @@
  *    now playing, against the score it started with.
  *
  * The user runs their own academy: they promote or release prospects themselves; only players at
- * the last age are decided for them.
+ * the last age are decided for them. When the intake takes their academy over its limit, an urgent
+ * message says so and nothing can be played until they promote or release enough.
  */
 import { generatedName } from "./names";
 import { addDays, seasonName, seasonStartYear } from "./calendar";
@@ -32,6 +33,7 @@ import {
   DEVELOPMENT_TUNING, applyChange, clampTrait, freeShirtNumber, namePools, plannedChange,
   positionProfiles, reestimatePotential, type NamePools,
 } from "./development";
+import { postInbox } from "./inbox";
 import { postNews } from "./news";
 import { isEu } from "./registration";
 import { ageOn, clampRating, overall, overallAt } from "./ratings";
@@ -41,6 +43,7 @@ import { ATTRIBUTE_KEYS, POSITION_GROUP } from "./types";
 import { modelValue, roundMoney } from "./value";
 import type { GameWorld } from "./world";
 import { newId } from "./world";
+import { isExternalClub } from "./world";
 
 export const ACADEMY_TUNING = {
   /** Age (on 1 July) at which prospects join, and the last age they can stay: 19, or 20 at
@@ -373,6 +376,7 @@ export function initAcademies(world: GameWorld, youth: SnapshotYouth[] = []): vo
     squads.set(p.clubId, [...(squads.get(p.clubId) ?? []), p]);
   }
   for (const club of Object.values(world.clubs)) {
+    if (isExternalClub(world, club.id)) continue;
     const rng = createRng(hashSeed(world.meta.seed, "academy", club.id));
     const last = lastAgeFor(club);
     const cap = squadLine(squads.get(club.id) ?? []) - t.startBelowLine;
@@ -516,6 +520,7 @@ export function academySummer(world: GameWorld, date: string): AcademyReport {
   }
 
   for (const club of Object.values(world.clubs)) {
+    if (isExternalClub(world, club.id)) continue;
     driftRating(world, club);
     const squad = squads.get(club.id) ?? [];
     const prospects = prospectsOf(world, club.id);
@@ -575,6 +580,7 @@ export function academySummer(world: GameWorld, date: string): AcademyReport {
   poachTeenagers(world, rng, date, report);
 
   for (const club of Object.values(world.clubs)) {
+    if (isExternalClub(world, club.id)) continue;
     const rating = academyRating(club);
     const intake = intakeSize(rating, rng);
     for (let i = 0; i < intake; i++) {
@@ -590,10 +596,25 @@ export function academySummer(world: GameWorld, date: string): AcademyReport {
       world.prospects![p.id] = p;
       report.intake.push(p.id);
     }
-    // Keep the youth squad to a size: the least promising go.
+    // Keep the youth squad to a size: the least promising go. The user decides who goes at their
+    // own club, and can't play on until they have (academyOverflow).
     const all = prospectsOf(world, club.id);
     const cap = targetSize(rating) + t.sizeSlack;
-    if (all.length > cap) {
+    if (club.id === user) {
+      const over = all.length - cap;
+      if (over > 0) {
+        postInbox(world, {
+          key: `academy-over-${date}`,
+          date,
+          kind: "club",
+          title: `Urgent: the academy is over its limit (${all.length}/${cap})`,
+          body: `The new intake leaves ${all.length} players in the academy, which has room for ${cap}. Promote or release ${over} ${over === 1 ? "player" : "players"} before you play on.`,
+          playerIds: [],
+          clubIds: [user],
+          link: { to: "/academy", label: "Go to the academy" },
+        });
+      }
+    } else if (all.length > cap) {
       all.sort((a, b) => a.potential - b.potential);
       for (const p of all.slice(0, all.length - cap)) {
         letGo(world, p, date);
@@ -630,7 +651,7 @@ export function trainingCompensation(age: number, trainerRating: number): number
 function poachTeenagers(world: GameWorld, rng: Rng, date: string, report: AcademyReport): void {
   const t = ACADEMY_TUNING;
   const user = world.meta.userClubId;
-  const clubs = Object.values(world.clubs);
+  const clubs = Object.values(world.clubs).filter((c) => !isExternalClub(world, c.id));
   for (const club of clubs) {
     const rating = academyRating(club);
     const chance = rating >= 78 ? t.poachChance[78] : rating >= 68 ? t.poachChance[68] : 0;
@@ -667,6 +688,21 @@ function poachTeenagers(world: GameWorld, rng: Rng, date: string, report: Academ
 /** The mean potential of an intake at this rating. */
 function drawPotentialMean(rating: number): number {
   return ACADEMY_TUNING.potentialBase + rating * ACADEMY_TUNING.potentialPerPoint;
+}
+
+/** The most players a club's academy can hold. */
+export function academyLimit(club: Club): number {
+  return targetSize(academyRating(club)) + ACADEMY_TUNING.sizeSlack;
+}
+
+/** The user's academy over its limit: how many it holds and how many it may. Nothing can be
+ *  played until they promote or release enough (the worker refuses, the top bar says why). */
+export function academyOverflow(world: GameWorld): { count: number; limit: number } | null {
+  const club = world.clubs[world.meta.userClubId];
+  if (!club) return null;
+  const count = prospectsOf(world, club.id).length;
+  const limit = academyLimit(club);
+  return count > limit ? { count, limit } : null;
 }
 
 /** The user promotes one of their prospects to the first team. */
@@ -719,6 +755,7 @@ export function sendToAcademy(world: GameWorld, playerId: string): { ok: boolean
   if (p.loanFrom) return { ok: false, reason: `${p.name} is on loan from ${world.clubs[p.loanFrom].shortName}.` };
   const age = ageOn(p.birthDate, world.meta.date);
   if (age > lastAgeFor(club)) return { ok: false, reason: `${p.name} is ${age}: too old for the academy (up to ${lastAgeFor(club)}).` };
+  if (prospectsOf(world, club.id).length >= academyLimit(club)) return { ok: false, reason: `The academy is full (${academyLimit(club)} players). Promote or release someone first.` };
   delete world.players[p.id];
   p.dual = false;
   p.captain = false;

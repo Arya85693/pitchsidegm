@@ -101,6 +101,17 @@ export interface GameWorld {
   notice?: { ok: boolean; text: string; playerId?: string };
 }
 
+/** The leagues the game plays: not the clubs from outside it, who only play in Europe (europe.ts). */
+export function playedLeagues(world: Pick<GameWorld, "leagues">): League[] {
+  return world.leagues.filter((l) => !l.external);
+}
+
+/** A club from outside the game's leagues (it plays only in Europe, and doesn't buy). */
+export function isExternalClub(world: GameWorld, clubId: string): boolean {
+  const leagueId = world.clubs[clubId]?.leagueId;
+  return !!world.leagues.find((l) => l.id === leagueId)?.external;
+}
+
 export function leagueOf(world: GameWorld, clubId: string): League | undefined {
   const leagueId = world.clubs[clubId]?.leagueId;
   return world.leagues.find((l) => l.id === leagueId);

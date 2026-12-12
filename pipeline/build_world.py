@@ -22,10 +22,13 @@ import injury_history as IH  # noqa: E402
 import legacy as LG  # noqa: E402
 import rotation as RT  # noqa: E402
 import ratings as R  # noqa: E402
-from fetch import EUROPE, HISTORY_SEASON, LEAGUES, SECOND_TIER, SEASONS, europe_seasons, team_path  # noqa: E402
+from fetch import (EUROPE, HISTORY_SEASON, LEAGUES, OTHER_TOP, SECOND_TIER, SEASONS, europe_seasons,  # noqa: E402
+                   europe_squad, guest_team_ids, team_path)
+import europe as EU  # noqa: E402
+import managers as MG  # noqa: E402
 from parse import (LEAGUE_META, all_team_ids, injury_until, load_stat_files, parse_league,  # noqa: E402
                    season_team_ids,
-                   parse_player, parse_team)
+                   member_from_page, parse_player, parse_team)
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "data" / "world.json"
@@ -39,6 +42,10 @@ if "--out" in sys.argv:
 
 SNAPSHOT_DAY = date.today()
 CURRENT, PREVIOUS = SEASONS  # "2026/2027", "2025/2026"
+# The guest clubs' place in team_league: no FotMob league, the game's "eur" league.
+GUEST = 0
+LEAGUE_META[GUEST] = {"id": "eur", "name": "Rest of Europe", "short": "Europe", "country": "EUR", "tier": 1}
+GUEST_MINUTES_PER_APP = 70.0  # a guest's league minutes when his page gives only appearances
 SEASON_WEIGHT = {CURRENT: 1.0, PREVIOUS: 0.7}  # last season counts a bit less than this one
 
 FORMATIONS = {"4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "3-4-3", "5-3-2", "4-1-4-1"}
@@ -96,11 +103,14 @@ def contract_expiry(contract_end: str | None, key: str, age: int) -> int:
 # Fitted (grid search) to 14 reported club revenues plus a ~58% median wage-to-revenue ratio.
 LEAGUE_TV = {"eng1": 80e6, "esp1": 35e6, "ger1": 30e6, "ita1": 27.5e6, "fra1": 17.5e6,
              # Second tiers (Phase 12): central TV and solidarity money is a fraction of the top flight's.
-             "eng2": 25e6, "esp2": 18e6, "ger2": 14e6, "ita2": 16e6, "fra2": 16e6}
+             "eng2": 25e6, "esp2": 18e6, "ger2": 14e6, "ita2": 16e6, "fra2": 16e6,
+             # The four other leagues: TV deals of about EUR 90-180m a season (see the engine's LEAGUE_ECONOMY).
+             "ned1": 10e6, "por1": 12e6, "tur1": 10e6, "bel1": 6e6}
 # Second-tier sponsorship deals are smaller than the top-flight formula would give.
 COMMERCIAL_FACTOR = {"eng2": 0.5, "esp2": 0.5, "ger2": 0.5, "ita2": 0.5, "fra2": 0.5}
 TICKET = {"eng1": 60, "esp1": 40, "ger1": 40, "ita1": 40, "fra1": 40,
-          "eng2": 30, "esp2": 15, "ger2": 20, "ita2": 15, "fra2": 12}
+          "eng2": 30, "esp2": 15, "ger2": 20, "ita2": 15, "fra2": 12,
+          "ned1": 30, "por1": 20, "tur1": 20, "bel1": 25}
 PARACHUTE = 45e6  # yearly Premier League parachute payment to a recently relegated Championship club
 
 
@@ -172,7 +182,7 @@ def season_stats_entry(rows: dict, season: str, club_id: str, competition_id: st
 
 
 CACHE = Path(__file__).resolve().parent / "data" / "cache" / "player_details.json"
-PARSE_VERSION = 3  # bump when parse_player gains fields, so cached results are re-parsed
+PARSE_VERSION = 4  # bump when parse_player gains fields, so cached results are re-parsed
 
 
 def parse_players_cached(pids: list[int]) -> dict[int, dict | None]:
@@ -203,13 +213,94 @@ def parse_players_cached(pids: list[int]) -> dict[int, dict | None]:
     return out
 
 
+def guest_performance(d: dict, season_weight: dict[str, float]) -> tuple[float | None, float]:
+    """A guest player's league rating and (season-weighted) minutes from his own page: FotMob's
+    average rating in his league each season, over his minutes there (this season's from the
+    page's main league, earlier ones from appearances)."""
+    def club_season(name: str | None) -> str | None:
+        # Calendar-year leagues (Norway, Sweden...) name a season "2026": it counts as 2026/2027.
+        return f"{name}/{int(name) + 1}" if name and name.isdigit() else name
+
+    by_season: dict[str, tuple] = {}
+    for season, lg, rating, apps in d.get("leagueSeasons") or []:
+        season = club_season(season)
+        if season not in by_season or apps > by_season[season][2]:
+            by_season[season] = (lg, rating, apps)
+    main = d.get("mainLeague") or {}
+    num = den = 0.0
+    for season, w in season_weight.items():
+        if season not in by_season:
+            continue
+        lg, rating, apps = by_season[season]
+        mins = (main["minutes"] if club_season(main.get("season")) == season and main.get("leagueId") == lg and main.get("minutes")
+                else apps * GUEST_MINUTES_PER_APP)
+        num += rating * mins * w
+        den += mins * w
+    return (num / den, den) if den > 0 else (None, 0.0)
+
+
+def place_guests(teams_raw: dict[int, dict], team_league: dict[int, int], squads: dict[int, list[int]],
+                 live: dict[int, dict], at_start: dict[int, dict]) -> None:
+    """Put each country's guest clubs on the line from ClubElo strength to squad level that the
+    game's top flights follow: their players' ratings say who is better than whom inside a club,
+    the line says how good the club is. One shift per country (its clubs keep their differences),
+    the same for both rating sets."""
+    elo_clubs, _ = MG.clubelo_current()
+    elo: dict[int, float] = {}
+    for tid, t in teams_raw.items():
+        if team_league[tid] == GUEST:
+            hit = EU.elo_match(t["name"], elo_clubs)
+            if hit:
+                elo[tid] = hit["elo"]
+                t["eloCountry"] = hit["country"]
+        elif LEAGUE_META[team_league[tid]]["tier"] == 1:
+            e = EU.club_elo(t["name"], t["country"], elo_clubs)
+            if e is not None:
+                elo[tid] = e
+
+    def level(tid: int) -> float:
+        o = sorted((live[pid]["ovr"] for pid in squads[tid]), reverse=True)[:14]
+        return sum(o) / max(1, len(o))
+
+    base = [(elo[t], level(t)) for t in elo if team_league[t] != GUEST]
+    n = len(base)
+    mx, my = sum(x for x, _ in base) / n, sum(y for _, y in base) / n
+    b = sum((x - mx) * (y - my) for x, y in base) / sum((x - mx) ** 2 for x, _ in base)
+    a = my - b * mx
+    guests = [t for t in teams_raw if team_league[t] == GUEST and squads[t]]
+    country = {t: teams_raw[t].get("eloCountry") or teams_raw[t].get("country") or "?" for t in guests}
+    shift: dict[str, float] = defaultdict(float)
+
+    def relevel(r: dict, s: float) -> None:
+        raw, pos, pct, key, pace, age = r["redo"]
+        lv = R.stretch_level(R.clamp(raw + s, 40, 93))
+        attrs = R.build_attributes(lv, pos, pct, key, pace)
+        ovr = R.overall_at(attrs, pos)
+        r.update(attrs=attrs, ovr=ovr, level=lv, potential=R.potential(ovr, age, r["v_level"] + s, key))
+
+    for _ in range(4):
+        resid: dict[str, list[float]] = defaultdict(list)
+        for t in guests:
+            if t in elo:
+                resid[country[t]].append(level(t) - (a + b * elo[t]))
+        for c, rs in resid.items():
+            shift[c] -= sum(rs) / len(rs) / 1.2  # a level point is about 1.2 overall points up there
+        for t in guests:
+            for pid in squads[t]:
+                for rated in (live, at_start):
+                    relevel(rated[pid], shift[country[t]])
+    off = [level(t) - (a + b * elo[t]) for t in guests if t in elo]
+    print(f"guest clubs on the ClubElo line: {len(off)} rated, mean off the line {sum(off) / max(1, len(off)):.2f}; "
+          "shifts " + ", ".join(f"{c} {v:+.1f}" for c, v in sorted(shift.items(), key=lambda kv: kv[1])))
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")  # player names have accents; Windows consoles default to cp1252
     today = SNAPSHOT_DAY
     print(f"snapshot day {today}")
 
     # ---------------- leagues, clubs, squads
-    league_set = list(LEAGUES) + (list(SECOND_TIER) if WITH_SECOND_TIER else [])
+    league_set = list(LEAGUES) + (list(SECOND_TIER) if WITH_SECOND_TIER else []) + list(OTHER_TOP)
     team_ids = all_team_ids(league_set)
     leagues_raw = {lid: parse_league(lid) for lid in league_set}
     teams_raw: dict[int, dict] = {}
@@ -221,7 +312,19 @@ def main() -> None:
                     continue
                 teams_raw[tid] = parse_team(tid)
                 team_league[tid] = lid
-    print(f"leagues {len(leagues_raw)}, clubs {len(teams_raw)}")
+    # Clubs from the rest of Europe in this season's European competitions (Celtic, Slavia...):
+    # real squads, rated on the same scale, playing only European football (the game's "eur"
+    # league). A squad page that lists nobody is made from the club's players in the European stats.
+    for tid in guest_team_ids():
+        if tid in teams_raw or not team_path(tid).exists():
+            continue
+        team = parse_team(tid)
+        if not team["members"]:
+            team["members"] = [m for m in (member_from_page(pid) for pid in europe_squad(tid)) if m]
+        teams_raw[tid] = team
+        team_league[tid] = GUEST
+    print(f"leagues {len(leagues_raw)}, clubs {len(teams_raw)} "
+          f"({sum(1 for v in team_league.values() if v == GUEST)} from the rest of Europe)")
 
     # ---------------- stats: (league, season) -> stat -> pid -> row ; then pid -> season -> rows
     stat_rows: dict[int, dict[str, dict[str, dict]]] = defaultdict(lambda: defaultdict(dict))
@@ -239,6 +342,28 @@ def main() -> None:
                 for pid, row in rows.items():
                     stat_rows[pid][season][stat] = row
                     stat_league[pid][season] = lid
+    # The four other leagues' stats: a player keeps the league where he played more that season
+    # (a big-five league if he played as much there).
+    other_rows: dict[int, dict[str, dict[str, dict]]] = defaultdict(lambda: defaultdict(dict))
+    other_league: dict[tuple[int, str], int] = {}
+    for lid in OTHER_TOP:
+        for season in SEASONS + [HISTORY_SEASON]:
+            for stat, rows in load_stat_files(lid, season).items():
+                if stat.endswith("_team"):
+                    if stat == "squad_value_team" and season == CURRENT:
+                        for tid, row in rows.items():
+                            team_squad_value[tid] = float(row["value"] or 0)
+                    continue
+                for pid, row in rows.items():
+                    other_rows[pid][season][stat] = row
+                    other_league[(pid, season)] = lid
+    for pid, seasons in other_rows.items():
+        for season, rows in seasons.items():
+            mine = max((float(r.get("minutes") or 0) for r in rows.values()), default=0.0)
+            have = max((float(r.get("minutes") or 0) for r in stat_rows.get(pid, {}).get(season, {}).values()), default=0.0)
+            if mine > have:
+                stat_rows[pid][season] = rows
+                stat_league[pid][season] = other_league[(pid, season)]
 
     # Second-tier stat files are kept apart so top-tier players are rated exactly as before.
     # Second-tier players use whichever league (top or second tier) gave them more minutes per season.
@@ -299,6 +424,9 @@ def main() -> None:
     league_size = Counter(team_league.values())  # clubs per league: a season is 2 x (clubs - 1) rounds
     CLUB_EUROPE = {42, 73, 10216}  # Champions League, Europa League, Conference League (not the World Cup)
     is_top = {pid: LEAGUE_META[team_league[tid]]["tier"] == 1 for pid, (m, tid) in members.items()}
+    # The rating model's comparison pools (stat percentiles, position averages) are the big five's
+    # players only, so adding leagues leaves their ratings where they were.
+    in_pool = {pid: team_league[tid] in LEAGUES for pid, (m, tid) in members.items()}
     # Player pages exist only for top-tier squads; second-tier players use squad-page data only.
     details = parse_players_cached([pid for pid in members if is_top[pid]])
     missing_details = [pid for pid, d in details.items() if d is None]
@@ -331,6 +459,8 @@ def main() -> None:
                     teams = league_size.get(league_by_season.get(season, team_league[tid]), 18)
                     seasons.append((rows, weight, european, 2 * (teams - 1) * 90.0))
             prof, minutes, rating = R.per90_profile(seasons, m.get("height"), age, d.get("traits") or {})
+            if team_league[tid] == GUEST and rating is None:
+                rating, minutes = guest_performance(d, season_weight)
             profiles[pid] = (prof, minutes, rating)
 
         # Possession: a team's share of the ball, estimated from its players' pass volume against its
@@ -373,7 +503,7 @@ def main() -> None:
             if primary(pid) != "GK":
                 team_r[tid].append((pid, rating))
             league_r[team_league[tid]].append(rating)
-            if is_top[pid] and minutes >= 900:
+            if in_pool[pid] and minutes >= 900:
                 pos_r[primary(pid)].append(rating)
         league_mean_r = {lid: sum(v) / len(v) for lid, v in league_r.items()}
         all_r = [r for v in pos_r.values() for r in v]
@@ -398,8 +528,8 @@ def main() -> None:
         for pid, (m, tid) in members.items():
             d = details.get(pid) or {}
             prof, minutes, rating = profiles[pid]
-            if not is_top[pid]:
-                continue  # comparison pools are built from top-tier players only, so tier 1 is unchanged
+            if not in_pool[pid]:
+                continue  # comparison pools are built from the big five's players only, so they are unchanged
             positions = (d.get("positions") or m["positions"]) if d else m["positions"]
             group = R.GROUP[positions[0]]
             if minutes >= 450:
@@ -418,7 +548,7 @@ def main() -> None:
             d = details.get(pid) or {}
             prof, minutes, _ = profiles[pid]
             positions = (d.get("positions") or m["positions"]) if d else m["positions"]
-            if is_top[pid] and minutes >= 450 and R.GROUP[positions[0]] != "GK":
+            if in_pool[pid] and minutes >= 450 and R.GROUP[positions[0]] != "GK":
                 pcts.add(R.quick_pool(positions[0]), "quick", R.quickness_raw(prof, pcts, minutes, positions[0]))
         pcts.freeze()
 
@@ -470,7 +600,8 @@ def main() -> None:
             p_level, perf_minutes = R.with_europe(p_level, minutes, europe)
             v_level = R.value_level(value_of(pid), age, league_id, positions[0],
                                     p_level if perf_minutes >= 900 else None)
-            level = R.blend_level(v_level, p_level, perf_minutes, positions[0], age)
+            level = R.blend_level(v_level, p_level, perf_minutes, positions[0], age, perf_league_id)
+            raw_level = level
             level = R.stretch_level(R.clamp(level, 40, 93))
 
             group = R.GROUP[positions[0]]
@@ -491,7 +622,8 @@ def main() -> None:
             ovr = R.overall_at(attrs, positions[0])
             rated[pid] = {"attrs": attrs, "ovr": ovr, "level": level, "v_level": v_level, "p_level": p_level,
                           "potential": R.potential(ovr, age, v_level, key), "positions": positions,
-                          "minutes": minutes, "rating": rating}
+                          "minutes": minutes, "rating": rating,
+                          "redo": (raw_level, positions[0], pct, key, pace, age)}
         return rated
 
     # Live: what is known today (this season so far counts fully, last season 0.7).
@@ -516,6 +648,10 @@ def main() -> None:
     live = rate("live", SEASON_WEIGHT, lambda pid: float(members[pid][0]["value"] or 0),
                 lambda pid: members[pid][0].get("age") or 25)
     at_start = rate("season start", {PREVIOUS: 1.0, HISTORY_SEASON: 0.7}, value_at_start, age_at_start)
+    squads_by_club: dict[int, list[int]] = defaultdict(list)
+    for pid, (m, tid) in members.items():
+        squads_by_club[tid].append(pid)
+    place_guests(teams_raw, team_league, squads_by_club, live, at_start)
 
     # ---------------- players
     players = []
@@ -603,6 +739,10 @@ def main() -> None:
             "_overall": round(ovr, 1),  # debug only, removed before writing
             "_level": {"value": round(v_level, 1), "perf": None if p_level is None else round(p_level, 1)},
         })
+
+    # The guest clubs' players go with the European competitions, not into the game's leagues.
+    guest_players = [p for p in players if team_league[int(p["clubId"][1:])] == GUEST]
+    players = [p for p in players if team_league[int(p["clubId"][1:])] != GUEST]
 
     # ---------------- clubs and leagues
     # Championship clubs that were in the Premier League last season receive parachute payments.
@@ -763,6 +903,28 @@ def main() -> None:
     print("rotate least: " + ", ".join(c["shortName"] for c in by_rot[:6]) + "; most: "
           + ", ".join(c["shortName"] for c in by_rot[-6:]))
 
+    # ---------------- strength on ClubElo's scale, and this season's European competitions (europe.py)
+    elo_clubs, _ = MG.clubelo_current()
+    for c in clubs:
+        elo = EU.club_elo(c["name"], c["country"], elo_clubs)
+        if elo is not None:
+            c["elo"] = elo
+    europe = EU.build({int(c["id"][1:]) for c in clubs})
+    for o in europe["others"]:
+        t = teams_raw.get(o["fotmobId"])
+        if t:
+            primary = hex_or(t["color"], "#444444")
+            o.update(colors={"primary": primary, "secondary": readable_on(primary)},
+                     stadium=t["stadium"], capacity=t["capacity"])
+    for p in guest_players:
+        p.pop("_overall", None)
+        p.pop("_level", None)
+    europe["players"] = guest_players
+    print(f"guest players: {len(guest_players)} at {len({p['clubId'] for p in guest_players})} clubs")
+    unrated = [c["shortName"] for c in clubs if "elo" not in c and LEAGUE_META[next(k for k, v in LEAGUE_META.items() if v["id"] == c["leagueId"])]["tier"] == 1]
+    print(f"europe {europe['season']}: " + ", ".join(f"{k} {len(v['clubs'])}" for k, v in europe["competitions"].items())
+          + f"; {len(europe['others'])} clubs from outside the game; top-flight clubs without ClubElo: {unrated}")
+
     # ---------------- checks
     print_checks(players, clubs)
 
@@ -787,6 +949,7 @@ def main() -> None:
         "tables": tables,
         "adjustments": adjustments,
         "youth": youth,
+        "europe": europe,
     }
     if DUMP is not None:
         Path(sys.argv[sys.argv.index("--dump") + 1]).write_text(json.dumps(DUMP), encoding="utf-8")

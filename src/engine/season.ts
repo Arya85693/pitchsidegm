@@ -28,7 +28,8 @@ import { developWorld, ratingScale } from "./development";
 import { rankPrestige, updateLegacies } from "./legacy";
 import { playingTimeMorale } from "./morale";
 import { closeSeasonFinances, financeDay, initFinances } from "./finance";
-import { marketDay } from "./transfers/ai";
+import { generatePlayer, marketDay } from "./transfers/ai";
+import { addGuestClubs, europeEntrants, refreshGuests, setEuropePlaces } from "./europe";
 import { rumourDay } from "./rumours";
 import { endLoans, expireContracts, windowOpen } from "./transfers/market";
 import { talksDay } from "./transfers/negotiation";
@@ -37,6 +38,7 @@ import { injuryNews, injuryStory, leagueMatchStory, postNews, tableFor, userMatc
 import { advanceCompetitions, competitionsComplete, createSeasonCompetitions } from "./competitions";
 import { benchSize } from "./matchday";
 import { promoteAndRelegate, startPlayoffs } from "./pyramid";
+import { playedLeagues } from "./world";
 
 // ---------------------------------------------------------------------------
 // Match simulator contract
@@ -124,11 +126,14 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   }
 
   const players: Record<string, Player> = {};
-  for (const { seasonStart, ...p } of clone.players) {
+  // The guest clubs' real players (europe.ts) join with their clubs, after the game's own.
+  const guestPlayers: Record<string, Player> = {};
+  const guestIds = new Set((clone.europe?.players ?? []).map((p) => p.id));
+  for (const { seasonStart, ...p } of [...clone.players, ...(clone.europe?.players ?? [])]) {
     // A Start of Season save uses the ratings, potential and market value as they stood when
     // the season began; a Live save uses today's.
     const start = opts.startMode === "season-start" && seasonStart ? seasonStart : null;
-    players[p.id] = {
+    (guestIds.has(p.id) ? guestPlayers : players)[p.id] = {
       ...p,
       ...(start ? { attrs: start.attrs, potential: start.potential, value: start.value } : {}),
       // A Live save keeps the real stats of the season so far. A Start of Season save
@@ -202,9 +207,14 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   setLeagueTactics(world, null);
   initManagers(world);
   if (opts.manager) createUserManager(world, opts.manager);
+  // Each top flight's European places, so the boards' plans count on the right competition.
+  setEuropePlaces(world);
   initFinances(world);
-  // Cups and Europe (Phase 12) need the whole season, so a Live save joins them next season.
-  if (opts.startMode === "season-start") createSeasonCompetitions(world, europeQualifiers(world, null));
+  // Clubs from outside the game's leagues that this season's European draw needs (europe.ts).
+  addGuestClubs(world, clone.europe, generatePlayer, guestPlayers);
+  // Europe and the cups (Phase 12). A Live save plays the rest of this season's real European
+  // league phase; its domestic cups start next season.
+  createSeasonCompetitions(world, europeEntrants(world, null), { real: clone.europe, live: opts.startMode === "live" });
   initRecruitment(world);
   initAcademies(world, clone.youth);
   settleStartingPassports(world);
@@ -227,7 +237,7 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
  */
 export function setLeagueTactics(world: GameWorld, skip: string | null): void {
   const t = SEASON_TUNING;
-  for (const league of world.leagues) {
+  for (const league of playedLeagues(world)) {
     const ranked = [...league.clubIds].sort((a, b) => world.clubs[b].reputation - world.clubs[a].reputation);
     const n = ranked.length;
     const attacking = Math.round(n * t.attackingShare);
@@ -241,24 +251,6 @@ export function setLeagueTactics(world: GameWorld, skip: string | null): void {
       applyManagerTactics(world, club);
     });
   }
-}
-
-/**
- * The clubs in next season's Champions League, best first: each top division's
- * Champions League places from the final table, or (with no table yet) its best-known
- * clubs. Interleaved by position so the strongest seeds come first.
- */
-export function europeQualifiers(world: GameWorld, record: SeasonRecord | null): string[] {
-  const perLeague = world.leagues
-    .filter((l) => l.tier === 1)
-    .map((l) => {
-      const order = record?.tables[l.id]?.map((r) => r.clubId)
-        ?? [...l.clubIds].sort((a, b) => world.clubs[b].reputation - world.clubs[a].reputation);
-      return l.europe.ucl.map((pos) => order[pos - 1]).filter((x): x is string => !!x);
-    });
-  const out: string[] = [];
-  for (let i = 0; i < Math.max(0, ...perLeague.map((x) => x.length)); i++) for (const list of perLeague) if (list[i]) out.push(list[i]);
-  return out;
 }
 
 /** A Start of Season save forgets injuries from after the season began. */
@@ -634,7 +626,7 @@ export function endSeason(world: GameWorld): SeasonRecord {
   const tables: Record<string, TableRow[]> = {};
   const champions: Record<string, string> = {};
   const topScorers: SeasonRecord["topScorers"] = {};
-  for (const league of world.leagues) {
+  for (const league of playedLeagues(world)) {
     const table = leagueTable(world, league.id);
     tables[league.id] = table;
     champions[league.id] = table[0]?.clubId;
@@ -660,7 +652,7 @@ export function endSeason(world: GameWorld): SeasonRecord {
   // The user's season review, before fixtures, results and loans are cleared.
   const review = buildReview(world, record);
 
-  for (const league of world.leagues) {
+  for (const league of playedLeagues(world)) {
     const champ = world.clubs[champions[league.id]];
     if (!champ) continue;
     addNews(world, {
@@ -685,7 +677,7 @@ export function endSeason(world: GameWorld): SeasonRecord {
   expireContracts(world, endYear);
   // Promotion and relegation (Phase 12), before the budgets so they use the new division.
   // Boards give their verdict on the season, before the divisions change.
-  const relegated = new Set(world.leagues.flatMap((l) => (l.relegation ?? []).map((pos) => tables[l.id]?.[pos - 1]?.clubId).filter((x): x is string => !!x)));
+  const relegated = new Set(playedLeagues(world).flatMap((l) => (l.relegation ?? []).map((pos) => tables[l.id]?.[pos - 1]?.clubId).filter((x): x is string => !!x)));
   boardSummer(world, tables, relegated);
   managersSummer(world, tables);
   record.moves = promoteAndRelegate(world, record);
@@ -717,7 +709,7 @@ function startNextSeason(world: GameWorld): void {
   const nextYear = seasonStartYear(world.meta.season) + 1;
   const season = seasonName(nextYear);
   const fixtures: Fixture[] = [];
-  for (const league of world.leagues) {
+  for (const league of playedLeagues(world)) {
     const rounds = (league.clubIds.length - 1) * 2;
     const cal = standardCalendar(nextYear, rounds);
     fixtures.push(
@@ -742,7 +734,8 @@ function startNextSeason(world: GameWorld): void {
   const last = world.history[world.history.length - 1] ?? null;
   // Promoted and relegated clubs adjust to their new league.
   setLeagueTactics(world, world.meta.userClubId);
-  createSeasonCompetitions(world, europeQualifiers(world, last));
+  refreshGuests(world, generatePlayer);
+  createSeasonCompetitions(world, europeEntrants(world, last));
   setExpectations(world);
   // The calendar carries on through the summer: the transfer window is open, wages are
   // paid, and the first match of the new season is in August.

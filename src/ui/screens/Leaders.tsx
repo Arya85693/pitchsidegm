@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty, PageTitle, Panel, PlayerLink } from "../components/bits";
 import { seasonTotals, userLeague } from "../lib/select";
+import { playedLeagues } from "../../engine/world";
 
 export function LeadersScreen() {
   const world = useWorld();
@@ -30,7 +31,7 @@ export function LeadersScreen() {
     <div>
       <PageTitle kicker={world.meta.season} title="League leaders" />
       <div className="flex flex-wrap gap-2 mb-5">
-        {world.leagues.map((l) => (
+        {playedLeagues(world).map((l) => (
           <button key={l.id} className={`btn text-sm ${l.id === leagueId ? "btn-primary" : ""}`} onClick={() => setLeagueId(l.id)}>{l.shortName}</button>
         ))}
       </div>

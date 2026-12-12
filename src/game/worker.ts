@@ -4,7 +4,7 @@
  */
 /// <reference lib="webworker" />
 import { deleteSave, writeWorld, loadWorld } from "../db/saves";
-import { dualRegister, initAcademies, promoteProspect, releaseProspect, sendToAcademy, setDual } from "../engine/academy";
+import { academyOverflow, dualRegister, initAcademies, promoteProspect, releaseProspect, sendToAcademy, setDual } from "../engine/academy";
 import { engineSimulator } from "../engine/sim-adapter";
 import { inboxDay, markRead } from "../engine/inbox";
 import { initManagers, setManagerData, takeJob } from "../engine/managers";
@@ -73,6 +73,12 @@ const withEvents = (stop: (x: GameWorld) => boolean) => (x: GameWorld) => {
   return !!x.meta.sacked || stop(x);
 };
 
+/** Nothing is played while the user's academy is over its limit. */
+function refuseAcademyOverflow(w: GameWorld): void {
+  const over = academyOverflow(w);
+  if (over) throw new Error(`Your academy has ${over.count} players and room for ${over.limit}: promote or release ${over.count - over.limit} before you play on.`);
+}
+
 function post(reply: Reply) {
   self.postMessage(reply);
 }
@@ -105,12 +111,14 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
       case "play": {
         const w = need();
         if (w.meta.sacked) throw new Error("You've been sacked: choose your next job first.");
+        refuseAcademyOverflow(w);
         const progress = (x: GameWorld) => {
           post({ type: "progress", requestId, date: x.meta.date });
           return false;
         };
         // Multi-day modes also stop when a club bids for one of the user's players.
-        const inbox = (r: DayReport) => (r.offersToUser ?? 0) > 0;
+        // And when the summer intake takes the user's academy over its limit.
+        const inbox = (r: DayReport) => (r.offersToUser ?? 0) > 0 || !!academyOverflow(w);
         w.notice = undefined;
         if (command.mode === "day") playDay(w, simulate);
         else if (command.mode === "toMatchday") {
@@ -135,6 +143,7 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
       case "playUserMatch": {
         const w = need();
         if (w.meta.sacked) throw new Error("You've been sacked: choose your next job first.");
+        refuseAcademyOverflow(w);
         if (command.watched) watched.set(command.fixtureId, command.watched);
         playDay(w, simulate);
         watched.clear();

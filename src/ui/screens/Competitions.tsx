@@ -1,5 +1,5 @@
 /**
- * Cups, the Champions League and the promotion play-offs (Phase 12).
+ * Cups, the three European competitions, the Super Cup and the promotion play-offs (Phase 12).
  *   /competitions        the competitions this season, with the user's ones first
  *   /competitions/:id    one competition: league-phase table (Europe) and every round
  */
@@ -10,7 +10,7 @@ import { useWorld } from "../../game/GameContext";
 import { ClubBadge, ClubLink, Empty, PageTitle } from "../components/bits";
 import { CompetitionPicker } from "../components/CompetitionPicker";
 
-const KIND_LABEL: Record<Competition["kind"], string> = { cup: "Domestic cup", europe: "Europe", playoff: "Play-off" };
+const KIND_LABEL: Record<Competition["kind"], string> = { cup: "Domestic cup", europe: "Europe", super: "Europe", playoff: "Play-off" };
 
 export function CompetitionsScreen() {
   const world = useWorld() as CompWorld;
@@ -26,8 +26,8 @@ export function CompetitionsScreen() {
         <PageTitle kicker={world.meta.season} title="Cups and Europe" />
         <CompetitionPicker value="" />
         <Empty>
-          No cup or European competitions this season. A save that starts part-way through a season (Live) joins them
-          from the next season.
+          No cup or European competitions this season. A save that starts part-way through a season (Live) joins the
+          cups from the next season.
         </Empty>
       </div>
     );
@@ -123,14 +123,15 @@ function TieRow({ world, tie }: { world: CompWorld; tie: Tie }) {
 
 function LeaguePhase({ world, comp }: { world: CompWorld; comp: Competition }) {
   const rows = leaguePhaseTable(world, comp);
-  const zone = (pos: number) => (pos <= 4 ? "#4CC38A" : pos <= 12 ? "#F2B84B" : null);
+  const { direct, playoffTo } = comp.format ?? { direct: 4, playoffTo: 12 };
+  const zone = (pos: number) => (pos <= direct ? "#4CC38A" : pos <= playoffTo ? "#F2B84B" : null);
   return (
     <section className="card overflow-x-auto">
       <div className="p-4 pb-0">
         <h3 className="text-xl">League phase</h3>
         <p className="text-xs text-muted mt-1">
-          <span style={{ color: "#4CC38A" }}>■</span> 1st–4th: quarter-finals ·{" "}
-          <span style={{ color: "#F2B84B" }}>■</span> 5th–12th: knockout play-offs · 13th–20th: out
+          <span style={{ color: "#4CC38A" }}>■</span> 1st–{direct}th: {direct === 8 ? "round of 16" : "quarter-finals"} ·{" "}
+          <span style={{ color: "#F2B84B" }}>■</span> {direct + 1}th–{playoffTo}th: knockout play-offs · {playoffTo + 1}th–{comp.clubIds.length}th: out
         </p>
       </div>
       <table className="table-broadcast mt-2">

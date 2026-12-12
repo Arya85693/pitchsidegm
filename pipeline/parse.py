@@ -36,6 +36,11 @@ LEAGUE_META = {
     146: {"id": "ger2", "short": "2. Bundesliga", "country": "GER", "tier": 2},
     86: {"id": "ita2", "short": "Serie B", "country": "ITA", "tier": 2},
     110: {"id": "fra2", "short": "Ligue 2", "country": "FRA", "tier": 2},
+    # The four other leagues (no second tier in the game: nobody goes up or down)
+    57: {"id": "ned1", "short": "Eredivisie", "country": "NED", "tier": 1, "closed": True},
+    61: {"id": "por1", "short": "Liga Portugal", "country": "POR", "tier": 1, "closed": True},
+    71: {"id": "tur1", "short": "Süper Lig", "country": "TUR", "tier": 1, "closed": True},
+    40: {"id": "bel1", "short": "Pro League", "name": "Pro League", "country": "BEL", "tier": 1, "closed": True},
 }
 
 
@@ -106,13 +111,13 @@ def parse_league(fotmob_id: int) -> dict:
     return {
         "fotmobId": fotmob_id,
         "id": meta["id"],
-        "name": league["details"]["name"],
+        "name": meta.get("name") or league["details"]["name"],
         "shortName": meta["short"],
         "country": meta["country"],
         "tier": meta.get("tier", 1),
         "season": league["details"].get("selectedSeason"),
         "europe": europe,
-        "relegation": relegation,
+        "relegation": [] if meta.get("closed") else relegation,
         "table": table,
         "fixtures": fixtures,
     }
@@ -131,7 +136,7 @@ def parse_team(fotmob_id: int) -> dict:
 
     coach = None
     members = []
-    for group in team["squad"]["squad"]:
+    for group in (team.get("squad") or {}).get("squad") or []:  # some pages list nobody (Shakhtar)
         title = group.get("title")
         for m in group["members"]:
             if title == "coach":
@@ -184,6 +189,35 @@ def iso_day(value) -> str | None:
         return datetime.fromtimestamp(secs, tz=timezone.utc).date().isoformat()
     text = str(value)
     return text[:10] if len(text) >= 10 else None
+
+
+def member_from_page(fotmob_id: int) -> dict | None:
+    """A squad entry (as parse_team gives) from a player's own page, for clubs whose squad page
+    lists nobody (Shakhtar, Sabah): their players are found in this season's European stat files."""
+    path = player_path(fotmob_id)
+    if not path.exists():
+        return None
+    data = next_data(path)["data"]
+    info = {i.get("translationKey"): i for i in data.get("playerInformation") or []}
+    num = lambda k: ((info.get(k) or {}).get("value") or {}).get("numberValue")
+    born = (data.get("birthDate") or {}).get("utcTime")
+    positions = []
+    for p in ((data.get("positionDescription") or {}).get("positions") or []):
+        pos = POSITION_MAP.get(((p.get("strPosShort") or {}).get("label") or "").upper())
+        if pos and pos not in positions:
+            positions.insert(0, pos) if p.get("isMainPosition") else positions.append(pos)
+    country = info.get("country_sentencecase") or {}
+    return {
+        "fotmobId": fotmob_id, "name": data["name"], "shirtNumber": num("shirt"),
+        "ccode": country.get("countryCode") or "", "cname": (country.get("value") or {}).get("fallback") or "",
+        "positions": positions or ["CM"], "height": num("height_sentencecase"),
+        "dateOfBirth": born[:10] if born else None, "age": num("age_sentencecase"),
+        "injury": data.get("injuryInformation"), "rating": None, "goals": 0, "assists": 0,
+        "value": num("transfer_value") or 0,
+    }
+
+
+EUROPEAN_IDS = {42, 73, 10216, 77, 74, 75, 76}  # Champions/Europa/Conference League, World Cup, qualifiers
 
 
 def parse_player(fotmob_id: int) -> dict | None:
@@ -273,8 +307,37 @@ def parse_player(fotmob_id: int) -> dict | None:
             value_history.append([v["date"][:10], int(v["value"])])
     value_history.sort()
 
+    # League seasons, for players whose league has no stat files (the guest clubs): per club season,
+    # the competition with the most appearances other than the European ones (FotMob's average
+    # rating there and its appearances), and this season's main league with its minutes.
+    league_seasons = []
+    for e in (career.get("senior") or {}).get("seasonEntries") or []:
+        best = None
+        for t in e.get("tournamentStats") or []:
+            if t.get("isFriendly") or t.get("leagueId") in EUROPEAN_IDS:
+                continue
+            apps = int(t["appearances"]) if str(t.get("appearances") or "").isdigit() else 0
+            rating = (t.get("rating") or {}).get("rating")
+            try:
+                rating = float(rating) if rating else None
+            except ValueError:
+                rating = None
+            if rating and (best is None or apps > best[3]):
+                best = [e.get("seasonName"), t.get("leagueId"), rating, apps]
+        if best:
+            league_seasons.append(best)
+    main = data.get("mainLeague") or {}
+    main_stats = {st.get("localizedTitleId"): st.get("value") for st in main.get("stats") or []}
+    main_league = None
+    if main.get("leagueId") and isinstance(main_stats.get("rating"), (int, float)):
+        mins = main_stats.get("minutes_played")
+        main_league = {"leagueId": main["leagueId"], "season": main.get("season"), "rating": float(main_stats["rating"]),
+                       "minutes": int(mins) if isinstance(mins, (int, float)) else 0}
+
     return {
         "fotmobId": fotmob_id,
+        "leagueSeasons": league_seasons,
+        "mainLeague": main_league,
         "valueHistory": value_history,
         "contractEnd": contract_end,
         "captain": bool(data.get("isCaptain")),

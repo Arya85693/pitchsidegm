@@ -19,6 +19,7 @@ import { postNews } from "./news";
 import { seasonName, seasonStartYear } from "./calendar";
 import type { Club, Fixture, League, Player, TableRow } from "./types";
 import type { GameWorld, SeasonRecord } from "./world";
+import { playedLeagues } from "./world";
 
 const M = 1_000_000;
 
@@ -39,6 +40,12 @@ export const LEAGUE_ECONOMY: Record<string, LeagueEconomy> = {
   ger1: { tvBase: 28 * M, tvPerPlace: 2.2 * M, tvPopularity: 30 * M, ticket: 40 },
   ita1: { tvBase: 25 * M, tvPerPlace: 1.5 * M, tvPopularity: 30 * M, ticket: 45 },
   fra1: { tvBase: 12 * M, tvPerPlace: 1.0 * M, tvPopularity: 15 * M, ticket: 30 },
+  // ESPN ≈ €140m a season; each Portuguese club sells its own rights (≈ €180m, most to the big
+  // three); Süper Lig ≈ €150m reaching clubs, a fixed share plus money per win; DAZN ≈ €90m.
+  ned1: { tvBase: 4.5 * M, tvPerPlace: 0.3 * M, tvPopularity: 6 * M, ticket: 30 },
+  por1: { tvBase: 2.5 * M, tvPerPlace: 0.15 * M, tvPopularity: 35 * M, ticket: 20 },
+  tur1: { tvBase: 4 * M, tvPerPlace: 0.25 * M, tvPopularity: 6 * M, ticket: 20 },
+  bel1: { tvBase: 3.5 * M, tvPerPlace: 0.15 * M, tvPopularity: 3 * M, ticket: 25 },
 };
 
 /** Second divisions (used once Phase 12 adds them). */
@@ -49,7 +56,7 @@ export const PARACHUTE: Record<string, number[]> = { ENG: [0.55, 0.45, 0.2], ESP
 
 export const FINANCE_TUNING = {
   /** Commercial income for a reputation-75 club in each league; ×1.65 for every 10 reputation points. */
-  commercialAt75: { eng1: 45 * M, esp1: 25 * M, ger1: 40 * M, ita1: 22 * M, fra1: 15 * M } as Record<string, number>,
+  commercialAt75: { eng1: 45 * M, esp1: 25 * M, ger1: 40 * M, ita1: 22 * M, fra1: 15 * M, ned1: 10 * M, por1: 12 * M, tur1: 14 * M, bel1: 6 * M } as Record<string, number>,
   commercialPerRep: 0.05,
   /** Expected European income next season by competition: base plus an amount per reputation point over 70. */
   europe: { ucl: { base: 45 * M, perRep: 1.5 * M }, uel: { base: 15 * M, perRep: 0.4 * M }, uecl: { base: 8 * M, perRep: 0.2 * M } },
@@ -409,7 +416,7 @@ export function closeSeasonFinances(world: GameWorld, record: SeasonRecord): Boa
   const wages = wageBills(world);
   const reports: BoardReport[] = [];
 
-  for (const league of world.leagues) {
+  for (const league of playedLeagues(world)) {
     const table: TableRow[] = record.tables[league.id] ?? [];
     // Reputation each finishing position "deserves": the reputations of the clubs that
     // played in this league this season, in order (promotion may already have moved some).

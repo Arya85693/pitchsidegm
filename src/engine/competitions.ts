@@ -8,19 +8,25 @@
  *   - a tie is one match (cups, finals) or two legs (European knockouts, play-off semis);
  *     level ties go to a penalty shootout (there is no extra time in this version).
  *
- * The European competition starts with a league phase: 20 clubs, 8 matchdays, each club
- * meets 8 different opponents (4 at home, 4 away, never one from its own country if it can
- * be avoided). The top 4 go straight to the quarter-finals, 5th to 12th play a two-legged
- * play-off round for the other four places, and 13th to 20th are out.
+ * The three European competitions (europe.ts draws them) start with a league phase of 36
+ * clubs: 8 matchdays in the Champions League and Europa League, 6 in the Conference League.
+ * The top 8 go into the round of 16, 9th to 24th play two-legged knockout play-offs for the
+ * other 8 places, and 25th to 36th are out. Then a fixed bracket: 1st meets the winner of
+ * 16th v 17th, and 1st and 2nd can only meet in the final. The Super Cup in August is the
+ * Champions League winners against the Europa League winners, one match.
  */
-import { addDays, weekday } from "./calendar";
+import { addDays, seasonName, weekday } from "./calendar";
+import {
+  EUROPE_COMPS, EUROPE_TUNING, SUPER_CUP, drawOpponents, europeCalendar, playedLeagues, realLeaguePhase, scheduleMatchdays,
+  type EuropeCalendar, type EuropeId, type Entrants,
+} from "./europe";
 import { createRng, hashSeed, next } from "./rng";
 import { buildTable } from "./table";
-import type { Fixture, NewsItem, TableRow } from "./types";
+import type { Fixture, NewsItem, SnapshotEurope, TableRow } from "./types";
 import type { GameWorld } from "./world";
 import { postNews } from "./news";
 
-export type CompetitionKind = "cup" | "europe" | "playoff";
+export type CompetitionKind = "cup" | "europe" | "super" | "playoff";
 
 export interface Tie {
   id: string;
@@ -52,8 +58,10 @@ export interface Competition {
   plan: { name: string; dates: string[] }[];
   rounds: KnockoutRound[];
   winnerId: string | null;
-  /** Europe: the clubs that went straight to the quarter-finals, best first. */
+  /** Europe: the clubs that went straight into the knockouts, best first. */
   direct?: string[];
+  /** Europe: league-phase places into the knockouts, and the last knockout play-off place. */
+  format?: { direct: number; playoffTo: number };
   /** Play-offs: what winning means. */
   promotion?: { fromLeagueId: string; toLeagueId: string; tier1Position?: number };
 }
@@ -61,11 +69,10 @@ export interface Competition {
 export type CompWorld = GameWorld & { competitions?: Competition[] };
 
 export const COMPETITION_TUNING = {
-  europeClubs: 20,
-  leaguePhaseMatchdays: 8,
-  /** League-phase places going straight to the quarter-finals, and the last play-off place. */
-  directToQuarters: 4,
-  playoffTo: 12,
+  /** A European competition with fewer clubs than the full 36 (a small test world): 4 straight to the quarter-finals, 5th to 12th in the play-offs. */
+  smallDirect: 4,
+  smallPlayoffTo: 12,
+  smallMin: 12,
   /** Penalty shootouts: chance a kick is scored. */
   penaltyConversion: 0.76,
   /** A stronger side (by reputation) wins slightly more shootouts: per reputation point. */
@@ -79,8 +86,13 @@ export const CUP_NAMES: Record<string, { name: string; short: string }> = {
   GER: { name: "DFB-Pokal", short: "Pokal" },
   ITA: { name: "Coppa Italia", short: "Coppa" },
   FRA: { name: "Coupe de France", short: "CdF" },
+  NED: { name: "KNVB Cup", short: "KNVB" },
+  POR: { name: "Taça de Portugal", short: "Taça" },
+  TUR: { name: "Turkish Cup", short: "Kupa" },
+  BEL: { name: "Belgian Cup", short: "Cup" },
 };
 export const EUROPE_NAME = { id: "ucl", name: "Champions League", short: "UCL" };
+export const EUROPE_IDS = new Set<string>([...EUROPE_COMPS.map((c) => c.id), SUPER_CUP.id]);
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -117,6 +129,12 @@ function shuffle<T>(items: T[], seed: number): T[] {
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
+}
+
+/** Bracket order of seeds 1..n: 1 and 2 can only meet in the final (n = 8: 1, 8, 4, 5, 2, 7, 3, 6). */
+export function bracketOrder(n: number): number[] {
+  if (n <= 2) return [1, 2].slice(0, n);
+  return bracketOrder(n / 2).flatMap((s) => [s, n + 1 - s]);
 }
 
 function roundName(teams: number): string {
@@ -179,62 +197,59 @@ function firstSaturdayAfter(date: string): string {
 // Creating competitions
 // ---------------------------------------------------------------------------
 
+export interface SeasonCompetitionOptions {
+  /** The real draw of the snapshot's season (used when it is this save's season). */
+  real?: SnapshotEurope;
+  /** A Live save: real results so far count, and the domestic cups wait for next season. */
+  live?: boolean;
+}
+
 /**
- * Create this season's domestic cups and the European competition. `europe` lists the
- * qualified clubs (best first). Called when a season's league fixtures are in place.
+ * Create this season's European competitions, the Super Cup and the domestic cups. `entrants`
+ * are each European competition's clubs (best first). Called when a season's league fixtures
+ * are in place.
  */
-export function createSeasonCompetitions(world: CompWorld, europe: string[]): Competition[] {
+export function createSeasonCompetitions(world: CompWorld, entrants: Entrants, opts: SeasonCompetitionOptions = {}): Competition[] {
   const season = world.meta.season;
   const startYear = Number(seasonTag(season));
   const lastLeagueDate = world.fixtures.reduce((m, f) => (f.date > m ? f.date : m), `${startYear}-08-01`);
   const from = `${startYear}-09-10`;
   const to = `${startYear + 1}-05-15`;
-  // Europe is for top-flight clubs, so only top-flight fixtures block its dates.
-  const topFlights = new Set(world.leagues.filter((l) => l.tier === 1).map((l) => l.id));
-  const pool = freeWednesdays(world, from, to, topFlights);
-  const europeDates = new Set<string>();
   const created: Competition[] = [];
-  const t = COMPETITION_TUNING;
 
-  // Europe first: it has the fixed shape and the most dates.
-  if (europe.length >= 10) {
-    const clubs = europe.slice(0, t.europeClubs - (Math.min(europe.length, t.europeClubs) % 2));
-    const lp = spread(pool.filter((d) => d < `${startYear + 1}-02-01`), t.leaguePhaseMatchdays);
-    for (const d of lp) pool.splice(pool.indexOf(d), 1);
-    // Each knockout round comes strictly after the one before it.
-    const take = (after: string, before: string, n: number) =>
-      spread(pool.filter((d) => d > after && d < before), n).map((d) => (pool.splice(pool.indexOf(d), 1), d));
-    const lpEnd = lp[lp.length - 1] ?? `${startYear}-09-01`;
-    const playoff = take(lpEnd, `${startYear + 1}-03-01`, 2);
-    const quarters = take(playoff[1] ?? lpEnd, `${startYear + 1}-04-12`, 2);
-    const semis = take(quarters[1] ?? lpEnd, `${startYear + 1}-05-16`, 2);
-    // The final comes after the semi-finals and after the league season, whichever is later.
-    const final = addDays(firstSaturdayAfter([lastLeagueDate, ...semis].sort().pop()!), 7);
-    if (lp.length === t.leaguePhaseMatchdays && playoff.length === 2 && quarters.length === 2 && semis.length === 2) {
-      const comp: Competition = {
-        id: EUROPE_NAME.id, name: EUROPE_NAME.name, shortName: EUROPE_NAME.short, kind: "europe",
-        country: null, season, clubIds: clubs,
-        leaguePhase: { dates: lp },
-        plan: [
-          { name: "Knockout play-offs", dates: playoff },
-          { name: "Quarter-finals", dates: quarters },
-          { name: "Semi-finals", dates: semis },
-          { name: "Final", dates: [final] },
-        ],
-        rounds: [], winnerId: null,
-      };
-      addFixtures(world, leaguePhaseFixtures(world, comp));
-      created.push(comp);
-      for (const d of [...lp, ...playoff, ...quarters, ...semis]) europeDates.add(d);
+  const real = opts.real?.season === season ? opts.real : undefined;
+  const realEnd = real ? Object.values(real.competitions).flatMap((c) => c?.fixtures ?? []).reduce((m, f) => (f.date > m ? f.date : m), "") : undefined;
+  const made = europeCalendar(world, startYear, realEnd || undefined);
+  // The first season keeps UEFA's real knockout dates, each round whose weeks are free of
+  // top-flight football from Tuesday to Thursday.
+  const cal = made && real?.calendar ? withRealDates(world, made, real.calendar) : made;
+  if (cal) {
+    for (const def of EUROPE_COMPS) {
+      const comp = createEurope(world, def, entrants[def.id] ?? [], cal, opts);
+      if (comp) created.push(comp);
     }
+    const superCup = createSuperCup(world, cal, opts);
+    if (superCup) created.push(superCup);
   }
+  // A domestic cup night never lands in a European week: the league phase, and the knockout
+  // weeks still to be drawn.
+  const europeDates = new Set<string>();
+  const nights = [
+    ...world.fixtures.filter((f) => EUROPE_IDS.has(f.competitionId)).map((f) => f.date),
+    ...created.flatMap((c) => c.plan.flatMap((p) => p.dates)),
+  ];
+  for (const n of nights) for (const d of [-2, -1, 0, 1, 2]) europeDates.add(addDays(n, d));
 
+  if (opts.live) {
+    world.competitions = [...(world.competitions ?? []).filter((c) => c.season !== season), ...created];
+    return created;
+  }
   // Domestic cups: every club of the country, top and second tier.
-  const countries = [...new Set(world.leagues.map((l) => l.country))];
+  const countries = [...new Set(playedLeagues(world).map((l) => l.country))];
   for (const country of countries) {
     const names = CUP_NAMES[country];
     if (!names) continue;
-    const leagues = world.leagues.filter((l) => l.country === country).sort((a, b) => a.tier - b.tier);
+    const leagues = playedLeagues(world).filter((l) => l.country === country).sort((a, b) => a.tier - b.tier);
     const clubIds = leagues.flatMap((l) => l.clubIds);
     if (clubIds.length < 4) continue;
     let size = 1;
@@ -276,7 +291,128 @@ export function createSeasonCompetitions(world: CompWorld, europe: string[]): Co
   return created;
 }
 
-/** League-phase fixtures: each club meets `matchdays` different opponents, half at home. */
+/**
+ * One European competition. The first season of a save uses the real draw if the snapshot has
+ * it; otherwise 36 clubs drawn from pots, or (a world with fewer clubs) a smaller one.
+ */
+function createEurope(
+  world: CompWorld, def: (typeof EUROPE_COMPS)[number], entrants: string[], cal: EuropeCalendar, opts: SeasonCompetitionOptions,
+): Competition | null {
+  const t = COMPETITION_TUNING;
+  const season = world.meta.season;
+  const lpDates = def.matchdays === 8 ? cal.leaguePhase : cal.leaguePhase.slice(1, 1 + def.matchdays);
+  const real = realLeaguePhase(world, opts.real, def.id, !!opts.live);
+  // A Live save joins mid-season: only a real draw can be picked up part-way through.
+  if (opts.live && !real) return null;
+  let clubs: string[];
+  if (real) clubs = [...new Set(real.flatMap((f) => [f.homeId, f.awayId]))];
+  else if (entrants.length >= EUROPE_TUNING.clubs) clubs = entrants.slice(0, EUROPE_TUNING.clubs);
+  else clubs = entrants.slice(0, entrants.length - (entrants.length % 2));
+  if (clubs.length < t.smallMin) return null;
+  const full = clubs.length >= EUROPE_TUNING.clubs;
+  const format = full ? { direct: EUROPE_TUNING.direct, playoffTo: EUROPE_TUNING.playoffTo } : { direct: t.smallDirect, playoffTo: t.smallPlayoffTo };
+  // Knockout weeks: the Champions League on Wednesday (half the ties Tuesday), the others on Thursday.
+  const night = (dates: string[]) => dates.map((d) => (def.id === "ucl" ? d : addDays(d, 1)));
+  const plan: Competition["plan"] = [{ name: "Knockout play-offs", dates: night(cal.playoff) }];
+  if (format.direct === 8) plan.push({ name: "Round of 16", dates: night(cal.r16) });
+  plan.push(
+    { name: "Quarter-finals", dates: night(cal.quarters) },
+    { name: "Semi-finals", dates: night(cal.semis) },
+    { name: "Final", dates: [cal.finals[def.id]] },
+  );
+  const comp: Competition = {
+    id: def.id, name: def.name, shortName: def.short, kind: "europe", country: null, season,
+    clubIds: clubs, leaguePhase: { dates: real ? realRoundDates(real) : night(lpDates) },
+    plan, rounds: [], winnerId: null, format,
+  };
+  if (real) {
+    // A real match that should have been played by now but has no result (postponed) is played tomorrow.
+    for (const f of real) if (!f.result && f.date <= world.meta.date) f.date = addDays(world.meta.date, 1);
+    addFixtures(world, real);
+    return comp;
+  }
+  const seed = hashSeed(world.meta.seed, comp.id, season);
+  const matchdays = Math.min(def.matchdays, clubs.length - 1);
+  let fixtures: Fixture[] | null = null;
+  if (full) {
+    const pairs = drawOpponents(world, clubs, def.pots, def.matchdays, seed);
+    const day = pairs && scheduleMatchdays(pairs, def.matchdays, seed);
+    if (pairs && day) fixtures = balanceHomeAway(comp, pairs.map(([a, b], i) => fixtureFor(comp, day[i] + 1, 1, comp.leaguePhase!.dates[day[i]], a, b)));
+  }
+  if (!fixtures) {
+    comp.leaguePhase = { dates: comp.leaguePhase!.dates.slice(0, matchdays) };
+    fixtures = leaguePhaseFixtures(world, comp);
+  }
+  addFixtures(world, def.id === "ucl" ? splitNights(fixtures) : fixtures);
+  return comp;
+}
+
+function realRoundDates(fixtures: Fixture[]): string[] {
+  const first = new Map<number, string>();
+  for (const f of fixtures) if (!first.has(f.round) || f.date < first.get(f.round)!) first.set(f.round, f.date);
+  return [...first.entries()].sort((a, b) => a[0] - b[0]).map(([, d]) => d);
+}
+
+function withRealDates(world: CompWorld, made: EuropeCalendar, real: NonNullable<SnapshotEurope["calendar"]>): EuropeCalendar {
+  const tops = new Set(playedLeagues(world).filter((l) => l.tier === 1).map((l) => l.id));
+  const busy = new Set(world.fixtures.filter((f) => tops.has(f.competitionId)).map((f) => f.date));
+  const free = (wed: string) => [-1, 0, 1].every((d) => !busy.has(addDays(wed, d)));
+  const pick = (r: string[], m: string[]) => (r.length === m.length && r.every(free) ? r : m);
+  const out = {
+    ...made,
+    playoff: pick(real.playoff, made.playoff), r16: pick(real.r16, made.r16),
+    quarters: pick(real.quarters, made.quarters), semis: pick(real.semis, made.semis), finals: real.finals,
+  };
+  // Rounds still in order (a made-up round may sit between real ones).
+  const seq = [...out.playoff, ...out.r16, ...out.quarters, ...out.semis];
+  return seq.every((d, i) => i === 0 || d > seq[i - 1]) ? out : made;
+}
+
+/** Champions League weeks: half of each matchday's games on the Tuesday. */
+function splitNights(fixtures: Fixture[]): Fixture[] {
+  const seen = new Map<number, number>();
+  return fixtures.map((f) => {
+    const i = seen.get(f.round) ?? 0;
+    seen.set(f.round, i + 1);
+    return i % 2 === 0 ? { ...f, date: addDays(f.date, -1) } : f;
+  });
+}
+
+/** The Super Cup: last season's Champions League winners against its Europa League winners. */
+function createSuperCup(world: CompWorld, cal: EuropeCalendar, opts: SeasonCompetitionOptions): Competition | null {
+  const season = world.meta.season;
+  const real = opts.real?.season === season ? opts.real.superCup : undefined;
+  let pair: [string, string] | null = null;
+  let date = cal.superCup;
+  let result: Fixture["result"] = null;
+  if (real && world.clubs[real.homeId] && world.clubs[real.awayId]) {
+    pair = [real.homeId, real.awayId];
+    date = real.date;
+    if (opts.live && real.result && real.date <= world.meta.date) result = real.result;
+  } else {
+    const last = seasonName(Number(seasonTag(season)) - 1);
+    const winner = (id: EuropeId) => (world.competitions ?? []).find((c) => c.id === id && c.season === last)?.winnerId;
+    const a = winner("ucl");
+    const b = winner("uel");
+    if (a && b && a !== b) pair = [a, b];
+  }
+  if (!pair || (date <= world.meta.date && !result) || (opts.live && !real)) return null;
+  const comp: Competition = {
+    id: SUPER_CUP.id, name: SUPER_CUP.name, shortName: SUPER_CUP.short, kind: "super", country: null, season,
+    clubIds: pair, plan: [{ name: "Final", dates: [date] }], rounds: [], winnerId: null,
+  };
+  drawRoundInOrder(world, comp, pair, true);
+  if (result) {
+    const f = world.fixtures.find((x) => x.id === comp.rounds[0].ties[0].legs[0])!;
+    f.result = result;
+    f.real = true;
+    resolveTie(world, comp.rounds[0].ties[0]);
+    comp.winnerId = comp.rounds[0].ties[0].winnerId;
+  }
+  return comp;
+}
+
+/** League-phase fixtures for a small competition: each club meets `matchdays` different opponents, half at home. */
 function leaguePhaseFixtures(world: CompWorld, comp: Competition): Fixture[] {
   const dates = comp.leaguePhase!.dates;
   const country = (id: string) => world.clubs[id]?.country ?? "";
@@ -473,12 +609,18 @@ export function advanceCompetitions(world: CompWorld): Competition[] {
       const lp = world.fixtures.filter((f) => f.competitionId === comp.id && f.round < 100);
       if (lp.length === 0 || lp.some((f) => !f.result)) continue;
       const table = leaguePhaseTable(world, comp).map((r) => r.clubId);
-      const direct = table.slice(0, t.directToQuarters);
-      drawRound(world, comp, table.slice(t.directToQuarters, t.playoffTo), [], true);
+      const f = comp.format ?? { direct: t.smallDirect, playoffTo: t.smallPlayoffTo };
+      const direct = table.slice(0, f.direct);
+      // Play-offs: 9th v 24th, 10th v 23rd... the lower-placed club at home first.
+      const po = table.slice(f.direct, f.playoffTo);
+      const order: string[] = [];
+      for (let i = 0; i < po.length / 2; i++) order.push(po[po.length - 1 - i], po[i]);
+      drawRoundInOrder(world, comp, order);
       comp.direct = direct;
+      const stage = f.direct === 8 ? "round of 16" : "quarter-finals";
       news(world, comp, `${comp.name}: league phase complete`,
-        `${direct.map((id) => world.clubs[id]?.shortName).join(", ")} go straight to the quarter-finals. ` +
-        `${table.slice(t.playoffTo).map((id) => world.clubs[id]?.shortName).join(", ")} are out.`, 2, direct);
+        `${direct.map((id) => world.clubs[id]?.shortName).join(", ")} go straight into the ${stage}. ` +
+        `${table.slice(f.playoffTo).map((id) => world.clubs[id]?.shortName).join(", ")} are out.`, 2, direct);
       continue;
     }
     const round = comp.rounds[comp.rounds.length - 1];
@@ -499,14 +641,14 @@ export function advanceCompetitions(world: CompWorld): Competition[] {
       continue;
     }
 
-    // Europe: the quarter-final draw is seeded (1st plays the winner of 8th v 9th, ...).
+    // Europe: after the play-offs, a fixed bracket. Play-off tie i was place (d+1+i) v (3d-i)
+    // for d clubs straight through; its winner meets place (d-i), so 1st meets the winner of
+    // 16th v 17th. Ties in bracket order, so 1st and 2nd can only meet in the final.
     const direct = comp.direct;
     if (comp.kind === "europe" && direct && comp.rounds.length === 1) {
-      // Play-off tie i was seed (5+i) v (12-i); its winner meets direct seed (4-i), so
-      // 1st meets the winner of 8th v 9th, 2nd the winner of 7th v 10th, and so on.
-      const quarter: string[] = [];
-      for (let i = 0; i < direct.length; i++) quarter.push(direct[i], winners[direct.length - 1 - i]);
-      drawRoundInOrder(world, comp, quarter);
+      const order: string[] = [];
+      for (const seed of bracketOrder(direct.length)) order.push(winners[direct.length - seed], direct[seed - 1]);
+      drawRoundInOrder(world, comp, order);
     } else if (comp.kind === "playoff" || comp.kind === "europe") {
       // A fixed bracket: winners meet in order (1 v 2, 3 v 4).
       drawRoundInOrder(world, comp, winners);
@@ -523,17 +665,20 @@ export function advanceCompetitions(world: CompWorld): Competition[] {
 }
 
 /** Draw the next planned round in a fixed order: pairs 0-1, 2-3, ... */
-function drawRoundInOrder(world: CompWorld, comp: Competition, order: string[]): void {
+function drawRoundInOrder(world: CompWorld, comp: Competition, order: string[], keepDates = false): void {
   const planned = comp.plan.shift()!;
-  const step = { ...planned, dates: futureDates(world, planned.dates) };
+  const step = { ...planned, dates: keepDates ? planned.dates : futureDates(world, planned.dates) };
   const roundNo = 100 + comp.rounds.length + 1;
   const round: KnockoutRound = { name: step.name, dates: step.dates, ties: [] };
   const fixtures: Fixture[] = [];
   for (let i = 0; i + 1 < order.length; i += 2) {
     const [a, b] = [order[i], order[i + 1]];
     const tie: Tie = { id: `${comp.id}-${seasonTag(comp.season)}-${roundNo}-${i / 2}`, aId: a, bId: b, legs: [], winnerId: null };
+    // Champions League two-legged ties: half on the Tuesday.
+    const tuesday = comp.id === "ucl" && step.dates.length === 2 && (i / 2) % 2 === 0 && !keepDates && step.dates === planned.dates;
     step.dates.forEach((date, leg) => {
-      const f = leg === 0 ? fixtureFor(comp, roundNo, 1, date, a, b) : fixtureFor(comp, roundNo, 2, date, b, a);
+      const day = tuesday ? addDays(date, -1) : date;
+      const f = leg === 0 ? fixtureFor(comp, roundNo, 1, day, a, b) : fixtureFor(comp, roundNo, 2, day, b, a);
       tie.legs.push(f.id);
       fixtures.push(f);
     });

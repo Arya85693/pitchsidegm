@@ -20,7 +20,11 @@ export const WAGE_MODEL = {
   // older should not ask for more, so the game uses 0 here.
   perYearOver30: 0,
   perReputation: 0.0432,
-  leagueOffset: { eng1: 0, esp1: -0.1776, ger1: -0.2279, ita1: -0.4133, fra1: -0.5606 } as Record<string, number>,
+  leagueOffset: {
+    eng1: 0, esp1: -0.1776, ger1: -0.2279, ita1: -0.4133, fra1: -0.5606,
+    // Fitted the same way (median real wage over the model's, against the Premier League's).
+    tur1: -0.16, por1: -0.75, ned1: -0.88, bel1: -1.1, eur: -1.52,
+  } as Record<string, number>,
   min: 1_500,
 };
 

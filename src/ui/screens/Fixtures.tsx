@@ -8,6 +8,7 @@ import type { Fixture } from "../../engine/types";
 import { useWorld } from "../../game/GameContext";
 import { ClubBadge, PageTitle } from "../components/bits";
 import { fixtureLabel, userClub, userLeague } from "../lib/select";
+import { playedLeagues } from "../../engine/world";
 
 export function FixturesScreen() {
   const world = useWorld();
@@ -27,7 +28,7 @@ export function FixturesScreen() {
       <PageTitle kicker={world.meta.season} title="Fixtures & results" />
       <div className="flex flex-wrap gap-2 mb-5">
         <button className={`btn text-sm ${view === "mine" ? "btn-primary" : ""}`} onClick={() => setView("mine")}>{club.shortName}</button>
-        {world.leagues.map((l) => (
+        {playedLeagues(world).map((l) => (
           <button key={l.id} className={`btn text-sm ${view === l.id ? "btn-primary" : ""}`} onClick={() => setView(l.id)}>
             {l.shortName}
           </button>

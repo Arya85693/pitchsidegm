@@ -32,6 +32,7 @@ import { RECRUITMENT_RECORD } from "./recruitment-record";
 import { createRng, hashSeed, normal } from "./rng";
 import type { Club, Player } from "./types";
 import type { GameWorld } from "./world";
+import { playedLeagues } from "./world";
 
 export const SETTLE_TUNING = {
   /** Spread of one signing's fit, as a share of his ability in matches (0.07 = 7%). Tuned so
@@ -157,7 +158,7 @@ function leagueName(name: string): string {
 export function surpriseStories(world: GameWorld, date: string): void {
   if (!SETTLE_TUNING.storyDays.includes(date.slice(5))) return;
   const user = world.clubs[world.meta.userClubId];
-  for (const league of world.leagues.filter((l) => l.tier === 1)) {
+  for (const league of playedLeagues(world).filter((l) => l.tier === 1)) {
     const table = tableFor(world, league.id);
     if (!table.length || Math.min(...table.map((r) => r.played)) < 10) continue;
     const value = new Map<string, number>();

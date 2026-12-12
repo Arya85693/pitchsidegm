@@ -67,6 +67,15 @@ ALIAS = {
     "losc lille": "lille", "stade rennais": "rennes", "rennais": "rennes", "rc lens": "lens", "stade de reims": "reims",
     "brestois": "brest", "verona": "hellas verona", "paris fc": "paris fc",
     "deportivo a coruna": "deportivo la coruna", "deportivo coruna": "deportivo la coruna",
+    # The Netherlands, Portugal, Turkey and Belgium (football-data's and FotMob's spellings).
+    "psv eindhoven": "psv", "sp lisbon": "cp", "sporting lisbon": "cp", "sp braga": "braga", "sporting braga": "braga",
+    "fc porto": "porto", "vitoria guimaraes": "guimaraes", "guimaraes": "guimaraes", "fenerbahce": "fenerbahce",
+    "besiktas jk": "besiktas", "club brugge kv": "club brugge", "brugge": "club brugge", "rsc anderlecht": "anderlecht",
+    "st gilloise": "union saint-gilloise", "union st gilloise": "union saint-gilloise", "union sg": "union saint-gilloise",
+    "royale union saint-gilloise": "union saint-gilloise", "r union saint-gilloise": "union saint-gilloise",
+    "standard liege": "standard", "standard de liege": "standard", "krc genk": "genk", "kaa gent": "gent",
+    "royal antwerp": "antwerp", "r antwerp": "antwerp", "az alkmaar": "az", "fc twente": "twente",
+    "fc utrecht": "utrecht", "sparta rotterdam": "sparta rotterdam", "feyenoord rotterdam": "feyenoord",
 }
 
 
@@ -85,7 +94,11 @@ def _year(season: str) -> int:
 
 
 # Country names in the record, and the game's country codes.
-COUNTRY = {"england": "ENG", "spain": "ESP", "italy": "ITA", "germany": "GER", "west germany": "GER", "france": "FRA"}
+COUNTRY = {"england": "ENG", "spain": "ESP", "italy": "ITA", "germany": "GER", "west germany": "GER", "france": "FRA",
+           "netherlands": "NED", "portugal": "POR", "turkey": "TUR", "belgium": "BEL"}
+# A league title and a top-flight finish in these leagues count for less than in the big five
+# (about their clubs' ClubElo level against the big five's); European trophies count in full.
+LEAGUE_WEIGHT = {"NED": 0.4, "POR": 0.4, "TUR": 0.35, "BEL": 0.3}
 
 
 def _country(name: str) -> str | None:
@@ -104,14 +117,15 @@ def load(now: int = NOW, honour_half_life: float = HONOUR_HALF_LIFE, standing_ha
             if not e.get("winner") or not country or _year(e["season"]) > now:
                 continue
             k = (country, norm(e["winner"]))
-            honours[k] = honours.get(k, 0.0) + HONOUR_WEIGHT[kind] * 0.5 ** ((now - _year(e["season"])) / honour_half_life)
+            weight = HONOUR_WEIGHT[kind] * (LEAGUE_WEIGHT.get(country, 1.0) if kind == "league" else 1.0)
+            honours[k] = honours.get(k, 0.0) + weight * 0.5 ** ((now - _year(e["season"])) / honour_half_life)
     standing: dict[tuple[str, str], float] = {}
     for country_name, seasons in json.loads((DATA / "finishes.json").read_text(encoding="utf-8")).items():
         country = _country(country_name)
         for season, table in seasons.items():
             if _year(season) > now:
                 continue
-            n, w = len(table), 0.5 ** ((now - _year(season)) / standing_half_life)
+            n, w = len(table), 0.5 ** ((now - _year(season)) / standing_half_life) * LEAGUE_WEIGHT.get(country, 1.0)
             for club, pos in table.items():
                 k = (country, norm(club))
                 standing[k] = standing.get(k, 0.0) + w * finish_score(pos, n)
@@ -129,6 +143,111 @@ def finish_score(pos: int, n: int) -> float:
     """One top-flight season's addition to standing: the share of the table below the club,
     +0.5 for the top four and +0.5 more for the title."""
     return (n - pos) / (n - 1) + (0.5 if pos <= 4 else 0) + (0.5 if pos == 1 else 0)
+
+
+# ---------------------------------------------------------------- the four other leagues
+# League champions from Wikipedia's lists, and final tables since 2002-03 from football-data.co.uk
+# (the same sources as the big five's): `python legacy.py --extend` adds them to the record.
+LISTS = DATA / "raw" / "wikipedia" / "lists"
+CHAMPION_LISTS = {"netherlands": "List_of_Dutch_football_champions", "portugal": "List_of_Portuguese_football_champions",
+                  "turkey": "List_of_Turkish_football_champions", "belgium": "List_of_Belgian_football_champions"}
+# Titles that count: the national championship (Portugal's league from 1934-35, Turkey's from 1959).
+FIRST_TITLE = {"netherlands": 1888, "portugal": 1934, "turkey": 1959, "belgium": 1895}
+FD_DIVS = {"N1": "Netherlands", "P1": "Portugal", "T1": "Turkey", "B1": "Belgium"}
+FD = DATA / "raw" / "footballdata"
+SEASON = re.compile(r"^(\d{4})(?:[–-](\d{2,4}))?$")
+
+
+def champions(html: str, first: int) -> list[dict]:
+    """[{"season": "2024-25", "winner": ...}] from a champions list page (the first winner per season)."""
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(html, "html.parser")
+    out: dict[str, str] = {}
+    for tbl in soup.select("table.wikitable"):
+        # The header can sit in the second row (under a row of tabs).
+        head = " ".join(c.get_text(" ", strip=True).lower() for tr in tbl.find_all("tr")[:2] for c in tr.find_all(["th", "td"]))
+        # Not lists of doubles and trebles, nor Portugal's knockout Campeonato de Portugal (played at one venue).
+        if "season" not in head or not ("winner" in head or "champion" in head) or "trophies" in head or "venue" in head:
+            continue
+        for row in tbl.find_all("tr")[1:]:
+            cells = [c.get_text(" ", strip=True) for c in row.find_all(["th", "td"])]
+            for i, c in enumerate(cells):
+                m = SEASON.match(c.replace("\u2013", "-"))
+                if not m:
+                    continue
+                y = int(m.group(1))
+                season = f"{y}-{str(y + 1)[2:]}" if m.group(2) else str(y)
+                winner = next((x for x in cells[i + 1:] if x), "")
+                winner = re.sub(r"\s*\(\d+\)\s*$", "", winner).strip()
+                if y >= first and winner and not winner.lower().startswith(("not ", "no ", "abandon", "cancel", "—", "-")):
+                    out.setdefault(season, winner)
+                break
+    return [{"season": k, "winner": v} for k, v in sorted(out.items())]
+
+
+def final_table(path: Path) -> dict[str, int]:
+    """Club -> final position, from one season's results (3 points a win; goal difference, goals)."""
+    import csv
+    import io
+    raw = path.read_bytes()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("latin-1")
+    pts: dict[str, list[int]] = {}
+    for r in csv.DictReader(io.StringIO(text)):
+        h, a = (r.get("HomeTeam") or "").strip(), (r.get("AwayTeam") or "").strip()
+        try:
+            hg, ag = int(r["FTHG"]), int(r["FTAG"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if not h or not a:
+            continue
+        for club, f, ag_ in ((h, hg, ag), (a, ag, hg)):
+            row = pts.setdefault(club, [0, 0, 0])
+            row[0] += 3 if f > ag_ else 1 if f == ag_ else 0
+            row[1] += f - ag_
+            row[2] += f
+    order = sorted(pts, key=lambda c: (-pts[c][0], -pts[c][1], -pts[c][2]))
+    return {c: i + 1 for i, c in enumerate(order)}
+
+
+def extend(last: int = NOW) -> None:
+    """Add the four other leagues' champions and final tables (and the latest European winners) to the record."""
+    import requests
+    honours = json.loads((DATA / "honours.json").read_text(encoding="utf-8"))
+    finishes = json.loads((DATA / "finishes.json").read_text(encoding="utf-8"))
+    for country, page in CHAMPION_LISTS.items():
+        html = (LISTS / f"{page}.html").read_text(encoding="utf-8")
+        honours[f"{country}_league"] = [e for e in champions(html, FIRST_TITLE[country]) if _year(e["season"]) <= last]
+    for div, country in FD_DIVS.items():
+        seasons = {}
+        for y in range(2002, last):
+            code = f"{y % 100:02d}{(y + 1) % 100:02d}"
+            p = FD / code / f"{div}.csv"
+            if not p.exists():
+                r = requests.get(f"https://www.football-data.co.uk/mmz4281/{code}/{div}.csv", timeout=60,
+                                 headers={"User-Agent": "PitchsideGM-data/1.0 (research script)"})
+                if r.status_code != 200 or b"FTHG" not in r.content[:600]:
+                    continue
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(r.content)
+            table = final_table(p)
+            if table:
+                seasons[f"{y}-{str(y + 1)[2:]}"] = table
+        finishes[country] = seasons
+    # The 2025-26 European finals.
+    latest = {"european_cup": ("Paris Saint-Germain", "France"), "uefa_cup": ("Aston Villa", "England"),
+              "conference_league": ("Crystal Palace", "England")}
+    for kind, (winner, country) in latest.items():
+        if not any(e["season"] == "2025-26" for e in honours[kind]):
+            honours[kind].append({"season": "2025-26", "winner": winner, "country": country})
+    (DATA / "honours.json").write_text(json.dumps(honours, ensure_ascii=False, indent=1), encoding="utf-8")
+    (DATA / "finishes.json").write_text(json.dumps(finishes, ensure_ascii=False, indent=0), encoding="utf-8")
+    for country in CHAMPION_LISTS:
+        lst = honours[f"{country}_league"]
+        print(f"{country}: {len(lst)} titles ({lst[0]['season']} .. {lst[-1]['season']}), "
+              f"{len(finishes[country.capitalize()])} final tables")
 
 
 RESERVE = re.compile(r"\s(b|ii|2|u23|u21|reserves)$", re.I)
@@ -171,3 +290,9 @@ def prestige(clubs: list[dict]) -> dict[str, dict]:
     order = sorted(clubs, key=lambda c: (-legacy_of(*pts[c["id"]]), -c["reputation"]))
     return {c["id"]: {"honours": round(pts[c["id"]][0], 3), "standing": round(pts[c["id"]][1], 3), "prestige": reps[i]}
             for i, c in enumerate(order)}
+
+
+if __name__ == "__main__":
+    import sys
+    if "--extend" in sys.argv:
+        extend()

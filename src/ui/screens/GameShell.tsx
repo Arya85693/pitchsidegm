@@ -4,6 +4,7 @@
  */
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { academyOverflow } from "../../engine/academy";
 import { formatDate } from "../../engine/calendar";
 import { nextUserFixture, seasonComplete, userMatchToday } from "../../engine/season";
 import { useGame, useWorld } from "../../game/GameContext";
@@ -42,6 +43,7 @@ export function GameShell() {
   const next = nextUserFixture(world);
   const matchToday = userMatchToday(world);
   const complete = seasonComplete(world);
+  const overflow = academyOverflow(world);
   const unread = (world.inbox ?? []).filter((m) => !m.read).length;
   const pendingOffers = (world.offers ?? []).filter((o) => o.status === "pending" && o.sellerId === club.id).length;
   const opponent = next ? world.clubs[next.homeId === club.id ? next.awayId : next.homeId] : null;
@@ -87,6 +89,10 @@ export function GameShell() {
 
             {watching ? (
               <span className="flex items-center gap-2 label"><span className="h-2 w-2 rounded-full bg-accent animate-pulse" />Live match</span>
+            ) : overflow ? (
+              <Link to="/academy" className="btn btn-primary" title="Promote or release players to play on">
+                Academy full: {overflow.count}/{overflow.limit}
+              </Link>
             ) : complete ? (
               <button className="btn btn-primary" disabled={busy} onClick={() => play("day")}>
                 Start next season

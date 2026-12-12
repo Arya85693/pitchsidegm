@@ -39,6 +39,7 @@ import {
 import { isFirstTeam, marketContext, sellerTerms, type MarketContext } from "./policy";
 import { ageFeeFactor, askingPrice, dampBigFee, contractYears, refusesToJoin, roundWage, startersByGroup, wageDemand } from "./pricing";
 import { rankAt } from "./loans";
+import { isExternalClub } from "../world";
 
 export const NEGOTIATION_TUNING = {
   /** The seller opens this far above its valuation (lowest, highest; fixed per player, buyer and window). */
@@ -1020,7 +1021,7 @@ function findRival(world: GameWorld, p: Player, neg: Negotiation): Club | null {
   const wage = expectedWage(world, neg);
   let best: Club | null = null;
   for (const club of Object.values(world.clubs)) {
-    if (club.id === me.id || club.id === neg.sellerId) continue;
+    if (club.id === me.id || club.id === neg.sellerId || isExternalClub(world, club.id)) continue;
     if (pull(club) < pull(me) - 3 || club.finances.transferBudget < price) continue;
     if (wage > club.finances.wageBudget * 0.12) continue;
     if (refusesToJoin(p, club, seller, world.meta.date) || signingBlock(world, club, p)) continue;

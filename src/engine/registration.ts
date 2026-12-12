@@ -26,6 +26,7 @@ import { isAthletic, mayField, minorMayMove } from "./academy";
 import { next, type Rng } from "./rng";
 import type { Club, Player } from "./types";
 import type { GameWorld } from "./world";
+import { EUROPE_IDS } from "./competitions";
 
 export const REGISTRATION_TUNING = {
   /** Spain grants nationality after two years' residence to Ibero-American, Portuguese,
@@ -262,7 +263,7 @@ export function updateRegistrations(world: GameWorld, windowIsOpen: boolean): vo
 function europeClubs(world: GameWorld): Set<string> {
   const out = new Set<string>();
   for (const f of world.fixtures) {
-    if (f.competitionId === "ucl") {
+    if (EUROPE_IDS.has(f.competitionId)) {
       out.add(f.homeId);
       out.add(f.awayId);
     }
@@ -275,7 +276,7 @@ export function eligible(world: GameWorld, p: Player, clubId: string, competitio
   const reg = world.registration?.[clubId];
   if (!reg) return true;
   const club = world.clubs[clubId];
-  const list = competitionId === "ucl" ? reg.europe : competitionId === club?.leagueId ? reg.league : undefined;
+  const list = EUROPE_IDS.has(competitionId) ? reg.europe : competitionId === club?.leagueId ? reg.league : undefined;
   return !list || !list.out.includes(p.id);
 }
 

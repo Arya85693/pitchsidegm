@@ -21,6 +21,7 @@ import { startParachute } from "./finance";
 import { relegationExodus } from "./transfers/exodus";
 import type { League, TableRow } from "./types";
 import type { SeasonRecord } from "./world";
+import { playedLeagues } from "./world";
 
 type PlayoffRule =
   | { kind: "second-tier"; positions: number[] }
@@ -57,7 +58,7 @@ export interface Move {
 /** The top two divisions of each country that has both. */
 export function pyramids(world: CompWorld): { country: string; top: League; second: League }[] {
   const out: { country: string; top: League; second: League }[] = [];
-  for (const country of new Set(world.leagues.map((l) => l.country))) {
+  for (const country of new Set(playedLeagues(world).map((l) => l.country))) {
     const top = world.leagues.find((l) => l.country === country && l.tier === 1);
     const second = world.leagues.find((l) => l.country === country && l.tier === 2);
     if (top && second && PYRAMID[country]) out.push({ country, top, second });

@@ -33,6 +33,7 @@ import { askingPrice, refusesToJoin, startersByGroup } from "./transfers/pricing
 import { POSITION_GROUP, type Club, type Player, type PositionGroup } from "./types";
 import type { GameWorld } from "./world";
 import { newId } from "./world";
+import { playedLeagues } from "./world";
 
 export type RumourKind = "link" | "exit" | "contract";
 export type RumourTier = 1 | 2 | 3;
@@ -123,7 +124,7 @@ const RATED = new WeakMap<GameWorld, { month: string; ovr: Map<string, number> }
 function desk(world: GameWorld, date: string, rng: Rng): Desk {
   const user = world.meta.userClubId;
   const userLeague = world.clubs[user]?.leagueId ?? "";
-  const top = new Set(world.leagues.filter((l) => l.tier === 1 || l.id === userLeague).map((l) => l.id));
+  const top = new Set(playedLeagues(world).filter((l) => l.tier === 1 || l.id === userLeague).map((l) => l.id));
   let rated = RATED.get(world);
   if (!rated || rated.month !== date.slice(0, 7)) RATED.set(world, (rated = { month: date.slice(0, 7), ovr: new Map() }));
   const ovr = rated.ovr;

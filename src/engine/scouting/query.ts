@@ -103,6 +103,10 @@ const LEAGUE_ALIASES: [RegExp, (l: League) => boolean, string][] = [
   [/\b(bundesliga|germany)\b/, (l) => l.country === "GER", "Bundesliga"],
   [/\b(serie a|italy)\b/, (l) => l.country === "ITA", "Serie A"],
   [/\b(ligue 1|ligue un|france)\b/, (l) => l.country === "FRA", "Ligue 1"],
+  [/\b(eredivisie|netherlands|holland)\b/, (l) => l.country === "NED", "Eredivisie"],
+  [/\b(liga portugal|primeira liga|portugal)\b/, (l) => l.country === "POR", "Liga Portugal"],
+  [/\b(super lig|turkey|turkiye)\b/, (l) => l.country === "TUR", "Süper Lig"],
+  [/\b(pro league|jupiler|belgium)\b/, (l) => l.country === "BEL", "Pro League"],
 ];
 
 /** "€10m", "$30 million", "10.5m", "500k", "£40M" → euros (null if not money). */
