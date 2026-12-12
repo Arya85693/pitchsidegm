@@ -328,7 +328,8 @@ export interface Club {
   financeHistory?: Ledger[];
   /** Financial rules: recent checks, allowances and restrictions (fairplay.ts). */
   fairPlay?: FairPlayState;
-  source?: { fotmobId: number };
+  /** FotMob ids of the club and of its manager when the snapshot was built. */
+  source?: { fotmobId: number; managerFotmobId?: number | null };
   /** ClubElo rating when the snapshot was built (pipeline/europe.py), where the club was matched. */
   elo?: number;
 }

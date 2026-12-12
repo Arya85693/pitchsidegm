@@ -549,6 +549,8 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 
 **Who is in charge.** Every computer club has its real manager on the date the save starts (August or December 2026), from Wikipedia's managerial-changes tables for the fourteen leagues since 2010/11 and each manager's career. Unless you play as him, your club's real manager becomes a free agent. A club with no known manager gets a made-up one, a retired player of that nation where one exists.
 
+**Real changes since then (Today saves).** The weekly data names each club's manager as FotMob has him that week. Where it is someone other than the man the manager records have in charge, the club has changed manager since: the new man is the real manager with that FotMob id, else the one with his name, else a new manager under his real name; the man who left starts out of work. Sackings and appointments after the save starts are the game's own.
+
 **Free agents.** About 25 out of work at the start: real managers whose last job ended within four years, best known first, then former players taking up coaching.
 
 **Ability and standing.**

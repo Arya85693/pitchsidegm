@@ -379,8 +379,19 @@ def main() -> None:
             jobs["aug"][cid] = j["managerAug2026"]
         if j.get("managerDec2026"):
             jobs["dec"][cid] = j["managerDec2026"]
+    # FotMob's manager of each club behind its current job, so a Live save can tell when the weekly
+    # world names someone else (a change since this file was built), and each current manager's
+    # FotMob id, to find him if he moves.
+    fotmob = {}
+    by_mid = {m["id"]: m for m in out_managers}
+    for c in world["clubs"]:
+        fid = (c.get("source") or {}).get("managerFotmobId")
+        mid = jobs["dec"].get(c["id"])
+        if fid and mid:
+            fotmob[c["id"]] = fid
+            by_mid[mid]["fotmobId"] = fid
     OUT.write_text(json.dumps({
-        "version": str(date.today()), "managers": out_managers, "jobs": jobs,
+        "version": str(date.today()), "managers": out_managers, "jobs": jobs, "fotmob": fotmob,
         "patience": patience, "leagueRate": rate, "summerRate": summer_rate,
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(out_managers)} managers, jobs aug {len(jobs['aug'])} dec {len(jobs['dec'])}")

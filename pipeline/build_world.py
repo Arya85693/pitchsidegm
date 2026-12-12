@@ -793,7 +793,7 @@ def main() -> None:
                 "managerName": t["coach"],
                 "pointsAdjustment": 0,
                 "transferBanUntil": None,
-                "source": {"fotmobId": tid},
+                "source": {"fotmobId": tid, "managerFotmobId": t.get("coachId")},
             })
             ded = row.get("deduction")
             if ded:

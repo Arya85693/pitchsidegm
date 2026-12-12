@@ -127,9 +127,11 @@ export interface ManagerMove {
 /** What pipeline/managers.py writes to public/data/managers.json. */
 export interface ManagerData {
   version: string;
-  managers: (Omit<Manager, "clubId" | "since" | "freeSince" | "retired">)[];
+  managers: (Omit<Manager, "clubId" | "since" | "freeSince" | "retired"> & { fotmobId?: number })[];
   /** Club id → manager id on the first day of each kind of save. */
   jobs: { aug: Record<string, string>; dec: Record<string, string> };
+  /** Club id → FotMob's id for the manager behind `jobs.dec`, when this file was built. */
+  fotmob?: Record<string, number>;
   /** Club id → how quick its board is to sack, 1 = its league's usual (real sackings since 2010). */
   patience?: Record<string, number>;
   /** League id → in-season sackings per club per season (real, since 2010). */
@@ -229,6 +231,47 @@ export function hasManagerData(): boolean {
   return !!DATA;
 }
 
+const foldName = (s: string | null | undefined) =>
+  (s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]/g, "").trim();
+
+/**
+ * Who is in charge of each club on a save's first day: club id → manager id, or null for someone
+ * the records don't have (he gets FotMob's name). A Live save starts from this week's world, which
+ * can be newer than the managers file: where FotMob names a different manager than the one behind
+ * the file's job, the club has changed manager since. The new man is found by his FotMob id, else
+ * by name among the real managers. `left` are the men who lost their job that way, `moved` the
+ * real managers appointed that way.
+ */
+export function startingJobs(
+  data: ManagerData | null, clubs: Pick<Club, "id" | "managerName" | "source">[], live: boolean,
+): { jobs: Record<string, string | null>; left: string[]; moved: string[] } {
+  const base: Record<string, string | null> = { ...(data ? (live ? data.jobs.dec : data.jobs.aug) : {}) };
+  if (!data || !live || !data.fotmob) return { jobs: base, left: [], moved: [] };
+  const byFotmob = new Map(data.managers.filter((m) => m.fotmobId).map((m) => [m.fotmobId!, m.id]));
+  const names = new Map<string, string[]>();
+  for (const m of data.managers) names.set(foldName(m.name), [...(names.get(foldName(m.name)) ?? []), m.id]);
+  const changed = clubs.filter((c) => {
+    const now = c.source?.managerFotmobId;
+    const then = data.fotmob![c.id];
+    return !!now && !!then && now !== then;
+  });
+  const jobs = { ...base };
+  const appointed = new Set<string>();
+  const left: string[] = [];
+  for (const c of changed) {
+    if (base[c.id]) left.push(base[c.id]!);
+    const named = names.get(foldName(c.managerName)) ?? [];
+    const id = byFotmob.get(c.source!.managerFotmobId!) ?? (named.length === 1 ? named[0] : undefined);
+    jobs[c.id] = id && !appointed.has(id) ? id : null;
+    if (jobs[c.id]) appointed.add(jobs[c.id]!);
+  }
+  // A manager who has moved is no longer at his old club.
+  const moved = new Set(changed.map((c) => c.id));
+  for (const [cid, id] of Object.entries(jobs)) if (id && appointed.has(id) && !moved.has(cid)) jobs[cid] = null;
+  const working = new Set(Object.values(jobs).filter(Boolean));
+  return { jobs, left: left.filter((id) => !working.has(id)), moved: [...appointed] };
+}
+
 // ---------------------------------------------------------------------------
 // Setting up a save
 // ---------------------------------------------------------------------------
@@ -244,12 +287,12 @@ export function initManagers(world: GameWorld): void {
   const date = world.meta.date;
   const user = world.meta.userClubId;
   const rng = createRng(hashSeed(world.meta.seed, "managers"));
-  const jobs = DATA ? (world.meta.startMode === "live" ? DATA.jobs.dec : DATA.jobs.aug) : {};
+  const { jobs, left, moved } = startingJobs(DATA, Object.values(world.clubs), world.meta.startMode === "live");
   const byId = new Map((DATA?.managers ?? []).map((m) => [m.id, m]));
   const employed = new Set<string>();
 
   for (const club of Object.values(world.clubs)) {
-    const data = jobs[club.id] ? byId.get(jobs[club.id]) : undefined;
+    const data = jobs[club.id] ? byId.get(jobs[club.id]!) : undefined;
     club.board = { expected: 0, patience: DATA?.patience?.[club.id] ?? Math.exp(normal(rng, 0, 0.25)) };
     if (club.id === user) {
       club.managerId = null;
@@ -264,6 +307,8 @@ export function initManagers(world: GameWorld): void {
     // No record of him: a made-up career, but the real coach's name where FotMob gives it.
     if (!data && club.managerName && club.managerName !== "You") m.name = club.managerName;
     const open = [...m.career].reverse().find((s) => s.clubId === club.id && !s.to);
+    // A real manager who has moved since the records: his old job is over.
+    if (!open && moved.includes(m.id)) for (const s of m.career) if (!s.to && !s.nationalTeam) s.to = date;
     m.clubId = club.id;
     m.since = open?.from && open.from <= date ? open.from : date;
     if (!open) m.career.push({ clubId: club.id, club: club.name, from: m.since, to: null });
@@ -272,6 +317,15 @@ export function initManagers(world: GameWorld): void {
     club.managerId = m.id;
     club.managerName = m.name;
     applyManagerTactics(world, club);
+  }
+
+  // Managers who have lost their job since the records (startingJobs) are out of work.
+  for (const id of left) {
+    const data = byId.get(id);
+    if (!data || world.managers[id]) continue;
+    const m: Manager = { ...structuredClone(data), clubId: null, since: null, freeSince: date };
+    for (const s of m.career) if (!s.to && !s.nationalTeam) s.to = date;
+    world.managers[id] = m;
   }
 
   // Free agents: real managers out of work, who had a job in the last few years.

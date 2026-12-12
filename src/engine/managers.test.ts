@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  MANAGER_TUNING, appoint, setManagerData, boardConfidence, boardSummer, contractLeft, contractsSummer, jobOffers, managerWage, poachFee, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
+  MANAGER_TUNING, appoint, setManagerData, startingJobs, boardConfidence, boardSummer, contractLeft, contractsSummer, jobOffers, managerWage, poachFee, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
 } from "./managers";
 import { newGame, playUntil } from "./season";
 import { fakeSimulator, syntheticSnapshot } from "./testing/synthetic";
@@ -156,6 +156,50 @@ describe("managers", () => {
       expect(freeAgents(w).some((m) => m.name === "Real Boss")).toBe(false);
       // A famous manager pulls players more than his club does.
       expect(w.clubs.c11.managerPull).toBeGreaterThan(0);
+    } finally {
+      setManagerData(null);
+    }
+  });
+
+  it("starts a Today save with the managers in charge this week, when the real world has changed since the records", () => {
+    const style = { formation: "4-3-3", pressing: 0.5, possession: 0.5, directness: 0.5, youth: 0.5, rotation: 0.1, known: true } as const;
+    const man = (id: string, name: string, club: string | null, fotmobId?: number) => ({
+      id, name, birthDate: "1975-01-01", nationality: "ESP", real: true, ability: 70, reputation: 70, style, fotmobId,
+      career: club ? [{ clubId: club, club, from: "2024-07-01", to: null }] : [{ clubId: null, club: "Elsewhere", from: "2020-07-01", to: "2024-06-30" }],
+    });
+    setManagerData({
+      version: "test",
+      managers: [man("m-a", "Alpha Coach", "c12", 101), man("m-b", "Beta Coach", "c13", 202), man("m-c", "Gamma Coach", null)],
+      jobs: { aug: { c12: "m-a", c13: "m-b" }, dec: { c12: "m-a", c13: "m-b" } },
+      fotmob: { c12: 101, c13: 202 },
+    });
+    try {
+      const snap = syntheticSnapshot(2, 8, 3);
+      const club = (id: string) => snap.clubs.find((c) => c.id === id)!;
+      // This week: Beta has moved from c13 to c12, and c13 has hired Gamma, who was out of work.
+      club("c12").source = { fotmobId: 1, managerFotmobId: 202 };
+      club("c12").managerName = "Beta Coach";
+      club("c13").source = { fotmobId: 2, managerFotmobId: 303 };
+      club("c13").managerName = "Gamma Coach";
+      club("c14").source = { fotmobId: 3, managerFotmobId: 404 };
+      club("c14").managerName = "Someone New";
+
+      const r = startingJobs({ version: "t", managers: [], jobs: { aug: {}, dec: {} } }, snap.clubs, true);
+      expect(r.left).toEqual([]);
+
+      const w = newGame(snap, { userClubId: "c11", startMode: "live", seed: 3 });
+      expect(w.clubs.c12.managerName).toBe("Beta Coach");
+      expect(w.clubs.c13.managerName).toBe("Gamma Coach");
+      expect(w.managers!["m-a"].clubId).toBeNull();
+      expect(freeAgents(w).some((m) => m.id === "m-a")).toBe(true);
+      expect(w.managers!["m-b"].career.filter((s) => !s.to).map((s) => s.clubId)).toEqual(["c12"]);
+      // A club with no job in the records keeps FotMob's name for its made-up manager.
+      expect(w.clubs.c14.managerName).toBe("Someone New");
+
+      // A Start of Season save keeps August's managers.
+      const aug = newGame(snap, { userClubId: "c11", startMode: "season-start", seed: 3 });
+      expect(aug.clubs.c12.managerName).toBe("Alpha Coach");
+      expect(aug.clubs.c13.managerName).toBe("Beta Coach");
     } finally {
       setManagerData(null);
     }

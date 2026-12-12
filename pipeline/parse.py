@@ -134,13 +134,14 @@ def parse_team(fotmob_id: int) -> dict:
     colors = ov.get("teamColors") or details.get("teamColors") or {}
     lineup = ov.get("lastLineupStats") or {}
 
-    coach = None
+    coach = coach_id = None
     members = []
     for group in (team.get("squad") or {}).get("squad") or []:  # some pages list nobody (Shakhtar)
         title = group.get("title")
         for m in group["members"]:
             if title == "coach":
                 coach = m.get("name")
+                coach_id = int(m["id"]) if m.get("id") else None
                 continue
             members.append({
                 "fotmobId": int(m["id"]),
@@ -170,6 +171,7 @@ def parse_team(fotmob_id: int) -> dict:
         "stadium": (venue.get("widget") or {}).get("name"),
         "capacity": pairs.get("Capacity"),
         "coach": coach,
+        "coachId": coach_id,
         "formation": lineup.get("formation"),
         # FotMob marks the captain only in the last line-up (isCaptain on one starter).
         "captainId": next((int(st["id"]) for st in (lineup.get("starters") or []) if st.get("isCaptain")), None),

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { formatDate } from "../../engine/calendar";
-import { managerTactics, type Background, type ManagerData, type UserManagerInput } from "../../engine/managers";
+import { managerTactics, startingJobs, type Background, type ManagerData, type UserManagerInput } from "../../engine/managers";
 import type { Club, Formation, StartMode, Tactics, WorldSnapshot } from "../../engine/types";
 import { buildWorldIndex, type WorldIndex } from "../../engine/world-index";
 import { useGame } from "../../game/GameContext";
@@ -66,9 +66,9 @@ export function NewGame() {
   // The man in charge of the chosen club on the save's first day (August or today).
   const real: RealManager | null = useMemo(() => {
     if (!managers || !clubId) return null;
-    const id = (mode === "live" ? managers.jobs.dec : managers.jobs.aug)[clubId];
+    const id = startingJobs(managers, snap?.clubs ?? [], mode === "live").jobs[clubId];
     return managers.managers.find((m) => m.id === id) ?? null;
-  }, [managers, clubId, mode]);
+  }, [managers, clubId, mode, snap]);
   const playReal = asReal && !!real;
   // Playing as him starts with his own tactics (still yours to change).
   useEffect(() => {
