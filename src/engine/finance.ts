@@ -78,6 +78,10 @@ export const FINANCE_TUNING = {
   fromSurplus: 0.85,
   fromBalance: 0.1,
   reserveShare: 0.1,
+  /** Computer clubs put this share of the cash above their reserve and transfer budget into facilities each summer. */
+  facilitiesShare: 0.5,
+  /** The cash a computer club keeps back, as a share of next season's revenue, before investing. */
+  facilitiesReserve: 0.3,
   /** Share of a sale fee added to the seller's transfer budget straight away. */
   reinvestShare: 0.5,
   /** How far reputation moves towards the level of the finishing position each season. */
@@ -127,7 +131,7 @@ export interface Ledger {
   season: string;
   openingBalance: number;
   income: { tv: number; merit: number; europe: number; matchday: number; commercial: number; parachute: number; transfers: number; owner: number };
-  expenses: { wages: number; operating: number; transfers: number; fines?: number };
+  expenses: { wages: number; operating: number; transfers: number; fines?: number; facilities?: number };
   /** For the financial rules: profit on sales over the players' remaining book value. */
   saleProfit?: number;
 }
@@ -477,6 +481,14 @@ export function closeSeasonFinances(world: GameWorld, record: SeasonRecord): Boa
         // Owner money arrives as cash so the budget is backed by real funds.
         f.ledger.income.owner += t.ownerInvestment[wealth - 1];
         f.balance += t.ownerInvestment[wealth - 1];
+      }
+      // Computer clubs don't sit on cash: half of what is spare goes into the stadium,
+      // training ground and academy, so balances stay at real-world levels over many seasons.
+      const spare = f.balance - t.facilitiesReserve * revenue - transferBudget;
+      if (club.id !== world.meta.userClubId && spare > 0 && f.ledger) {
+        const invest = Math.round(t.facilitiesShare * spare);
+        f.ledger.expenses.facilities = (f.ledger.expenses.facilities ?? 0) + invest;
+        f.balance -= invest;
       }
       f.plan = plan;
       f.transferBudget = transferBudget;

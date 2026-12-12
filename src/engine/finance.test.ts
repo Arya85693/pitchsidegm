@@ -112,4 +112,21 @@ describe("money through a season", () => {
     expect(r.cuts).toBe(true);
     expect(r.wageBudget * 52).toBeLessThanOrEqual(r.wagesNow * 0.9 + 52_000);
   });
+
+  it("makes a cash-rich computer club invest in facilities, but not the user's club", () => {
+    const w = world(5);
+    playUntil(w, fakeSimulator, seasonComplete, 400);
+    const league = w.leagues[0];
+    const ai = w.clubs[league.clubIds.find((id) => id !== w.meta.userClubId)!];
+    const user = w.clubs[w.meta.userClubId];
+    ai.finances.balance = 900 * M;
+    user.finances.balance = 900 * M;
+    const record = { season: w.meta.season, tables: {}, champions: {}, topScorers: {}, userFinish: null };
+    record.tables = { [league.id]: league.clubIds.map((id) => ({ clubId: id, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0 })) };
+    closeSeasonFinances(w, record);
+    const spent = ai.finances.ledger?.expenses.facilities ?? 0;
+    expect(spent).toBeGreaterThan(300 * M);
+    expect(ai.finances.balance).toBeGreaterThan(ai.finances.transferBudget);
+    expect(user.finances.ledger?.expenses.facilities ?? 0).toBe(0);
+  });
 });

@@ -87,7 +87,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   | Playing on injured | −15% |
   | Hidden form | See section 4 |
 
-  The gaps between players are then narrowed (×0.72), so the better team doesn't win every time.
+  The gaps between players are then narrowed (×0.69), so the better team doesn't win every time.
 - **Calibrated to real football:**
   - 2.3 to 2.9 goals a game.
   - Home, draw and away results about 44%, 27% and 29%.
@@ -314,6 +314,7 @@ The selling club's valuation is the market value adjusted for age (above), contr
 - **Wage budget:** a share of revenue, higher with richer owners.
 - **When cash runs out:** budgets are cut, and the club lists its two most valuable players.
 - **Half of every sale fee** can be spent again.
+- **Spare cash is invested:** each summer a computer club keeps 30% of next season's revenue plus its transfer budget, and puts half of any cash above that into its stadium, training ground and academy ("Facilities investment" on the Finances screen; the financial rules leave it out, as UEFA does). Without it, ten seasons left the median top-flight club sitting on €147M; with it, about €50M. Your club decides for itself.
 
 **Owners** range from 1 (no money) to 5 (state-backed, like Manchester City, PSG and Newcastle). They put in €0 to €60M a summer.
 
@@ -546,7 +547,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 - **Elo:** club ratings for every month since 2005, rebuilt from every league result in the ten divisions since 1999/2000 (football-data.co.uk). One pool per country across both tiers, k = 20, home advantage 65, more for bigger wins. Clubs keep their rating through promotion and relegation. Each league is shifted onto ClubElo's scale using ClubElo's current ratings (all 198 current clubs matched).
 - **Ability:** how much his clubs gained in Elo while he was in charge, beyond what a club usually drifts back towards, per year. Short careers are pulled towards average (three years count as much as the average), with a little weight on the level of the clubs he led. Highest: Conte, Fàbregas (Como from Serie B up Serie A), Guardiola, Flick, Arteta, Klopp, Xabi Alonso, Kompany, Zidane, Luis Enrique. Spells abroad outside the ten divisions don't count.
 - **Standing:** the strongest club he has led in the last six years, on the club reputation scale, plus a little for what he did there.
-- **In matches:** each standard deviation of ability makes his team play 1.3% better, at most 3.2%; a caretaker 0.4% worse.
+- **In matches:** each standard deviation of ability makes his team play 0.65% better, at most 1.6%; a caretaker 0.4% worse. It is kept small because the best managers already work at the best clubs, so it would otherwise count twice.
 
 **Philosophy.** Each manager has a formation, a press, a share of the ball, how direct his team is, and how much he trusts youth. They come from his teams' real FotMob numbers (possession, ball won in the final third, long balls against passes, minutes for young players), with what squad strength explains taken out first, so a rich club's possession doesn't make its manager look like a possession coach. Computer clubs play his formation and style.
 

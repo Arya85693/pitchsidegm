@@ -44,7 +44,9 @@ export const TUNING = {
   /** Home players' attributes are multiplied by 1 + this. */
   homeAdvantage: 0.045,
   /** How much of an attribute gap reaches the dice (see eff). 1 = all of it. */
-  spread: 0.72,
+  spread: 0.69,
+  /** Attribute multiplier from morale: 1 - this/2 at 0 morale, 1 + this/2 at 100. */
+  moraleWeight: 0.06,
   /** Seconds of game time each action uses. */
   secs: {
     short_pass: 3.1, long_pass: 4.6, through_ball: 4.2, dribble: 4.2, hold: 3.6, cross: 4.6,
@@ -284,7 +286,7 @@ function updateMultipliers(s: MatchState): void {
     const home = t.side === "home" ? 1 + s.homeAdvantage : 1;
     for (const p of t.pitch) {
       const cond = 0.8 + 0.2 * (p.condition / 100);
-      const morale = 0.97 + 0.06 * (p.morale / 100);
+      const morale = 1 + TUNING.moraleWeight * (p.morale / 100 - 0.5);
       const hurt = p.injured ? 0.85 : 1;
       p.mult = cond * morale * home * hurt * p.form * positionFit(p);
     }

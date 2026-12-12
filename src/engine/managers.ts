@@ -132,9 +132,10 @@ export const MANAGER_TUNING = {
   /** Ability scale: mean and spread among the game's managers. */
   abilityMean: 65,
   abilitySd: 8,
-  /** Team multiplier per standard deviation of ability, and its cap (settling.ts adds it). */
-  boostPerSd: 0.013,
-  maxBoost: 0.032,
+  /** Team multiplier per standard deviation of ability, and its cap (settling.ts adds it). Kept
+   *  small: the best managers already sit at the best clubs, whose ratings carry part of it. */
+  boostPerSd: 0.0065,
+  maxBoost: 0.016,
   /** A caretaker in charge. */
   caretaker: -0.004,
   /** System fit: multiplier at a perfect fit (and minus at the worst), and chemistry's spread. */

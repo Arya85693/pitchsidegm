@@ -26,6 +26,7 @@ const EXPENSE_LABELS: Record<keyof Ledger["expenses"], string> = {
   operating: "Running costs",
   transfers: "Transfer fees",
   fines: "Fines and levies",
+  facilities: "Facilities investment",
 };
 const EUROPE = { ucl: "Champions League", uel: "Europa League", uecl: "Conference League" } as const;
 
