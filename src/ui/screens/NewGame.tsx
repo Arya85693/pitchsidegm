@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { formatDate } from "../../engine/calendar";
-import type { Background, UserManagerInput } from "../../engine/managers";
+import { managerTactics, type Background, type ManagerData, type UserManagerInput } from "../../engine/managers";
 import type { Club, Formation, StartMode, Tactics, WorldSnapshot } from "../../engine/types";
 import { buildWorldIndex, type WorldIndex } from "../../engine/world-index";
 import { useGame } from "../../game/GameContext";
@@ -13,6 +13,9 @@ import { money } from "../lib/format";
 
 export const SNAPSHOT_URL = "/data/world.json";
 export const INDEX_URL = "/data/world-index.json";
+export const MANAGERS_URL = "/data/managers.json";
+
+type RealManager = ManagerData["managers"][number];
 
 export function NewGame() {
   const { run, busy } = useGame();
@@ -26,6 +29,8 @@ export function NewGame() {
     name: "", nationality: "ENG", birthDate: "1986-01-01", background: "coach",
     formation: "4-3-3", pressing: "medium", tempo: "normal", sackable: true,
   });
+  const [managers, setManagers] = useState<ManagerData | null>(null);
+  const [asReal, setAsReal] = useState(true);
 
   useEffect(() => {
     // The small index lists the clubs at once. The full world (players, fixtures) starts
@@ -44,6 +49,8 @@ export function NewGame() {
       .catch((e) => setLoadError(e.message));
     // Read the background download through, so it lands in the HTTP cache.
     full.then((r) => r.blob()).catch(() => {});
+    // The real managers, to offer playing as the club's own (the game works without them).
+    fetch(MANAGERS_URL).then((r) => (r.ok ? r.json() : null)).then(setManagers).catch(() => {});
   }, []);
 
   const clubInfo = useMemo(() => new Map(Object.entries(snap?.summary ?? {})), [snap]);
@@ -56,6 +63,20 @@ export function NewGame() {
       .sort((a, b) => (clubInfo.get(b.id)?.strength ?? 0) - (clubInfo.get(a.id)?.strength ?? 0));
   }, [snap, league, clubInfo]);
   const chosen = snap?.clubs.find((c) => c.id === clubId);
+  // The man in charge of the chosen club on the save's first day (August or today).
+  const real: RealManager | null = useMemo(() => {
+    if (!managers || !clubId) return null;
+    const id = (mode === "live" ? managers.jobs.dec : managers.jobs.aug)[clubId];
+    return managers.managers.find((m) => m.id === id) ?? null;
+  }, [managers, clubId, mode]);
+  const playReal = asReal && !!real;
+  // Playing as him starts with his own tactics (still yours to change).
+  useEffect(() => {
+    if (!playReal || !real) return;
+    const t = managerTactics({ formation: "4-3-3", pressing: "medium", tempo: "normal" } as Tactics, real.style);
+    setMe((m) => ({ ...m, formation: t.formation, pressing: t.pressing, tempo: t.tempo }));
+  }, [playReal, real]);
+  const myName = playReal ? real!.name : me.name.trim() || "You";
   const liveTable = league && snap ? snap.tables[league.id] : undefined;
 
   const start = async () => {
@@ -63,7 +84,7 @@ export function NewGame() {
     await run({
       type: "new",
       snapshotUrl: SNAPSHOT_URL,
-      options: { userClubId: clubId, startMode: mode, seed: Math.floor(Math.random() * 2 ** 31), manager: me },
+      options: { userClubId: clubId, startMode: mode, seed: Math.floor(Math.random() * 2 ** 31), manager: { ...me, realId: playReal ? real!.id : null } },
     });
     navigate("/dashboard");
   };
@@ -151,14 +172,35 @@ export function NewGame() {
         </Step>
 
         <Step n={4} title="Who are you?">
-          <ManagerForm value={me} onChange={setMe} />
+          <div className="grid gap-3 md:grid-cols-2 mb-4">
+            <button
+              disabled={!real}
+              onClick={() => setAsReal(true)}
+              className={`card text-left p-4 transition-colors hover:bg-card-hover disabled:opacity-50 disabled:cursor-not-allowed ${playReal ? "border-accent ring-1 ring-accent" : ""}`}
+            >
+              <span className="block font-display text-xl font-bold uppercase">{real ? `Play as ${real.name}` : "The real manager"}</span>
+              <span className="block mt-1 text-sm text-muted">
+                {real
+                  ? "The club's real manager: his name, age, career and reputation. How well he does is up to you."
+                  : clubId ? "No record of this club's manager: create your own." : "Choose a club first."}
+              </span>
+            </button>
+            <button
+              onClick={() => setAsReal(false)}
+              className={`card text-left p-4 transition-colors hover:bg-card-hover ${!playReal ? "border-accent ring-1 ring-accent" : ""}`}
+            >
+              <span className="block font-display text-xl font-bold uppercase">Create your own</span>
+              <span className="block mt-1 text-sm text-muted">Your name, nationality, age and background. The real manager is out of a job.</span>
+            </button>
+          </div>
+          {playReal ? <RealManagerCard m={real!} value={me} onChange={setMe} /> : <ManagerForm value={me} onChange={setMe} />}
         </Step>
 
         <div className="sticky bottom-0 mt-8 -mx-6 px-6 py-4 bg-bg/95 backdrop-blur border-t border-line flex items-center justify-between gap-4">
           <p className="text-muted">
             {chosen ? (
               <>
-                {me.name.trim() || "You"} will manage <span className="text-text font-semibold">{chosen.name}</span>
+                {myName} will manage <span className="text-text font-semibold">{chosen.name}</span>
                 {mode === "live" ? " from today." : " from the start of the season."}
               </>
             ) : (
@@ -222,6 +264,56 @@ function ManagerForm({ value, onChange }: { value: UserManagerInput; onChange: (
           </button>
         ))}
       </div>
+      <TacticsFields value={value} onChange={onChange} />
+      <p className="text-xs text-muted">
+        Your style sets your starting tactics and which players suit you (system fit). You can change tactics any time. Your
+        reputation moves with your results: it decides how patient the board is, which players want to join, and which clubs
+        offer you a job if you're sacked.
+      </p>
+    </div>
+  );
+}
+
+/** Playing as the club's real manager: who he is, and his tactics to start from. */
+function RealManagerCard({ m, value, onChange }: { m: RealManager; value: UserManagerInput; onChange: (v: UserManagerInput) => void }) {
+  const age = m.birthDate ? 2026 - Number(m.birthDate.slice(0, 4)) : null;
+  const nation = NATIONS.find(([id]) => id === m.nationality)?.[1] ?? m.nationality;
+  const jobs = m.career.filter((s) => !s.caretaker).slice(-4).reverse();
+  return (
+    <div className="grid gap-4">
+      <div className="card p-4 grid gap-3 sm:grid-cols-[1fr_auto]">
+        <div>
+          <p className="font-display text-2xl font-bold">{m.name}</p>
+          <p className="text-sm text-muted">{[nation, age ? `${age} years old` : null].filter(Boolean).join(" · ")}</p>
+          <ul className="mt-2 text-sm grid gap-0.5">
+            {jobs.map((s, i) => (
+              <li key={i}><span className="text-text">{s.club}</span> <span className="text-muted num">{s.from.slice(0, 4)}–{s.to ? s.to.slice(0, 4) : "now"}</span></li>
+            ))}
+          </ul>
+        </div>
+        <div className="text-right">
+          <span className="label">Reputation</span>
+          <p className="num text-3xl font-bold">{Math.round(m.reputation)}</p>
+          <p className="text-xs text-muted">{repWord(m.reputation)}</p>
+        </div>
+      </div>
+      <TacticsFields value={value} onChange={onChange} />
+      <p className="text-xs text-muted">
+        His usual formation and style to start with: change them now or any time. His reputation is his real one: it decides how
+        patient the board is and which players want to join, and it moves with your results.
+      </p>
+    </div>
+  );
+}
+
+function repWord(r: number): string {
+  return r >= 90 ? "One of the biggest names in the game" : r >= 75 ? "A big name" : r >= 60 ? "Established" : r >= 45 ? "Respected" : "Still making his name";
+}
+
+/** Formation, pressing, tempo and whether the board can sack you. */
+function TacticsFields({ value, onChange }: { value: UserManagerInput; onChange: (v: UserManagerInput) => void }) {
+  const set = <K extends keyof UserManagerInput>(k: K, v: UserManagerInput[K]) => onChange({ ...value, [k]: v });
+  return (
       <div className="grid gap-3 sm:grid-cols-4 items-end">
         <label className="block"><span className="label">Formation</span>
           <select className={field} value={value.formation} onChange={(e) => set("formation", e.target.value as Formation)}>
@@ -243,12 +335,6 @@ function ManagerForm({ value, onChange }: { value: UserManagerInput; onChange: (
           My board can sack me
         </label>
       </div>
-      <p className="text-xs text-muted">
-        Your style sets your starting tactics and which players suit you (system fit). You can change tactics any time. Your
-        reputation moves with your results: it decides how patient the board is, which players want to join, and which clubs
-        offer you a job if you're sacked.
-      </p>
-    </div>
   );
 }
 

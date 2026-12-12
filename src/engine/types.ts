@@ -309,7 +309,8 @@ export interface Club {
   /** The board: the league position it expects this season, and how quick it is to sack (1 = usual). */
   board?: { expected: number; patience: number };
   /** No manager: a caretaker until the new one arrives. */
-  vacancy?: { since: string; fillOn: string };
+  /** A caretaker is in charge until `fillOn`. `approached`: the club has already asked the user. */
+  vacancy?: { since: string; fillOn: string; approached?: boolean };
   /** The user's club: extra pull with players from his own reputation (managers.ts). */
   managerPull?: number;
   /** Points added or removed by sanctions this season (negative = deduction). */

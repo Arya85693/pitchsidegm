@@ -538,7 +538,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 
 ## 11. Managers
 
-**Who is in charge.** Every computer club has its real manager on the date the save starts (August or December 2026), from Wikipedia's managerial-changes tables for the ten leagues since 2010/11 and each manager's career. Your club's real manager becomes a free agent: you are in charge. A club with no known manager gets a made-up one, a retired player of that nation where one exists.
+**Who is in charge.** Every computer club has its real manager on the date the save starts (August or December 2026), from Wikipedia's managerial-changes tables for the fourteen leagues since 2010/11 and each manager's career. Unless you play as him, your club's real manager becomes a free agent. A club with no known manager gets a made-up one, a retired player of that nation where one exists.
 
 **Free agents.** About 25 out of work at the start: real managers whose last job ended within four years, best known first, then former players taking up coaching.
 
@@ -565,7 +565,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 
 At the end of the season the board looks again: a team well short of expectation goes more often, and a relegated club changes manager 55% of the time.
 
-Matched to the real managerial-changes tables, 2015/16 to 2025/26, ten leagues (two simulated seasons):
+Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagues the game had then (two simulated seasons):
 
 | | Game | Real |
 |---|---|---|
@@ -578,7 +578,9 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, ten leagues (
 
 **Appointments.** A caretaker takes over for 4–16 days (up to a month in summer). The club looks at free agents within its reach, then poaches from a club at least 10 reputation points smaller (rarely mid-season), and appoints the best mix of ability and standing it can get. Managers age, improve until about 50, and retire from 67. Your own board doesn't sack you.
 
-**Your own manager.** When you start a game you make your manager: name, nationality, age, a background and how you like to play.
+**Your own manager.** When you start a game you either play as the club's real manager or make your own.
+- **The real manager:** his name, age, nationality, career and real reputation, and his usual formation, press and tempo as your first tactics. His coaching ability isn't yours: you start at the game's average, as everyone does, and the results are up to you. He is no longer in the free-agent pool.
+- **Your own:** name, nationality, age, a background and how you like to play. The real manager is out of work and other clubs can hire him.
 - **Background sets your starting reputation:** former international 70, former pro 56, coaching badges 42, complete unknown 28.
 - **How you like to play:** formation, press and tempo set your first tactics. Your philosophy is always your current tactics.
 - **Reputation:**
@@ -587,6 +589,11 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, ten leagues (
   - a better-known manager also gets a little more patience from the board.
 - **The board:** expects a finish, shown on the home screen with how safe your job is (secure, under pressure, on thin ice, on the line). If you let it, it judges you like any manager, every Monday and at the end of the season.
 - **If you're sacked:** the game stops and three or four clubs offer you a job. They are vacancies first, then boards ready for a change, from 30 below your reputation to 6 above it, or the closest clubs if none. Taking one moves you there; the man in charge makes way, and your old club appoints its own manager two days later.
+- **Moving clubs (the Jobs screen):** while in work you can apply for any job a caretaker is holding, in any of the game's leagues.
+  - **Your chances:** a club picks its manager the way it always does: ability, name, knowing the country, then the luck of the interviews. Your "ability" is your track record: your last two league finishes against your boards' targets (4th and 3rd at a club expected to finish 8th counts like one of the best coaches in the game), the season in progress, and up to 8 points for trophies. You're compared with the best free agent or manager of a smaller club it could get instead, and a club well above your name won't look at you. Each job shows Strong candidate, In the running, Outside chance or No chance, with the reason.
+  - **Applying:** the board answers in two days and holds the job for three more while you decide. Taking it moves you at once; your old club puts a caretaker in and appoints its own man.
+  - **Clubs coming to you:** a club bigger than yours that is about to appoint, and would pick you, asks you first (always in the summer, a quarter of the time during the season). Turning a job down costs nothing.
+  - The game stops when an offer arrives, and the inbox tells you when a job worth a look opens. The screen also lists the jobs that may open soon: boards close to losing patience.
 - **Your career:** your profile keeps your record at every club.
 - Without a manager (older saves), you are simply "You" and can't be sacked.
 

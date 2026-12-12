@@ -24,6 +24,7 @@ const NAV = [
   { to: "/competitions", label: "Cups" },
   { to: "/leaders", label: "Stats" },
   { to: "/managers", label: "Managers" },
+  { to: "/jobs", label: "Jobs" },
   { to: "/scout", label: "Scout" },
   { to: "/transfers", label: "Transfers" },
   { to: "/finances", label: "Finances" },

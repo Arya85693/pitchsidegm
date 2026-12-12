@@ -53,6 +53,8 @@ export interface UserLineup {
 
 export interface GameWorld {
   meta: SaveMeta;
+  /** The user's applications and the clubs that came to him (careers.ts). */
+  jobLeads?: import("./careers").JobLead[];
   leagues: League[];
   clubs: Record<string, Club>;
   players: Record<string, Player>;

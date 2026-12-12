@@ -212,7 +212,7 @@ WANTED_STATS = {
     "outfielder_block", "ball_recovery", "poss_won_att_3rd",
     "clean_sheet", "_save_percentage", "saves", "_goals_prevented", "goals_conceded",
     "fouls", "yellow_card", "red_card",
-    "squad_value_team", "rating_team", "home_attendance_team",
+    "squad_value_team", "rating_team", "home_attendance_team", "possession_percentage_team",
 }
 
 

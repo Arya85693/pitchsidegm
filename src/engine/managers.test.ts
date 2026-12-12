@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  MANAGER_TUNING, appoint, boardConfidence, boardSummer, jobOffers, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
+  MANAGER_TUNING, appoint, setManagerData, boardConfidence, boardSummer, jobOffers, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
 } from "./managers";
 import { newGame, playUntil } from "./season";
 import { fakeSimulator, syntheticSnapshot } from "./testing/synthetic";
@@ -126,6 +126,39 @@ describe("managers", () => {
     expect(managerOf(w, "c11")?.user).toBeFalsy();
     expect(managerOf(w, "c11")).not.toBeNull();
     expect(jobOffers(w, next).length).toBeGreaterThan(0);
+  });
+
+  it("lets the user play as his club's real manager, with the real man's record but average ability", () => {
+    setManagerData({
+      version: "test",
+      managers: [{
+        id: "m-real", name: "Real Boss", birthDate: "1965-02-24", nationality: "GER", real: true, ability: 92, reputation: 97,
+        style: { formation: "4-3-3", pressing: 0.86, possession: 0.98, directness: 0.17, youth: 0.9, rotation: 0.03, known: true },
+        career: [
+          { clubId: null, club: "Somewhere", from: "2019-11-03", to: "2021-06-30" },
+          { clubId: "c11", club: "Club 11", from: "2024-05-29", to: null },
+        ],
+      }],
+      jobs: { aug: { c11: "m-real" }, dec: { c11: "m-real" } },
+    });
+    try {
+      const w = newGame(syntheticSnapshot(2, 8, 3), {
+        userClubId: "c11", startMode: "season-start", seed: 3,
+        manager: { name: "", nationality: "ENG", birthDate: "1986-01-01", background: "coach", formation: "4-3-3", pressing: "high", tempo: "slow", sackable: true, realId: "m-real" },
+      });
+      const me = userManager(w)!;
+      expect(me).toMatchObject({ name: "Real Boss", nationality: "GER", birthDate: "1965-02-24", reputation: 97, real: true, user: true, since: "2024-05-29" });
+      expect(me.ability).toBe(MANAGER_TUNING.abilityMean);
+      expect(me.career).toHaveLength(2);
+      expect(w.clubs.c11.managerName).toBe("Real Boss");
+      // He is no longer a free agent another club could hire.
+      expect(w.managers!["m-real"]).toBeUndefined();
+      expect(freeAgents(w).some((m) => m.name === "Real Boss")).toBe(false);
+      // A famous manager pulls players more than his club does.
+      expect(w.clubs.c11.managerPull).toBeGreaterThan(0);
+    } finally {
+      setManagerData(null);
+    }
   });
 
   it("never sacks a user who turned sackings off", () => {

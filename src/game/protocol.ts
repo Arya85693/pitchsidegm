@@ -36,6 +36,9 @@ export type Command =
   | { type: "renew"; playerId: string; wage: number; years: number }
   /** Sacked: take one of the jobs offered. */
   | { type: "takeJob"; clubId: string }
+  /** In work: apply for a vacancy, or answer a club's offer. */
+  | { type: "applyJob"; clubId: string }
+  | { type: "answerJob"; clubId: string; accept: boolean }
   | { type: "release"; playerId: string }
   /** The youth academy: move a prospect into the first team, or let him go. */
   | { type: "promoteProspect"; playerId: string }

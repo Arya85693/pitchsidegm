@@ -81,6 +81,8 @@ export interface Manager {
   playerId?: string;
   /** The user. */
   user?: boolean;
+  /** The user's league finishes against his boards' targets, latest last (careers.ts). */
+  seasons?: { season: string; clubId: string; pos: number; expected: number; n: number }[];
 }
 
 export type Background = "international" | "pro" | "coach" | "unknown";
@@ -96,6 +98,10 @@ export interface UserManagerInput {
   tempo: Tactics["tempo"];
   /** His board can sack him. */
   sackable: boolean;
+  /** Play as the club's real manager (his id in managers.json): his name, age, nationality,
+   *  career and reputation instead of the ones above. His coaching ability stays the game's
+   *  average: how good a manager you are is up to you. */
+  realId?: string | null;
 }
 
 /** One change of manager, for the Managers page and the news. */
@@ -479,7 +485,7 @@ function leagueRate(leagueId: string): number {
 }
 
 /** Points from the club's last five league games. */
-function lastFive(world: GameWorld, clubId: string, leagueId: string): number {
+export function lastFive(world: GameWorld, clubId: string, leagueId: string): number {
   let pts = 0;
   let n = 0;
   for (let i = world.fixtures.length - 1; i >= 0 && n < 5; i--) {
@@ -610,7 +616,7 @@ function newsWeight(world: GameWorld, club: Club): 1 | 2 | 3 {
   return club.leagueId === userLeague || club.reputation >= 80 ? 2 : 1;
 }
 
-function closeSpell(m: Manager, clubId: string, date: string, left: ManagerSpell["left"]): void {
+export function closeSpell(m: Manager, clubId: string, date: string, left: ManagerSpell["left"]): void {
   const spell = [...m.career].reverse().find((s) => s.clubId === clubId && !s.to);
   if (spell) {
     spell.to = date;
@@ -618,14 +624,14 @@ function closeSpell(m: Manager, clubId: string, date: string, left: ManagerSpell
   }
 }
 
-function logMove(world: GameWorld, move: ManagerMove): void {
+export function logMove(world: GameWorld, move: ManagerMove): void {
   const log = (world.managerMoves ??= []);
   log.push(move);
   if (log.length > 400) log.splice(0, log.length - 400);
 }
 
 /** Does this manager want this job, and does the club want him? */
-function suits(m: Manager, club: Club, date: string): boolean {
+export function suits(m: Manager, club: Club, date: string): boolean {
   const t = MANAGER_TUNING;
   const months = m.freeSince ? daysBetween(m.freeSince, date) / 30 : 0;
   const clubWants = m.reputation >= club.reputation - t.clubReach;
@@ -633,10 +639,15 @@ function suits(m: Manager, club: Club, date: string): boolean {
   return clubWants && heWants;
 }
 
-function candidateScore(world: GameWorld, m: Manager, club: Club, rng: Rng): number {
-  const league = world.leagues.find((l) => l.id === club.leagueId);
+/** How much a club wants a manager, before the luck of the interviews: ability, name, and
+ *  knowing the country. `ability` stands in for his when given (the user's track record). */
+export function candidateBase(world: GameWorld, m: Manager, club: Club, ability = m.ability): number {
   const familiar = m.nationality === club.country || m.career.some((s) => s.clubId && world.clubs[s.clubId]?.country === club.country);
-  return 0.7 * m.ability + 0.3 * m.reputation + (familiar ? 3 : 0) + (league?.tier === 1 ? 0 : 0) + normal(rng, 0, 3);
+  return 0.7 * ability + 0.3 * m.reputation + (familiar ? 3 : 0);
+}
+
+function candidateScore(world: GameWorld, m: Manager, club: Club, rng: Rng): number {
+  return candidateBase(world, m, club) + normal(rng, 0, 3);
 }
 
 /** Fills a vacancy: the best free agent who suits, or a manager poached from a smaller club. */
@@ -726,6 +737,10 @@ export function managersSummer(world: GameWorld, finalTables: Record<string, { c
     if (club) {
       const at = posOf.get(club.id);
       const gap = at && club.board?.expected ? (club.board.expected - at.pos) / at.n : 0;
+      if (m.user && at && club.board?.expected) {
+        (m.seasons ??= []).push({ season: world.meta.season, clubId: club.id, pos: at.pos, expected: club.board.expected, n: at.n });
+        if (m.seasons.length > 6) m.seasons.shift();
+      }
       const target = club.reputation + 20 * gap;
       m.reputation = Math.round(Math.max(15, Math.min(99, m.reputation + 0.3 * (target - m.reputation))));
     } else {
@@ -769,18 +784,31 @@ export function userManager(world: GameWorld): Manager | null {
   return id ? world.managers?.[id] ?? null : null;
 }
 
-/** Puts the user's own manager in charge of his club at the start of a game. */
+/** Puts the user's own manager in charge of his club at the start of a game: one he made up,
+ *  or the club's real manager (taken out of the free-agent pool initManagers put him in). */
 export function createUserManager(world: GameWorld, input: UserManagerInput): Manager {
   const t = MANAGER_TUNING;
   const club = world.clubs[world.meta.userClubId];
   const date = world.meta.date;
   club.tactics = { ...club.tactics, formation: input.formation, pressing: input.pressing, tempo: input.tempo };
-  const m: Manager = {
-    id: USER_MANAGER_ID, name: input.name.trim() || "You", birthDate: input.birthDate || null, nationality: input.nationality,
-    real: false, user: true, ability: t.abilityMean, reputation: t.background[input.background] ?? t.background.coach,
-    style: styleFromTactics(club.tactics), clubId: club.id, since: date,
-    career: [{ clubId: club.id, club: club.name, from: date, to: null }],
-  };
+  const real = input.realId ? world.managers?.[input.realId] : undefined;
+  if (real) delete world.managers![real.id];
+  const open = real && [...real.career].reverse().find((s) => s.clubId === club.id && !s.to);
+  const m: Manager = real
+    ? {
+        id: USER_MANAGER_ID, name: real.name, birthDate: real.birthDate, nationality: real.nationality,
+        real: true, user: true, ability: t.abilityMean, reputation: real.reputation,
+        style: styleFromTactics(club.tactics), clubId: club.id,
+        since: open?.from && open.from <= date ? open.from : date,
+        career: open ? real.career : [...real.career, { clubId: club.id, club: club.name, from: date, to: null }],
+        ...(real.playerId ? { playerId: real.playerId } : {}),
+      }
+    : {
+        id: USER_MANAGER_ID, name: input.name.trim() || "You", birthDate: input.birthDate || null, nationality: input.nationality,
+        real: false, user: true, ability: t.abilityMean, reputation: t.background[input.background] ?? t.background.coach,
+        style: styleFromTactics(club.tactics), clubId: club.id, since: date,
+        career: [{ clubId: club.id, club: club.name, from: date, to: null }],
+      };
   (world.managers ??= {})[m.id] = m;
   club.managerId = m.id;
   club.managerName = m.name;
@@ -797,7 +825,7 @@ function userSackable(world: GameWorld): boolean {
 }
 
 /** Players weigh the user's name against his club's: a famous manager draws them, an unknown less so. */
-function refreshUserPull(world: GameWorld): void {
+export function refreshUserPull(world: GameWorld): void {
   const m = userManager(world);
   const club = world.clubs[world.meta.userClubId];
   if (!club) return;
@@ -893,8 +921,18 @@ export function takeJob(world: GameWorld, clubId: string): { ok: boolean; text: 
   if (!s || !m) return { ok: false, text: "You're already in a job." };
   if (!s.offers.includes(clubId)) return { ok: false, text: "That club hasn't offered you a job." };
   const date = world.meta.date;
-  const club = world.clubs[clubId];
   const old = world.clubs[s.clubId];
+  moveUserTo(world, world.clubs[clubId], old, date);
+  // The old club appoints its own man in a couple of days.
+  old.vacancy = { since: s.date, fillOn: addDays(date, 2) };
+  world.meta.sacked = null;
+  return { ok: true, text: `You are the new manager of ${world.clubs[clubId].name}.` };
+}
+
+/** The user takes over at `club`, coming from `old`: whoever is in charge there makes way, and
+ *  nothing of the old club's business carries over. */
+export function moveUserTo(world: GameWorld, club: Club, old: Club, date: string): void {
+  const m = userManager(world)!;
   // The man in charge there makes way.
   const prev = managerOf(world, club.id);
   if (prev) {
@@ -914,13 +952,10 @@ export function takeJob(world: GameWorld, clubId: string): { ok: boolean; text: 
   club.managerId = m.id;
   club.managerName = m.name;
   logMove(world, { date, season: world.meta.season, clubId: club.id, outId: null, inId: m.id, how: "appointed" });
-  // The old club appoints its own man in a couple of days.
-  old.vacancy = { since: s.date, fillOn: addDays(date, 2) };
   // Nothing carries over: the team sheet, open talks, bids for the old club's players.
   world.userLineup = null;
   for (const n of world.negotiations ?? []) if (n.stage === "fee" || n.stage === "terms") n.stage = "off";
   for (const o of world.offers ?? []) if (o.status === "pending" && world.players[o.playerId]?.clubId === old.id) o.status = "expired";
-  world.meta.sacked = null;
   refreshUserPull(world);
   postNews(world, {
     date,
@@ -931,5 +966,4 @@ export function takeJob(world: GameWorld, clubId: string): { ok: boolean; text: 
     playerIds: [],
     importance: 3,
   });
-  return { ok: true, text: `You are the new manager of ${club.name}.` };
 }

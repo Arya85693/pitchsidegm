@@ -6,6 +6,7 @@
  * it is given, which keeps it independent of the match engine. Tests pass a tiny fake
  * simulator; the game passes the real engine (see engineSimulator in sim-adapter.ts).
  */
+import { careersDay } from "./careers";
 import { applyManagerTactics, boardDay, boardSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick, createUserManager, type UserManagerInput } from "./managers";
 import { buildReview, inboxDay, postReview, reviewDevelopment } from "./inbox";
 import { estimateOpeningBooks } from "./fairplay-books";
@@ -281,6 +282,8 @@ export interface DayReport {
   seasonEnded: boolean;
   /** Bids for the user's players that arrived today (Phase 9). */
   offersToUser?: number;
+  /** Job offers that reached the user today (careers.ts). */
+  jobOffers?: number;
 }
 
 /** True when a player can be picked today. */
@@ -349,11 +352,13 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   rumourDay(world, date);
   talksDay(world, date);
   if (weekday(date) === 1) checkPromises(world, date);
+  // The user's job market first: a club about to appoint may ask him before it does.
+  const jobOffers = careersDay(world, date);
   boardDay(world, date);
   inboxDay(world, date);
   recoverOvernight(world, date);
   world.meta.date = addDays(date, 1);
-  return { date, played: todays.map((f) => f.id), userFixtureId, seasonEnded: false, offersToUser: market.offersToUser };
+  return { date, played: todays.map((f) => f.id), userFixtureId, seasonEnded: false, offersToUser: market.offersToUser, jobOffers };
 }
 
 /** Every fixture of the current season has been played. */

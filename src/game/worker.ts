@@ -8,6 +8,7 @@ import { academyOverflow, dualRegister, initAcademies, promoteProspect, releaseP
 import { engineSimulator } from "../engine/sim-adapter";
 import { inboxDay, markRead } from "../engine/inbox";
 import { initManagers, setManagerData, takeJob } from "../engine/managers";
+import { answerJob, applyForJob } from "../engine/careers";
 import {
   newGame, playDay, playUntil, seasonComplete, userMatchToday,
   type DayReport, type MatchSimulator, type SimulatedMatch,
@@ -118,7 +119,8 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         };
         // Multi-day modes also stop when a club bids for one of the user's players.
         // And when the summer intake takes the user's academy over its limit.
-        const inbox = (r: DayReport) => (r.offersToUser ?? 0) > 0 || !!academyOverflow(w);
+        // And when a club offers the user a job (the offer is only open a few days).
+        const inbox = (r: DayReport) => (r.offersToUser ?? 0) > 0 || (r.jobOffers ?? 0) > 0 || !!academyOverflow(w);
         w.notice = undefined;
         if (command.mode === "day") playDay(w, simulate);
         else if (command.mode === "toMatchday") {
@@ -188,6 +190,19 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         const w = need();
         const r = takeJob(w, command.clubId);
         if (!r.ok) throw new Error(r.text);
+        break;
+      }
+      case "applyJob": {
+        const w = need();
+        const r = applyForJob(w, command.clubId);
+        w.notice = { ok: r.ok, text: r.text };
+        break;
+      }
+      case "answerJob": {
+        const w = need();
+        const r = answerJob(w, command.clubId, command.accept);
+        if (!r.ok) throw new Error(r.text);
+        w.notice = { ok: true, text: r.text };
         break;
       }
       case "renew": {

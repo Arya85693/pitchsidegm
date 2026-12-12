@@ -2,7 +2,7 @@
 Real managers dataset: who coached where, when, and how strong those clubs were.
 
 Sources (nothing else is fetched):
-- English Wikipedia through the MediaWiki API: the season articles of the ten leagues in the game
+- English Wikipedia through the MediaWiki API: the season articles of the fourteen leagues in the game
   (2010-11 to 2026-27) for their "Managerial changes" and "Personnel and kits" tables, the
   biographies of the managers (infobox managerial and playing career), the club articles (only
   their Wikidata ids) and "List of FIFA country codes".
@@ -10,8 +10,8 @@ Sources (nothing else is fetched):
   club countries.
 - ClubElo API (api.clubelo.com): one snapshot of every club's Elo on the 1st of each month,
   2005-01 to 2026-12. When the API does not answer, `elo` rebuilds those snapshots instead from:
-  - football-data.co.uk: results of the ten divisions in the game (E0, E1, SP1, SP2, D1, D2, I1,
-    I2, F1, F2), seasons 1999-00 to 2026-27;
+  - football-data.co.uk: results of the fourteen divisions in the game (E0, E1, SP1, SP2, D1, D2,
+    I1, I2, F1, F2, N1, P1, T1, B1), seasons 1999-00 to 2026-27;
   - the clubelo.com home page: today's rating of every club and ClubElo's league averages, used
     only to put the rebuilt ratings on ClubElo's scale.
   Method: Elo per country, one pool for both tiers, k = 20, home advantage 65, goal-difference
@@ -26,7 +26,7 @@ Rules
   a request whose file already exists is not sent again, so reruns are free and resumable.
 - Spell dates: the infobox years, made exact from the changes tables (same person and club), else
   from Wikidata head-coach statements; a year alone counts as 1 July (start) or 30 June (end).
-- For our 198 clubs, FotMob's manager (10 Dec 2026) and the 2026-27 tables outrank infoboxes.
+- For our 270 clubs, FotMob's manager (10 Dec 2026) and the 2026-27 tables outrank infoboxes.
 - The build step only reads saved files. Nothing about a manager is typed by hand: what the
   sources do not have stays null and is counted in the report.
 
@@ -82,8 +82,13 @@ LEAGUE_TITLES = {
     "ita2": ["{s} Serie B"],
     "fra1": ["{s} Ligue 1"],
     "fra2": ["{s} Ligue 2"],
+    "ned1": ["{s} Eredivisie"],
+    "por1": ["{s} Primeira Liga"],
+    "tur1": ["{s} Süper Lig"],
+    "bel1": ["{s} Belgian Pro League", "{s} Belgian First Division A"],
 }
-LEAGUE_COUNTRY = {"eng": "ENG", "esp": "ESP", "ger": "GER", "ita": "ITA", "fra": "FRA"}
+LEAGUE_COUNTRY = {"eng": "ENG", "esp": "ESP", "ger": "GER", "ita": "ITA", "fra": "FRA",
+                  "ned": "NED", "por": "POR", "tur": "TUR", "bel": "BEL"}
 TOP5 = {"ENG", "ESP", "GER", "ITA", "FRA"}
 
 
@@ -842,26 +847,30 @@ def load_world_clubs() -> list[dict]:
 
 
 def match_world_clubs(clubs: list[dict], changes: list[dict], personnel: list[dict]) -> dict[str, str]:
-    """Our club id -> Wikipedia club title, matched by name inside the club's league, 2026-27 article."""
+    """Our club id -> Wikipedia club title (canonical), matched by name inside the club's league, 2026-27 article
+    (then 2025-26 for clubs it doesn't show: an article without a personnel table yet lists only
+    the clubs that changed manager)."""
     out: dict[str, str] = {}
     for league in LEAGUE_TITLES:
-        cands: dict[str, set[str]] = defaultdict(set)  # link -> names shown for it
-        for row in personnel + changes:
-            if row["league"] == league and row["year"] == LAST_SEASON and row["club"]["link"]:
-                cands[row["club"]["link"]].update({row["club"]["text"], row["club"]["link"]})
-        ours = [c for c in clubs if c["leagueId"] == league]
-        scored = []
-        for c in ours:
-            for link, names in cands.items():
-                sc = max(club_score(a, b) for a in (c["name"], c["shortName"]) for b in names)
-                scored.append((sc, c["id"], link))
         used_c, used_l = set(), set()
-        for sc, cid, link in sorted(scored, reverse=True):
-            if cid in used_c or link in used_l or sc < 0.5:
-                continue
-            out[cid] = link
-            used_c.add(cid)
-            used_l.add(link)
+        for year in (LAST_SEASON, LAST_SEASON - 1):
+            cands: dict[str, set[str]] = defaultdict(set)  # link -> names shown for it
+            for row in personnel + changes:
+                if row["league"] == league and row["year"] == year and row["club"]["link"]:
+                    # one entry per article, whatever redirect the table links through
+                    cands[canon_club(row["club"]["link"])].update({row["club"]["text"], row["club"]["link"]})
+            ours = [c for c in clubs if c["leagueId"] == league and c["id"] not in used_c]
+            scored = []
+            for c in ours:
+                for link, names in cands.items():
+                    sc = max(club_score(a, b) for a in (c["name"], c["shortName"]) for b in names)
+                    scored.append((sc, c["id"], link))
+            for sc, cid, link in sorted(scored, reverse=True):
+                if cid in used_c or link in used_l or sc < 0.5:
+                    continue
+                out[cid] = link
+                used_c.add(cid)
+                used_l.add(link)
     return out
 
 
@@ -869,9 +878,9 @@ def current_candidates(club_link: str, changes: list[dict], personnel: list[dict
     """People shown at a club in the 2026-27 article: personnel table first, then the changes, latest first."""
     out = []
     for row in personnel:
-        if row["year"] == LAST_SEASON and row["club"]["link"] == club_link and row["manager"]:
+        if row["year"] == LAST_SEASON and canon_club(row["club"]["link"]) == club_link and row["manager"]:
             out.append(row["manager"])
-    rows = [r for r in changes if r["year"] == LAST_SEASON and r["club"]["link"] == club_link]
+    rows = [r for r in changes if r["year"] == LAST_SEASON and canon_club(r["club"]["link"]) == club_link]
     rows.sort(key=lambda r: r["appointed"] or r["vacated"] or "", reverse=True)
     for r in rows:
         for k in ("incoming", "outgoing"):
@@ -1153,7 +1162,8 @@ def load_elo() -> dict[str, dict[str, dict]]:
 RAW_FD = DATA / "raw" / "footballdata"
 FD_URL = "https://www.football-data.co.uk/mmz4281/{season}/{div}.csv"
 FD_DIVS = {"E0": ("ENG", 1), "E1": ("ENG", 2), "SP1": ("ESP", 1), "SP2": ("ESP", 2), "D1": ("GER", 1),
-           "D2": ("GER", 2), "I1": ("ITA", 1), "I2": ("ITA", 2), "F1": ("FRA", 1), "F2": ("FRA", 2)}
+           "D2": ("GER", 2), "I1": ("ITA", 1), "I2": ("ITA", 2), "F1": ("FRA", 1), "F2": ("FRA", 2),
+           "N1": ("NED", 1), "P1": ("POR", 1), "T1": ("TUR", 1), "B1": ("BEL", 1)}
 FD_FIRST, FD_LAST = 1999, 2026  # seasons 1999-00 .. 2026-27
 ELO_K, ELO_HOME = 20.0, 65.0
 CLUBELO_HOME = RAW_ELO / "current.html"
@@ -1576,6 +1586,7 @@ def claim_time(ent: dict, prop: str) -> str | None:
 
 # ---------------------------------------------------------------- ClubElo name matching
 
+NOT_FIRST_TEAM = re.compile(r"youth|academy|juvenil|women|femen|frauen", re.I)
 RESERVE = {"ii", "b", "c", "u23", "u21", "u19", "u18", "castilla", "reserves", "reserve", "primavera", "atletic",
            "youth", "academy", "women", "femenino", "feminine", "feminin", "frauen", "ladies", "w", "juvenil",
            "under", "21", "23", "19", "mestalla", "fortuna", "promesas", "deportivo aragon"}
@@ -1676,6 +1687,10 @@ def match_elo(titles: dict[str, set[str]], elo: dict) -> tuple[dict[str, str | N
         ent = WIKIDATA.get(pg["wikidata"]) if pg else None
         countries = club_countries(ent)
         names = club_names(title, ent, shown)
+        # youth and women's sides have no first-team Elo (Benfica's youth is not Benfica)
+        if NOT_FIRST_TEAM.search(title) or any(NOT_FIRST_TEAM.search(s) for s in shown if s):
+            out[title] = None
+            continue
         if countries and not countries & elo_countries:
             if not countries & {"MON", "AND", "LIE", "SMR"}:  # tiny states play in neighbours' leagues
                 out[title] = None
@@ -2072,7 +2087,8 @@ def job_on(spells: list[dict], day: str):
 
 
 def aug_manager(cid, club_link, changes, by_title, out_managers, dec):
-    rows = [r for r in changes if r["year"] == LAST_SEASON and r["club"]["link"] == club_link]
+    # A club without a matched article has no rows (an unlinked row must not match every such club).
+    rows = [r for r in changes if r["year"] == LAST_SEASON and club_link and canon_club(r["club"]["link"]) == club_link]
     after = [r for r in rows if (r["vacated"] and r["vacated"] > AUG) or
              (not r["vacated"] and r["appointed"] and r["appointed"] > AUG and r["position"] and
               "pre" not in r["position"].lower())]

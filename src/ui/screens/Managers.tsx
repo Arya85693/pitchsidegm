@@ -5,6 +5,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { formatDay } from "../../engine/calendar";
+import { jobMarket, jobOffersOpen, trackRecord, type Job, type JobLabel } from "../../engine/careers";
 import { managerOf, styleFromTactics, styleLine, userManager, type Manager, type ManagerSpell } from "../../engine/managers";
 import { tableFor } from "../../engine/news";
 import { ageOn } from "../../engine/ratings";
@@ -282,9 +283,10 @@ export function JobOffersScreen() {
   const navigate = useNavigate();
   const s = world.meta.sacked;
   const me = userManager(world);
-  if (!s || !me) {
-    return <Panel title="Jobs"><p className="text-sm text-muted">You're in a job. <Link to="/dashboard" className="link-accent">Back to the dashboard</Link></p></Panel>;
+  if (!me) {
+    return <Panel title="Jobs"><p className="text-sm text-muted">Start a new game with your own manager to move between clubs.</p></Panel>;
   }
+  if (!s) return <JobMarket />;
   const old = world.clubs[s.clubId];
   return (
     <div className="grid gap-5">
@@ -321,4 +323,128 @@ export function JobOffersScreen() {
       </div>
     </div>
   );
+}
+
+const LABEL_TONE: Record<JobLabel, string> = {
+  "Strong candidate": "bg-pos/20 text-pos",
+  "In the running": "bg-accent/20 text-accent",
+  "Outside chance": "bg-warn/20 text-warn",
+  "No chance": "bg-white/10 text-muted",
+};
+
+/** In work: the open jobs with your chances, offers to answer, and jobs that may open soon. */
+function JobMarket() {
+  const world = useWorld();
+  const { run, busy } = useGame();
+  const navigate = useNavigate();
+  const me = userManager(world)!;
+  const club = world.clubs[world.meta.userClubId];
+  const market = useMemo(() => jobMarket(world), [world]);
+  const offers = jobOffersOpen(world);
+  const record = trackRecord(world);
+  const pending = (world.jobLeads ?? []).filter((l) => l.status === "pending");
+  return (
+    <div className="grid gap-5">
+      <PageTitle kicker="Your career" title="Jobs" />
+      <Panel title="Your standing">
+        <p className="text-sm">
+          Manager of <span className="font-semibold">{club.name}</span> · reputation <span className="num font-semibold">{me.reputation}</span>
+        </p>
+        <p className="text-sm text-muted mt-1">
+          {record.line ? `Recent seasons: ${record.line}.` : "No full season in charge yet: clubs judge you on your name for now."}
+          {" "}Clubs weigh your results against their target and your name against the other managers they could get.
+        </p>
+        {world.notice && <p className="text-sm mt-2">{world.notice.text}</p>}
+      </Panel>
+
+      {offers.length > 0 && (
+        <Panel title="Offers">
+          <div className="grid gap-3 md:grid-cols-2">
+            {offers.map((l) => {
+              const c = world.clubs[l.clubId];
+              return (
+                <div key={l.clubId} className="card p-4 flex items-start gap-3 border-accent">
+                  <ClubBadge club={c} size={44} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-xl font-semibold leading-tight">{c.name}</p>
+                    <p className="text-xs text-muted">
+                      {l.kind === "approach" ? "They came to you" : "You applied"} · open until {l.expires ? formatDay(l.expires) : "–"} · reputation {c.reputation}
+                    </p>
+                    <div className="mt-3 flex gap-2">
+                      <button className="btn btn-primary text-sm" disabled={busy}
+                        onClick={async () => { await run({ type: "answerJob", clubId: l.clubId, accept: true }); navigate("/dashboard"); }}>
+                        Take the job
+                      </button>
+                      <button className="btn text-sm" disabled={busy} onClick={() => run({ type: "answerJob", clubId: l.clubId, accept: false })}>
+                        Turn it down
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted mt-2">Taking a job moves you there at once: your old club puts a caretaker in. Turning one down costs you nothing.</p>
+        </Panel>
+      )}
+
+      <Panel title="Open jobs">
+        {market.open.length === 0 ? (
+          <Empty>No club is looking for a manager right now. Vacancies open when boards sack or lose their managers, most of all in the summer.</Empty>
+        ) : (
+          <div className="grid gap-2">{market.open.map((j) => <OpenJobRow key={j.clubId} job={j} canApply busy={busy} pending={pending.some((l) => l.clubId === j.clubId)} onApply={() => run({ type: "applyJob", clubId: j.clubId })} />)}</div>
+        )}
+      </Panel>
+
+      {market.shaky.length > 0 && (
+        <Panel title="Jobs that may open soon">
+          <p className="text-xs text-muted mb-2">Boards running out of patience. Your chances if the job opens:</p>
+          <div className="grid gap-2">{market.shaky.map((j) => <OpenJobRow key={j.clubId} job={j} />)}</div>
+        </Panel>
+      )}
+    </div>
+  );
+}
+
+function OpenJobRow({ job, canApply, busy, pending, onApply }: { job: Job; canApply?: boolean; busy?: boolean; pending?: boolean; onApply?: () => void }) {
+  const world = useWorld();
+  const c = world.clubs[job.clubId];
+  const league = world.leagues.find((l) => l.id === c.leagueId);
+  const table = league ? tableFor(world, league.id) : [];
+  const pos = table.findIndex((r) => r.clubId === c.id) + 1;
+  const now = managerOf(world, c.id);
+  const lead = job.lead;
+  const status = pending ? "Applied: waiting for the board"
+    : lead?.status === "rejected" ? "They turned you down"
+    : lead?.status === "declined" ? "You turned them down"
+    : lead?.status === "offered" ? "They've offered you the job" : null;
+  return (
+    <div className="flex items-start gap-3 rounded border border-line p-3">
+      <ClubBadge club={c} size={36} />
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-2">
+          <Link to={`/club/${c.id}`} className="font-semibold hover:text-accent">{c.name}</Link>
+          <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${LABEL_TONE[job.candidacy.label]}`}>{job.candidacy.label}</span>
+        </p>
+        <p className="text-xs text-muted">
+          {league?.name}{pos ? ` · ${pos}${ordinalSuffix(pos)}` : ""} · reputation {c.reputation}
+          {c.board?.expected ? ` · target ${c.board.expected}${ordinalSuffix(c.board.expected)}` : ""}
+          {now ? ` · ${now.name} in charge` : " · caretaker in charge"}
+        </p>
+        <p className="text-xs mt-1">{job.candidacy.reason}</p>
+        {status && <p className="text-xs text-accent mt-1">{status}</p>}
+      </div>
+      {canApply && (
+        <button className="btn text-sm shrink-0" disabled={busy || !!pending || !!lead && lead.status !== "expired"} onClick={onApply}>
+          Apply
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ordinalSuffix(n: number): string {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return s[(v - 20) % 10] || s[v] || s[0];
 }
