@@ -15,6 +15,8 @@ import type { Club, Player } from "./types";
 import type { UserLineup } from "./world";
 import { daysBetween } from "./calendar";
 import { INJURY_TUNING, injuryRisk, medicalOf } from "./injuries";
+import { overall } from "./ratings";
+import { sheetMinimum, sheetTrained } from "./registration";
 import type { InjuryRisk } from "./match/types";
 
 function toInput(p: Player & { form?: number; risk?: InjuryRisk }): MatchPlayerInput {
@@ -67,6 +69,38 @@ export function sheetFromUserLineup(club: Club, squad: Player[], lineup: UserLin
   return { clubId: club.id, tactics: club.tactics, starters: starters.map((p) => toInput(p!)), bench: bench.map(toInput) };
 }
 
+/**
+ * A league that wants a number of players trained in the country on every team sheet (the Pro
+ * League six, the Championship seven): the weakest outsiders on the bench make way for the best
+ * trained players left out, keeping a substitute keeper. Starters are never changed.
+ */
+export function meetSheetMinimum(sheet: TeamSheet, squad: Player[], club: Club, min: number, date: string, size: number): void {
+  if (!min) return;
+  const byId = new Map(squad.map((p) => [p.id, p]));
+  const trained = (id: string) => { const p = byId.get(id); return !!p && sheetTrained(p, club); };
+  let have = [...sheet.starters, ...sheet.bench].filter((x) => trained(x.id)).length;
+  if (have >= min) return;
+  const on = new Set([...sheet.starters, ...sheet.bench].map((x) => x.id));
+  const spare = squad
+    .filter((p) => !on.has(p.id) && sheetTrained(p, club) && (!p.injury || p.injury.until <= date))
+    .sort((a, b) => overall(b) - overall(a));
+  while (have < min && spare.length && sheet.bench.length < size) {
+    sheet.bench.push(toInput(spare.shift()!));
+    have += 1;
+  }
+  const keepers = () => sheet.bench.filter((x) => x.positions[0] === "GK").length;
+  const outsiders = sheet.bench
+    .map((x, i) => ({ i, p: byId.get(x.id) }))
+    .filter((x) => x.p && !sheetTrained(x.p, club))
+    .sort((a, b) => overall(a.p!) - overall(b.p!));
+  for (const o of outsiders) {
+    if (have >= min || !spare.length) break;
+    if (sheet.bench[o.i].positions[0] === "GK" && keepers() <= 1) continue;
+    sheet.bench[o.i] = toInput(spare.shift()!);
+    have += 1;
+  }
+}
+
 /** Both team sheets plus seed: the exact input the engine plays for this fixture. */
 export function matchInput(ctx: MatchContext): MatchInput {
   const sheet = (side: "home" | "away"): TeamSheet => {
@@ -85,8 +119,11 @@ export function matchInput(ctx: MatchContext): MatchInput {
       };
     });
     const size = ctx.benchSize ?? 9;
-    if (ctx.userLineup?.side === side) return sheetFromUserLineup(club, squad, ctx.userLineup.lineup, size);
-    return buildTeamSheet(club.id, squad, club.tactics, { date: ctx.date, rotation: clubRotation(club), benchSize: size });
+    const s = ctx.userLineup?.side === side
+      ? sheetFromUserLineup(club, squad, ctx.userLineup.lineup, size)
+      : buildTeamSheet(club.id, squad, club.tactics, { date: ctx.date, rotation: clubRotation(club), benchSize: size });
+    meetSheetMinimum(s, squad, club, sheetMinimum(club, ctx.fixture.competitionId), ctx.date, size);
+    return s;
   };
   const home = sheet("home");
   const away = sheet("away");

@@ -3,6 +3,8 @@ import {
   countsAsNonEu, eligible, nonEuCount, settleStartingPassports, signingBlock, solidarityPayment, updateRegistrations,
 } from "./registration";
 import { newGame } from "./season";
+import { meetSheetMinimum } from "./sim-adapter";
+import { buildTeamSheet } from "./match";
 import { syntheticSnapshot } from "./testing/synthetic";
 import type { Club, Player } from "./types";
 import type { GameWorld } from "./world";
@@ -27,6 +29,49 @@ function shape(w: GameWorld, club: Club, players: Partial<Player>[]): Player[] {
 }
 
 describe("registration", () => {
+  it("Süper Lig: 14 foreign players, at most 10 born before 2004; Turks and Turkic nationals free", () => {
+    const w = world();
+    const club = Object.values(w.clubs)[1];
+    club.leagueId = "tur1";
+    club.country = "TUR";
+    const ps = shape(w, club, [
+      ...Array.from({ length: 13 }, () => ({ nationality: "BRA" })),
+      ...Array.from({ length: 2 }, () => ({ nationality: "BRA", birthDate: "2005-02-01" })),
+      ...Array.from({ length: 8 }, () => ({ nationality: "TUR" })),
+      { nationality: "AZE" },
+      { nationality: "BRA", passports: ["TUR"] },
+    ]);
+    updateRegistrations(w, true);
+    const reg = w.registration![club.id].league!;
+    expect(reg.listed.length).toBe(12);
+    expect(reg.out.length).toBe(3);
+    expect(reg.out.every((id) => w.players[id].birthDate < "2004-01-01")).toBe(true);
+    for (const p of ps.slice(13)) expect(eligible(w, p, club.id, "tur1")).toBe(true);
+  });
+
+  it("Pro League: six players trained in Belgium on every team sheet", () => {
+    const w = world();
+    const club = Object.values(w.clubs)[1];
+    club.leagueId = "bel1";
+    club.country = "BEL";
+    const ps = shape(w, club, [
+      ...Array.from({ length: 18 }, () => ({ nationality: "FRA", trainedIn: "FRA" })),
+      ...Array.from({ length: 8 }, () => ({ nationality: "BEL", trainedIn: "BEL" })),
+    ]);
+    // Make the Belgian-trained players the weakest, so the best eleven and bench hold none.
+    for (const p of ps.slice(18)) for (const k of Object.keys(p.attrs) as (keyof Player["attrs"])[]) p.attrs[k] = 30;
+    for (const p of ps.slice(18, 20)) p.positions = ["GK"];
+    const sheet = buildTeamSheet(club.id, ps, club.tactics, { benchSize: 9 });
+    const count = () => [...sheet.starters, ...sheet.bench].filter((x) => w.players[x.id].trainedIn === "BEL").length;
+    expect(count()).toBeLessThan(6);
+    const starters = sheet.starters.map((x) => x.id);
+    meetSheetMinimum(sheet, ps, club, 6, w.meta.date, 9);
+    expect(count()).toBe(6);
+    expect(sheet.starters.map((x) => x.id)).toEqual(starters);
+    expect(sheet.bench.length).toBe(9);
+    expect(sheet.bench.some((x) => x.positions[0] === "GK")).toBe(true);
+  });
+
   it("Premier League: at most 17 players not trained in England, under-21s free", () => {
     const w = world();
     const club = Object.values(w.clubs)[1];

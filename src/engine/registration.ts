@@ -12,6 +12,10 @@
  * - Ligue 1 and Ligue 2: at most 4 (2) non-EU players under contract (LFP Charte, Art 553).
  * - Bundesliga: no cap; 12 Germans, 8 locally trained and 4 club-trained are minimums the clubs
  *   plan around (shown, not enforced).
+ * - Süper Lig: at most 14 foreign players on the first-team list, 4 of them born in 2004 or later
+ *   from 2026/27 (TFF eligibility rules 2025/26, Art 1); players from the Turkic states that the
+ *   TFF exempts (Azerbaijan, Kazakhstan, Kyrgyzstan, Uzbekistan, Turkmenistan) don't count.
+ * - Pro League: six players trained in Belgium on each team sheet (Belgian FA, since 2011).
  * - Champions League: List A of 25 with 8 places for locally trained players (at most 4 trained
  *   elsewhere in the country); List B for under-21s who have been at the club two years.
  * - Italy: non-EU players from abroad are limited per season (FIGC C.U. 240/A); Serie B may sign none.
@@ -88,6 +92,14 @@ export function nonEuCap(leagueId: string): number | null {
   return ({ esp1: 3, esp2: 2, fra1: 4, fra2: 2 } as Record<string, number>)[leagueId] ?? null;
 }
 
+/** Turkic nationals the TFF doesn't count as foreign. */
+const TURKIC = new Set(["AZE", "KAZ", "KGZ", "UZB", "TKM"]);
+
+/** Does the player take one of the Süper Lig's foreign places? */
+export function countsAsForeignInTurkey(p: Player): boolean {
+  return !passportsOf(p).some((c) => c === "TUR" || TURKIC.has(c));
+}
+
 // ---------------------------------------------------------------------------
 // Training status
 // ---------------------------------------------------------------------------
@@ -121,6 +133,8 @@ interface ListRule {
   extra?: { size: number; fits: (p: Player) => boolean };
   /** Most players who count as non-EU, if the league has a limit. */
   nonEu?: number;
+  /** Most listed players who are not young (Turkey's places held back for young foreigners). */
+  older?: { max: number; is: (p: Player) => boolean };
 }
 
 /** Born on or after 1 January of the given year. */
@@ -146,6 +160,13 @@ function leagueRule(world: GameWorld, club: Club): ListRule | null {
         extra: { size: 2, fits: (p) => !p.loanFrom && fourSeasons(p) },
       };
     }
+    case "tur1":
+      // Only foreign players need a place: 14, at most 10 born before 2004 (shifting a year each season).
+      return {
+        name: "Süper Lig foreign-player list", size: 14, others: 14, countryShare: Infinity,
+        exempt: (p) => !countsAsForeignInTurkey(p),
+        older: { max: 10, is: (p) => !bornFrom(p, y - 22) },
+      };
     case "esp1":
     case "esp2":
       // Academy players under 23 play on B-team licences (no first-team place needed).
@@ -167,9 +188,10 @@ function europeRule(world: GameWorld, club: Club): ListRule {
 }
 
 /** Would one more player of this kind still fit? */
-function fits(rule: ListRule, counts: Record<Kind, number>, kind: Kind, nonEu: number, isNonEu: boolean): boolean {
+function fits(rule: ListRule, counts: Record<Kind, number>, kind: Kind, nonEu: number, isNonEu: boolean, older = 0, isOlder = false): boolean {
   if (counts.club + counts.country + counts.other >= rule.size) return false;
   if (isNonEu && rule.nonEu !== undefined && nonEu >= rule.nonEu) return false;
+  if (isOlder && rule.older && older >= rule.older.max) return false;
   const others = (c: Record<Kind, number>) => c.other + Math.max(0, c.country - rule.countryShare);
   const next = { ...counts, [kind]: counts[kind] + 1 };
   return kind === "club" || others(next) <= rule.others;
@@ -194,19 +216,22 @@ function kindOf(p: Player, club: Club): Kind {
 function drawList(rule: ListRule, club: Club, squad: Player[], frozen?: Registration): Registration {
   const counts: Record<Kind, number> = { club: 0, country: 0, other: 0 };
   let nonEu = 0;
+  let older = 0;
   let extra = 0;
   const listed: string[] = [];
   const out: string[] = [];
   const place = (p: Player, force = false) => {
     const kind = kindOf(p, club);
     const n = countsAsNonEu(p, club.country);
+    const old = !!rule.older?.is(p);
     // Serie B's bandiera players take their own places first, leaving the main list for others.
     if (rule.extra && extra < rule.extra.size && rule.extra.fits(p)) {
       extra += 1;
       listed.push(p.id);
-    } else if (force || fits(rule, counts, kind, nonEu, n)) {
+    } else if (force || fits(rule, counts, kind, nonEu, n, older, old)) {
       counts[kind] += 1;
       if (n) nonEu += 1;
+      if (old) older += 1;
       listed.push(p.id);
     } else out.push(p.id);
   };
@@ -269,6 +294,23 @@ function europeClubs(world: GameWorld): Set<string> {
     }
   }
   return out;
+}
+
+/** Players trained in the country that each league team sheet must hold: the Pro League 6
+ *  (Belgian FA), the Championship 7 (EFL Regs 34.8 and 44.9). */
+export const SHEET_MINIMUM: Record<string, number> = { bel1: 6, eng2: 7 };
+
+/** Counts towards a team-sheet minimum: trained in the country, or a national of it whose
+ *  training club the records don't give (Welsh players count in England). */
+export function sheetTrained(p: Player, club: Club): boolean {
+  if (countryTrained(p, club)) return true;
+  if (p.trainedAt || p.trainedIn) return false;
+  return p.nationality === club.country || (club.country === "ENG" && p.nationality === "WAL");
+}
+
+/** How many country-trained players this club's team sheet needs for this fixture. */
+export function sheetMinimum(club: Club, competitionId: string): number {
+  return competitionId === club.leagueId ? SHEET_MINIMUM[club.leagueId] ?? 0 : 0;
 }
 
 /** May this player play in this competition for his club (is he on its list, or free of it)? */
@@ -424,13 +466,25 @@ export function registrationSummary(world: GameWorld, club: Club): { label: stri
   if (rule && reg?.league) {
     const listed = reg.league.listed.map((id) => world.players[id]).filter(Boolean);
     const home = listed.filter((p) => kindOf(p, club) !== "other").length;
-    out.push({ label: rule.name, value: `${listed.length} of ${rule.size + (rule.extra?.size ?? 0)} places, ${home} trained in ${club.country === "ENG" ? "England" : "the country"}`, ok: true });
+    const older = rule.older ? listed.filter((p) => rule.older!.is(p)).length : 0;
+    out.push({
+      label: rule.name,
+      value: rule.older
+        ? `${listed.length} of ${rule.size} places, ${older} of the ${rule.older.max} for players born before ${seasonStartYear(world.meta.season) - 22}`
+        : `${listed.length} of ${rule.size + (rule.extra?.size ?? 0)} places, ${home} trained in ${club.country === "ENG" ? "England" : "the country"}`,
+      ok: true,
+    });
     if (reg.league.out.length) out.push({ label: "Left off the league list", value: reg.league.out.map((id) => world.players[id]?.name).filter(Boolean).join(", "), ok: false });
   }
   const cap = nonEuCap(club.leagueId);
   if (cap !== null) {
     const n = nonEuCount(world, club);
     out.push({ label: "Non-EU players", value: `${n} of ${cap}`, ok: n <= cap });
+  }
+  const sheet = SHEET_MINIMUM[club.leagueId];
+  if (sheet) {
+    const trained = squad.filter((p) => sheetTrained(p, club)).length;
+    out.push({ label: `Trained in ${club.country === "BEL" ? "Belgium" : "England or Wales"} (${sheet} on each team sheet)`, value: String(trained), ok: trained >= sheet });
   }
   if (club.country === "GER") {
     const germans = squad.filter((p) => passportsOf(p).includes("GER")).length;

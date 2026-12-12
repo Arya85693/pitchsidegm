@@ -277,13 +277,16 @@ The selling club's valuation is the market value adjusted for age (above), contr
 - A loan can carry an option to buy (the club wants 10% over its walk-away price) or an obligation (its walk-away price; the club's selling rules apply, so a first-team player can go this way). An obligation, or an option taken up, becomes a transfer when the loan ends.
 
 **Registration and nationality rules** (from each league's own texts; see the [Real Academies Report](Real%20Academies%20Report.md)):
-- Premier League and Championship: a list of 25, at most 17 not trained in England or Wales; under-21s need no place.
+- Premier League and Championship: a list of 25, at most 17 not trained in England or Wales; under-21s need no place. The Championship also needs 7 players trained in England or Wales on each team sheet.
 - Serie A: a list of 25 with 4 places for club-trained and 4 for Italy-trained players, at most 17 others; under-23s need no place. Serie B: 18 "over" players, 2 who have been at the club 4 seasons, under-23s free.
 - LaLiga and LaLiga2: 25 first-team licences, at most 3 (2) non-EU; academy players under 23 play on B-team licences.
 - Ligue 1 and Ligue 2: at most 4 (2) non-EU players under contract.
 - Bundesliga: no cap; the squad screen shows the 12 Germans and 8 locally trained players clubs need.
 - European competitions: List A of 25 with 8 places for locally trained players; List B for under-21s at the club two years.
-- The Netherlands, Portugal, Turkey and Belgium: no list in the game. Turkey's foreign-player limit and Belgium's six home-trained players on the team sheet are not modelled.
+- Süper Lig: at most 14 foreign players on the list, and from 2026/27 at most 10 of them born before 2004 (the other 4 places are for younger players). Turkish players and those from Azerbaijan, Kazakhstan, Kyrgyzstan, Uzbekistan and Turkmenistan need no place. A foreigner left off can't play in the league.
+- Pro League: 6 players trained in Belgium on each team sheet.
+- Team-sheet minimums (Pro League, Championship): the weakest outsiders on the bench make way for the best trained players left out, for your team too; the starting eleven is never changed, and a substitute keeper stays. A national of the country whose training club isn't known counts as trained there. The squad screen shows how many you have.
+- The Netherlands and Portugal: no list.
 - Players from Samoa Agreement countries (and Algeria, Morocco and Tunisia in France) don't count as non-EU; a second EU passport frees a place. A Latin American player in Spain may become Spanish after two years.
 - Italy limits non-EU signings from abroad (2 or 3 a season); Serie B may make none.
 - FIFA: no move to another country under 18, except an EU national within the EU from 16 (not to England since 2021).
