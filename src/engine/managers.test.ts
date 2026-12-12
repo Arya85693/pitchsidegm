@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  MANAGER_TUNING, appoint, setManagerData, boardConfidence, boardSummer, jobOffers, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
+  MANAGER_TUNING, appoint, setManagerData, boardConfidence, boardSummer, contractLeft, contractsSummer, jobOffers, managerWage, poachFee, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
 } from "./managers";
 import { newGame, playUntil } from "./season";
 import { fakeSimulator, syntheticSnapshot } from "./testing/synthetic";
@@ -161,6 +161,68 @@ describe("managers", () => {
     }
   });
 
+  it("gives every manager a contract, paid by his club, worth more at a bigger club", () => {
+    const w = setup();
+    for (const club of Object.values(w.clubs)) {
+      const m = managerOf(w, club.id);
+      if (!m) continue;
+      expect(m.contract!.until >= "2027-06-30").toBe(true);
+      expect(m.contract!.wage).toBeGreaterThanOrEqual(MANAGER_TUNING.minWage);
+    }
+    const club = w.clubs.c12;
+    const small = managerWage({ ...club, finances: { ...club.finances, revenueBase: 40_000_000 } }, 60);
+    const big = managerWage({ ...club, finances: { ...club.finances, revenueBase: 500_000_000 } }, 60);
+    expect(big).toBeGreaterThan(5 * small);
+  });
+
+  it("pays off a sacked manager's contract and makes a poaching club pay his old one", () => {
+    const w = setup();
+    const club = w.clubs.c12;
+    const m = managerOf(w, club.id)!;
+    const owed = contractLeft(m, w.meta.date);
+    expect(owed).toBeGreaterThan(0);
+    const before = club.finances.balance;
+    sack(w, club, w.meta.date, 15, false);
+    expect(before - club.finances.balance).toBe(owed);
+    expect(club.finances.ledger?.expenses.compensation).toBe(owed);
+    expect(m.contract).toBeUndefined();
+
+    // A much bigger club takes the manager of a small one, and pays for him.
+    const big = w.clubs.c13;
+    const small = w.clubs.c14;
+    const target = managerOf(w, small.id)!;
+    target.ability = 99;
+    target.reputation = big.reputation;
+    small.reputation = big.reputation - 20;
+    for (const f of Object.values(w.managers!)) if (!f.clubId) f.reputation = 1;
+    big.finances.balance = 500_000_000;
+    const fee = poachFee(target, w.meta.date);
+    const smallBefore = small.finances.balance;
+    expect(appoint(w, big, w.meta.date).id).toBe(target.id);
+    expect(small.finances.balance - smallBefore).toBe(fee);
+    expect(small.finances.ledger?.income.compensation).toBe(fee);
+    expect(target.contract!.until >= "2028-06-30").toBe(true);
+  });
+
+  it("renews contracts that run out when the club met its target, and lets them go when it fell well short", () => {
+    const w = setup();
+    const [good, bad] = [w.clubs.c12, w.clubs.c13];
+    const mg = managerOf(w, good.id)!;
+    const mb = managerOf(w, bad.id)!;
+    w.meta.date = "2027-05-30";
+    mg.contract!.until = mb.contract!.until = "2027-06-30";
+    const league = w.leagues.find((l) => l.clubIds.includes(good.id))!;
+    const order = [good.id, ...league.clubIds.filter((id) => id !== good.id && id !== bad.id), bad.id];
+    good.board!.expected = 3;
+    bad.board!.expected = 2;
+    contractsSummer(w, { [league.id]: order.map((clubId) => ({ clubId })) });
+    expect(mg.clubId).toBe(good.id);
+    expect(mg.contract!.until).toBe("2029-06-30");
+    expect(mb.clubId).toBeNull();
+    expect(bad.vacancy).toBeDefined();
+    expect(mb.career[mb.career.length - 1].left).toBe("contract");
+  });
+
   it("never sacks a user who turned sackings off", () => {
     const w = newGame(syntheticSnapshot(2, 8, 3), {
       userClubId: "c11", startMode: "season-start", seed: 3,
@@ -171,5 +233,11 @@ describe("managers", () => {
     boardSummer(w, tables, new Set(["c11"]));
     expect(w.meta.sacked ?? null).toBeNull();
     expect(userManager(w)!.clubId).toBe("c11");
+    // And always renews his contract.
+    userManager(w)!.contract!.until = "2027-06-30";
+    w.meta.date = "2027-05-30";
+    contractsSummer(w, tables);
+    expect(w.meta.sacked ?? null).toBeNull();
+    expect(userManager(w)!.contract!.until).toBe("2029-06-30");
   });
 });

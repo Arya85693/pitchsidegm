@@ -20,6 +20,7 @@ const INCOME_LABELS: Record<keyof Ledger["income"], string> = {
   parachute: "Parachute payment",
   transfers: "Player sales",
   owner: "Owner investment",
+  compensation: "Manager compensation",
 };
 const EXPENSE_LABELS: Record<keyof Ledger["expenses"], string> = {
   wages: "Player wages",
@@ -27,6 +28,8 @@ const EXPENSE_LABELS: Record<keyof Ledger["expenses"], string> = {
   transfers: "Transfer fees",
   fines: "Fines and levies",
   facilities: "Facilities investment",
+  manager: "Manager's wages",
+  compensation: "Manager payoffs",
 };
 const EUROPE = { ucl: "Champions League", uel: "Europa League", uecl: "Conference League" } as const;
 
@@ -175,17 +178,17 @@ function Stat({ label, value, note, tone }: { label: string; value: string; note
 
 function SeasonBooks({ ledger }: { ledger: Ledger }) {
   const totals = ledgerTotals(ledger);
-  const incomes = (Object.keys(ledger.income) as (keyof Ledger["income"])[]).filter((k) => ledger.income[k] > 0);
+  const incomes = (Object.keys(ledger.income) as (keyof Ledger["income"])[]).filter((k) => (ledger.income[k] ?? 0) > 0);
   const expenses = (Object.keys(ledger.expenses) as (keyof Ledger["expenses"])[]).filter((k) => (ledger.expenses[k] ?? 0) > 0);
-  const biggest = Math.max(1, ...incomes.map((k) => ledger.income[k]), ...expenses.map((k) => ledger.expenses[k] ?? 0));
+  const biggest = Math.max(1, ...incomes.map((k) => ledger.income[k] ?? 0), ...expenses.map((k) => ledger.expenses[k] ?? 0));
   return (
     <Panel title="This season so far">
       <ul className="space-y-2 text-sm">
         {incomes.map((k) => (
           <li key={k} className="grid grid-cols-[130px_1fr_64px] items-center gap-3">
             <span className="text-muted">{INCOME_LABELS[k]}</span>
-            <Bar value={(ledger.income[k] / biggest) * 100} tone="pos" />
-            <span className="num text-right">{money(ledger.income[k])}</span>
+            <Bar value={((ledger.income[k] ?? 0) / biggest) * 100} tone="pos" />
+            <span className="num text-right">{money(ledger.income[k] ?? 0)}</span>
           </li>
         ))}
         {expenses.map((k) => (

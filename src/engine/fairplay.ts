@@ -154,7 +154,7 @@ export function footballRevenue(l: Ledger): number {
 export function rulesResult(l: Ledger, amortised: number): { revenue: number; squadCost: number; saleProfit: number; result: number } {
   const revenue = footballRevenue(l);
   const saleProfit = l.saleProfit ?? 0;
-  const squadCost = l.expenses.wages + amortised;
+  const squadCost = l.expenses.wages + (l.expenses.manager ?? 0) + amortised;
   const result = revenue + saleProfit - squadCost - l.expenses.operating * (1 - FAIRPLAY_TUNING.allowableShare);
   return { revenue, squadCost, saleProfit, result };
 }

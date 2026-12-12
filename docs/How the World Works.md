@@ -579,6 +579,13 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
 
 **Appointments.** A caretaker takes over for 4–16 days (up to a month in summer). The club looks at free agents within its reach, then poaches from a club at least 10 reputation points smaller (rarely mid-season), and appoints the best mix of ability and standing it can get. Managers age, improve until about 50, and retire from 67. Your own board doesn't sack you.
 
+**Contracts.** Every manager, you included, has a contract to the end of a season and a yearly wage.
+- **Wage:** €2.5M at a club with €100M revenue, scaled by revenue to the power 0.85 and by standing (0.6 + 0.8 × standing/100). That comes to about €4M at a mid-table Premier League club, €12–23M at the giants and under €1M in most second divisions. It is part of the club's running costs, shown on its own line, and counts in the squad-cost rule.
+- **Length:** a new contract runs two or three seasons. Managers already in their jobs when the save starts have one to three left (two or three if they arrived this season).
+- **Sacked:** the club pays the rest of the contract at once.
+- **Poached:** the new club pays the old one twice what is left of his wages (at least half a year's), and only goes for him if it can afford that. When you take another job, your new club pays your old one the same way; the offer shows it, along with the wage.
+- **Running out:** each summer, after the board's verdict, a contract that ends that summer is renewed for two seasons unless the club finished more than a tenth of the league below its target; then he leaves. One with a season left is extended by two when the club finished a tenth of the league above target. Your board does the same with you, and always renews if sackings are off. A wage never goes down on renewal.
+
 **Your own manager.** When you start a game you either play as the club's real manager or make your own.
 - **The real manager:** his name, age, nationality, career and real reputation, and his usual formation, press and tempo as your first tactics. His coaching ability isn't yours: you start at the game's average, as everyone does, and the results are up to you. He is no longer in the free-agent pool.
 - **Your own:** name, nationality, age, a background and how you like to play. The real manager is out of work and other clubs can hire him.
@@ -598,7 +605,7 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
 - **Your career:** your profile keeps your record at every club.
 - Without a manager (older saves), you are simply "You" and can't be sacked.
 
-**Where to see it:** the Managers screen (who is in charge, free agents, sackings and appointments), each club's page and each manager's profile (philosophy, career).
+**Where to see it:** the Managers screen (who is in charge, free agents, sackings and appointments), each club's page and each manager's profile (philosophy, career, contract), your Jobs screen (your contract) and each club's Finances (the manager's wages, payoffs and compensation).
 
 ## 12. International football
 

@@ -16,9 +16,10 @@
  * caretaker in and appoints its own man.
  */
 import { addDays, daysBetween } from "./calendar";
+import { payCompensation } from "./finance";
 import { postInbox } from "./inbox";
 import {
-  MANAGER_TUNING, candidateBase, closeSpell, lastFive, logMove, managerOf, moveUserTo, sackRisk, suits, userManager,
+  MANAGER_TUNING, candidateBase, closeSpell, lastFive, logMove, managerOf, moveUserTo, poachFee, sackRisk, suits, userManager,
   type Manager,
 } from "./managers";
 import { tableFor } from "./news";
@@ -232,6 +233,8 @@ export function answerJob(world: GameWorld, clubId: string, accept: boolean): { 
   }
   const m = userManager(world)!;
   const old = world.clubs[world.meta.userClubId];
+  // Your new club buys out your contract.
+  payCompensation(club, old, poachFee(m, date));
   closeSpell(m, old.id, date, "poached");
   old.managerId = null;
   old.managerName = null;

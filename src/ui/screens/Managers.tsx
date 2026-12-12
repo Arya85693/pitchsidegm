@@ -6,7 +6,8 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { formatDay } from "../../engine/calendar";
 import { jobMarket, jobOffersOpen, trackRecord, type Job, type JobLabel } from "../../engine/careers";
-import { managerOf, styleFromTactics, styleLine, userManager, type Manager, type ManagerSpell } from "../../engine/managers";
+import { managerOf, managerWage, poachFee, styleFromTactics, styleLine, userManager, type Manager, type ManagerSpell } from "../../engine/managers";
+import { money } from "../lib/format";
 import { tableFor } from "../../engine/news";
 import { ageOn } from "../../engine/ratings";
 import type { Club } from "../../engine/types";
@@ -155,7 +156,7 @@ function Changes({ world }: { world: GameWorld }) {
           {moves.map((mv, i) => {
             const club = world.clubs[mv.clubId];
             const who = world.managers?.[mv.inId ?? mv.outId ?? ""];
-            const text = mv.how === "appointed" ? "appointed" : mv.how === "sacked" ? "sacked" : mv.how === "poached" ? "left for another club" : "retired";
+            const text = mv.how === "appointed" ? "appointed" : mv.how === "sacked" ? "sacked" : mv.how === "poached" ? "left for another club" : mv.how === "contract" ? "contract not renewed" : "retired";
             return (
               <tr key={i}>
                 <td className="num text-muted whitespace-nowrap">{formatDay(mv.date)}</td>
@@ -195,7 +196,7 @@ export function ManagerPanel({ club }: { club: Club }) {
   return (
     <Panel title="Manager" action={<Link to={`/manager/${m.id}`} className="link-accent text-sm">Profile</Link>}>
       <p className="font-display text-xl font-semibold leading-tight"><ManagerLink m={m} /></p>
-      <p className="text-xs text-muted">{m.nationality} · {age(world, m)} · since {m.since ? formatDay(m.since) : "–"}</p>
+      <p className="text-xs text-muted">{m.nationality} · {age(world, m)} · since {m.since ? formatDay(m.since) : "–"}{m.contract ? ` · contract to ${m.contract.until.slice(0, 4)}` : ""}</p>
       <p className="text-sm mt-2">{styleLine(m)}</p>
       <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
         <div><dt className="label">Ability</dt><dd className="num text-lg">{m.user ? "–" : Math.round(m.ability)}</dd></div>
@@ -232,6 +233,7 @@ export function ManagerScreen() {
               <dt className="text-muted">Nationality</dt><dd>{m.nationality}</dd>
               <dt className="text-muted">Ability</dt><dd className="num">{m.user ? "That's up to you" : Math.round(m.ability)}</dd>
               <dt className="text-muted">Standing</dt><dd className="num">{Math.round(m.reputation)}</dd>
+              {m.contract && <><dt className="text-muted">Contract</dt><dd className="num">To June {m.contract.until.slice(0, 4)} · {money(m.contract.wage)} a year</dd></>}
               <dt className="text-muted">In this game</dt><dd className="num">{inGame.p ? `${inGame.w}-${inGame.d}-${inGame.l} (${winRate(inGame)} won)` : "–"}</dd>
             </dl>
             {m.user && <p className="text-xs text-muted mt-3">That's you. Your standing rises and falls with your results against what the board expects.</p>}
@@ -349,6 +351,7 @@ function JobMarket() {
       <Panel title="Your standing">
         <p className="text-sm">
           Manager of <span className="font-semibold">{club.name}</span> · reputation <span className="num font-semibold">{me.reputation}</span>
+          {me.contract && <> · contract to June <span className="num">{me.contract.until.slice(0, 4)}</span> ({money(me.contract.wage)} a year)</>}
         </p>
         <p className="text-sm text-muted mt-1">
           {record.line ? `Recent seasons: ${record.line}.` : "No full season in charge yet: clubs judge you on your name for now."}
@@ -369,6 +372,9 @@ function JobMarket() {
                     <p className="font-display text-xl font-semibold leading-tight">{c.name}</p>
                     <p className="text-xs text-muted">
                       {l.kind === "approach" ? "They came to you" : "You applied"} · open until {l.expires ? formatDay(l.expires) : "–"} · reputation {c.reputation}
+                    </p>
+                    <p className="text-xs mt-1">
+                      {money(managerWage(c, me.reputation))} a year{me.contract && poachFee(me, world.meta.date) > 0 ? ` · they pay ${club.shortName} ${money(poachFee(me, world.meta.date))} for your contract` : ""}
                     </p>
                     <div className="mt-3 flex gap-2">
                       <button className="btn btn-primary text-sm" disabled={busy}

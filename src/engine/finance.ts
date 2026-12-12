@@ -130,8 +130,8 @@ const OWNER_WEALTH: Record<string, number> = {
 export interface Ledger {
   season: string;
   openingBalance: number;
-  income: { tv: number; merit: number; europe: number; matchday: number; commercial: number; parachute: number; transfers: number; owner: number };
-  expenses: { wages: number; operating: number; transfers: number; fines?: number; facilities?: number };
+  income: { tv: number; merit: number; europe: number; matchday: number; commercial: number; parachute: number; transfers: number; owner: number; compensation?: number };
+  expenses: { wages: number; operating: number; transfers: number; fines?: number; facilities?: number; manager?: number; compensation?: number };
   /** For the financial rules: profit on sales over the players' remaining book value. */
   saleProfit?: number;
 }
@@ -345,10 +345,13 @@ function monthStart(world: GameWorld, month: number): void {
     const monthlyWages = Math.round((wages.get(club.id) ?? 0) / 12);
     const plan = f.plan;
     const revenue = plan ? planTotal(plan) : f.revenueBase;
-    const operating = Math.round(operatingCosts(club, revenue) / 12);
+    // The manager's wage is part of the running costs, shown on its own line.
+    const manager = Math.round((world.managers?.[club.managerId ?? ""]?.contract?.wage ?? 0) / 12);
+    const operating = Math.max(0, Math.round(operatingCosts(club, revenue) / 12) - manager);
     l.expenses.wages += monthlyWages;
     l.expenses.operating += operating;
-    f.balance -= monthlyWages + operating;
+    if (manager) l.expenses.manager = (l.expenses.manager ?? 0) + manager;
+    f.balance -= monthlyWages + operating + manager;
     if (plan && isPayMonth(month)) {
       const tv = Math.round(plan.tv / 10);
       const commercial = Math.round(plan.commercial / 10);
@@ -511,11 +514,27 @@ export function startParachute(club: Club, fromLeague: League): void {
   club.finances.parachute = { seasonsLeft: shares.length, amount: Math.round(base * shares[0]), schedule: shares.map((s) => Math.round(base * s)), fresh: true };
 }
 
+/** A one-off payment for a manager's contract: paid by `from` (to the manager, or to `to`, his
+ *  old club, when he is poached). */
+export function payCompensation(from: Club | null, to: Club | null, amount: number): void {
+  if (amount <= 0) return;
+  if (from) {
+    from.finances.balance -= amount;
+    const l = from.finances.ledger;
+    if (l) l.expenses.compensation = (l.expenses.compensation ?? 0) + amount;
+  }
+  if (to) {
+    to.finances.balance += amount;
+    const l = to.finances.ledger;
+    if (l) l.income.compensation = (l.income.compensation ?? 0) + amount;
+  }
+}
+
 function roundHalfMillion(v: number): number {
   return Math.round(v / 500_000) * 500_000;
 }
 
-function euros(v: number): string {
+export function euros(v: number): string {
   const a = Math.abs(v);
   const s = a >= M ? `€${(a / M).toFixed(a >= 100 * M ? 0 : 1)}M` : `€${Math.round(a / 1000)}K`;
   return v < 0 ? `-${s}` : s;

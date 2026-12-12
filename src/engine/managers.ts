@@ -19,6 +19,7 @@
  * user's own tactics.
  */
 import { addDays, daysBetween, seasonStartYear, weekday } from "./calendar";
+import { payCompensation } from "./finance";
 import { generatedName } from "./names";
 import { ordinal, postNews, tableFor } from "./news";
 import { ageOn, overall } from "./ratings";
@@ -56,7 +57,7 @@ export interface ManagerSpell {
   w?: number;
   d?: number;
   l?: number;
-  left?: "sacked" | "poached" | "resigned" | "retired";
+  left?: "sacked" | "poached" | "resigned" | "retired" | "contract";
 }
 
 export interface Manager {
@@ -81,8 +82,15 @@ export interface Manager {
   playerId?: string;
   /** The user. */
   user?: boolean;
+  /** His contract with his club: the last day and the wage (euros a year). */
+  contract?: ManagerContract;
   /** The user's league finishes against his boards' targets, latest last (careers.ts). */
   seasons?: { season: string; clubId: string; pos: number; expected: number; n: number }[];
+}
+
+export interface ManagerContract {
+  until: string;
+  wage: number;
 }
 
 export type Background = "international" | "pro" | "coach" | "unknown";
@@ -111,7 +119,7 @@ export interface ManagerMove {
   clubId: string;
   outId: string | null;
   inId: string | null;
-  how: "sacked" | "poached" | "appointed" | "retired";
+  how: "sacked" | "poached" | "appointed" | "retired" | "contract";
   /** League position when it happened (sackings). */
   position?: number;
 }
@@ -192,6 +200,22 @@ export const MANAGER_TUNING = {
   /** Retirement from this age, per year over it. */
   retireFrom: 67,
   retirePerYear: 0.12,
+  /** Contracts. Yearly wage = this at a club with €100M revenue, times revenue/100M to the power
+   *  below, times 0.6 + 0.8 × reputation/100 (about €4M a year at a mid-table Premier League
+   *  club, €12–18M at the giants, under €1M in most second divisions). */
+  wageAt100M: 2_500_000,
+  wagePower: 0.85,
+  minWage: 150_000,
+  /** A new contract runs two or three seasons. */
+  contractYears: [2, 3] as const,
+  /** A club poaching a manager pays his club this many times what is left of his wages (at
+   *  least half a year's), and only when its money allows. */
+  poachTimes: 2,
+  /** A board renews a contract that runs out this summer unless the club finished more than
+   *  this share of the league below target; one with a year left is extended two more seasons
+   *  when the club finished this share above target. */
+  renewBelow: 0.1,
+  extendAbove: 0.1,
 };
 
 let DATA: ManagerData | null = null;
@@ -211,7 +235,10 @@ export function hasManagerData(): boolean {
 
 /** Gives every computer club a manager and fills the free-agent pool. Old saves get theirs on load. */
 export function initManagers(world: GameWorld): void {
-  if (world.managers) return;
+  if (world.managers) {
+    ensureManagerContracts(world);
+    return;
+  }
   world.managers = {};
   world.managerMoves = [];
   const date = world.meta.date;
@@ -256,6 +283,7 @@ export function initManagers(world: GameWorld): void {
   for (const m of free) world.managers[m.id] = { ...structuredClone(m), clubId: null, since: null, freeSince: lastJobEnd(m.career, date) };
   topUpPool(world, rng);
   setExpectations(world);
+  ensureManagerContracts(world);
 }
 
 /** Has no job (club or national team) on this date. */
@@ -585,6 +613,9 @@ export function boardSummer(world: GameWorld, finalTables: Record<string, { club
 export function sack(world: GameWorld, club: Club, date: string, position: number | undefined, summer: boolean): void {
   const m = managerOf(world, club.id);
   if (!m) return;
+  const payoff = contractLeft(m, date);
+  payCompensation(club, null, payoff);
+  delete m.contract;
   closeSpell(m, club.id, date, "sacked");
   m.clubId = null;
   m.since = null;
@@ -603,9 +634,10 @@ export function sack(world: GameWorld, club: Club, date: string, position: numbe
     date,
     category: "club",
     headline: `${club.shortName} sack ${m.name}`,
-    body: summer || position === undefined
+    body: (summer || position === undefined
       ? `${club.name} have parted company with ${m.name} after the season. A caretaker takes charge until a successor is found.`
-      : `${club.name} have sacked ${m.name}${games ? ` after ${games} matches in charge` : ""}, with the club ${ordinal(position)} in ${league?.name ?? "the league"}. A caretaker takes charge.`,
+      : `${club.name} have sacked ${m.name}${games ? ` after ${games} matches in charge` : ""}, with the club ${ordinal(position)} in ${league?.name ?? "the league"}. A caretaker takes charge.`)
+      + (payoff >= 100_000 ? ` Paying off the rest of his contract costs the club ${eur(payoff)}.` : ""),
     clubIds: [club.id],
     playerIds: [],
     importance: newsWeight(world, club),
@@ -623,6 +655,59 @@ export function closeSpell(m: Manager, clubId: string, date: string, left: Manag
     spell.to = date;
     spell.left = left;
   }
+}
+
+/** What a club with this revenue pays a manager of this reputation in a year. */
+export function managerWage(club: Club, reputation: number): number {
+  const t = MANAGER_TUNING;
+  const revenue = Math.max(5_000_000, club.finances.revenueBase ?? 50_000_000);
+  const wage = t.wageAt100M * Math.pow(revenue / 100_000_000, t.wagePower) * (0.6 + 0.8 * reputation / 100);
+  return Math.max(t.minWage, Math.round(wage / 50_000) * 50_000);
+}
+
+/** The last day of a contract signed on `date` for this many seasons (from May, a signing is for next season). */
+export function contractEnd(date: string, years: number): string {
+  const y = Number(date.slice(0, 4));
+  const start = Number(date.slice(5, 7)) >= 5 ? y : y - 1;
+  return `${start + years}-06-30`;
+}
+
+/** A new contract at `club`. */
+export function signContract(m: Manager, club: Club, date: string, years: number): void {
+  m.contract = { until: contractEnd(date, years), wage: Math.max(managerWage(club, m.reputation), m.contract?.wage ?? 0) };
+}
+
+/** What is left of his contract on `date`, in euros. */
+export function contractLeft(m: Manager, date: string): number {
+  if (!m.contract || m.contract.until <= date) return 0;
+  return Math.round((m.contract.wage * daysBetween(date, m.contract.until)) / 365);
+}
+
+/** What a club pays to take him from his club now. */
+export function poachFee(m: Manager, date: string): number {
+  if (!m.contract) return 0;
+  return Math.round(Math.max(MANAGER_TUNING.poachTimes * contractLeft(m, date), m.contract.wage / 2) / 50_000) * 50_000;
+}
+
+/** Can the club afford this payment: half its cash, plus a twentieth of a year's revenue. */
+function affords(club: Club, amount: number): boolean {
+  return amount <= Math.max(0, club.finances.balance) * 0.5 + 0.05 * (club.finances.revenueBase ?? 0);
+}
+
+/** Contracts for every employed manager who has none (new games and older saves): real ones
+ *  get one to three more seasons, one signed this season two or three. */
+export function ensureManagerContracts(world: GameWorld): void {
+  for (const m of Object.values(world.managers ?? {})) {
+    const club = m.clubId ? world.clubs[m.clubId] : null;
+    if (!club || m.contract) continue;
+    const rng = createRng(hashSeed(world.meta.seed, "contract", m.id));
+    const recent = !m.since || daysBetween(m.since, world.meta.date) < 200;
+    signContract(m, club, world.meta.date, recent ? int(rng, 2, 3) : int(rng, 1, 3));
+  }
+}
+
+function eur(v: number): string {
+  return v >= 1_000_000 ? `€${(v / 1_000_000).toFixed(1)}M` : `€${Math.round(v / 1000)}K`;
 }
 
 export function logMove(world: GameWorld, move: ManagerMove): void {
@@ -658,7 +743,8 @@ export function appoint(world: GameWorld, club: Club, date: string): Manager {
   const summer = !world.fixtures.some((f) => f.result) || world.fixtures.every((f) => f.result);
   const poaching = summer || next(rng) < t.poachMidSeason;
   const pool = Object.values(world.managers ?? {}).filter((m) => !m.retired && !m.user && m.clubId !== club.id && suits(m, club, date)
-    && (!m.clubId || (poaching && m.clubId !== world.meta.userClubId && world.clubs[m.clubId] && world.clubs[m.clubId].reputation + t.poachGap <= club.reputation)));
+    && (!m.clubId || (poaching && m.clubId !== world.meta.userClubId && world.clubs[m.clubId] && world.clubs[m.clubId].reputation + t.poachGap <= club.reputation
+      && affords(club, poachFee(m, date)))));
   const ranked = pool.map((m) => ({ m, score: candidateScore(world, m, club, rng) - (m.clubId ? 2 : 0) })).sort((a, b) => b.score - a.score);
   const m = ranked[0]?.m ?? (() => {
     const g = generateManager(world, rng, club.country, club.reputation);
@@ -666,7 +752,9 @@ export function appoint(world: GameWorld, club: Club, date: string): Manager {
     return g;
   })();
   const from = m.clubId ? world.clubs[m.clubId] : null;
+  const fee = from ? poachFee(m, date) : 0;
   if (from) {
+    payCompensation(club, from, fee);
     closeSpell(m, from.id, date, "poached");
     from.managerId = null;
     from.managerName = null;
@@ -677,6 +765,8 @@ export function appoint(world: GameWorld, club: Club, date: string): Manager {
   m.since = date;
   m.freeSince = null;
   m.career.push({ clubId: club.id, club: club.name, from: date, to: null });
+  delete m.contract;
+  signContract(m, club, date, int(rng, ...t.contractYears));
   club.managerId = m.id;
   club.managerName = m.name;
   delete club.vacancy;
@@ -686,7 +776,8 @@ export function appoint(world: GameWorld, club: Club, date: string): Manager {
     date,
     category: "club",
     headline: from ? `${club.shortName} appoint ${m.name} from ${from.shortName}` : `${club.shortName} appoint ${m.name}`,
-    body: `${m.name} is the new manager of ${club.name}${from ? `, leaving ${from.name}` : ""}. ${styleLine(m)}`,
+    body: `${m.name} is the new manager of ${club.name}${from ? `, leaving ${from.name}` : ""}, on a contract until ${m.contract!.until.slice(0, 4)}.`
+      + `${fee >= 100_000 ? ` ${club.shortName} pay ${from!.shortName} ${eur(fee)} in compensation.` : ""} ${styleLine(m)}`,
     clubIds: from ? [club.id, from.id] : [club.id],
     playerIds: [],
     importance: newsWeight(world, club),
@@ -768,6 +859,58 @@ export function managersSummer(world: GameWorld, finalTables: Record<string, { c
   topUpPool(world, rng);
 }
 
+/** Adds seasons to a contract, at a wage that is never lower. */
+function extendContract(m: Manager, club: Club, years: number): void {
+  const old = m.contract!;
+  m.contract = { until: `${Number(old.until.slice(0, 4)) + years}-06-30`, wage: Math.max(managerWage(club, m.reputation), old.wage) };
+}
+
+/**
+ * Contracts after the boards' verdicts (boardSummer) and the summer's reputations: one running out
+ * this summer is renewed for two seasons unless the club finished well below target, and then he
+ * leaves; one with a season left is extended by two when the club beat its target. The user's
+ * board does the same with him (always renewing when sackings are off).
+ */
+export function contractsSummer(world: GameWorld, finalTables: Record<string, { clubId: string }[]>): void {
+  if (!world.managers) return;
+  const t = MANAGER_TUNING;
+  const date = world.meta.date;
+  const rng = createRng(hashSeed(world.meta.seed, "contracts", world.meta.season));
+  const posOf = new Map<string, { pos: number; n: number }>();
+  for (const table of Object.values(finalTables)) table.forEach((r, i) => posOf.set(r.clubId, { pos: i + 1, n: table.length }));
+  for (const m of Object.values(world.managers)) {
+    const club = m.clubId ? world.clubs[m.clubId] : null;
+    if (!club || m.retired) continue;
+    if (!m.contract) signContract(m, club, date, 1);
+    const at = posOf.get(club.id);
+    const gap = at && club.board?.expected ? (club.board.expected - at.pos) / at.n : 0;
+    const mine = !!m.user && club.id === world.meta.userClubId;
+    const news = (headline: string, body: string) => postNews(world, { date, category: mine ? "board" : "club", headline, body, clubIds: [club.id], playerIds: [], importance: mine ? 3 : newsWeight(world, club) });
+    if (m.contract!.until <= addDays(date, 60)) {
+      if ((mine && !world.meta.sackable) || gap >= -t.renewBelow) {
+        extendContract(m, club, 2);
+        if (mine) news(`${club.shortName} renew your contract`, `The board has given you a new contract until June ${m.contract!.until.slice(0, 4)}, worth ${eur(m.contract!.wage)} a year.`);
+      } else if (mine) {
+        sackUser(world, date, at?.pos, true, true);
+      } else {
+        closeSpell(m, club.id, date, "contract");
+        m.clubId = null;
+        m.since = null;
+        m.freeSince = date;
+        delete m.contract;
+        club.managerId = null;
+        club.managerName = null;
+        club.vacancy = { since: date, fillOn: addDays(date, int(rng, ...t.summerVacancyDays)) };
+        logMove(world, { date, season: world.meta.season, clubId: club.id, outId: m.id, inId: null, how: "contract", position: at?.pos });
+        news(`${m.name} leaves ${club.shortName}`, `${club.name} won't renew ${m.name}'s contract after finishing ${ordinal(at?.pos ?? 0)}, below the board's target. He leaves when it runs out this summer.`);
+      }
+    } else if (m.contract!.until <= addDays(date, 400) && gap >= t.extendAbove) {
+      extendContract(m, club, 2);
+      if (mine) news(`${club.shortName} extend your contract`, `After finishing above the board's target, you've been given two more years: your contract now runs to June ${m.contract!.until.slice(0, 4)}, worth ${eur(m.contract!.wage)} a year.`);
+    }
+  }
+}
+
 /** Free agents, best first. */
 export function freeAgents(world: GameWorld): Manager[] {
   return Object.values(world.managers ?? {}).filter((m) => !m.clubId && !m.retired && !m.user).sort((a, b) => b.reputation - a.reputation);
@@ -811,6 +954,8 @@ export function createUserManager(world: GameWorld, input: UserManagerInput): Ma
         career: [{ clubId: club.id, club: club.name, from: date, to: null }],
       };
   (world.managers ??= {})[m.id] = m;
+  const rng = createRng(hashSeed(world.meta.seed, "contract", input.realId ?? m.id));
+  signContract(m, club, date, real && daysBetween(m.since!, date) >= 200 ? int(rng, 1, 3) : int(rng, ...t.contractYears));
   club.managerId = m.id;
   club.managerName = m.name;
   world.meta.userManagerId = m.id;
@@ -856,28 +1001,35 @@ export function boardConfidence(world: GameWorld): { label: string; tone: "pos" 
   return { label: "Your job is on the line", tone: "neg", risk, expected };
 }
 
-/** The board sacks the user. The game waits while he chooses one of the jobs offered to him. */
-export function sackUser(world: GameWorld, date: string, position: number | undefined, summer: boolean): void {
+/** The board sacks the user, or lets his contract run out (`expired`). The game waits while he
+ *  chooses one of the jobs offered to him. */
+export function sackUser(world: GameWorld, date: string, position: number | undefined, summer: boolean, expired = false): void {
   const m = userManager(world);
   const club = world.clubs[world.meta.userClubId];
   if (!m || !club) return;
-  closeSpell(m, club.id, date, "sacked");
+  const payoff = expired ? 0 : contractLeft(m, date);
+  payCompensation(club, null, payoff);
+  delete m.contract;
+  closeSpell(m, club.id, date, expired ? "contract" : "sacked");
   m.clubId = null;
   m.since = null;
   m.freeSince = date;
-  m.reputation = Math.max(15, m.reputation - 3);
+  if (!expired) m.reputation = Math.max(15, m.reputation - 3);
   club.managerId = null;
   club.managerName = null;
   delete club.managerPull;
-  logMove(world, { date, season: world.meta.season, clubId: club.id, outId: m.id, inId: null, how: "sacked", position });
+  logMove(world, { date, season: world.meta.season, clubId: club.id, outId: m.id, inId: null, how: expired ? "contract" : "sacked", position });
   const league = world.leagues.find((l) => l.id === club.leagueId);
   postNews(world, {
     date,
     category: "board",
-    headline: `${club.shortName} sack ${m.name}`,
-    body: summer || position === undefined
+    headline: expired ? `${club.shortName} let ${m.name} go` : `${club.shortName} sack ${m.name}`,
+    body: (expired
+      ? `${club.name}'s board won't offer ${m.name} a new contract after finishing ${ordinal(position ?? 0)}, below its target. He leaves when it runs out.`
+      : summer || position === undefined
       ? `${club.name}'s board has decided to make a change after the season. ${m.name} leaves the club.`
-      : `${club.name}'s board has sacked ${m.name}, with the club ${ordinal(position)} in ${league?.name ?? "the league"}. A caretaker takes charge.`,
+      : `${club.name}'s board has sacked ${m.name}, with the club ${ordinal(position)} in ${league?.name ?? "the league"}. A caretaker takes charge.`)
+      + (payoff >= 100_000 ? ` The club pays ${eur(payoff)} for the rest of his contract.` : ""),
     clubIds: [club.id],
     playerIds: [],
     importance: 3,
@@ -937,6 +1089,8 @@ export function moveUserTo(world: GameWorld, club: Club, old: Club, date: string
   // The man in charge there makes way.
   const prev = managerOf(world, club.id);
   if (prev) {
+    payCompensation(club, null, contractLeft(prev, date));
+    delete prev.contract;
     closeSpell(prev, club.id, date, "sacked");
     prev.clubId = null;
     prev.since = null;
@@ -950,6 +1104,8 @@ export function moveUserTo(world: GameWorld, club: Club, old: Club, date: string
   m.since = date;
   m.freeSince = null;
   m.career.push({ clubId: club.id, club: club.name, from: date, to: null });
+  delete m.contract;
+  signContract(m, club, date, int(createRng(hashSeed(world.meta.seed, "contract", club.id, date)), ...MANAGER_TUNING.contractYears));
   club.managerId = m.id;
   club.managerName = m.name;
   logMove(world, { date, season: world.meta.season, clubId: club.id, outId: null, inId: m.id, how: "appointed" });
@@ -962,7 +1118,7 @@ export function moveUserTo(world: GameWorld, club: Club, old: Club, date: string
     date,
     category: "board",
     headline: `${club.shortName} appoint ${m.name}`,
-    body: `${m.name} is the new manager of ${club.name}${prev ? `, replacing ${prev.name}` : ""}.`,
+    body: `${m.name} is the new manager of ${club.name}${prev ? `, replacing ${prev.name}` : ""}, on a contract until June ${m.contract!.until.slice(0, 4)} worth ${eur(m.contract!.wage)} a year.`,
     clubIds: [club.id],
     playerIds: [],
     importance: 3,

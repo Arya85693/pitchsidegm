@@ -7,7 +7,7 @@
  * simulator; the game passes the real engine (see engineSimulator in sim-adapter.ts).
  */
 import { careersDay } from "./careers";
-import { applyManagerTactics, boardDay, boardSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick, createUserManager, type UserManagerInput } from "./managers";
+import { applyManagerTactics, boardDay, boardSummer, contractsSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick, createUserManager, type UserManagerInput } from "./managers";
 import { buildReview, inboxDay, postReview, reviewDevelopment } from "./inbox";
 import { estimateOpeningBooks } from "./fairplay-books";
 import { fairPlayReview } from "./fairplay";
@@ -693,6 +693,7 @@ export function endSeason(world: GameWorld): SeasonRecord {
   const relegated = new Set(playedLeagues(world).flatMap((l) => (l.relegation ?? []).map((pos) => tables[l.id]?.[pos - 1]?.clubId).filter((x): x is string => !!x)));
   boardSummer(world, tables, relegated);
   managersSummer(world, tables);
+  contractsSummer(world, tables);
   record.moves = promoteAndRelegate(world, record);
   const move = record.moves.find((m) => m.clubId === world.meta.userClubId);
   if (move) {
