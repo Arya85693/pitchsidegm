@@ -63,16 +63,35 @@ export function MatchScreen() {
         </Panel>
         <Panel title="Player ratings">
           <div className="grid grid-cols-2 gap-4 text-sm">
-            {(["home", "away"] as const).map((side) => (
-              <ul key={side} className="space-y-1">
-                {(summary.lineups?.[side] ?? []).map((id) => (
-                  <li key={id} className="flex items-center justify-between gap-2">
-                    <Link to={`/player/${id}`} className="truncate hover:text-accent">{name(id)}</Link>
-                    {summary.ratings[id] !== undefined && <MatchRating value={summary.ratings[id]} />}
-                  </li>
-                ))}
-              </ul>
-            ))}
+            {(["home", "away"] as const).map((side) => {
+              // Substitutions: who came on (with his rating) and when, and when starters went off.
+              const subs = summary.keyEvents.filter((e) => e.type === "sub" && e.side === side && e.otherPlayerId);
+              const off = new Map(subs.map((e) => [e.playerId!, e]));
+              return (
+                <ul key={side} className="space-y-1">
+                  {(summary.lineups?.[side] ?? []).map((id) => (
+                    <li key={id} className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <Link to={`/player/${id}`} className="truncate hover:text-accent">{name(id)}</Link>
+                        {off.has(id) && <span className="num text-xs text-neg shrink-0" title="Substituted">↓{minute(off.get(id)!)}</span>}
+                      </span>
+                      {summary.ratings[id] !== undefined && <MatchRating value={summary.ratings[id]} />}
+                    </li>
+                  ))}
+                  {subs.length > 0 && <li className="label pt-2">Substitutes</li>}
+                  {subs.map((e) => (
+                    <li key={e.otherPlayerId} className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <Link to={`/player/${e.otherPlayerId}`} className="truncate hover:text-accent">{name(e.otherPlayerId)}</Link>
+                        <span className="num text-xs text-pos shrink-0" title="Came on">↑{minute(e)}</span>
+                        {off.has(e.otherPlayerId!) && <span className="num text-xs text-neg shrink-0" title="Substituted">↓{minute(off.get(e.otherPlayerId!)!)}</span>}
+                      </span>
+                      {summary.ratings[e.otherPlayerId!] !== undefined && <MatchRating value={summary.ratings[e.otherPlayerId!]} />}
+                    </li>
+                  ))}
+                </ul>
+              );
+            })}
           </div>
         </Panel>
       </div>

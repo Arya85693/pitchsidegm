@@ -18,7 +18,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { createMatch, finalConditions, finalize, liveRating, matchAdvice, matchMinute, reshape, setTactics, simulateToEnd, step, type Advice } from "../../engine/match";
+import { FORMATIONS, createMatch, finalConditions, finalize, liveRating, matchAdvice, matchMinute, reshape, setTactics, simulateToEnd, step, type Advice } from "../../engine/match";
 import type { MatchState, Side } from "../../engine/match/types";
 import { matchContext, type SimulatedMatch } from "../../engine/season";
 import { matchInput } from "../../engine/sim-adapter";
@@ -259,13 +259,24 @@ export function LiveMatchScreen() {
     navigate(`/match/${fixture.id}`);
   };
 
-  /** The team screen's changes, made together. */
-  const applyPlan = (plan: { playerId: string; slot: number }[]) => {
+  /** The team screen's changes, made together: a new formation first, then the moves. */
+  const applyPlan = (plan: { playerId: string; slot: number }[], formation: Tactics["formation"]) => {
     if (!userSide) return { ok: false, reason: "Not your match." };
+    const before = s[userSide].tactics;
+    const seats = s[userSide].pitch.map((p) => ({ playerId: p.id, slot: p.slot }));
+    const reshaped = formation !== before.formation;
+    if (reshaped) setTactics(s, userSide, { ...before, formation });
     const r = reshape(s, userSide, plan);
-    if (!r.ok) return r;
+    if (!r.ok) {
+      // Nothing changes: back to the old shape and spots.
+      if (reshaped) {
+        setTactics(s, userSide, before);
+        reshape(s, userSide, seats);
+      }
+      return r;
+    }
     const subs = r.subs ?? [];
-    setMessage(subs.length ? subs.map((x) => `${name(x.inId)} on for ${name(x.outId)}`).join(", ") + "." : "Positions changed.");
+    setMessage((reshaped ? `Now ${formation}. ` : "") + (subs.length ? subs.map((x) => `${name(x.inId)} on for ${name(x.outId)}`).join(", ") + "." : reshaped ? "" : "Positions changed."));
     setPanel(null);
     setFocus(null);
     syncDots(s, dots.current);
@@ -426,6 +437,13 @@ export function LiveMatchScreen() {
           <div className="card p-4 grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="col-span-2 md:col-span-4">
               <Suggestions advice={tacticAdvice} empty="No tactical change suggested right now." onTake={takeAdvice} />
+            </div>
+            <div className="col-span-2 md:col-span-4 flex items-center gap-2 text-sm">
+              <span className="label">Formation</span>
+              <select className="rounded-md bg-raised border border-line-strong px-2 py-1 text-sm num" value={myTeam.tactics.formation} onChange={(e) => changeTactics({ formation: e.target.value as Tactics["formation"] })}>
+                {(Object.keys(FORMATIONS) as Tactics["formation"][]).map((f) => <option key={f} value={f}>{f}</option>)}
+              </select>
+              <span className="text-xs text-muted">Players move to their best spots in the new shape. Use Subs to place them yourself.</span>
             </div>
             <Choice label="Mentality" value={myTeam.tactics.mentality} options={["defensive", "balanced", "attacking"]} onChange={(v) => changeTactics({ mentality: v as Tactics["mentality"] })} />
             <Choice label="Pressing" value={myTeam.tactics.pressing} options={["low", "medium", "high"]} onChange={(v) => changeTactics({ pressing: v as Tactics["pressing"] })} />

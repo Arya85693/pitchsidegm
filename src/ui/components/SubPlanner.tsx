@@ -8,12 +8,14 @@
  * out of it, red well out of it) and his fitness, with a dot for how he is playing; under the
  * pitch, the assistant's line on each player, his rating so far and fitness. The assistant's suggestion is marked but never
  * made for you; "Best positions" moves the players you have chosen to the spots that suit them.
+ * The formation can change too: the players are moved to their best spots in the new shape, and
+ * it takes effect with the rest when you confirm (it costs no substitution).
  */
 import { useMemo, useState } from "react";
 import { FORMATIONS, MAX_STOPPAGES, available, bestSeats, liveRating, playerNote, stoppages, type Advice, type PlayerNote } from "../../engine/match";
 import type { MatchPlayer, MatchState, Side } from "../../engine/match/types";
 import { ratingInPosition } from "../../engine/ratings";
-import type { Position } from "../../engine/types";
+import type { Position, Tactics } from "../../engine/types";
 import { useWorld } from "../../game/GameContext";
 import { ovr } from "../lib/select";
 
@@ -37,12 +39,13 @@ export function SubPlanner({
   advice: Advice[];
   focus: Advice | null;
   onFocus: (a: Advice | null) => void;
-  onConfirm: (plan: Plan) => { ok: boolean; reason?: string };
+  onConfirm: (plan: Plan, formation: Tactics["formation"]) => { ok: boolean; reason?: string };
   onCancel: () => void;
 }) {
   const world = useWorld();
   const t = s[side];
-  const slots = FORMATIONS[t.tactics.formation];
+  const [formation, setFormation] = useState<Tactics["formation"]>(t.tactics.formation);
+  const slots = FORMATIONS[formation];
   const start = (): Plan => t.pitch.map((p) => ({ playerId: p.id, slot: p.slot }));
   const [draft, setDraft] = useState<Plan>(start);
   const [selected, setSelected] = useState<string | null>(null);
@@ -64,15 +67,27 @@ export function SubPlanner({
   const suggestedOut = new Map(advice.filter((a) => a.sub).map((a) => [a.sub!.outId, a]));
   const selectedSlot = selected != null ? inDraft.get(selected) : undefined;
 
-  const strength = (plan: Plan) => {
+  const strength = (plan: Plan, shape: Tactics["formation"]) => {
     const sum = plan.reduce((n, x) => {
       const p = byId.get(x.playerId)!;
-      return n + ratingInPosition(p, slots[x.slot].pos) * (0.8 + 0.2 * p.condition / 100);
+      return n + ratingInPosition(p, FORMATIONS[shape][x.slot].pos) * (0.8 + 0.2 * p.condition / 100);
     }, 0);
     return sum / Math.max(1, plan.length);
   };
-  const before = strength(start());
-  const after = strength(draft);
+  const before = strength(start(), t.tactics.formation);
+  const after = strength(draft, formation);
+
+  /** A new shape: the keeper stays in goal, the others go to their best spots in it. */
+  const changeFormation = (next: Tactics["formation"]) => {
+    const players = draft.map((x) => byId.get(x.playerId)!);
+    const keeper = players.find((p) => p.positions[0] === "GK") ?? players.find((p) => draft.find((x) => x.playerId === p.id)?.slot === 0);
+    const outfield = players.filter((p) => p !== keeper);
+    const at = bestSeats(outfield, FORMATIONS[next].map((_, i) => i).filter((i) => i !== 0), next);
+    setDraft(players.map((p) => ({ playerId: p.id, slot: p === keeper ? 0 : at.get(p.id)! })));
+    setFormation(next);
+    setSelected(null);
+    setNote(null);
+  };
 
   const click = (id: string) => {
     setNote(null);
@@ -106,17 +121,18 @@ export function SubPlanner({
 
   const best = () => {
     const players = draft.map((x) => byId.get(x.playerId)!);
-    const at = bestSeats(players, draft.map((x) => x.slot), t.tactics.formation);
+    const at = bestSeats(players, draft.map((x) => x.slot), formation);
     setDraft(draft.map((x) => ({ playerId: x.playerId, slot: at.get(x.playerId)! })));
     setSelected(null);
   };
 
   const confirm = () => {
-    const r = onConfirm(draft);
+    const r = onConfirm(draft, formation);
     if (!r.ok) setNote(r.reason ?? "Not allowed.");
   };
 
-  const changed = JSON.stringify([...draft].sort((x, y) => x.slot - y.slot)) !== JSON.stringify(start().sort((x, y) => x.slot - y.slot));
+  const changed = formation !== t.tactics.formation
+    || JSON.stringify([...draft].sort((x, y) => x.slot - y.slot)) !== JSON.stringify(start().sort((x, y) => x.slot - y.slot));
   const focusIn = focus?.sub?.inId;
   const focusOut = focus?.sub?.outId;
 
@@ -143,6 +159,13 @@ export function SubPlanner({
           </ul>
         )}
         <p className="mt-2 text-xs text-muted">Tap a player, then another, to swap them. A substitute takes the place of the player you tap with him.</p>
+        <label className="mt-3 flex items-center gap-2 text-sm">
+          <span className="label">Formation</span>
+          <select className="rounded-md bg-raised border border-line-strong px-2 py-1 text-sm num" value={formation} onChange={(e) => changeFormation(e.target.value as Tactics["formation"])}>
+            {(Object.keys(FORMATIONS) as Tactics["formation"][]).map((f) => <option key={f} value={f}>{f}</option>)}
+          </select>
+          {formation !== t.tactics.formation && <span className="text-xs text-muted">from {t.tactics.formation}: no substitution used</span>}
+        </label>
       </div>
 
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_260px]">

@@ -125,6 +125,8 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - **Struggling players** (live rating 5.7 or lower from the 55th minute) when the bench has someone at least as good. A player who is quiet going forward but winning his duels is doing his job and is not suggested.
   - **Tactics:** chasing the game (attacking, and an attacker for a defender), protecting a one-goal lead late on, and easing off a high press when the team tires.
   - **The Subs list** shows each player's live rating, fitness and a one-line note, such as "Tiring: 64% fitness", "Beaten 7 times by his man" or "Quiet going forward but winning his duels: keep him on".
+  - **Formation:** change it mid-match on the team screen (the players move to their best spots in the new shape, then make your swaps and substitutions; it all happens when you confirm and costs no substitution) or in Tactics (straight away). Mentality, pressing, tempo and width change in Tactics.
+  - **The match report** rates every player who played: the starters (with the minute a substituted player went off) and then the substitutes, with the minute each came on.
 
 ## 4. How tables come out: strength, luck and recruitment
 
