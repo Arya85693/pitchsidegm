@@ -27,7 +27,7 @@ import { addDays, daysBetween } from "../calendar";
 import { bookTransfer, weeklyWageBill } from "../finance";
 import { pull } from "../legacy";
 import { ageOn, overall } from "../ratings";
-import { signingBlock } from "../registration";
+import { noticeSquadLimit, signingBlock, squadLimitBlock } from "../registration";
 import { createRng, hashSeed, next, type Rng } from "../rng";
 import { POSITION_GROUP, type Club, type Player } from "../types";
 import { roundMoney } from "../value";
@@ -738,6 +738,14 @@ export function offerTerms(world: GameWorld, negId: string, input: PersonalTerms
     promise: input.promise,
   };
   if (clauseRequired(buyer) && !terms.releaseClause) return { ok: false, text: "Every contract in Spain needs a release clause.", neg };
+  // The squad rules: no terms until there is a place for him on the league list.
+  if (neg.kind !== "renewal" && buyer.id === world.meta.userClubId) {
+    const limit = squadLimitBlock(world, buyer, p);
+    if (limit) {
+      noticeSquadLimit(world, p, limit);
+      return { ok: false, text: limit.text, neg };
+    }
+  }
   // Board checks.
   const bill = weeklyWageBill(world, buyer.id) - (neg.kind === "renewal" ? p.contract.wage : 0);
   if (bill + terms.wage > buyer.finances.wageBudget * 1.02) return { ok: false, text: "The board won't let the wage bill go over budget.", neg };

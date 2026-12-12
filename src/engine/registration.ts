@@ -35,6 +35,7 @@ import { next, type Rng } from "./rng";
 import type { Club, Player } from "./types";
 import type { GameWorld } from "./world";
 import { EUROPE_IDS } from "./competitions";
+import { postInbox } from "./inbox";
 
 export const REGISTRATION_TUNING = {
   /** Spain grants nationality after two years' residence to Ibero-American, Portuguese,
@@ -414,6 +415,97 @@ export function signingBlock(world: GameWorld, buyer: Club, p: Player): string |
       : `${buyer.shortName} have used this season's places for non-EU players from abroad.`;
   }
   return null;
+}
+
+export interface LimitBlock {
+  text: string;
+  /** The fewest players (weakest first) whose sale, loan or release makes room. */
+  makeRoom: Player[];
+}
+
+/** Players left off the league list if this squad were drawn afresh. */
+function offCount(rule: ListRule, club: Club, squad: Player[]): number {
+  return drawList(rule, club, squad).out.length;
+}
+
+/**
+ * Would signing this player break the club's league list: left off himself, or pushing someone
+ * else off? Why, and who has to go first (the weakest listed players of the kind the full places
+ * hold). Null when he fits. The user can't agree terms until he does.
+ */
+export function squadLimitBlock(world: GameWorld, club: Club, p: Player): LimitBlock | null {
+  const rule = leagueRule(world, club);
+  if (!rule || rule.exempt(p)) return null;
+  const squad = squadAt(world, club.id).filter((q) => q.id !== p.id);
+  const fitsWith = (sq: Player[]) => offCount(rule, club, [...sq, p]) <= offCount(rule, club, sq);
+  if (fitsWith(squad)) return null;
+  const listed = new Set(drawList(rule, club, squad).listed);
+  const onList = squad.filter((q) => listed.has(q.id));
+  const pools: [string, (q: Player) => boolean][] = [];
+  if (rule.older?.is(p)) pools.push([`its ${rule.older.max} places for foreign players born before ${seasonStartYear(world.meta.season) - 22} are taken`, (q) => rule.older!.is(q)]);
+  if (rule.nonEu !== undefined && countsAsNonEu(p, club.country)) pools.push([`its ${rule.nonEu} non-EU places are taken`, (q) => countsAsNonEu(q, club.country)]);
+  const kind = kindOf(p, club);
+  if (kind === "other" && rule.others < rule.size) {
+    pools.push([`its ${rule.others} places for players not trained ${rule.countryShare === Infinity ? "in the country" : "at the club or in the country"} are taken`, (q) => kindOf(q, club) === "other"]);
+  } else if (kind === "country" && rule.countryShare < Infinity) {
+    pools.push([`its places for players not trained at the club are taken`, (q) => kindOf(q, club) !== "club"]);
+  }
+  pools.push([`all ${rule.size + (rule.extra?.size ?? 0)} places are taken`, () => true]);
+  for (const [why, like] of pools) {
+    const gone: Player[] = [];
+    let rest = squad;
+    for (const q of onList.filter(like).sort((a, b) => overall(a) - overall(b)).slice(0, 8)) {
+      gone.push(q);
+      rest = rest.filter((x) => x.id !== q.id);
+      if (fitsWith(rest)) {
+        const names = gone.map((x) => `${x.name} (${overall(x)})`);
+        const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+        return {
+          text: `No room for ${p.name} on your ${rule.name}: ${why}. Sell, loan out or release ${gone.length === 1 ? "" : "all of "}${who} first.`,
+          makeRoom: gone,
+        };
+      }
+    }
+  }
+  return { text: `No room for ${p.name} on your ${rule.name}. Make room in your squad first.`, makeRoom: [] };
+}
+
+/** Tells the user (once a day per player) what is blocking a signing, with a way to the squad. */
+export function noticeSquadLimit(world: GameWorld, p: Player, block: LimitBlock): void {
+  postInbox(world, {
+    key: `squad-limit-${p.id}-${world.meta.date}`, date: world.meta.date, kind: "club",
+    title: `No room to register ${p.name}`,
+    body: block.text,
+    playerIds: [p.id, ...block.makeRoom.map((q) => q.id)], clubIds: [world.meta.userClubId],
+    link: { to: "/squad", label: "Go to your squad" },
+  });
+}
+
+/**
+ * The user's own players left off his league list (back from loan, or too old for an exemption):
+ * one message each season, naming who could make way.
+ */
+export function userListNotices(world: GameWorld): void {
+  const club = world.clubs[world.meta.userClubId];
+  const reg = club && world.registration?.[club.id]?.league;
+  const rule = club && leagueRule(world, club);
+  if (!reg || !rule || !reg.out.length) return;
+  const squad = squadAt(world, club.id);
+  for (const id of reg.out) {
+    const p = world.players[id];
+    if (!p) continue;
+    const others = squad.filter((q) => q.id !== id);
+    const block = squadLimitBlock(world, club, p) ?? { text: "", makeRoom: [] };
+    const names = block.makeRoom.map((q) => `${q.name} (${overall(q)})`).join(", ");
+    postInbox(world, {
+      key: `squad-out-${id}-${world.meta.season}`, date: world.meta.date, kind: "club",
+      title: `${p.name} can't be registered`,
+      body: `There's no place for ${p.name} on your ${rule.name}, so he can't play in the league.`
+        + (names ? ` To make room, sell, loan out or release: ${names}.` : others.length ? " Sell, loan or release a player of his kind to make room." : ""),
+      playerIds: [id, ...block.makeRoom.map((q) => q.id)], clubIds: [club.id],
+      link: { to: "/squad", label: "Go to your squad" },
+    });
+  }
 }
 
 /** Is a club's league list full for a player like this (a signing the computer should skip)? */

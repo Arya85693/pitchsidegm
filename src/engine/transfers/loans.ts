@@ -16,7 +16,7 @@ import type { GameWorld } from "../world";
 import { newId } from "../world";
 import { startLoan, windowOpen, type TransferOffer } from "./market";
 import { isFirstTeam } from "./policy";
-import { signingBlock } from "../registration";
+import { noticeSquadLimit, signingBlock, squadLimitBlock } from "../registration";
 import { startersByGroup } from "./pricing";
 import { sellerPosition } from "./negotiation";
 import { roundMoney } from "../value";
@@ -72,8 +72,10 @@ export function loanTerms(world: GameWorld, playerId: string, borrowerId: string
   let blocked: string | null = null;
   if (!listed && isFirstTeam(p, squad)) blocked = `${owner.shortName} won't loan out a first-team player.`;
   else if (!listed && age > LOAN_TUNING.maxAgeUnlisted) blocked = `${owner.shortName} only loan out young players unless they're on the loan list.`;
-  // The league's rules come first (quotas, FIFA's rules on minors, Athletic's policy).
-  blocked = signingBlock(world, borrower, p) ?? blocked;
+  // The league's rules come first (quotas, FIFA's rules on minors, Athletic's policy), and for the
+  // user a place on his league list.
+  const limit = borrower.id === world.meta.userClubId ? squadLimitBlock(world, borrower, p) : null;
+  blocked = signingBlock(world, borrower, p) ?? limit?.text ?? blocked;
   const refuses = wouldPlay(world, p, borrower) ? null : `${p.name} wants regular football and wouldn't get it at ${borrower.shortName}.`;
   return { blocked, refuses, minShare };
 }
@@ -106,6 +108,8 @@ export function userLoanBid(world: GameWorld, playerId: string, wageShare: numbe
     return offer;
   };
   const t = loanTerms(world, p.id, borrower.id);
+  const limit = squadLimitBlock(world, borrower, p);
+  if (limit) noticeSquadLimit(world, p, limit);
   let deal: { fee: number; obligation: boolean } | null = null;
   if (buy && p.clubId && buy.fee > 0) {
     const owner = world.clubs[p.clubId];

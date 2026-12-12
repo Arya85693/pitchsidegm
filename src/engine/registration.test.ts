@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  countsAsNonEu, eligible, nonEuCount, settleStartingPassports, signingBlock, solidarityPayment, updateRegistrations,
+  countsAsNonEu, eligible, noticeSquadLimit, nonEuCount, settleStartingPassports, signingBlock, solidarityPayment, squadLimitBlock, updateRegistrations, userListNotices,
 } from "./registration";
+import { overall } from "./ratings";
 import { newGame } from "./season";
 import { meetSheetMinimum } from "./sim-adapter";
 import { buildTeamSheet } from "./match";
@@ -30,6 +31,49 @@ function shape(w: GameWorld, club: Club, players: Partial<Player>[]): Player[] {
 }
 
 describe("registration", () => {
+  it("won't let a signing break the list, and names the weakest players to move on", () => {
+    const w = world();
+    const club = w.clubs[w.meta.userClubId];
+    club.leagueId = "eng1";
+    club.country = "ENG";
+    const ps = shape(w, club, [
+      ...Array.from({ length: 17 }, () => ({ nationality: "BRA" })),
+      ...Array.from({ length: 6 }, () => ({ nationality: "ENG", trainedIn: "ENG" })),
+    ]);
+    const target = Object.values(w.players).find((q) => q.clubId && q.clubId !== club.id)!;
+    Object.assign(target, { nationality: "BRA", passports: undefined, birthDate: "1995-01-01", trainedAt: null, trainedIn: null, startClubs: undefined });
+    const block = squadLimitBlock(w, club, target)!;
+    expect(block).not.toBeNull();
+    expect(block.makeRoom).toHaveLength(1);
+    const weakest = ps.slice(0, 17).sort((a, b) => overall(a) - overall(b))[0];
+    expect(block.makeRoom[0].id).toBe(weakest.id);
+    expect(block.text).toContain(weakest.name);
+    // An English-trained player still fits, and so does an under-21.
+    expect(squadLimitBlock(w, club, { ...target, trainedIn: "ENG" })).toBeNull();
+    expect(squadLimitBlock(w, club, { ...target, birthDate: "2008-01-01" })).toBeNull();
+    // The user hears about it, with the way to his squad.
+    noticeSquadLimit(w, target, block);
+    expect(w.inbox?.[0]).toMatchObject({ title: `No room to register ${target.name}`, link: { to: "/squad" } });
+    // Once the weakest goes, there is room.
+    weakest.clubId = null;
+    expect(squadLimitBlock(w, club, target)).toBeNull();
+  });
+
+  it("tells the user when one of his own players can't be registered", () => {
+    const w = world();
+    const club = w.clubs[w.meta.userClubId];
+    club.leagueId = "eng1";
+    club.country = "ENG";
+    const ps = shape(w, club, Array.from({ length: 18 }, () => ({ nationality: "BRA" })));
+    updateRegistrations(w, true);
+    const out = w.registration![club.id].league!.out;
+    expect(out).toHaveLength(1);
+    userListNotices(w);
+    const msg = w.inbox!.find((m) => m.title === `${w.players[out[0]].name} can't be registered`)!;
+    expect(msg.body).toMatch(/sell, loan out or release/);
+    expect(ps.length).toBe(18);
+  });
+
   it("keeps the starting squad whole over a limit; newcomers must fit around it", () => {
     const w = world();
     const club = Object.values(w.clubs)[1];

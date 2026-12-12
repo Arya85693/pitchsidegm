@@ -24,7 +24,7 @@ import type {
 import type { GameWorld, MatchSummary, SeasonRecord, UserLineup } from "./world";
 import { ageOn } from "./ratings";
 import { initAcademies } from "./academy";
-import { eligible, recordStartingSquads, settleStartingPassports, updateRegistrations } from "./registration";
+import { eligible, recordStartingSquads, settleStartingPassports, updateRegistrations, userListNotices } from "./registration";
 import { developWorld, ratingScale } from "./development";
 import { rankPrestige, updateLegacies } from "./legacy";
 import { playingTimeMorale } from "./morale";
@@ -327,7 +327,10 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   weeklyRoundups(world, date);
   surpriseStories(world, date);
 
-  if (todays.length > 0 || windowOpen(date)) updateRegistrations(world, windowOpen(date));
+  if (todays.length > 0 || windowOpen(date)) {
+    updateRegistrations(world, windowOpen(date));
+    userListNotices(world);
+  }
   if (todays.length > 0) {
     const byClub = playersByClub(world);
     const userLeague = world.clubs[userId]?.leagueId;
