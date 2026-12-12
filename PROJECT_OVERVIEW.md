@@ -393,3 +393,4 @@ python -m pytest pipeline/tests
 | Update | ✅ Done: change formation mid-match (on the team screen with your substitutions, or in Tactics); the match report rates the substitutes too, with when each came on and went off | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: bids for your players show the scout's estimate of the most the club would pay and a tension meter like your own talks, on the Offers tab and the player's page | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: keepers are rated on how they play as much as on their price: Joan García (87) and Raya (84) now rank with Courtois and Kobel, and Oblak drops to 83 | [How the world works](docs/How%20the%20World%20Works.md) |
+| Update | ✅ Done: a player whose stats put a skill above 99 no longer ends up rated over his level: Joan García is 86 at season start, not 91 | [How the world works](docs/How%20the%20World%20Works.md) |

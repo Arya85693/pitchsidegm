@@ -373,6 +373,13 @@ def test_youth_discount_shrinks_for_teenagers_already_at_the_top():
     assert R.value_level(50e6, 28, "esp1", "RW", p_level=88.0) == R.value_level(50e6, 28, "esp1", "RW")
 
 
+def test_skills_above_the_ceiling_still_land_on_the_level():
+    pct = {a: 0.5 for a in R.ATTRS}
+    pct["goalkeeping"] = 0.95  # stats that put goalkeeping far above 99 before the shift
+    attrs = R.build_attributes(86.0, "GK", pct, "p-test", None)
+    assert abs(R.overall_at(attrs, "GK") - 86.0) < 1.0
+
+
 def test_young_starting_keeper_not_marked_down_as_a_bet_on_growth():
     starter = R.value_level(40e6, 25, "esp1", "GK", p_level=82.0, minutes=5000)
     backup = R.value_level(40e6, 25, "esp1", "GK", p_level=82.0, minutes=1000)

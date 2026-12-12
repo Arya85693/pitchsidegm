@@ -749,6 +749,11 @@ def build_attributes(level: float, position: str, percentiles: dict[str, float],
     # The shift is capped (MAX_SHIFT): a slow elite striker ends a point or so below his level
     # rather than having every skill pushed to 99.
     skills = [a for a in WEIGHTS[position] if a not in PHYSICAL_ANCHOR and a != "pace"]
+    # Skills start at the 99 ceiling at most: a shift down from above it changed nothing, so a keeper
+    # whose stats put goalkeeping at 108 kept 99 and ended 5 points over his level (Joan García 91
+    # on a level of 86).
+    for a in skills:
+        raw[a] = min(raw[a], 99.0)
     moved = 0.0
     for _ in range(4):
         diff = level - overall_at({a: clamp(raw[a]) for a in ATTRS}, position)
