@@ -373,6 +373,14 @@ def test_youth_discount_shrinks_for_teenagers_already_at_the_top():
     assert R.value_level(50e6, 28, "esp1", "RW", p_level=88.0) == R.value_level(50e6, 28, "esp1", "RW")
 
 
+def test_young_starting_keeper_not_marked_down_as_a_bet_on_growth():
+    starter = R.value_level(40e6, 25, "esp1", "GK", p_level=82.0, minutes=5000)
+    backup = R.value_level(40e6, 25, "esp1", "GK", p_level=82.0, minutes=1000)
+    prime = R.value_level(40e6, 29, "esp1", "GK", p_level=82.0, minutes=5000)
+    assert backup < starter
+    assert prime - starter <= 1 - R.GK_MIN_AGE_ADJ + 0.01
+
+
 def test_academy_credit_rules():
     import academy as A
     clubs = [{"id": "c9847", "name": "Paris Saint-Germain"}, {"id": "c6379", "name": "Paris FC"},

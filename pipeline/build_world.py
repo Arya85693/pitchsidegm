@@ -599,7 +599,7 @@ def main() -> None:
                       for comp, r, mins in euro_rows.get(pid, {}).get(season, [])]
             p_level, perf_minutes = R.with_europe(p_level, minutes, europe)
             v_level = R.value_level(value_of(pid), age, league_id, positions[0],
-                                    p_level if perf_minutes >= 900 else None)
+                                    p_level if perf_minutes >= 900 else None, perf_minutes)
             level = R.blend_level(v_level, p_level, perf_minutes, positions[0], age, perf_league_id)
             raw_level = level
             level = R.stretch_level(R.clamp(level, 40, 93))

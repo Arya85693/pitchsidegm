@@ -111,9 +111,12 @@ AGE_VALUE_ADJ = {a: float({16: -10.2, 17: -9.2, 18: -8.2, 19: -6.7, 20: -5.2, 21
 GK_VALUE_BONUS = 1.2
 # Keepers peak and decline about three years after outfield players (aging research).
 GK_AGE_OFFSET = 3
-# A keeper's price is not a bet on growth the way a young outfield player's is: his youth markdown
-# is at most this. (Joan García at 25 lost 3.75 points, read as a 22-year-old.)
+# A starting keeper's price is not a bet on growth the way a young outfield player's is: his youth
+# markdown is at most this (Joan García at 25 lost 3.75 points, read as a 22-year-old). Only for a
+# regular: about a season and a half of minutes (European ones count double). For young backups the
+# markdown stays; lifting them too put them above where EA FC 27 has them.
 GK_MIN_AGE_ADJ = -1.0
+GK_REGULAR_MINUTES = 4000
 # Second-tier market values are depressed relative to ability (less visibility, fewer buyers),
 # so second-tier players get points added to their value level. Top tiers: 0.
 LEAGUE_VALUE_BONUS = {"eng2": 2.1, "esp2": 4.9, "ger2": 4.5, "ita2": 4.0, "fra2": 3.0}
@@ -343,7 +346,7 @@ def youth_discount_share(age: int, p_level: float | None) -> float:
 
 
 def value_level(value_eur: float, age: int, league_id: str, position: str = "",
-                p_level: float | None = None) -> float:
+                p_level: float | None = None, minutes: float = 0) -> float:
     """Market value -> overall level.
 
     log-linear: every doubling of value adds about 3.3 points.
@@ -360,7 +363,7 @@ def value_level(value_eur: float, age: int, league_id: str, position: str = "",
     age_adj = AGE_VALUE_ADJ[min(max(age, 16), 38)]
     if age_adj < 0:
         age_adj *= youth_discount_share(age, p_level)
-    if position == "GK":
+    if position == "GK" and minutes >= GK_REGULAR_MINUTES:
         age_adj = max(age_adj, GK_MIN_AGE_ADJ)
     gk = GK_VALUE_BONUS if position == "GK" else 0.0
     return level + age_adj + gk + LEAGUE_VALUE_BONUS.get(league_id, 0.0)
