@@ -82,8 +82,19 @@ export const FINANCE_TUNING = {
   facilitiesShare: 0.5,
   /** The cash a computer club keeps back, as a share of next season's revenue, before investing. */
   facilitiesReserve: 0.3,
-  /** Share of a sale fee added to the seller's transfer budget straight away. */
-  reinvestShare: 0.5,
+  /**
+   * Share of a sale fee added to the seller's transfer budget straight away. There is no
+   * single real rule: boards decide by how healthy the club is. LaLiga's limit is the one
+   * written rule: a club inside it may reinvest every euro (1:1), one over it 20% (fairplay.ts).
+   * Owners who fund spending let the manager use nearly all of a sale (Villa, City); a club in
+   * debt pays it down first (Leicester and Brighton repaid owner loans from sales).
+   * By owner wealth 1..5; a club in the red; more for a cash-rich club (cash over half a
+   * season's revenue).
+   */
+  reinvestByWealth: [0.5, 0.6, 0.75, 0.9, 1],
+  reinvestInDebt: 0.35,
+  reinvestCashRich: 0.1,
+  cashRichShare: 0.5,
   /** How far reputation moves towards the level of the finishing position each season. */
   reputationPull: 0.2,
   championBonus: 2,
@@ -376,7 +387,19 @@ function wageBills(world: GameWorld): Map<string, number> {
   return bills;
 }
 
-/** Record a transfer fee: the buyer pays from cash and budget, the seller banks it and may reinvest half. */
+/** How much of a sale fee the board lets the club spend again (0 to 1). A club under a market
+ *  restriction (fairplay.ts) spends the share the rules allow. */
+export function reinvestShare(world: GameWorld, club: Club): number {
+  const t = FINANCE_TUNING;
+  const r = club.fairPlay?.restriction;
+  if (r && r.season === world.meta.season) return r.reinvest;
+  const f = club.finances;
+  const base = t.reinvestByWealth[(f.ownerWealth ?? 2) - 1] ?? t.reinvestByWealth[1];
+  if (f.balance < 0) return Math.min(base, t.reinvestInDebt);
+  return Math.min(1, base + (f.balance > t.cashRichShare * f.revenueBase ? t.reinvestCashRich : 0));
+}
+
+/** Record a transfer fee: the buyer pays from cash and budget, the seller banks it and may reinvest part. */
 export function bookTransfer(world: GameWorld, buyerId: string | null, sellerId: string | null, fee: number): void {
   const buyer = buyerId ? world.clubs[buyerId] : undefined;
   const seller = sellerId ? world.clubs[sellerId] : undefined;
@@ -389,10 +412,7 @@ export function bookTransfer(world: GameWorld, buyerId: string | null, sellerId:
     seller.finances.ledger.income.transfers += fee;
     seller.finances.balance += fee;
     // Boards let managers reinvest part of what they raise.
-    // A club under a market restriction (fairplay.ts) may spend a different share.
-    const r = seller.fairPlay?.restriction;
-    const share = r && r.season === world.meta.season ? r.reinvest : FINANCE_TUNING.reinvestShare;
-    seller.finances.transferBudget += Math.round(fee * share);
+    seller.finances.transferBudget += Math.round(fee * reinvestShare(world, seller));
   }
 }
 

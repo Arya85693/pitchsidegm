@@ -9,6 +9,7 @@ import type { Club } from "../../engine/types";
 import type { GameWorld } from "../../engine/world";
 import { useWorld } from "../../game/GameContext";
 import { Bar, ClubBadge, PageTitle, Panel } from "../components/bits";
+import { BudgetPanel } from "../components/BudgetPanel";
 import { money, wage } from "../lib/format";
 
 const INCOME_LABELS: Record<keyof Ledger["income"], string> = {
@@ -97,6 +98,8 @@ export function FinancesScreen() {
           </Panel>
         )}
       </div>
+
+      <BudgetPanel world={world} club={club} />
 
       <FinancialRules world={world} club={club} />
 

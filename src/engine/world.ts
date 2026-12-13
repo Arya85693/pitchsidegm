@@ -105,7 +105,9 @@ export interface GameWorld {
   reviews?: SeasonReview[];
   /** Outcome of the user's last market action (bid, renewal, release), for the screen to show. */
   /** The answer to the user's last action; `loan` marks loan talks, shown in their own panel. */
-  notice?: { ok: boolean; text: string; playerId?: string; loan?: boolean };
+  notice?: { ok: boolean; text: string; playerId?: string; loan?: boolean; budget?: boolean };
+  /** The user's requests to the board for more money (budgets.ts), oldest first. */
+  boardRequests?: import("./budgets").BoardRequest[];
 }
 
 /** The leagues the game plays: not the clubs from outside it, who only play in Europe (europe.ts). */

@@ -16,6 +16,7 @@ import {
   type DayReport, type MatchSimulator, type SimulatedMatch,
 } from "../engine/season";
 import { exerciseOption } from "../engine/transfers/loans";
+import { askBoard, moveBudget } from "../engine/budgets";
 import { bidFee, counterOffer, loanOffer, offerTerms, openLoanTalks, openTalks, walkAway } from "../engine/transfers/negotiation";
 import { releasePlayer, renewContract, respondToOffer, setListed, userBid } from "../engine/transfers/market";
 import { applyRealEvents, type EventFeed } from "../engine/realworld";
@@ -282,6 +283,18 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         const r = loanOffer(w, command.negId, command.offer);
         const neg = w.negotiations?.find((n) => n.id === command.negId);
         w.notice = { ok: r.ok, text: r.text, playerId: neg?.playerId, loan: true };
+        break;
+      }
+      case "moveBudget": {
+        const w = need();
+        const r = moveBudget(w, command.weekly);
+        w.notice = { ...r, budget: true };
+        break;
+      }
+      case "askBoard": {
+        const w = need();
+        const r = askBoard(w, command.kind, command.amount);
+        w.notice = { ...r, budget: true };
         break;
       }
       case "exerciseOption": {

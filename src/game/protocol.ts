@@ -53,6 +53,9 @@ export type Command =
   | { type: "openLoanTalks"; playerId: string }
   | { type: "loanOffer"; negId: string; offer: LoanOffer }
   | { type: "exerciseOption"; playerId: string }
+  /** Budgets (budgets.ts): move money between them (euros a week into wages), or ask the board for more. */
+  | { type: "moveBudget"; weekly: number }
+  | { type: "askBoard"; kind: "transfer" | "wage"; amount: number }
   /** Negotiations (negotiation.ts): open talks, bid a fee package, offer terms, walk away. */
   | { type: "openTalks"; playerId: string }
   | { type: "bidFee"; negId: string; pkg: DealPackage }

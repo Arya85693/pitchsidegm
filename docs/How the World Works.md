@@ -339,7 +339,19 @@ The selling club's valuation is the market value adjusted for age (above), contr
 - **Transfer budget:** 85% of the expected surplus, plus a little of the spare cash, plus the owners' investment.
 - **Wage budget:** a share of revenue, higher with richer owners.
 - **When cash runs out:** budgets are cut, and the club lists its two most valuable players.
-- **Half of every sale fee** can be spent again.
+- **How much of a sale fee can be spent again** depends on the club. There is no single real rule. LaLiga's limit is the one written rule: 100% inside it, 20% over it.
+  - By owner wealth 1 to 5: 50%, 60%, 75%, 90%, 100%.
+  - 10 points more for a club with cash over half a season's revenue.
+  - At most 35% for a club in the red, which pays debts down first (Leicester and Brighton repaid owner loans from sales).
+  - A club under a financial restriction spends what the rules allow.
+  - Over three simulated seasons this left computer clubs about 9% more transfer budget than a flat half.
+- **Your budgets** (Finances screen):
+  - **Move money** between the transfer and wage budgets at a year of wages: €52 of transfer budget for €1 a week of wages, and back. The wage budget can't go below the wages you already pay.
+  - **Ask the board for more**, for transfers or wages, once every 90 days. It can commit half the cash above its reserve (10% of revenue, after the transfer budget and instalments it still owes). Owners with money (wealth 3 to 5) can add up to one more summer's investment.
+    - Wages rise at most 10% on one request.
+    - The board gives all of it when happy with you, half as much when you're under pressure, and nothing when your job is at risk or the club is in the red (unless the owners are rich).
+    - Asked for more than it can find, it offers what it can. If that's under a quarter of the request, it says no.
+  - Neither is allowed while a financial rule restricts the club's market.
 - **Spare cash is invested:** each summer a computer club keeps 30% of next season's revenue plus its transfer budget, and puts half of any cash above that into its stadium, training ground and academy ("Facilities investment" on the Finances screen; the financial rules leave it out, as UEFA does). Without it, ten seasons left the median top-flight club sitting on €147M; with it, about €50M. Your club decides for itself.
 
 **Owners** range from 1 (no money) to 5 (state-backed, like Manchester City, PSG and Newcastle). They put in €0 to €60M a summer.
