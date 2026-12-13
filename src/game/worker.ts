@@ -23,6 +23,7 @@ import { setNameData } from "../engine/names";
 import type { WorldSnapshot } from "../engine/types";
 import type { GameWorld } from "../engine/world";
 import type { Envelope, Reply } from "./protocol";
+import { trophiesWon } from "../engine/celebrations";
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -139,7 +140,10 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         // Multi-day modes also stop when a club bids for one of the user's players.
         // And when the summer intake takes the user's academy over its limit.
         // And when a club offers the user a job (the offer is only open a few days).
-        const inbox = (r: DayReport) => (r.offersToUser ?? 0) > 0 || (r.jobOffers ?? 0) > 0 || !!academyOverflow(w);
+        // And on the day the user's club wins a trophy, so it is celebrated that day.
+        const held = new Set(trophiesWon(w).map((t) => t.key));
+        const inbox = (r: DayReport) => (r.offersToUser ?? 0) > 0 || (r.jobOffers ?? 0) > 0 || !!academyOverflow(w)
+          || trophiesWon(w).some((t) => !held.has(t.key));
         w.notice = undefined;
         if (command.mode === "day") playDay(w, simulate);
         else if (command.mode === "toMatchday") {

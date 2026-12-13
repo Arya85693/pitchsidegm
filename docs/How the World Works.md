@@ -681,3 +681,8 @@ Russia is suspended.
   - Buttons, the selected tab and highlights take its colour instead of orange. A dark colour is lightened until it stands out on the dark background, and the text on it is white or black, whichever reads better (Inter's navy becomes a bright blue). A club in black and white gets silver.
 - **Every club's page and its players' pages** use that club's colours the same way.
 - **On match day** the scoreboard and the match report fade each side's kit colour in from its end. The away side wears its second colour when the main ones clash, as on the pitch.
+- **Trophies.** Winning one fires confetti in the club's two colours from both bottom corners (gold mixed in when the second colour is white or black), with the crowd's roar and applause, and shows the trophy.
+  - **League titles** only on the final day, once every league match is played, never on the day the title is safe.
+  - **Cups, European trophies and super cups** after the final. A promotion play-off isn't a trophy.
+  - **Simulating several days** stops on the day a trophy is won, so it is celebrated that day.
+  - Each trophy is celebrated once per save.

@@ -14,6 +14,8 @@ import { Ticker } from "../components/Ticker";
 import { useAutoSync } from "../../cloud/useAutoSync";
 import { clubBand, clubWash, themeVars } from "../lib/theme";
 import { setSoundOn, soundOn } from "../lib/sound";
+import { trophiesWon, type Trophy } from "../../engine/celebrations";
+import { Celebration, celebrated, markCelebrated } from "../components/Celebration";
 
 const NAV = [
   { to: "/dashboard", label: "Home" },
@@ -43,6 +45,16 @@ export function GameShell() {
   const watching = path.startsWith("/live/");
   const [menuOpen, setMenuOpen] = useState(false);
   const [sound, setSound] = useState(soundOn);
+  // A trophy won and not yet celebrated in this save: shown when play has stopped, not mid-match.
+  const [trophy, setTrophy] = useState<Trophy | null>(null);
+  useEffect(() => {
+    if (busy || watching || trophy) return;
+    const next = trophiesWon(world).find((t) => !celebrated(world.meta.id, t.key));
+    if (next) {
+      markCelebrated(world.meta.id, next.key);
+      setTrophy(next);
+    }
+  }, [world, busy, watching, trophy]);
   // The top bar's height, for things that stick under it (the live scoreboard).
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -185,6 +197,7 @@ export function GameShell() {
       </header>
 
       <Ticker />
+      {trophy && <Celebration trophy={trophy} club={club} season={world.meta.season} onClose={() => setTrophy(null)} />}
 
       {error && (
         <div className="mx-auto max-w-7xl w-full px-4 mt-3">
