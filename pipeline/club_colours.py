@@ -120,6 +120,15 @@ def same_colour(a: str, b: str) -> bool:
 
 PLAIN = {"white", "black", "grey"}
 
+# Second colours the sources get wrong, set by hand (club colours don't change). By FotMob id.
+FIXED: dict[str, tuple[str, str]] = {
+    "c9823": ("#FFFFFF", "Bayern München: red and white (the box's blue is the Bavarian flag's)"),
+    "c10156": ("#FFFFFF", "Dinamo Zagreb: blue and white"),
+    "c7800": ("#111111", "Gençlerbirliği: red and black"),
+    "c9851": ("#111111", "Rennes: red and black"),
+    "c9747": ("#111111", "Guingamp: red and black"),
+}
+
 
 def hex_of(value: str) -> str | None:
     """A CSS colour from a style: #hex, or a name the shades know."""
@@ -221,12 +230,14 @@ def fetch() -> None:
         t = titles.get(c["id"])
         box = navbox_colours((M.PAGES.get(f"Template:{t}") or {}).get("text")) if t else []
         shade, source = second_colour(c["colors"]["primary"], colours, box)
+        if c["id"] in FIXED:
+            shade, source = FIXED[c["id"]][0], "fixed"
         out[c["id"]] = {"club": c["shortName"], "wikipedia": t, "secondary": shade, "from": source,
                         "official": [n for n, _, _ in colours], "navbox": box}
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    by = {s: sum(1 for v in out.values() if v["from"] == s) for s in ("wikidata", "navbox", "contrast")}
+    by = {s: sum(1 for v in out.values() if v["from"] == s) for s in ("wikidata", "navbox", "contrast", "fixed")}
     print(f"{len(out)} clubs: second colour from Wikidata {by['wikidata']}, navigation box {by['navbox']}, "
-          f"white or black {by['contrast']}")
+          f"white or black {by['contrast']}, fixed by hand {by['fixed']}")
 
 
 def load() -> dict[str, dict]:

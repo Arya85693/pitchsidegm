@@ -44,3 +44,8 @@ def test_navbox_after_wikidata_and_a_real_colour_first():
     assert CC.second_colour("#0761AF", [], ["#0761AF", "#A7A9AC", "#FFFFFF"]) == ("#FFFFFF", "navbox")
     # Wikidata first when it has one.
     assert CC.second_colour("#A50044", [("blue", "blue", "#1F4FA3")], ["#FDD000"]) == ("#1F4FA3", "wikidata")
+
+
+def test_fixed_colours_are_valid():
+    for cid, (shade, note) in CC.FIXED.items():
+        assert cid.startswith("c") and CC.hex_of(shade) == shade and note

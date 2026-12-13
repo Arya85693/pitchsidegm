@@ -568,8 +568,8 @@
  "c9823": {
   "club": "Bayern München",
   "wikipedia": "FC Bayern Munich",
-  "secondary": "#0000FF",
-  "from": "navbox",
+  "secondary": "#FFFFFF",
+  "from": "fixed",
   "official": [],
   "navbox": [
    "#DD0000",
@@ -1185,8 +1185,8 @@
  "c9851": {
   "club": "Rennes",
   "wikipedia": "Stade Rennais FC",
-  "secondary": "#FFFFFF",
-  "from": "navbox",
+  "secondary": "#111111",
+  "from": "fixed",
   "official": [],
   "navbox": [
    "#E00000",
@@ -2463,8 +2463,8 @@
  "c9747": {
   "club": "Guingamp",
   "wikipedia": "En Avant Guingamp",
-  "secondary": "#FFFFFF",
-  "from": "navbox",
+  "secondary": "#111111",
+  "from": "fixed",
   "official": [
    "red"
   ],
@@ -3088,8 +3088,8 @@
  "c7800": {
   "club": "Gençlerbirliği",
   "wikipedia": "Gençlerbirliği S.K.",
-  "secondary": "#C8A575",
-  "from": "navbox",
+  "secondary": "#111111",
+  "from": "fixed",
   "official": [],
   "navbox": [
    "#1C1C1C",
@@ -3565,8 +3565,8 @@
  "c10156": {
   "club": "Dinamo Zagreb",
   "wikipedia": "GNK Dinamo Zagreb",
-  "secondary": "#BD8E62",
-  "from": "navbox",
+  "secondary": "#FFFFFF",
+  "from": "fixed",
   "official": [],
   "navbox": [
    "#1C388B",
