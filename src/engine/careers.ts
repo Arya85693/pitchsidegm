@@ -63,6 +63,10 @@ export interface Candidacy {
   reason: string;
   /** The best manager the club could get instead. */
   rival: Manager | null;
+  /** The two things the board weighs, for the user and for that rival: ability (the user's is his
+   *  track record) and reputation; and the reputation the club won't go below. */
+  you: { ability: number; reputation: number };
+  needs: number;
 }
 
 export interface JobLead {
@@ -151,13 +155,14 @@ export function candidacy(world: GameWorld, clubId: string): Candidacy {
   const t = CAREER_TUNING;
   const club = world.clubs[clubId];
   const m = userManager(world);
-  if (!m || !club) return { chance: 0, label: "No chance", reason: "", rival: null };
+  const floor = club ? club.reputation - MANAGER_TUNING.clubReach : 0;
+  if (!m || !club) return { chance: 0, label: "No chance", reason: "", rival: null, you: { ability: MANAGER_TUNING.abilityMean, reputation: 0 }, needs: floor };
   const record = trackRecord(world);
+  const you = { ability: Math.round(MANAGER_TUNING.abilityMean + record.points), reputation: m.reputation };
   const mine = candidateBase(world, m, club, MANAGER_TUNING.abilityMean + record.points);
   const best = rivals(world, club)[0] ?? null;
-  const floor = club.reputation - MANAGER_TUNING.clubReach;
   if (m.reputation < floor) {
-    return { chance: 0.02, label: "No chance", reason: `They want a bigger name: your reputation is ${m.reputation}, they look for ${floor} or more.`, rival: best?.m ?? null };
+    return { chance: 0.02, label: "No chance", reason: `They want a bigger name: your reputation is ${m.reputation}, they look for ${floor} or more.`, rival: best?.m ?? null, you, needs: floor };
   }
   const margin = best ? mine - best.score : 6;
   const chance = 1 / (1 + Math.exp(-margin / t.marginScale));
@@ -167,7 +172,12 @@ export function candidacy(world: GameWorld, clubId: string): Candidacy {
   else if (record.points <= -4 && record.line) reason = `Your recent results count against you: ${record.line}.`;
   else if (best && margin < 0) reason = `Close: ${best.m.name} is slightly ahead of you.`;
   else reason = best ? `You're ahead of the other names available, such as ${best.m.name}.` : "There's no one better available.";
-  return { chance, label: label(chance), reason, rival: best?.m ?? null };
+  return { chance, label: label(chance), reason, rival: best?.m ?? null, you, needs: floor };
+}
+
+/** The user's ability as boards see it: the game's average manager plus his track record. */
+export function userAbility(world: GameWorld): number {
+  return Math.round(MANAGER_TUNING.abilityMean + trackRecord(world).points);
 }
 
 /** The open jobs (caretakers in charge), best chances first, and the jobs that may open soon. */

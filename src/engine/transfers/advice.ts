@@ -30,7 +30,7 @@ export const ADVICE_TUNING = {
   goodValue: 1.15,
   poorValue: 1.5,
   /** A perfect fit with your system makes him worth this share more to you (a bad one, less). */
-  fitValue: 0.15,
+  fitValue: 0.06,
   /** Offer wages in this range of what the player expects: agents settle a little under it. */
   wageRange: [0.92, 1.0] as const,
   /** Renewals: past this age a squad player is let go, past the next even a starter gets a short deal. */

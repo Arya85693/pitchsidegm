@@ -47,6 +47,11 @@ export const TUNING = {
   spread: 0.69,
   /** Attribute multiplier from morale: 1 - this/2 at 0 morale, 1 + this/2 at 100. */
   moraleWeight: 0.06,
+  /** The score changes how sides play: the side in front eases off and the side behind pushes,
+   *  each by this share of its level, so leads are less safe and more games end level. Without
+   *  it a side in front played on as hard as ever: 21% draws in a season (real ~25%), and
+   *  champions racked up too many wins. */
+  gameState: 0.03,
   /** Seconds of game time each action uses. */
   secs: {
     short_pass: 3.1, long_pass: 4.6, through_ball: 4.2, dribble: 4.2, hold: 3.6, cross: 4.6,
@@ -284,11 +289,13 @@ function ev(
 function updateMultipliers(s: MatchState): void {
   for (const t of [s.home, s.away]) {
     const home = t.side === "home" ? 1 + s.homeAdvantage : 1;
+    const lead = t.goals - team(s, other(t.side)).goals;
+    const score = 1 - Math.sign(lead) * TUNING.gameState;
     for (const p of t.pitch) {
       const cond = 0.8 + 0.2 * (p.condition / 100);
       const morale = 1 + TUNING.moraleWeight * (p.morale / 100 - 0.5);
       const hurt = p.injured ? 0.85 : 1;
-      p.mult = cond * morale * home * hurt * p.form * positionFit(p);
+      p.mult = cond * morale * home * hurt * p.form * score * positionFit(p);
     }
   }
 }

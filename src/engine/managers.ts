@@ -148,8 +148,11 @@ export const MANAGER_TUNING = {
   maxBoost: 0.016,
   /** A caretaker in charge. */
   caretaker: -0.004,
-  /** System fit: multiplier at a perfect fit (and minus at the worst), and chemistry's spread. */
-  fitScale: 0.04,
+  /** System fit: multiplier at a perfect fit (and minus at the worst), and chemistry's spread.
+   *  Kept small: the big clubs' styles suit their technical squads, and the players' ratings
+   *  already show how well they play in them (at 0.04 the giants got ~3% on top, and won
+   *  their leagues by too much). */
+  fitScale: 0.015,
   attrScale: 1.6,
   chemistrySd: 0.3,
   /** Youth trust: a player of 21 or under is picked as if this much better per unit of trust above 0.5. */

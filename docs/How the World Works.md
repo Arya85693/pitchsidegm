@@ -85,6 +85,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   | Morale | ±3% |
   | Home side | +4.5% |
   | Playing on injured | −15% |
+  | The score (new) | The side in front −3%, the side behind +3%: a leading side eases off and the other pushes |
   | Hidden form | See section 4 |
 
   The gaps between players are then narrowed (×0.69), so the better team doesn't win every time.
@@ -93,7 +94,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - Home, draw and away results about 44%, 27% and 29%.
   - 12 to 14 shots per team.
   - About 4 yellow cards a game.
-- **Computer clubs** pick their best eleven for the formation, discounted for tiredness, and change tactics by reputation:
+- **Computer clubs** pick their best eleven for the formation, discounted for tiredness, and change tactics by reputation.
   - The top quarter of each league attack and press high.
   - The bottom tenth sit deep.
   - Everyone else plays balanced.
@@ -558,12 +559,13 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 - **Ability:** how much his clubs gained in Elo while he was in charge, beyond what a club usually drifts back towards, per year. Short careers are pulled towards average (three years count as much as the average), with a little weight on the level of the clubs he led. Highest: Conte, Fàbregas (Como from Serie B up Serie A), Guardiola, Flick, Arteta, Klopp, Xabi Alonso, Kompany, Zidane, Luis Enrique. Spells abroad outside the ten divisions don't count.
 - **Standing:** the strongest club he has led in the last six years, on the club reputation scale, plus a little for what he did there.
 - **In matches:** each standard deviation of ability makes his team play 0.65% better, at most 1.6%; a caretaker 0.4% worse. It is kept small because the best managers already work at the best clubs, so it would otherwise count twice.
+- **Where to see it:** Ability and Standing on every manager's page, Ability in the Managers tables, and yours (your track record) on your own page and the Jobs page.
 
 **Philosophy.** Each manager has a formation, a press, a share of the ball, how direct his team is, and how much he trusts youth. They come from his teams' real FotMob numbers (possession, ball won in the final third, long balls against passes, minutes for young players), with what squad strength explains taken out first, so a rich club's possession doesn't make its manager look like a possession coach. Computer clubs play his formation and style.
 
 **Youth trust:** a manager who trusts youth picks players of 21 or under as if they were up to 6% better than they are.
 
-**System fit.** How a player's attributes suit his manager's style: pressing wants stamina, pace and tackling; possession wants passing, vision and composure; direct play wants pace, strength and long passing; keepers are judged on distribution and sweeping only. A small hidden chemistry between each player and each manager is added. Fit runs from Ideal to Bad and moves his match level by up to 4% either way. Your club is judged on your own tactics. Fit shows on the player page, the squad list, the scout's targets and search, and in talks, and both the scout and computer clubs pay for it: a perfect fit counts like 4 rating points from the first cut of candidates, the scout never suggests a Poor or Bad fit, and the scout's fee advice lets you pay up to 15% more for a perfect fit (15% less for the worst) before he calls it poor value. A balanced style favours nobody, so fit only separates players once your tactics lean towards pressing, possession or direct play.
+**System fit.** How a player's attributes suit his manager's style: pressing wants stamina, pace and tackling; possession wants passing, vision and composure; direct play wants pace, strength and long passing; keepers are judged on distribution and sweeping only. A small hidden chemistry between each player and each manager is added. Fit runs from Ideal to Bad and moves his match level by up to 1.5% either way (**new**, was 4%: the big clubs' styles suit their technical squads, and their ratings already show how well they play in them, so at 4% they won their leagues by too much). Your club is judged on your own tactics. Fit shows on the player page, the squad list, the scout's targets and search, and in talks, and both the scout and computer clubs pay for it: a perfect fit counts like 1.5 rating points from the first cut of candidates (1.2 for computer clubs), the scout never suggests a Poor or Bad fit, and the scout's fee advice lets you pay up to 6% more for a perfect fit (6% less for the worst) before he calls it poor value. A balanced style favours nobody, so fit only separates players once your tactics lean towards pressing, possession or direct play.
 
 **Boards and sackings.** Each board expects the finish that its squad's strength ranks in the league (the average of its best 14). After five league games, every Monday, the board weighs:
 - how far the team is from that place, as a share of the league;
@@ -608,7 +610,7 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
 - **The board:** expects a finish, shown on the home screen with how safe your job is (secure, under pressure, on thin ice, on the line). If you let it, it judges you like any manager, every Monday and at the end of the season.
 - **If you're sacked:** the game stops and three or four clubs offer you a job. They are vacancies first, then boards ready for a change, from 30 below your reputation to 6 above it, or the closest clubs if none. Taking one moves you there; the man in charge makes way, and your old club appoints its own manager two days later.
 - **Moving clubs (the Jobs screen):** while in work you can apply for any job a caretaker is holding, in any of the game's leagues.
-  - **Your chances:** a club picks its manager the way it always does: ability, name, knowing the country, then the luck of the interviews. Your "ability" is your track record: your last two league finishes against your boards' targets (4th and 3rd at a club expected to finish 8th counts like one of the best coaches in the game), the season in progress, and up to 8 points for trophies. You're compared with the best free agent or manager of a smaller club it could get instead, and a club well above your name won't look at you. Each job shows Strong candidate, In the running, Outside chance or No chance, with the reason.
+  - **Your chances:** a club picks its manager the way it always does: ability, name, knowing the country, then the luck of the interviews. Your "ability" is your track record: your last two league finishes against your boards' targets (4th and 3rd at a club expected to finish 8th counts like one of the best coaches in the game), the season in progress, and up to 8 points for trophies. You're compared with the best free agent or manager of a smaller club it could get instead, and a club well above your name won't look at you. Each job shows Strong candidate, In the running, Outside chance or No chance, with the reason. **New:** the Jobs page shows the two things boards weigh, your ability (65, the average manager, plus your track record) and your reputation, and each job shows your reputation against the least the club will look at and your ability against the best manager it could get instead. A board looks only at managers whose name is close to its club's, then rates them 70% on ability and 30% on name.
   - **Applying:** the board answers in two days and holds the job for three more while you decide. Taking it moves you at once; your old club puts a caretaker in and appoints its own man.
   - **Clubs coming to you:** a club bigger than yours that is about to appoint, and would pick you, asks you first (always in the summer, a quarter of the time during the season). Turning a job down costs nothing.
   - The game stops when an offer arrives, and the inbox tells you when a job worth a look opens. The screen also lists the jobs that may open soon: boards close to losing patience.

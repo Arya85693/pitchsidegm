@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
 import { answerJob, applyForJob, candidacy, careersDay, jobMarket, jobOffersOpen } from "./careers";
-import { boardDay, managerOf, sack, userManager } from "./managers";
+import { MANAGER_TUNING, boardDay, managerOf, sack, userManager } from "./managers";
 import { newGame } from "./season";
 import { syntheticSnapshot } from "./testing/synthetic";
 import type { GameWorld } from "./world";
@@ -41,6 +41,12 @@ describe("the job market", () => {
     expect(after.chance).toBeGreaterThan(before.chance);
     expect(after.label).toBe("Strong candidate");
     expect(after.reason).toMatch(/serious option|ahead of/);
+    // The two things the board weighs, shown with each job: ability (his track record) and reputation.
+    expect(before.you.ability).toBe(MANAGER_TUNING.abilityMean);
+    expect(after.you.ability).toBeGreaterThan(MANAGER_TUNING.abilityMean + 10);
+    expect(after.you.reputation).toBe(90);
+    expect(after.needs).toBe(w.clubs[id].reputation - MANAGER_TUNING.clubReach);
+    expect(after.rival).not.toBeNull();
     // A complete unknown has no chance at a big club.
     userManager(w)!.reputation = 15;
     userManager(w)!.seasons = [];

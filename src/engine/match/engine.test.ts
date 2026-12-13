@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  createMatch, expectedGoals, finalize, makeSubstitution, playMatch, setTactics, simulateToEnd, step,
+  TUNING, createMatch, expectedGoals, finalize, makeSubstitution, playMatch, setTactics, simulateToEnd, step,
 } from "./engine";
 import { pickLineup } from "./lineup";
 import { FORMATIONS } from "./formations";
@@ -108,6 +108,23 @@ describe("in-match control", () => {
     const s = simulateToEnd(createMatch({ ...input(5), autoSubs: { home: false, away: false } }));
     const subs = s.events.filter((e) => e.type === "sub");
     expect(subs.length).toBe(0);
+  });
+});
+
+describe("the score", () => {
+  it("a side in front eases off and a side behind pushes, so more games end level", () => {
+    const draws = (gs: number) => {
+      const saved = TUNING.gameState;
+      TUNING.gameState = gs;
+      let d = 0;
+      for (let seed = 0; seed < 300; seed++) {
+        const r = playMatch(input(seed));
+        if (r.homeGoals === r.awayGoals) d++;
+      }
+      TUNING.gameState = saved;
+      return d;
+    };
+    expect(draws(0.03)).toBeGreaterThan(draws(0));
   });
 });
 

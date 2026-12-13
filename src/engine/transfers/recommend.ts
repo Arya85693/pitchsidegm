@@ -53,7 +53,7 @@ export const RECOMMEND_TUNING = {
   youngAge: 23,
   youngRoom: 3,
   /** A perfect fit with your tactics counts like this many rating points (managers.ts systemFit). */
-  fitRating: 4,
+  fitRating: 1.5,
   /** Nobody is suggested below this fit (OK or better: managers.ts fitLabel). */
   minFit: -0.15,
   /** Over-budget targets: asking price up to this multiple of the budget (or the budget plus `stretchPlus`), and how many to show. */

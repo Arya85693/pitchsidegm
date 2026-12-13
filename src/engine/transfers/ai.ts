@@ -722,9 +722,10 @@ function tryToSign(
     if (seller?.id === user && p.transferStatus === "none" && next(rng) >= AI_TUNING.poachUserChance) continue;
     const growth = age <= 23 ? (p.potential - o) * 0.3 : 0;
     const status = (p.transferStatus === "none" ? 0 : 1.5) + (cache.linked.has(`${club.id}|${p.id}`) ? RUMOUR_TUNING.linkedBonus : 0);
-    // The manager wants players who suit his system (managers.ts): a perfect fit counts like 3 points.
+    // The manager wants players who suit his system (managers.ts): a perfect fit counts like 1.2
+    // points, what it adds to an 80 player in matches.
     // …and knock a little off a player who is often injured (his record, as a medical shows it).
-    const fit = (world.managers ? systemFit(world, p, club.id, false) * 3 : 0) - injuryRecord(p, date).penalty;
+    const fit = (world.managers ? systemFit(world, p, club.id, false) * 1.2 : 0) - injuryRecord(p, date).penalty;
     // A bench player is bought for value: rating for the money and the wage, the way the best-run
     // clubs fill a squad. An old head is worth a little more the more he has seen.
     const score = need.role

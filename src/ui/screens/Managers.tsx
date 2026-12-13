@@ -5,7 +5,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { formatDay } from "../../engine/calendar";
-import { jobMarket, jobOffersOpen, trackRecord, type Job, type JobLabel } from "../../engine/careers";
+import { jobMarket, jobOffersOpen, trackRecord, userAbility, type Job, type JobLabel } from "../../engine/careers";
 import { managerOf, managerWage, poachFee, styleFromTactics, styleLine, userManager, type Manager, type ManagerSpell } from "../../engine/managers";
 import { money } from "../lib/format";
 import { tableFor } from "../../engine/news";
@@ -102,7 +102,7 @@ function JobRow({ world, club }: { world: GameWorld; club: Club }) {
       <td><Link to={`/club/${club.id}`} className="flex items-center gap-2 hover:text-accent"><ClubBadge club={club} size={20} />{club.shortName}</Link></td>
       <td>{user ? (m ? <span className="text-accent"><ManagerLink m={m} /> (you)</span> : <span className="text-accent">You</span>) : m ? <ManagerLink m={m} /> : <span className="text-muted">Caretaker</span>}</td>
       <td className="num text-right">{m ? age(world, m) : ""}</td>
-      <td className="num text-right">{m && !m.user ? Math.round(m.ability) : ""}</td>
+      <td className="num text-right">{m ? (m.user ? userAbility(world) : Math.round(m.ability)) : ""}</td>
       <td className="text-xs text-muted">{m ? styleTags(m).join(" · ") : ""}</td>
       <td className="num text-xs text-muted whitespace-nowrap">{m?.since ? formatDay(m.since) : ""}</td>
       <td className="num text-right whitespace-nowrap">{r && r.p ? `${r.w}-${r.d}-${r.l}` : ""}</td>
@@ -199,7 +199,7 @@ export function ManagerPanel({ club }: { club: Club }) {
       <p className="text-xs text-muted">{m.nationality} · {age(world, m)} · since {m.since ? formatDay(m.since) : "–"}{m.contract ? ` · contract to ${m.contract.until.slice(0, 4)}` : ""}</p>
       <p className="text-sm mt-2">{styleLine(m)}</p>
       <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
-        <div><dt className="label">Ability</dt><dd className="num text-lg">{m.user ? "–" : Math.round(m.ability)}</dd></div>
+        <div><dt className="label">Ability</dt><dd className="num text-lg">{m.user ? userAbility(world) : Math.round(m.ability)}</dd></div>
         <div><dt className="label">Record</dt><dd className="num text-lg">{r && r.p ? `${r.w}-${r.d}-${r.l}` : "–"}</dd></div>
         <div><dt className="label">Board target</dt><dd className="num text-lg">{club.board?.expected ? ordinalShort(club.board.expected) : "–"}</dd></div>
       </dl>
@@ -231,12 +231,12 @@ export function ManagerScreen() {
             <dl className="grid grid-cols-2 gap-y-2 text-sm">
               <dt className="text-muted">Age</dt><dd className="num">{age(world, m)}</dd>
               <dt className="text-muted">Nationality</dt><dd>{m.nationality}</dd>
-              <dt className="text-muted">Ability</dt><dd className="num">{m.user ? "That's up to you" : Math.round(m.ability)}</dd>
+              <dt className="text-muted">Ability</dt><dd className="num">{m.user ? userAbility(world) : Math.round(m.ability)}</dd>
               <dt className="text-muted">Standing</dt><dd className="num">{Math.round(m.reputation)}</dd>
               {m.contract && <><dt className="text-muted">Contract</dt><dd className="num">To June {m.contract.until.slice(0, 4)} · {money(m.contract.wage)} a year</dd></>}
               <dt className="text-muted">In this game</dt><dd className="num">{inGame.p ? `${inGame.w}-${inGame.d}-${inGame.l} (${winRate(inGame)} won)` : "–"}</dd>
             </dl>
-            {m.user && <p className="text-xs text-muted mt-3">That's you. Your standing rises and falls with your results against what the board expects.</p>}
+            {m.user && <p className="text-xs text-muted mt-3">That's you. Your ability is how boards rate you: 65, an average manager, plus your last two seasons against your boards' targets and the trophies you won. Your standing rises and falls with the same results.</p>}
             {!m.real && !m.user && <p className="text-xs text-muted mt-3">A new coach, made up for the game{m.playerId ? " (a former player)" : ""}.</p>}
           </Panel>
           <Panel title="Philosophy">
@@ -353,9 +353,13 @@ function JobMarket() {
           Manager of <span className="font-semibold">{club.name}</span> · reputation <span className="num font-semibold">{me.reputation}</span>
           {me.contract && <> · contract to June <span className="num">{me.contract.until.slice(0, 4)}</span> ({money(me.contract.wage)} a year)</>}
         </p>
-        <p className="text-sm text-muted mt-1">
-          {record.line ? `Recent seasons: ${record.line}.` : "No full season in charge yet: clubs judge you on your name for now."}
-          {" "}Clubs weigh your results against their target and your name against the other managers they could get.
+        <dl className="mt-3 grid grid-cols-2 gap-2 text-sm max-w-xs">
+          <div><dt className="label">Ability</dt><dd className="num text-lg">{userAbility(world)}</dd></div>
+          <div><dt className="label">Reputation</dt><dd className="num text-lg">{me.reputation}</dd></div>
+        </dl>
+        <p className="text-sm text-muted mt-2">
+          {record.line ? `Recent seasons: ${record.line}.` : "No full season in charge yet: your ability is the average manager's, 65, until your results move it."}
+          {" "}A board looks only at managers whose reputation is close to its club's, then rates them mostly on ability (70%) and partly on name (30%), against the other managers it could get.
         </p>
         {world.notice && <p className="text-sm mt-2">{world.notice.text}</p>}
       </Panel>
@@ -412,6 +416,19 @@ function JobMarket() {
   );
 }
 
+/** The two things the board weighs: your reputation against its minimum, your ability against the best rival's. */
+function Criteria({ job }: { job: Job }) {
+  const { you, needs, rival } = job.candidacy;
+  const repOk = you.reputation >= needs;
+  const ahead = rival ? you.ability - Math.round(rival.ability) : null;
+  return (
+    <p className="text-xs text-muted mt-1 num">
+      Reputation <span className={repOk ? "text-text" : "text-neg"}>{you.reputation}</span> (they need {needs}+) · Ability <span className="text-text">{you.ability}</span>
+      {rival && <> against {rival.name}'s {Math.round(rival.ability)} (reputation {rival.reputation}){ahead !== null && ahead !== 0 ? `, ${Math.abs(ahead)} ${ahead > 0 ? "ahead" : "behind"}` : ", level"}</>}
+    </p>
+  );
+}
+
 function OpenJobRow({ job, canApply, busy, pending, onApply }: { job: Job; canApply?: boolean; busy?: boolean; pending?: boolean; onApply?: () => void }) {
   const world = useWorld();
   const c = world.clubs[job.clubId];
@@ -438,6 +455,7 @@ function OpenJobRow({ job, canApply, busy, pending, onApply }: { job: Job; canAp
           {now ? ` · ${now.name} in charge` : " · caretaker in charge"}
         </p>
         <p className="text-xs mt-1">{job.candidacy.reason}</p>
+        <Criteria job={job} />
         {status && <p className="text-xs text-accent mt-1">{status}</p>}
       </div>
       {canApply && (
