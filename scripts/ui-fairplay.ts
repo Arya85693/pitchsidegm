@@ -22,7 +22,7 @@ async function main() {
 
   await page.goto(`${base}/new`);
   await page.getByText("Pick your club").waitFor();
-  await page.locator("button", { hasText: "Chelsea" }).first().click();
+  for (let i = 0; i < 30 && (await page.locator(".picker-card").getAttribute("data-club")) !== "Chelsea"; i++) await page.getByRole("button", { name: "Next club" }).click();
   await page.getByRole("button", { name: "Take charge" }).click();
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
   await idle(page);

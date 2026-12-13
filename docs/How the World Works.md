@@ -685,7 +685,7 @@ Russia is suspended.
 - **Every club's page and its players' pages** use that club's colours the same way.
 - **Picking your club** on a new game.
   - One bar for the league: its arrows step through the leagues.
-  - A card in the club's colours: its crest, its stars and its place in the league by strength. The card's arrows, the keyboard's left and right, or the crests below step through the league's clubs. The whole page takes the colours of the club you're looking at.
+  - A card in the club's colours: its crest, its stars and its place in the league by strength. The card's arrows, or the keyboard's left and right, step through the league's clubs. The whole page takes the colours of the club you're looking at.
     - **Stars** come from the best eleven's average: five at 84 and up, half a star less for every 3 points.
   - **Beside the card, the club's file:**
     - **The board's expectations:** the league place it will set you, in words (title, Champions League places, Europe, mid-table, avoiding relegation; promotion or the play-offs in a second tier). Also its money, its academy and, in the top leagues, Europe.

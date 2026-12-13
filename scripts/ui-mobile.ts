@@ -58,7 +58,7 @@ async function main() {
   await page.getByRole("link", { name: "New game" }).click();
   await page.getByText("Pick your club").waitFor();
   await visit("02-new-game");
-  await page.locator("button", { hasText: "Arsenal" }).first().click();
+  for (let i = 0; i < 30 && (await page.locator(".picker-card").getAttribute("data-club")) !== "Arsenal"; i++) await page.getByRole("button", { name: "Next club" }).click();
   await page.getByRole("button", { name: "Take charge" }).click();
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
   await visit("03-dashboard");

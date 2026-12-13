@@ -1,7 +1,7 @@
 /**
  * New game: picking a club. One bar for the league (arrows step through the leagues), a card
- * for the club in its colours (arrows, the keyboard's left and right, or the crests below step
- * through its clubs), and beside it the club's file: the board's expectations, money, squad,
+ * for the club in its colours (its arrows or the keyboard's left and right step through its
+ * clubs), and beside it the club's file: the board's expectations, money, squad,
  * best players, kits and ground. The page (NewGame) takes the club's colours as you browse.
  */
 import { useEffect, type CSSProperties, type ReactNode } from "react";
@@ -95,7 +95,7 @@ export function ClubPicker(props: {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
-      <div className="grid gap-3 content-start">
+      <div className="flex flex-col gap-3">
         {/* The league bar */}
         <div className="card flex items-center justify-between gap-2 px-2 py-2">
           <Arrow label="Previous league" onClick={() => stepLeague(-1)} dir={-1} />
@@ -107,7 +107,7 @@ export function ClubPicker(props: {
         </div>
 
         {/* The club card, in its colours */}
-        <div key={club.id} className="picker-card relative overflow-hidden rounded-xl px-4 pb-5 pt-4 text-center shadow-lg"
+        <div key={club.id} data-club={club.name} className="picker-card relative flex flex-1 flex-col justify-center overflow-hidden rounded-xl px-4 pb-5 pt-4 text-center shadow-lg"
           style={{
             color: ink,
             background: `repeating-linear-gradient(135deg, ${rgba(club.colors.secondary, 0.07)} 0 16px, transparent 16px 32px), linear-gradient(160deg, ${club.colors.primary}, ${rgba(club.colors.primary, 0.82)} 55%, #050608 160%)`,
@@ -124,16 +124,6 @@ export function ClubPicker(props: {
           <p className="mt-1 text-xs opacity-70">{ci + 1} of {clubs.length} · Strength {info?.strength ?? "–"}</p>
         </div>
 
-        {/* Every club in the league, to jump to */}
-        <div className="card grid grid-cols-6 gap-1 p-2">
-          {clubs.map((c) => (
-            <button key={c.id} title={c.name} onClick={() => onClub(c.id)}
-              className={`grid aspect-square place-items-center rounded-md transition-colors hover:bg-card-hover ${c.id === club.id ? "bg-accent-soft ring-1 ring-accent" : ""}`}>
-              <ClubBadge club={c} size={28} />
-              <span className="sr-only">{c.name}</span>
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* The club's file */}
