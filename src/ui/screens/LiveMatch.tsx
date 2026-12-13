@@ -26,7 +26,9 @@ import type { Club, MatchEvent, Tactics } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty } from "../components/bits";
 import { colourDistance, hexRgb, kits, matchWash } from "../lib/theme";
+import { FullTime } from "../components/FullTime";
 import { GoalList, isGoal } from "../components/GoalList";
+import { whistle } from "../lib/sound";
 import { SubPlanner } from "../components/SubPlanner";
 
 /** Game seconds that pass per real second at 1× (90 minutes ≈ 5 minutes). */
@@ -47,6 +49,8 @@ const BIG_ACTIONS = new Set(["shot", "header", "penalty", "through_ball", "cross
 
 /** Pop-up suggestions: how many show at once, and how many game minutes one stays up. */
 const TOASTS = { max: 2, minutes: 10 };
+/** How long the full-time whistle and score show before the match report opens. */
+const FULL_TIME_MS = 2800;
 
 /** One pop-up per player and reason (a sub) or per change (tactics): it doesn't come back. */
 const adviceKey = (a: Advice) => (a.sub ? `sub|${a.sub.outId}|${a.urgency}` : `t|${a.id}|${a.title}`);
@@ -89,7 +93,9 @@ export function LiveMatchScreen() {
   const adviceMinute = useRef(-1);
   const [message, setMessage] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
+  const [fullTimeShown, setFullTimeShown] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const finishRef = useRef<(() => Promise<void>) | null>(null);
   const dots = useRef(new Map<string, Dot>());
   const ball = useRef({ x: 50, y: 50, px: 50, py: 50 });
   const tickProgress = useRef(1); // 0..1 through the current step's animation
@@ -189,7 +195,10 @@ export function LiveMatchScreen() {
     }
     // step() moves the phase on, which TypeScript can't see, so read it afresh.
     const phase: string = s.phase;
-    if (phase === "half_time") setPaused(true);
+    if (phase === "half_time") {
+      setPaused(true);
+      whistle("halftime");
+    }
     if (phase === "full_time") {
       setPaused(true);
       setFinished(true);
@@ -234,6 +243,15 @@ export function LiveMatchScreen() {
     return () => cancelAnimationFrame(raf);
   }, [paused, speed, advance, colours, numbers]);
 
+  // Full time: the whistle and the final score, then the match is saved and the report opens.
+  useEffect(() => {
+    if (!finished) return;
+    setFullTimeShown(true);
+    whistle("fulltime");
+    const timer = window.setTimeout(() => void finishRef.current?.(), FULL_TIME_MS);
+    return () => window.clearTimeout(timer);
+  }, [finished]);
+
   if (!fixture || !home || !away || !colours) return <Empty>Match not found.</Empty>;
   if (fixture.result) return <Empty>This match has already been played.</Empty>;
   const s = stateRef.current!;
@@ -256,9 +274,11 @@ export function LiveMatchScreen() {
 
   const finish = async () => {
     const watched: SimulatedMatch = { result: finalize(s), lineups: lineupsRef.current!, conditions: finalConditions(s) };
-    await run({ type: "playUserMatch", fixtureId: fixture.id, watched });
-    navigate(`/match/${fixture.id}`);
+    const saved = await run({ type: "playUserMatch", fixtureId: fixture.id, watched }).catch(() => null);
+    if (saved) navigate(`/match/${fixture.id}`);
+    else setFullTimeShown(false); // the error shows above; the Match report button tries again
   };
+  finishRef.current = finish;
 
   /** The team screen's changes, made together: a new formation first, then the moves. */
   const applyPlan = (plan: { playerId: string; slot: number }[], formation: Tactics["formation"]) => {
@@ -313,9 +333,11 @@ export function LiveMatchScreen() {
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+      {fullTimeShown && <FullTime home={home} away={away} homeGoals={s.home.goals} awayGoals={s.away.goals} />}
       <div className="grid gap-3 content-start">
-        {/* Scoreboard */}
-        <div className="card px-4 py-3" style={{ backgroundImage: matchWash(colours.home, colours.away) }}>
+        {/* Scoreboard: stays in view under the top bar while the page scrolls */}
+        <div className="card px-4 py-3 sticky z-20 shadow-lg shadow-black/40"
+          style={{ top: "calc(var(--header-h, 0px) + 8px)", backgroundColor: "var(--color-card)", backgroundImage: matchWash(colours.home, colours.away) }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <span className="h-8 w-1.5 rounded" style={{ background: colours.home }} />
@@ -333,14 +355,14 @@ export function LiveMatchScreen() {
             <span className="font-display text-2xl font-bold truncate"><span className="sm:hidden">{away.abbrev}</span><span className="hidden sm:inline">{away.shortName}</span></span>
           </div>
         </div>
+        </div>
         {/* Who scored and who set it up, under each side */}
         {s.events.some(isGoal) && (
-          <div className="mt-3 grid grid-cols-2 gap-4 border-t border-line pt-3">
+          <div className="card px-4 py-3 grid grid-cols-2 gap-4">
             <GoalList events={s.events} side="home" name={name} />
             <GoalList events={s.events} side="away" name={name} align="right" />
           </div>
         )}
-        </div>
 
         {/* Momentum */}
         <div className="card px-4 py-2">
@@ -394,7 +416,10 @@ export function LiveMatchScreen() {
         <div className="card flex flex-wrap items-center gap-2 px-3 py-2">
           {!finished ? (
             <>
-              <button className="btn btn-primary w-28 justify-center" onClick={() => setPaused((p) => !p)}>
+              <button className="btn btn-primary w-28 justify-center" onClick={() => {
+                if (paused && (s.tick === 0 || s.phase === "half_time")) whistle("kickoff");
+                setPaused((p) => !p);
+              }}>
                 {paused ? (s.phase === "half_time" ? "2nd half" : s.tick === 0 ? "Kick off" : "Play") : "Pause"}
               </button>
               <span className="label ml-2">Speed</span>

@@ -2,7 +2,7 @@
  * The in-game frame: the broadcast-style top bar with the date and the Continue
  * controls, the navigation, and the current screen.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { academyOverflow } from "../../engine/academy";
 import { formatDate } from "../../engine/calendar";
@@ -13,6 +13,7 @@ import { userClub } from "../lib/select";
 import { Ticker } from "../components/Ticker";
 import { useAutoSync } from "../../cloud/useAutoSync";
 import { clubBand, clubWash, themeVars } from "../lib/theme";
+import { setSoundOn, soundOn } from "../lib/sound";
 
 const NAV = [
   { to: "/dashboard", label: "Home" },
@@ -41,6 +42,18 @@ export function GameShell() {
   const path = useLocation().pathname;
   const watching = path.startsWith("/live/");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sound, setSound] = useState(soundOn);
+  // The top bar's height, for things that stick under it (the live scoreboard).
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--header-h", `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   useAutoSync(world);
   const club = userClub(world);
   const next = nextUserFixture(world);
@@ -67,7 +80,7 @@ export function GameShell() {
   return (
     // Your club's colours: the accent everywhere, and a band and wash across the top bar.
     <div className="min-h-screen flex flex-col" style={themeVars(club.colors)}>
-      <header className="sticky top-0 z-30 bg-card/95 backdrop-blur border-b border-line" style={{ backgroundImage: clubWash(club.colors, 0.16) }}>
+      <header ref={headerRef} className="sticky top-0 z-30 bg-card/95 backdrop-blur border-b border-line" style={{ backgroundImage: clubWash(club.colors, 0.16) }}>
         <div className="h-1" style={{ background: clubBand(club.colors) }} aria-hidden />
         <div className="mx-auto max-w-7xl px-4 h-16 flex items-center gap-4">
           <Link to="/" className="font-display text-xl font-bold tracking-wide shrink-0 hidden sm:block" title="Back to title screen">
@@ -82,6 +95,15 @@ export function GameShell() {
           </Link>
 
           <div className="ml-auto flex items-center gap-3">
+            <button
+              className="text-muted hover:text-text text-lg leading-none px-1"
+              title={sound ? "Sound on: click to mute" : "Sound off: click to turn on"}
+              aria-label={sound ? "Mute sound" : "Turn sound on"}
+              aria-pressed={sound}
+              onClick={() => { setSoundOn(!sound); setSound(!sound); }}
+            >
+              {sound ? "🔊" : "🔇"}
+            </button>
             {next && opponent && !complete && (
               <Link to="/fixtures" className="hidden md:flex items-center gap-2 text-sm text-muted hover:text-text">
                 <span className="label">{matchToday ? "Today" : "Next"}</span>
