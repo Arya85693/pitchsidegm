@@ -19,6 +19,7 @@
  * user's own tactics.
  */
 import { addDays, daysBetween, formatDay, seasonStartYear, weekday } from "./calendar";
+import { boardTargets, squadStrength } from "./expectations";
 import { postInbox } from "./inbox";
 import { payCompensation } from "./finance";
 import { generatedName } from "./names";
@@ -546,24 +547,30 @@ function clamp(x: number, cap: number): number {
 // Boards
 // ---------------------------------------------------------------------------
 
-/** Each board's target for the season: the league position its squad should reach. */
-export function setExpectations(world: GameWorld): void {
-  const strength = new Map<string, number>();
-  const byClub = new Map<string, number[]>();
+/**
+ * Each board's target: the league position its squad should reach, from where the club stands
+ * (expectations.ts). At the start of a season that is the squad's rank; in a save started
+ * mid-season it allows for the points already won and lost.
+ */
+export function setExpectations(world: GameWorld, only?: string): void {
+  const ratings = new Map<string, number[]>();
   for (const p of Object.values(world.players)) {
     if (!p.clubId) continue;
-    (byClub.get(p.clubId) ?? byClub.set(p.clubId, []).get(p.clubId)!).push(overall(p));
-  }
-  for (const [id, list] of byClub) {
-    const top = list.sort((a, b) => b - a).slice(0, 14);
-    strength.set(id, top.reduce((s, x) => s + x, 0) / Math.max(1, top.length));
+    (ratings.get(p.clubId) ?? ratings.set(p.clubId, []).get(p.clubId)!).push(overall(p));
   }
   for (const league of playedLeagues(world)) {
-    const ranked = [...league.clubIds].sort((a, b) => (strength.get(b) ?? 0) - (strength.get(a) ?? 0));
-    ranked.forEach((id, i) => {
+    if (only && !league.clubIds.includes(only)) continue;
+    const table = tableFor(world, league.id);
+    const targets = boardTargets(league.clubIds, (id) => squadStrength(ratings.get(id) ?? []), table, (league.clubIds.length - 1) * 2);
+    for (const id of league.clubIds) {
+      if (only && id !== only) continue;
       const club = world.clubs[id];
-      club.board = { ...(club.board ?? { patience: 1 }), expected: i + 1 };
-    });
+      const { target, squadRank } = targets.get(id)!;
+      const i = table.findIndex((r) => r.clubId === id);
+      const played = i >= 0 ? table[i].played : 0;
+      const { setAt: _, ...board } = club.board ?? { patience: 1, expected: 0 };
+      club.board = { ...board, expected: target, squadRank, ...(played > 0 ? { setAt: { pos: i + 1, played } } : {}) };
+    }
   }
 }
 
@@ -600,11 +607,29 @@ function leagueReputation(world: GameWorld, leagueId: string): number {
   return reps.length ? reps.reduce((a, b) => a + b, 0) / reps.length : 60;
 }
 
-export function sackRisk(world: GameWorld, club: Club, pos: number, n: number, form: number, date: string): number {
+/**
+ * Where the board expects the club to stand after `played` league games. With a target set at
+ * the start of the season, the target itself; with one set mid-season (a save started then, or
+ * a new manager), on the way there from where the club stood when it was set.
+ */
+export function boardPar(club: Club, played: number, n: number): number {
+  const b = club.board;
+  if (!b?.expected || !b.setAt) return b?.expected ?? 0;
+  const games = (n - 1) * 2;
+  const share = Math.min(1, Math.max(0, (played - b.setAt.played) / Math.max(1, games - b.setAt.played)));
+  return Math.round(b.setAt.pos + (b.expected - b.setAt.pos) * share);
+}
+
+/** League games a club has played since a date. */
+export function leagueGamesSince(world: GameWorld, clubId: string, leagueId: string, since: string): number {
+  return world.fixtures.filter((f) => f.result && f.competitionId === leagueId && f.date >= since && (f.homeId === clubId || f.awayId === clubId)).length;
+}
+
+export function sackRisk(world: GameWorld, club: Club, pos: number, n: number, form: number, date: string, par?: number): number {
   const t = MANAGER_TUNING;
   const m = managerOf(world, club.id);
   if (!m) return 0;
-  const gap = (pos - (club.board?.expected || pos)) / n;
+  const gap = (pos - (par || club.board?.expected || pos)) / n;
   const drop = pos > n - 3 ? 1 : 0;
   const grace = m.since && daysBetween(m.since, date) < t.graceDays ? t.grace : 1;
   // A big name is protected, but only against the other managers in his league: every Premier
@@ -615,6 +640,98 @@ export function sackRisk(world: GameWorld, club: Club, pos: number, n: number, f
   const changes = (world.managerMoves ?? []).filter((x) => x.clubId === club.id && x.season === world.meta.season && x.how === "sacked").length;
   return (changes >= 2 ? t.thirdChange : 1) * t.weekly * (leagueRate(club.leagueId) / t.defaultRate) * (club.board?.patience ?? 1) * grace * rep
     * Math.exp(t.gapWeight * gap + t.dropZone * drop + t.formWeight * (7 - form));
+}
+
+/** How much time the user's board gives him beyond this season's results (userLeeway). */
+export const LEEWAY_TUNING = {
+  /** Risk in his first and second year in charge: the board lets him build. */
+  firstYear: 0.5,
+  secondYear: 0.75,
+  /** Past seasons at the club: risk × exp(-weight × record), the record being the places above
+   *  (or below) target as a share of the league, newest season first, each older one counting
+   *  this much less. Held between min and max. */
+  recordWeight: 4,
+  recordDecay: 0.6,
+  recordMin: 0.4,
+  recordMax: 2.5,
+  /** Each trophy he won at the club in the last two seasons. */
+  trophy: 0.6,
+  trophyMin: 0.35,
+  /** His reputation against the club's: risk × exp(-(his - club's) / scale), held between. */
+  repScale: 60,
+  repMin: 0.65,
+  repMax: 1.5,
+  /** End of season: a higher finish than last season. */
+  improved: 0.6,
+};
+
+export interface Leeway {
+  /** Multiplies this week's risk of the sack. */
+  weekly: number;
+  /** Multiplies the end-of-season chance (includes progress on last season). */
+  summer: number;
+  reasons: string[];
+}
+
+/**
+ * What buys the user time with his board, or uses it up: his first two years, his record against
+ * past targets at the club (misses add up), trophies, his name against the club's, and progress
+ * on last season's finish (`finish`: where he finished or stands now).
+ */
+export function userLeeway(world: GameWorld, club: Club, m: Manager, date: string, finish?: { pos: number; n: number }): Leeway {
+  const t = LEEWAY_TUNING;
+  const reasons: string[] = [];
+  let f = 1;
+  const days = m.since ? daysBetween(m.since, date) : 9999;
+  if (days < 365) {
+    f *= t.firstYear;
+    reasons.push("Your first year in charge: the board is giving you time to build.");
+  } else if (days < 730) {
+    f *= t.secondYear;
+    reasons.push("Your second year in charge: the board still allows for a team being built.");
+  }
+
+  const past = (m.seasons ?? []).filter((x) => x.clubId === club.id && (!m.since || seasonStartYear(x.season) >= seasonYearOf(m.since))).reverse();
+  let record = 0;
+  past.slice(0, 3).forEach((x, i) => { record += Math.pow(t.recordDecay, i) * (x.expected - x.pos) / x.n; });
+  f *= Math.min(t.recordMax, Math.max(t.recordMin, Math.exp(-t.recordWeight * record)));
+  const last = past[0];
+  if (last) {
+    let misses = 0;
+    while (misses < past.length && past[misses].pos > past[misses].expected) misses++;
+    if (misses >= 2) reasons.push(`${misses} seasons in a row short of the board's target: its patience is running out.`);
+    else if (misses === 1) reasons.push(`Last season fell short of the target (${ordinal(last.pos)} against ${ordinal(last.expected)}): the board's patience is shorter.`);
+    else if (last.pos < last.expected) reasons.push(`Last season beat the target (${ordinal(last.pos)} against ${ordinal(last.expected)}): that has earned you time.`);
+  }
+
+  const won: string[] = [];
+  for (const h of world.history.slice(-2)) {
+    if (m.since && `${seasonStartYear(h.season) + 1}-06-30` < m.since) continue;
+    for (const [lid, cid] of Object.entries(h.champions)) if (cid === club.id) won.push(world.leagues.find((l) => l.id === lid)?.name ?? "the league");
+    for (const [cid, winner] of Object.entries(h.cups ?? {})) if (winner === club.id) won.push((world.competitions ?? []).find((c) => c.id === cid)?.name ?? "a cup");
+  }
+  if (won.length) {
+    f *= Math.max(t.trophyMin, Math.pow(t.trophy, won.length));
+    reasons.push(`You won ${won.join(" and ")} recently: that buys a lot of goodwill.`);
+  }
+
+  const rep = m.reputation - club.reputation;
+  f *= Math.min(t.repMax, Math.max(t.repMin, Math.exp(-rep / t.repScale)));
+  if (rep >= 10) reasons.push("Your name is bigger than the club's: the board is slow to doubt you.");
+  else if (rep <= -10) reasons.push("You are less established than this club is used to: the board will want early signs.");
+
+  let summer = f;
+  if (finish && last && last.n === finish.n && finish.pos < last.pos) {
+    summer *= t.improved;
+    reasons.push(`Higher than last season (${ordinal(last.pos)} then, ${ordinal(finish.pos)} now): the board sees progress.`);
+  }
+  return { weekly: f, summer, reasons };
+}
+
+/** The year the season a date falls in started (seasons turn over on 1 July). */
+function seasonYearOf(date: string): number {
+  const y = Number(date.slice(0, 4));
+  return Number(date.slice(5, 7)) >= 7 ? y : y - 1;
 }
 
 /** Runs every day: Monday reviews during the season, and caretakers handing over. */
@@ -637,7 +754,11 @@ export function boardDay(world: GameWorld, date: string): void {
       if (!club || !club.managerId || row.played < MANAGER_TUNING.minPlayed) return;
       if (row.played >= (n - 1) * 2) return;
       if (club.id === user && (!userSackable(world) || !warned)) return;
-      const risk = sackRisk(world, club, i + 1, n, lastFive(world, club.id, league.id), date);
+      // The user is judged on his own games: from the fifth after he took over.
+      const you = club.id === user ? userManager(world)! : null;
+      if (you?.since && leagueGamesSince(world, club.id, league.id, you.since) < MANAGER_TUNING.minPlayed) return;
+      let risk = sackRisk(world, club, i + 1, n, lastFive(world, club.id, league.id), date, boardPar(club, row.played, n));
+      if (you) risk *= userLeeway(world, club, you, date).weekly;
       if (next(createRng(hashSeed(world.meta.seed, "sack", club.id, date))) >= risk) return;
       if (club.id === user) sackUser(world, date, i + 1, false);
       else sack(world, club, date, i + 1, false);
@@ -664,6 +785,7 @@ export function boardSummer(world: GameWorld, finalTables: Record<string, { club
       let p = relegated.has(club.id) ? t.relegated : t.summerBase * Math.exp(t.summerGap * gap);
       if (m.since && daysBetween(m.since, date) < 120) p *= 0.3;
       p *= club.board?.patience ?? 1;
+      if (mine) p *= userLeeway(world, club, m, date, { pos: i + 1, n }).summer;
       // The user was told how the board saw his season (watchBoard): a small chance is no chance.
       if (mine && p < 0.1) {
         keptOn(world, i + 1, n);
@@ -956,7 +1078,8 @@ export function contractsSummer(world: GameWorld, finalTables: Record<string, { 
     const mine = !!m.user && club.id === world.meta.userClubId;
     const news = (headline: string, body: string) => postNews(world, { date, category: mine ? "board" : "club", headline, body, clubIds: [club.id], playerIds: [], importance: mine ? 3 : newsWeight(world, club) });
     if (m.contract!.until <= addDays(date, 60)) {
-      if ((mine && !world.meta.sackable) || gap >= -t.renewBelow) {
+      const line = mine && at ? t.renewBelow / Math.max(0.4, userLeeway(world, club, m, date, at).summer) : t.renewBelow;
+      if ((mine && !world.meta.sackable) || gap >= -line) {
         extendContract(m, club, 2);
         if (mine) news(`${club.shortName} renew your contract`, `The board has given you a new contract until June ${m.contract!.until.slice(0, 4)}, worth ${eur(m.contract!.wage)} a year.`);
       } else if (mine) {
@@ -1095,7 +1218,9 @@ export function boardStanding(world: GameWorld): BoardStanding | null {
   const played = i >= 0 ? table[i].played : 0;
   const expected = club.board.expected;
   const position = i >= 0 && played > 0 ? i + 1 : null;
-  const judged = played >= t.minPlayed;
+  const mine = m.since ? leagueGamesSince(world, club.id, club.leagueId, m.since) : played;
+  const judged = played >= t.minPlayed && mine >= t.minPlayed;
+  const par = boardPar(club, played, n);
   const form: ("W" | "D" | "L")[] = [];
   for (let k = world.fixtures.length - 1; k >= 0 && form.length < 5; k--) {
     const f = world.fixtures[k];
@@ -1107,7 +1232,8 @@ export function boardStanding(world: GameWorld): BoardStanding | null {
   // Before the board starts judging, it reads him as on target with ordinary form.
   const at = judged && position ? position : expected || position || 1;
   const points = form.length === 5 ? form.reduce((x, r) => x + (r === "W" ? 3 : r === "D" ? 1 : 0), 0) : 7;
-  const rawRisk = sackRisk(world, club, at, n, judged ? points : 7, world.meta.date);
+  const leeway = userLeeway(world, club, m, world.meta.date, judged && position ? { pos: position, n } : undefined);
+  const rawRisk = sackRisk(world, club, at, n, judged ? points : 7, world.meta.date, judged ? par : undefined) * leeway.weekly;
   const off = !world.meta.sackable;
   const risk = off || !judged ? 0 : rawRisk;
   // Confidence: 100 with no risk, about 75 at target, a third at "on thin ice".
@@ -1115,21 +1241,31 @@ export function boardStanding(world: GameWorld): BoardStanding | null {
   const gap = (at - (expected || at)) / n;
   let summer = at > n - 3 && league?.relegation.length ? t.relegated : t.summerBase * Math.exp(t.summerGap * gap);
   if (m.since && daysBetween(m.since, world.meta.date) < 120) summer *= 0.3;
-  summer = off ? 0 : Math.min(0.9, summer * (club.board.patience ?? 1));
+  summer = off ? 0 : Math.min(0.9, summer * (club.board.patience ?? 1) * leeway.summer);
 
   const reasons: string[] = [];
   if (off) reasons.push("Sackings are off in this save.");
-  if (!judged) reasons.push(`The board judges you from ${t.minPlayed} league games in.`);
-  if (position && expected) {
+  if (!judged) reasons.push(played >= t.minPlayed
+    ? `The board judges you from your ${ordinal(t.minPlayed)} league game in charge (${mine} so far).`
+    : `The board judges you from ${t.minPlayed} league games in.`);
+  const why = club.board.setAt && club.board.squadRank && club.board.squadRank !== expected
+    ? `The target is ${ordinal(expected)}: the squad ranks ${ordinal(club.board.squadRank)} in the league, but the club was ${ordinal(club.board.setAt.pos)} after ${club.board.setAt.played} games when it was set.`
+    : null;
+  if (why) reasons.push(why);
+  if (!judged && club.board.setAt && expected < club.board.setAt.pos) reasons.push(`You took over with the club ${ordinal(club.board.setAt.pos)}: the board wants a climb towards ${ordinal(expected)} by the end of the season.`);
+  else if (position && expected) {
     const d = position - expected;
-    reasons.push(d === 0 ? `${ordinal(position)}: on target.` : d > 0 ? `${ordinal(position)}: ${d} place${d > 1 ? "s" : ""} below the target of ${ordinal(expected)}.` : `${ordinal(position)}: ${-d} place${d < -1 ? "s" : ""} above the target of ${ordinal(expected)}.`);
+    if (par && par !== expected && judged) reasons.push(`${ordinal(position)}: the board expects to be around ${ordinal(par)} by now, on the way to ${ordinal(expected)}.`);
+    else reasons.push(d === 0 ? `${ordinal(position)}: on target.` : d > 0 ? `${ordinal(position)}: ${d} place${d > 1 ? "s" : ""} below the target of ${ordinal(expected)}.` : `${ordinal(position)}: ${-d} place${d < -1 ? "s" : ""} above the target of ${ordinal(expected)}.`);
   }
   if (position && league?.relegation.includes(position)) reasons.push("In the relegation places: the board's biggest worry.");
-  if (form.length === 5) {
+  if (form.length === 5 && judged) {
     if (points >= 10) reasons.push(`A good run: ${points} points from the last five.`);
     else if (points <= 4) reasons.push(`A poor run: ${points} points from the last five.`);
   }
-  if (m.since && daysBetween(m.since, world.meta.date) < t.graceDays) reasons.push(`New in the job: the board is patient until ${formatDay(addDays(m.since, t.graceDays))}.`);
+  if (m.since && daysBetween(m.since, world.meta.date) < t.graceDays) reasons.push(`New in the job: the board is patient until ${formatDay(addDays(m.since, t.graceDays))}, and gives you most of your first year to build.`);
+  const grace = !!m.since && daysBetween(m.since, world.meta.date) < t.graceDays;
+  reasons.push(...leeway.reasons.filter((r) => !(grace && /first year/.test(r))));
   if ((club.board.patience ?? 1) > 1.2) reasons.push("This board is quicker than most to change manager.");
   else if ((club.board.patience ?? 1) < 0.8) reasons.push("This board is more patient than most.");
 
@@ -1305,6 +1441,8 @@ export function moveUserTo(world: GameWorld, club: Club, old: Club, date: string
   signContract(m, club, date, int(createRng(hashSeed(world.meta.seed, "contract", club.id, date)), ...MANAGER_TUNING.contractYears));
   club.managerId = m.id;
   club.managerName = m.name;
+  // The board's target starts from where the club stands when he arrives.
+  setExpectations(world, club.id);
   logMove(world, { date, season: world.meta.season, clubId: club.id, outId: null, inId: m.id, how: "appointed" });
   // Nothing carries over: the team sheet, open talks, bids for the old club's players.
   world.userLineup = null;

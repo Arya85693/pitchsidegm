@@ -611,7 +611,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 
 **System fit.** How a player's attributes suit his manager's style: pressing wants stamina, pace and tackling; possession wants passing, vision and composure; direct play wants pace, strength and long passing; keepers are judged on distribution and sweeping only. A small hidden chemistry between each player and each manager is added. Fit runs from Ideal to Bad and moves his match level by up to 1.5% either way (**new**, was 4%: the big clubs' styles suit their technical squads, and their ratings already show how well they play in them, so at 4% they won their leagues by too much). Your club is judged on your own tactics. Fit shows on the player page, the squad list, the scout's targets and search, and in talks, and both the scout and computer clubs pay for it: a perfect fit counts like 1.5 rating points from the first cut of candidates (1.2 for computer clubs), the scout never suggests a Poor or Bad fit, and the scout's fee advice lets you pay up to 6% more for a perfect fit (6% less for the worst) before he calls it poor value. A balanced style favours nobody, so fit only separates players once your tactics lean towards pressing, possession or direct play.
 
-**Boards and sackings.** Each board expects the finish that its squad's strength ranks in the league (the average of its best 14). After five league games, every Monday, the board weighs:
+**Boards and sackings.** Each board expects the finish that its squad's strength ranks in the league (the average of its best 14). **New:** a target set once games are played (a save started mid-season, or a new manager arriving) is where the club should finish from where it stands: its points plus what a squad of its rank usually takes from the games left (2.1 points a game for the best squad in a league down to 0.9 for the worst). Manchester United, 19th with 11 points after 14 games but with the 4th-best squad, get 10th rather than the top four. Until the end of that season the board expects a steady climb from where the club stood towards the target, not to be there at once. After five league games, every Monday, the board weighs:
 - how far the team is from that place, as a share of the league;
 - the relegation places;
 - recent form (points from the last five);
@@ -655,7 +655,7 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
   - **Where you stand** (the board panel at the top of Home):
     - your job (secure, under pressure, on thin ice, on the line) and a confidence score out of 100 (about 75 on target);
     - the target, where you are, the last five league results;
-    - the reasons in plain words (places above or below target, the relegation places, a good or poor run, a new manager's grace, a quick or patient board);
+    - the reasons in plain words (places above or below target, the relegation places, a good or poor run, a new manager's grace, a quick or patient board, and what gives you more or less time: see below);
     - what the summer would bring if the season ended today.
   - The header shows your job and the transfer budget left on every page.
   - **Warnings in the inbox,** every Monday once you're judged:
@@ -663,6 +663,15 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
     - an ultimatum at on thin ice;
     - a last warning when your job is on the line;
     - "The board is reassured" when you recover from thin ice.
+  - **New: time to build.** Your board weighs more than this season. Each multiplies your weekly risk and your summer chance:
+    - your first year in charge halves them, your second takes a quarter off;
+    - your record at the club: each past season's places above or below target (as a share of the league; the season before last counts 60%, the one before 36%). Missing by two places in a 20-team league adds about half; missing twice in a row nearly doubles it; beating the target cuts it (from 0.4× to 2.5×);
+    - each trophy won at the club in the last two seasons: 0.6× (at most down to 0.35×);
+    - your reputation against the club's: a bigger name than the club gets up to a third off, a much smaller one up to half again;
+    - at the end of the season, a higher finish than last season: 0.6×.
+    - So a title favourite that finishes second isn't sacked for it: the first miss costs a little security, the next ones more. A manager building a side who climbs each year (8th, 8th, 5th, 2nd) is usually kept.
+  - **You are judged on your own games.** Taking over mid-season, the board starts judging you from your fifth league game in charge, not the club's.
+  - **Contract renewals** carry the same leeway: the line for renewing moves from a tenth of the league below target up to a quarter with credit, or down with misses.
   - **You are never sacked out of the blue.** In the season the board only acts after one of those warnings, sent in an earlier week.
   - **The end of the season:** with three league games left, a message gives the board's view of your season and what it means for the summer. A summer sacking needs at least a 10% chance (under that, you are kept). If you're kept, a message says so.
 - **If you're sacked:** the game stops and three or four clubs offer you a job. They are vacancies first, then boards ready for a change, from 30 below your reputation to 6 above it, or the closest clubs if none. Taking one moves you there; the man in charge makes way, and your old club appoints its own manager two days later.

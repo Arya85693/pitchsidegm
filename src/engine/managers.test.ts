@@ -303,6 +303,10 @@ describe("managers", () => {
     const board = w.clubs.c11.board!;
     board.expected = 1;
     board.patience = 200;
+    // Past his first two years, with a name like the club's: no extra time.
+    const you = userManager(w)!;
+    you.since = addDays(w.meta.date, -800);
+    you.reputation = w.clubs.c11.reputation;
     const st = boardStanding(w)!;
     expect(st.judged).toBe(true);
     expect(st.label).toBe("Your job is on the line");

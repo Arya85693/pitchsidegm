@@ -314,7 +314,9 @@ export interface Club {
   /** The manager (managers.ts); null for the user's club and while a caretaker is in charge. */
   managerId?: string | null;
   /** The board: the league position it expects this season, and how quick it is to sack (1 = usual). */
-  board?: { expected: number; patience: number };
+  /** The board: its league target, how patient it is, and (when the target was set with games
+   *  played) the squad's own rank and the club's place then (expectations.ts). */
+  board?: { expected: number; patience: number; squadRank?: number; setAt?: { pos: number; played: number } };
   /** No manager: a caretaker until the new one arrives. */
   /** A caretaker is in charge until `fillOn`. `approached`: the club has already asked the user. */
   vacancy?: { since: string; fillOn: string; approached?: boolean };
