@@ -1,7 +1,7 @@
 /**
  * New game: choose how to start, then a league, then a club, then who you are as a manager.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { formatDate } from "../../engine/calendar";
 import { managerTactics, startingJobs, type Background, type ManagerData, type UserManagerInput } from "../../engine/managers";
@@ -9,6 +9,7 @@ import type { Club, Formation, StartMode, Tactics, WorldSnapshot } from "../../e
 import { buildWorldIndex, type WorldIndex } from "../../engine/world-index";
 import { useGame } from "../../game/GameContext";
 import { ClubBadge } from "../components/bits";
+import { primeUnveilings, Unveiling } from "../components/Unveiling";
 import { money } from "../lib/format";
 
 export const SNAPSHOT_URL = "/data/world.json";
@@ -79,18 +80,36 @@ export function NewGame() {
   const myName = playReal ? real!.name : me.name.trim() || "You";
   const liveTable = league && snap ? snap.tables[league.id] : undefined;
 
+  // The unveiling plays while the save is made; Home opens when both are done.
+  const [unveiling, setUnveiling] = useState(false);
+  const [saveReady, setSaveReady] = useState(false);
+  const unveiled = useRef<() => void>(() => {});
   const start = async () => {
     if (!clubId) return;
-    await run({
+    setUnveiling(true);
+    const shown = new Promise<void>((resolve) => { unveiled.current = resolve; });
+    const w = await run({
       type: "new",
       snapshotUrl: SNAPSHOT_URL,
       options: { userClubId: clubId, startMode: mode, seed: Math.floor(Math.random() * 2 ** 31), manager: { ...me, realId: playReal ? real!.id : null } },
-    });
+    }).catch(() => null);
+    if (!w) {
+      setUnveiling(false);
+      return;
+    }
+    primeUnveilings(w);
+    setSaveReady(true);
+    await shown;
     navigate("/dashboard");
   };
+  const unveilClub = clubId && snap ? snap.clubs.find((c) => c.id === clubId) : undefined;
 
   return (
     <div className="min-h-screen">
+      {unveiling && unveilClub && (
+        <Unveiling club={unveilClub} who={{ kind: "manager", name: myName, role: "Head coach" }}
+          onDone={() => unveiled.current()} holdText={saveReady ? undefined : "Preparing your season…"} />
+      )}
       <header className="border-b border-line bg-card">
         <div className="mx-auto max-w-6xl px-6 h-14 flex items-center justify-between">
           <Link to="/" className="font-display text-2xl font-bold tracking-wide">

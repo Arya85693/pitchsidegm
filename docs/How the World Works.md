@@ -668,7 +668,7 @@ Russia is suspended.
 
 **Where to see it:** the International screen (groups, rounds, fixtures and results with scorers, the world rankings, past winners, your internationals). The inbox tells you who is called up.
 
-## 13. Club colours
+## 13. Club colours and big moments
 
 - **Two colours a club.** The main one is FotMob's. The second is the club's real one: the first of its official colours on Wikidata that isn't the same colour as the main one (Barcelona garnet and blue, Galatasaray red and yellow, Roma's yellow). Close shades count as one, so Wolves' gold on their orange-gold doesn't count.
   - **No second colour on Wikidata:** it comes from the club's navigation box on Wikipedia, whose colours editors set to the club's. A real colour comes before white or black (Lens gold and red, West Ham claret and sky blue). Between white and black, the box's text colour comes before its border.
@@ -686,3 +686,7 @@ Russia is suspended.
   - **Cups, European trophies and super cups** after the final. A promotion play-off isn't a trophy.
   - **Simulating several days** stops on the day a trophy is won, so it is celebrated that day.
   - Each trophy is celebrated once per save.
+- **Unveilings.** A contract is signed (the signature inks itself in, the club's stamp lands), then a press conference in front of a wall of the club's crest, cameras flashing, applause, and a caption with the name and the deal. The figures are backlit silhouettes, no one's likeness. About 8 seconds; Skip ends it.
+  - **You:** on a new save (it plays while the save is made, so it is the loading screen) and whenever you take a new job. You, in a suit, shake hands with a club executive.
+  - **A new player:** a transfer, a free signing or a loan into your club. He and the executive hold up his shirt, with his name and number.
+  - Each is shown once; a save from before unveilings doesn't replay old signings.

@@ -176,3 +176,28 @@
 @media (prefers-reduced-motion: reduce) {
   .celebrate-card, .celebrate-cup, .celebrate-shine { animation: none; }
 }
+
+/* The unveiling (components/Unveiling.tsx): contract, then the press conference. */
+@keyframes unveil-paper { from { opacity: 0; transform: translateY(60px) rotate(-3deg); } to { opacity: 1; transform: rotate(-1deg); } }
+@keyframes unveil-sign { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes unveil-stamp { 0% { opacity: 0; transform: scale(1.8) rotate(-18deg); } 60% { opacity: 0.9; transform: scale(0.95) rotate(-12deg); } 100% { opacity: 0.85; transform: scale(1) rotate(-12deg); } }
+@keyframes unveil-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes unveil-flash { 0% { opacity: 0; transform: scale(0.4); } 8% { opacity: 1; transform: scale(1); } 30% { opacity: 0; transform: scale(1.4); } 100% { opacity: 0; } }
+@keyframes unveil-shake { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-7px); } 75% { transform: translateY(5px); } }
+@keyframes unveil-lift { from { transform: translateY(30px); } to { transform: none; } }
+@keyframes unveil-caption { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+.unveil-paper { animation: unveil-paper 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+.unveil-sign { stroke-dasharray: 1; stroke-dashoffset: 1; animation: unveil-sign 1.3s ease-in-out 0.7s forwards; }
+.unveil-stamp { opacity: 0; animation: unveil-stamp 0.35s ease-out 2.1s forwards; }
+.unveil-press { animation: unveil-in 0.4s ease both; }
+.unveil-flash {
+  position: absolute; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 9999px; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,255,255,0.95), rgba(255,255,255,0.35) 30%, transparent 65%);
+  opacity: 0; animation: unveil-flash 1.6s ease-out infinite;
+}
+.unveil-shake { animation: unveil-shake 0.45s ease-in-out 0.5s 5; }
+.unveil-shirt { animation: unveil-lift 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1) 0.4s both; }
+.unveil-caption { animation: unveil-caption 0.5s ease-out 0.9s both; }
+@media (prefers-reduced-motion: reduce) {
+  .unveil-paper, .unveil-sign, .unveil-stamp, .unveil-press, .unveil-shake, .unveil-shirt, .unveil-caption { animation: none; opacity: 1; stroke-dashoffset: 0; }
+}
