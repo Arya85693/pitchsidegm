@@ -712,13 +712,12 @@ Russia is suspended.
   - **Cups, European trophies and super cups** after the final. A promotion play-off isn't a trophy.
   - **Simulating several days** stops on the day a trophy is won, so it is celebrated that day.
   - Each trophy is celebrated once per save.
-- **Unveilings.** About 9 seconds; Skip ends it.
-  - **The contract**, with its real terms, line by line. Both sides sign, and the club's seal goes on.
-  - **The presentation:** two backlit figures, rimmed in the club's colour, in front of the club's crest wall, out of focus. The camera eases in, cameras flash and the crowd applauds. The name is wiped on in a lower third, with the role or deal. No one's likeness.
-  - **You:** on a new save and whenever you take a new job. You shake hands with a club executive.
+- **Unveilings.** About 5 seconds; Skip ends it.
+  - **The contract**, with its real terms, line by line. Both sides sign, and the club's seal goes on. There is no press conference.
+  - **You:** on a new save and whenever you take a new job.
     - Your contract: the dates, your salary a year and the board's target.
     - On a new save, "Agreeing terms with" your club shows while the save is made, then the contract.
-  - **A new player:** a transfer, a free signing or a loan into your club. He and the executive hold up his shirt, with his name and number.
+  - **A new player:** a transfer, a free signing or a loan into your club.
     - **His contract:** his position, the fee (with add-ons, instalments and a sell-on clause), his wage a week, how long it runs and any release clause.
     - **A loan:** when it ends, the share of his wage you pay, and any option or obligation to buy.
   - Each is shown once; a save from before unveilings doesn't replay old signings.

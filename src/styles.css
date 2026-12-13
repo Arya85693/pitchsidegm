@@ -177,7 +177,7 @@
   .celebrate-card, .celebrate-cup, .celebrate-shine { animation: none; }
 }
 
-/* The unveiling (components/Unveiling.tsx): agreeing terms, the contract, then the presentation. */
+/* The unveiling (components/Unveiling.tsx): agreeing terms, then the contract. */
 @keyframes unveil-rise { from { opacity: 0; transform: translateY(18px) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes unveil-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes unveil-out { from { opacity: 1; } to { opacity: 0; transform: scale(1.02); } }
@@ -186,11 +186,6 @@
 @keyframes unveil-seal { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
 @keyframes unveil-glow { 0%, 100% { opacity: 0.35; transform: scale(0.96); } 50% { opacity: 0.8; transform: scale(1.04); } }
 @keyframes unveil-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-@keyframes unveil-kb { from { transform: scale(1.09); } to { transform: scale(1); } }
-@keyframes unveil-flash { 0% { opacity: 0; } 6% { opacity: 0.9; } 22% { opacity: 0; } 100% { opacity: 0; } }
-@keyframes unveil-shake { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-@keyframes unveil-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes unveil-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .unveil-rise { animation: unveil-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .unveil-out { animation: unveil-out 0.45s ease-in forwards; }
 .unveil-line { opacity: 0; animation: unveil-line 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
@@ -199,19 +194,8 @@
 .unveil-glow { animation: unveil-glow 2.4s ease-in-out infinite; }
 .unveil-bar { animation: unveil-bar 1.4s ease-in-out infinite; }
 .unveil-press { animation: unveil-in 0.6s ease both; }
-.unveil-kb { animation: unveil-kb 6s cubic-bezier(0.2, 0.6, 0.3, 1) both; }
-.unveil-flash {
-  position: absolute; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 9999px; pointer-events: none;
-  background: radial-gradient(circle, rgba(255,255,255,0.7), rgba(255,255,255,0.12) 35%, transparent 65%);
-  opacity: 0; animation: unveil-flash 2.2s ease-out infinite;
-}
-.unveil-figures { animation: unveil-rise 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both; }
-.unveil-shake { animation: unveil-shake 0.7s ease-in-out 0.9s 3; }
-.unveil-wipe { clip-path: inset(0 100% 0 0); animation: unveil-wipe 0.8s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
-.unveil-rule { transform: scaleX(0); transform-origin: left; animation: unveil-rule 0.7s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
 @media (prefers-reduced-motion: reduce) {
-  .unveil-rise, .unveil-out, .unveil-line, .unveil-sign, .unveil-seal, .unveil-glow, .unveil-bar, .unveil-press, .unveil-kb,
-  .unveil-figures, .unveil-shake, .unveil-wipe, .unveil-rule { animation: none; opacity: 1; stroke-dashoffset: 0; clip-path: none; transform: none; }
+  .unveil-rise, .unveil-out, .unveil-line, .unveil-sign, .unveil-seal, .unveil-glow, .unveil-bar, .unveil-press { animation: none; opacity: 1; stroke-dashoffset: 0; transform: none; }
 }
 
 /* Watch match (components/KickIntro.tsx): run-up, strike at 0.68s, the ball hits the screen at 1.33s, two bands sweep, the crest. */
