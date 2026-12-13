@@ -129,6 +129,16 @@ FIXED: dict[str, tuple[str, str]] = {
     "c9747": ("#111111", "Guingamp: red and black"),
 }
 
+# Main colours FotMob gets wrong, set by hand the same way. By FotMob id.
+FIXED_MAIN: dict[str, tuple[str, str]] = {
+    "c9789": ("#FDE100", "Borussia Dortmund: yellow (FotMob has a dark gold)"),
+}
+
+
+def main_colour(cid: str, fotmob: str) -> str:
+    """The club's main colour: FotMob's, unless it is fixed by hand."""
+    return FIXED_MAIN[cid][0] if cid in FIXED_MAIN else fotmob
+
 
 def hex_of(value: str) -> str | None:
     """A CSS colour from a style: #hex, or a name the shades know."""

@@ -49,3 +49,8 @@ def test_navbox_after_wikidata_and_a_real_colour_first():
 def test_fixed_colours_are_valid():
     for cid, (shade, note) in CC.FIXED.items():
         assert cid.startswith("c") and CC.hex_of(shade) == shade and note
+
+
+def test_main_colour_fixed_by_hand():
+    assert CC.main_colour("c9789", "#D8A000") == "#FDE100"  # Dortmund's yellow, not FotMob's gold
+    assert CC.main_colour("c8634", "#A50044") == "#A50044"

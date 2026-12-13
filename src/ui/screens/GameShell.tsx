@@ -12,12 +12,11 @@ import { ClubBadge } from "../components/bits";
 import { userClub } from "../lib/select";
 import { Ticker } from "../components/Ticker";
 import { useAutoSync } from "../../cloud/useAutoSync";
-import { clubBand, clubWash, themeVars } from "../lib/theme";
+import { clubBand, clubWash, surfaceVars, themeVars } from "../lib/theme";
 import { setSoundOn, soundOn } from "../lib/sound";
 import { trophiesWon, type Trophy } from "../../engine/celebrations";
 import { Celebration, celebrated, markCelebrated } from "../components/Celebration";
-import { markSigningUnveiled, primeUnveilings, recentSignings, setUnveiledClub, signingUnveiled, unveiledClub, Unveiling, type Unveil } from "../components/Unveiling";
-import { userManager } from "../../engine/managers";
+import { managerUnveil, markSigningUnveiled, primeUnveilings, recentSignings, setUnveiledClub, signingUnveiled, unveiledClub, Unveiling, type Unveil } from "../components/Unveiling";
 
 const NAV = [
   { to: "/dashboard", label: "Home" },
@@ -59,7 +58,7 @@ export function GameShell() {
     if (!was) primeUnveilings(world); // a save from before unveilings: nothing to replay
     else if (was !== now) {
       setUnveiledClub(id, now);
-      setUnveil({ kind: "manager", name: userManager(world)?.name ?? "You", role: "Head coach" });
+      setUnveil(managerUnveil(world));
       return;
     }
     const signing = recentSignings(world).find((s) => !signingUnveiled(s.key));
@@ -74,6 +73,16 @@ export function GameShell() {
       setTrophy(next);
     }
   }, [world, busy, watching, trophy, unveil]);
+  // Your club's two colours across the whole game: surfaces tinted with one, the accent in the
+  // other (theme.ts). Set on the page itself so the background behind everything follows.
+  const clubColors = world.clubs[world.meta.userClubId]?.colors;
+  useEffect(() => {
+    if (!clubColors) return;
+    const root = document.documentElement.style;
+    const vars = { ...surfaceVars(clubColors), ...(themeVars(clubColors) as Record<string, string>) };
+    for (const [k, v] of Object.entries(vars)) root.setProperty(k, v);
+    return () => { for (const k of Object.keys(vars)) root.removeProperty(k); };
+  }, [clubColors]);
   // The top bar's height, for things that stick under it (the live scoreboard).
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -109,8 +118,8 @@ export function GameShell() {
   if (world.meta.sacked && path !== "/jobs") return <Navigate to="/jobs" replace />;
 
   return (
-    // Your club's colours: the accent everywhere, and a band and wash across the top bar.
-    <div className="min-h-screen flex flex-col" style={themeVars(club.colors)}>
+    // Your club's colours (set on the page, see the effect above), a band and wash across the top bar.
+    <div className="min-h-screen flex flex-col">
       <header ref={headerRef} className="sticky top-0 z-30 bg-card/95 backdrop-blur border-b border-line" style={{ backgroundImage: clubWash(club.colors, 0.16) }}>
         <div className="h-1" style={{ background: clubBand(club.colors) }} aria-hidden />
         <div className="mx-auto max-w-7xl px-4 h-16 flex items-center gap-4">

@@ -1,9 +1,9 @@
 /**
- * Club colours as a theme: the accent (buttons, the selected tab, highlights) in your club's
- * colour, and gradient bands and washes in a club's two colours. The accent is the club's
- * first real colour (not white, black or grey), lightened until it stands out on the dark
- * background (text on it is white or near-black, whichever reads better); a club in black and
- * white gets silver.
+ * Club colours as a theme, in both of the club's colours: the game's surfaces (background,
+ * cards, lines) are tinted with the darker one and the other is the accent (buttons, the
+ * selected tab, highlights). Como: deep blue with white; Dortmund: black with yellow; Milan:
+ * black with red; Lens: dark red with gold. A dark accent is lightened until it stands out;
+ * text on it is white or near-black, whichever reads better. Also gradient bands and washes.
  */
 import type { CSSProperties } from "react";
 import type { ClubColors } from "../../engine/types";
@@ -70,20 +70,57 @@ export function isNeutral(c: string): boolean {
   return s < 0.18 || l > 0.92 || l < 0.1;
 }
 
-/** Silver: the accent of a club in black and white. */
-export const NEUTRAL_ACCENT = "#C9D1D9";
+/** The accent when it is the club's white (or a black-and-white club's). */
+export const NEUTRAL_ACCENT = "#F2F5F8";
 /** Below this luminance the accent is lost on the dark background. */
 const MIN_LUMINANCE = 0.18;
 
-/** The club's accent colour on the game's dark background. */
-export function clubAccent(colors: ClubColors): string {
-  const pick = [colors.primary, colors.secondary].find((c) => !isNeutral(c));
-  if (!pick) return NEUTRAL_ACCENT;
-  const [h, s0, l0] = toHsl(hexRgb(pick));
-  const s = Math.min(s0, 0.85); // neon shades toned down
+/** A real colour lightened until it stands out on the dark background, neon toned down. */
+function lift(c: string): string {
+  const [h, s0, l0] = toHsl(hexRgb(c));
+  const s = Math.min(s0, 0.85);
   let l = l0;
   while (luminance(toHex(fromHsl(h, s, l))) < MIN_LUMINANCE && l < 0.9) l += 0.02;
   return toHex(fromHsl(h, s, l));
+}
+
+/**
+ * The darker of the club's colours tints the surfaces (none when it is black or grey: plain
+ * charcoal), the other is the accent. When the other is white the accent is white; when it is
+ * black, the tint colour lightened.
+ */
+export function clubPalette(colors: ClubColors): { tint: string | null; accent: string } {
+  const [dark, light] = luminance(colors.primary) <= luminance(colors.secondary)
+    ? [colors.primary, colors.secondary] : [colors.secondary, colors.primary];
+  const tint = isNeutral(dark) ? null : dark;
+  const accent = !isNeutral(light) ? lift(light)
+    : tint && luminance(light) < 0.2 ? lift(tint) // the other is black: the tint, brighter
+    : NEUTRAL_ACCENT;
+  return { tint, accent };
+}
+
+/** The club's accent colour on its own surfaces. */
+export function clubAccent(colors: ClubColors): string {
+  return clubPalette(colors).accent;
+}
+
+/** CSS variables for the surfaces and text, tinted with the club's darker colour. */
+export function surfaceVars(colors: ClubColors): Record<string, string> {
+  const { tint } = clubPalette(colors);
+  const [h, s0] = tint ? toHsl(hexRgb(tint)) : [0, 0];
+  const s = Math.min(s0, 0.55);
+  const at = (l: number, sat = s) => toHex(fromHsl(h, sat, l));
+  return {
+    "--color-bg": at(0.07),
+    "--color-card": at(0.105),
+    "--color-card-hover": at(0.135),
+    "--color-raised": at(0.15),
+    "--color-line": at(0.2),
+    "--color-line-strong": at(0.27),
+    "--color-text": at(0.95, s * 0.12),
+    "--color-muted": at(0.74, s * 0.22),
+    "--color-dim": at(0.56, s * 0.18),
+  };
 }
 
 /** CSS variables that recolour the accent for everything inside the element. */

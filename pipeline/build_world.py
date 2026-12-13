@@ -774,7 +774,7 @@ def main() -> None:
                 continue
             cid = f"c{tid}"
             club_ids.append(cid)
-            primary = hex_or(t["color"], "#444444")
+            primary = CC.main_colour(cid, hex_or(t["color"], "#444444"))
             rep = club_rep[tid]
             wage_bill = sum(p["contract"]["wage"] for p in players if p["clubId"] == cid)
             sv = squad_value[tid]
@@ -923,7 +923,7 @@ def main() -> None:
     for o in europe["others"]:
         t = teams_raw.get(o["fotmobId"])
         if t:
-            primary = hex_or(t["color"], "#444444")
+            primary = CC.main_colour(o["id"], hex_or(t["color"], "#444444"))
             o.update(colors={"primary": primary, "secondary": second_colour(o["id"], primary)},
                      stadium=t["stadium"], capacity=t["capacity"])
     for p in guest_players:

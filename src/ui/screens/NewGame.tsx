@@ -9,7 +9,7 @@ import type { Club, Formation, StartMode, Tactics, WorldSnapshot } from "../../e
 import { buildWorldIndex, type WorldIndex } from "../../engine/world-index";
 import { useGame } from "../../game/GameContext";
 import { ClubBadge } from "../components/bits";
-import { primeUnveilings, Unveiling } from "../components/Unveiling";
+import { managerUnveil, primeUnveilings, Unveiling, type Unveil } from "../components/Unveiling";
 import { money } from "../lib/format";
 
 export const SNAPSHOT_URL = "/data/world.json";
@@ -80,12 +80,13 @@ export function NewGame() {
   const myName = playReal ? real!.name : me.name.trim() || "You";
   const liveTable = league && snap ? snap.tables[league.id] : undefined;
 
-  // The unveiling plays while the save is made; Home opens when both are done.
+  // "Agreeing terms" while the save is made, then the unveiling with the real contract; Home after.
   const [unveiling, setUnveiling] = useState(false);
-  const [saveReady, setSaveReady] = useState(false);
+  const [contract, setContract] = useState<Unveil | null>(null);
   const unveiled = useRef<() => void>(() => {});
   const start = async () => {
     if (!clubId) return;
+    setContract(null);
     setUnveiling(true);
     const shown = new Promise<void>((resolve) => { unveiled.current = resolve; });
     const w = await run({
@@ -98,7 +99,7 @@ export function NewGame() {
       return;
     }
     primeUnveilings(w);
-    setSaveReady(true);
+    setContract(managerUnveil(w));
     await shown;
     navigate("/dashboard");
   };
@@ -107,8 +108,7 @@ export function NewGame() {
   return (
     <div className="min-h-screen">
       {unveiling && unveilClub && (
-        <Unveiling club={unveilClub} who={{ kind: "manager", name: myName, role: "Head coach" }}
-          onDone={() => unveiled.current()} holdText={saveReady ? undefined : "Preparing your season…"} />
+        <Unveiling club={unveilClub} who={contract} onDone={() => unveiled.current()} />
       )}
       <header className="border-b border-line bg-card">
         <div className="mx-auto max-w-6xl px-6 h-14 flex items-center justify-between">

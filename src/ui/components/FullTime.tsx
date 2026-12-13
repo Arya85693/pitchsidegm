@@ -22,7 +22,7 @@ export function FullTime({ home, away, homeGoals, awayGoals }: { home: Club; awa
           <path d="M89 30 q18 -18 36 0" />
           <path d="M82 20 q25 -25 50 0" />
         </g>
-        <g className="fulltime-body" stroke="#0e1a14" strokeWidth="3" strokeLinejoin="round">
+        <g className="fulltime-body" stroke="#0b0d10" strokeWidth="3" strokeLinejoin="round">
           {/* lanyard ring */}
           <circle cx="20" cy="76" r="11" fill="none" stroke="var(--color-muted)" strokeWidth="4" />
           {/* the chamber and the mouthpiece, one piece */}
@@ -30,7 +30,7 @@ export function FullTime({ home, away, homeGoals, awayGoals }: { home: Club; awa
           <rect x="28" y="56" width="112" height="36" rx="12" fill="url(#ft-chrome)" />
           <circle cx="138" cy="86" r="40.5" fill="url(#ft-chrome)" stroke="none" />
           {/* the slot the air leaves by */}
-          <rect x="96" y="52" width="24" height="9" rx="3" fill="#0e1a14" />
+          <rect x="96" y="52" width="24" height="9" rx="3" fill="#0b0d10" />
           {/* shine */}
           <path d="M40 64 H88" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.8" />
           <path d="M150 58 a30 30 0 0 1 18 20" fill="none" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.7" />

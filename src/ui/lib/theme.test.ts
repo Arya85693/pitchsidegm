@@ -1,11 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { clubAccent, inkOn, isNeutral, kits, luminance, NEUTRAL_ACCENT, themeVars } from "./theme";
+import { clubAccent, clubPalette, hexRgb, inkOn, isNeutral, kits, luminance, NEUTRAL_ACCENT, surfaceVars, themeVars } from "./theme";
 
 describe("club theme", () => {
-  it("lightens a dark club colour until it stands out on the dark background", () => {
-    const navy = clubAccent({ primary: "#13294B", secondary: "#FFFFFF" });
-    expect(luminance(navy)).toBeGreaterThanOrEqual(0.18);
-    expect(inkOn(navy)).toBe("#FFFFFF");
+  it("Como: blue surfaces with a white accent", () => {
+    const como = { primary: "#0047AB", secondary: "#FFFFFF" };
+    expect(clubPalette(como)).toEqual({ tint: "#0047AB", accent: NEUTRAL_ACCENT });
+    const [r, , b] = hexRgb(surfaceVars(como)["--color-bg"]);
+    expect(b).toBeGreaterThan(r);
+    expect(luminance(surfaceVars(como)["--color-bg"])).toBeLessThan(0.02);
+  });
+
+  it("Dortmund: black surfaces with a yellow accent", () => {
+    const bvb = { primary: "#FDE100", secondary: "#111111" };
+    expect(clubPalette(bvb).tint).toBeNull();
+    const [r, g, b] = hexRgb(surfaceVars(bvb)["--color-bg"]);
+    expect(r).toBe(g);
+    expect(g).toBe(b);
+  });
+
+  it("lightens a dark accent until it stands out on the dark background", () => {
+    const red = clubAccent({ primary: "#111111", secondary: "#7A0019" });
+    expect(isNeutral(red)).toBe(false);
+    expect(luminance(red)).toBeGreaterThanOrEqual(0.18);
   });
 
   it("keeps a bright colour bright, only toned down a little", () => {
@@ -15,9 +31,8 @@ describe("club theme", () => {
     expect(inkOn(yellow)).toBe("#111111");
   });
 
-  it("takes the second colour when the main one is white or black, silver when both are", () => {
-    expect(isNeutral(clubAccent({ primary: "#FFFFFF", secondary: "#D7141A" }))).toBe(false);
-    expect(clubAccent({ primary: "#111111", secondary: "#FFFFFF" })).toBe(NEUTRAL_ACCENT);
+  it("a black-and-white club is charcoal with a silver-white accent", () => {
+    expect(clubPalette({ primary: "#111111", secondary: "#FFFFFF" })).toEqual({ tint: null, accent: NEUTRAL_ACCENT });
   });
 
   it("gives the CSS variables for the accent and the text on it", () => {

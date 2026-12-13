@@ -115,7 +115,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - Big moments play slower: attacks in the box, crosses, through balls, shots and penalties run at 60% at 1× and at half speed otherwise. After a goal the picture holds for 2 seconds (1 second at 4× and 8×).
   - At 4× and 8× the commentary keeps only chances, cards, goals, injuries and substitutions.
   - Each dot shows the shirt number; keepers wear their own colour; the player on the ball is ringed and named; the ball leaves a short fading trail. Point at a dot (or tap it) for his name, position, rating so far and fitness.
-  - **Before kick-off:** a player in your kit runs in and strikes the ball at the screen; it hits, and a wipe in your club's colour opens the match. About 2 seconds; a click skips it.
+  - **Before kick-off:** under one floodlight, a backlit player rimmed in your club's colour strikes the ball at the screen. Two bands in your colours sweep across to your crest, then the match. About 2 seconds; a click skips it.
   - The scoreboard stays in view under the top bar as you scroll.
   - **Whistles:** one at kick-off and the start of the second half, two at half time, three at full time. The sounds are made in the browser, with no audio files; the speaker button in the top bar turns them off.
   - **Full time:** the whistle and the final score show for about 3 seconds, then the match is saved and its report opens. "Skip to end" leads into the same. The report stays under Fixtures.
@@ -674,12 +674,14 @@ Russia is suspended.
 - **Two colours a club.** The main one is FotMob's. The second is the club's real one: the first of its official colours on Wikidata that isn't the same colour as the main one (Barcelona garnet and blue, Galatasaray red and yellow, Roma's yellow). Close shades count as one, so Wolves' gold on their orange-gold doesn't count.
   - **No second colour on Wikidata:** it comes from the club's navigation box on Wikipedia, whose colours editors set to the club's. A real colour comes before white or black (Lens gold and red, West Ham claret and sky blue). Between white and black, the box's text colour comes before its border.
   - **Neither:** white or near-black, whichever stands out.
-  - **Fixed by hand:** five clubs the sources get wrong (Bayern red and white; Dinamo Zagreb blue and white; Rennes, Guingamp and Gençlerbirliği red and black).
+  - **Fixed by hand:** five clubs the sources get wrong (Bayern red and white; Dinamo Zagreb blue and white; Rennes, Guingamp and Gençlerbirliği red and black), and Dortmund's main colour, yellow, where FotMob has a dark gold.
   - **Coverage:** of 321 clubs, 145 from Wikidata, 129 from navigation boxes, 47 white or black. The 51 European guest clubs are found by a Wikipedia search, taking the first hit Wikidata calls a football club; 40 of them have a colour from a source.
   - Built by `pipeline/club_colours.py`.
 - **Your club's colours run through the game.**
   - A band in its two colours tops the screen, over a faint wash of the main colour.
-  - Buttons, the selected tab and highlights take its colour instead of orange. A dark colour is lightened until it stands out on the dark background, and the text on it is white or black, whichever reads better (Inter's navy becomes a bright blue). A club in black and white gets silver.
+  - **The whole screen is in its two colours.** The darker one tints the background, cards, lines and text; the other is the accent on buttons, the selected tab and highlights. Como is deep blue with white, Dortmund black with yellow, Milan black with red, Bayern dark red with white.
+  - A black or grey darker colour leaves the background plain charcoal. When the other colour is black, the accent is the darker colour lightened. A black-and-white club gets silver-white.
+  - A dark accent is lightened until it stands out, and the text on it is white or black, whichever reads better.
 - **Every club's page and its players' pages** use that club's colours the same way.
 - **On match day** the scoreboard and the match report fade each side's kit colour in from its end. The away side wears its second colour when the main ones clash, as on the pitch.
 - **Trophies.** Winning one fires confetti in the club's two colours from both bottom corners (gold mixed in when the second colour is white or black), with the crowd's roar and applause, and shows the trophy.
@@ -687,7 +689,13 @@ Russia is suspended.
   - **Cups, European trophies and super cups** after the final. A promotion play-off isn't a trophy.
   - **Simulating several days** stops on the day a trophy is won, so it is celebrated that day.
   - Each trophy is celebrated once per save.
-- **Unveilings.** A contract is signed (the signature inks itself in, the club's stamp lands), then a press conference in front of a wall of the club's crest, cameras flashing, applause, and a caption with the name and the deal. The figures are backlit silhouettes, no one's likeness. About 8 seconds; Skip ends it.
-  - **You:** on a new save (it plays while the save is made, so it is the loading screen) and whenever you take a new job. You, in a suit, shake hands with a club executive.
+- **Unveilings.** About 9 seconds; Skip ends it.
+  - **The contract**, with its real terms, line by line. Both sides sign, and the club's seal goes on.
+  - **The presentation:** two backlit figures, rimmed in the club's colour, in front of the club's crest wall, out of focus. The camera eases in, cameras flash and the crowd applauds. The name is wiped on in a lower third, with the role or deal. No one's likeness.
+  - **You:** on a new save and whenever you take a new job. You shake hands with a club executive.
+    - Your contract: the dates, your salary a year and the board's target.
+    - On a new save, "Agreeing terms with" your club shows while the save is made, then the contract.
   - **A new player:** a transfer, a free signing or a loan into your club. He and the executive hold up his shirt, with his name and number.
+    - **His contract:** his position, the fee (with add-ons, instalments and a sell-on clause), his wage a week, how long it runs and any release clause.
+    - **A loan:** when it ends, the share of his wage you pay, and any option or obligation to buy.
   - Each is shown once; a save from before unveilings doesn't replay old signings.
