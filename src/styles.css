@@ -3,7 +3,8 @@
 /*
  * Floodlit theme: a night match under the lights.
  * Canvas: night-pitch green #0E1A14. Cards: #16261D. Text: chalk white #EEF3EC.
- * One accent: kit orange #FF6B2C, for primary actions, the selected item, focus and the live marker.
+ * One accent, for primary actions, the selected item, focus and the live marker: kit orange #FF6B2C
+ * by default, your club's own colour in the game (ui/lib/theme.ts sets these variables).
  * Good / bad outcomes: turf mint #4CC38A / signal red #F0605D, kept apart from the orange.
  * Numbers and headings use Barlow Condensed (scoreboard feel); body text uses Barlow.
  */
@@ -20,6 +21,7 @@
   --color-accent: #ff6b2c;
   --color-accent-hover: #ff8250;
   --color-accent-soft: rgba(255, 107, 44, 0.14);
+  --color-on-accent: #1a0d05;
   --color-pos: #4cc38a;
   --color-neg: #f0605d;
   --color-warn: #f2b84b;
@@ -61,7 +63,7 @@
     outline-offset: 2px;
     border-radius: 4px;
   }
-  ::selection { background: var(--color-accent); color: var(--color-bg); }
+  ::selection { background: var(--color-accent); color: var(--color-on-accent); }
   a { color: inherit; text-decoration: none; }
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; opacity: 0.5; }
@@ -104,7 +106,7 @@
   .btn-primary {
     background: var(--color-accent);
     border-color: var(--color-accent);
-    color: #1a0d05;
+    color: var(--color-on-accent);
   }
   .btn-primary:hover:not(:disabled) { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
   .table-broadcast { width: 100%; border-collapse: collapse; }

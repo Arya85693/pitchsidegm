@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Club, Player } from "../../engine/types";
 import { matchRatingTone, ratingTone } from "../lib/format";
+import { inkOn } from "../lib/theme";
 
 /** Club badge: the real crest image, or a monogram in club colours if it can't load. */
 export function ClubBadge({ club, size = 28 }: { club: Pick<Club, "badgeUrl" | "abbrev" | "colors" | "name">; size?: number }) {
@@ -32,9 +33,9 @@ export function ClubBadge({ club, size = 28 }: { club: Pick<Club, "badgeUrl" | "
         width: size,
         height: size,
         background: club.colors.primary,
-        color: club.colors.secondary,
+        color: inkOn(club.colors.primary),
         fontSize: Math.max(8, size * 0.34),
-        border: `1px solid ${club.colors.secondary}55`,
+        border: `2px solid ${club.colors.secondary}`,
       }}
     >
       {club.abbrev.slice(0, 3)}

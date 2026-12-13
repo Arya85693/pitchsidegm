@@ -6,6 +6,7 @@ import { useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty, FormDots, Panel, PlayerLink, PosTag, Rating } from "../components/bits";
 import { money } from "../lib/format";
 import { age, clubForm, ovr, squad, table, teamStrength } from "../lib/select";
+import { clubBand, clubWash, themeVars } from "../lib/theme";
 import { AcademyPanel } from "./Academy";
 import { ManagerPanel } from "./Managers";
 
@@ -24,9 +25,10 @@ export function ClubScreen() {
   const results = world.fixtures.filter((f) => f.result && (f.homeId === club.id || f.awayId === club.id)).slice(-6).reverse();
 
   return (
-    <div>
-      <div className="card mb-5 overflow-hidden">
-        <div className="h-2" style={{ background: `linear-gradient(90deg, ${club.colors.primary}, ${club.colors.secondary})` }} />
+    // The club's own colours on its page: the accent, a band and a wash behind the header.
+    <div style={themeVars(club.colors)}>
+      <div className="card mb-5 overflow-hidden" style={{ backgroundImage: clubWash(club.colors) }}>
+        <div className="h-2" style={{ background: clubBand(club.colors) }} />
         <div className="flex flex-wrap items-center gap-5 p-5">
           <ClubBadge club={club} size={88} />
           <div className="min-w-0">

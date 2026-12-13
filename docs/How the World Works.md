@@ -664,3 +664,12 @@ Russia is suspended.
 - **Record:** caps, goals and tournaments won in this save, on the player page.
 
 **Where to see it:** the International screen (groups, rounds, fixtures and results with scorers, the world rankings, past winners, your internationals). The inbox tells you who is called up.
+
+## 13. Club colours
+
+- **Two colours a club.** The main one is FotMob's. The second is the club's real one: the first of its official colours on Wikidata that isn't the same colour as the main one (Barcelona garnet and blue, Galatasaray red and yellow, Roma's yellow). Close shades count as one, so Wolves' gold on their orange-gold doesn't count. A club with no second colour listed gets white or near-black, whichever stands out (Dortmund yellow and black). About 120 of 270 clubs have one from Wikidata. Built by `pipeline/club_colours.py`.
+- **Your club's colours run through the game.**
+  - A band in its two colours tops the screen, over a faint wash of the main colour.
+  - Buttons, the selected tab and highlights take its colour instead of orange. A dark colour is lightened until it stands out on the dark background, and the text on it is white or black, whichever reads better (Inter's navy becomes a bright blue). A club in black and white gets silver.
+- **Every club's page and its players' pages** use that club's colours the same way.
+- **On match day** the scoreboard and the match report fade each side's kit colour in from its end. The away side wears its second colour when the main ones clash, as on the pitch.

@@ -125,7 +125,7 @@ describe("the score", () => {
       return d;
     };
     expect(draws(0.03)).toBeGreaterThan(draws(0));
-  });
+  }, 30_000); // 600 matches
 });
 
 describe("line-ups", () => {

@@ -12,6 +12,7 @@ import { ClubBadge } from "../components/bits";
 import { userClub } from "../lib/select";
 import { Ticker } from "../components/Ticker";
 import { useAutoSync } from "../../cloud/useAutoSync";
+import { clubBand, clubWash, themeVars } from "../lib/theme";
 
 const NAV = [
   { to: "/dashboard", label: "Home" },
@@ -64,8 +65,10 @@ export function GameShell() {
   if (world.meta.sacked && path !== "/jobs") return <Navigate to="/jobs" replace />;
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-30 bg-card/95 backdrop-blur border-b border-line">
+    // Your club's colours: the accent everywhere, and a band and wash across the top bar.
+    <div className="min-h-screen flex flex-col" style={themeVars(club.colors)}>
+      <header className="sticky top-0 z-30 bg-card/95 backdrop-blur border-b border-line" style={{ backgroundImage: clubWash(club.colors, 0.16) }}>
+        <div className="h-1" style={{ background: clubBand(club.colors) }} aria-hidden />
         <div className="mx-auto max-w-7xl px-4 h-16 flex items-center gap-4">
           <Link to="/" className="font-display text-xl font-bold tracking-wide shrink-0 hidden sm:block" title="Back to title screen">
             P<span className="text-accent">GM</span>
@@ -115,7 +118,7 @@ export function GameShell() {
                   Continue
                 </button>
                 <button
-                  className="btn btn-primary rounded-l-none border-l border-l-[#1a0d05]/30 px-2"
+                  className="btn btn-primary rounded-l-none border-l border-l-on-accent/30 px-2"
                   disabled={busy}
                   aria-label="More options"
                   onClick={() => setMenuOpen((o) => !o)}
@@ -149,10 +152,10 @@ export function GameShell() {
             >
               {n.label}
               {n.to === "/inbox" && unread > 0 && (
-                <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] text-bg num">{unread > 99 ? "99+" : unread}</span>
+                <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] text-on-accent num">{unread > 99 ? "99+" : unread}</span>
               )}
               {n.to === "/transfers" && pendingOffers > 0 && (
-                <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] text-bg num">{pendingOffers}</span>
+                <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] text-on-accent num">{pendingOffers}</span>
               )}
             </NavLink>
           ))}

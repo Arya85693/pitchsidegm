@@ -253,7 +253,7 @@ function PitchCard({ player, pos, picked, dragging, hot, target, drag }: {
     <div
       {...drag}
       className={`flex flex-col items-center rounded-md border-2 px-0.5 pt-0.5 pb-1 sm:px-1 sm:pt-1 sm:pb-1.5 text-center shadow-lg transition ${
-        picked ? "border-white bg-accent text-[#1a0d05]" : hot ? "border-accent bg-bg" : out ? "border-neg bg-bg/90" : target ? "border-accent/60 bg-bg/90" : "border-line-strong bg-bg/90"
+        picked ? "border-white bg-accent text-on-accent" : hot ? "border-accent bg-bg" : out ? "border-neg bg-bg/90" : target ? "border-accent/60 bg-bg/90" : "border-line-strong bg-bg/90"
       } ${dragging ? "opacity-40" : ""} cursor-grab active:cursor-grabbing`}
       title={`${player.name}: ${fit} at ${pos}${natural ? "" : " (out of position)"}`}
     >
@@ -286,7 +286,7 @@ function PlayerRow({ player, picked, over, drag, drop, onClick }: {
       {...drop}
       onClick={onClick}
       className={`flex cursor-grab items-center gap-2 rounded px-2 py-1.5 text-sm active:cursor-grabbing ${
-        picked ? "bg-accent text-[#1a0d05]" : over ? "bg-accent/20" : "hover:bg-raised"
+        picked ? "bg-accent text-on-accent" : over ? "bg-accent/20" : "hover:bg-raised"
       } ${out ? "opacity-60" : ""}`}
     >
       <PosTag pos={player.positions[0]} />

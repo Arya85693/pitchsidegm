@@ -24,6 +24,7 @@ import rotation as RT  # noqa: E402
 import ratings as R  # noqa: E402
 from fetch import (EUROPE, HISTORY_SEASON, LEAGUES, OTHER_TOP, SECOND_TIER, SEASONS, europe_seasons,  # noqa: E402
                    europe_squad, guest_team_ids, team_path)
+import club_colours as CC  # noqa: E402
 import europe as EU  # noqa: E402
 import managers as MG  # noqa: E402
 from parse import (LEAGUE_META, all_team_ids, injury_until, load_stat_files, parse_league,  # noqa: E402
@@ -69,6 +70,15 @@ def readable_on(hex_color: str) -> str:
     r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
     lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
     return "#111111" if lum > 0.6 else "#FFFFFF"
+
+
+SECOND_COLOURS = CC.load()
+
+
+def second_colour(cid: str, primary: str) -> str:
+    """The club's real second colour (club_colours.py), or white/near-black against the main one."""
+    got = SECOND_COLOURS.get(cid)
+    return got["secondary"] if got else readable_on(primary)
 
 
 def make_abbrev(short_name: str, taken: set[str]) -> str:
@@ -778,7 +788,7 @@ def main() -> None:
                 "abbrev": make_abbrev(t["shortName"], taken),
                 "leagueId": meta["id"],
                 "country": meta["country"],
-                "colors": {"primary": primary, "secondary": readable_on(primary)},
+                "colors": {"primary": primary, "secondary": second_colour(cid, primary)},
                 "badgeUrl": f"https://images.fotmob.com/image_resources/logo/teamlogo/{tid}.png",
                 "stadium": t["stadium"],
                 "capacity": t["capacity"],
@@ -914,7 +924,7 @@ def main() -> None:
         t = teams_raw.get(o["fotmobId"])
         if t:
             primary = hex_or(t["color"], "#444444")
-            o.update(colors={"primary": primary, "secondary": readable_on(primary)},
+            o.update(colors={"primary": primary, "secondary": second_colour(o["id"], primary)},
                      stadium=t["stadium"], capacity=t["capacity"])
     for p in guest_players:
         p.pop("_overall", None)

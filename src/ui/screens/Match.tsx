@@ -8,6 +8,7 @@ import { fixtureLabel } from "../lib/select";
 import { useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty, MatchRating, PageTitle, Panel } from "../components/bits";
 import { GoalList } from "../components/GoalList";
+import { kits, matchWash } from "../lib/theme";
 
 export function MatchScreen() {
   const world = useWorld();
@@ -17,6 +18,7 @@ export function MatchScreen() {
   if (!f || !summary) return <Empty>This match report isn't available.</Empty>;
   const home = world.clubs[f.homeId];
   const away = world.clubs[f.awayId];
+  const kit = kits(home.colors, away.colors);
   const label = fixtureLabel(world, f);
   const name = (id: string | null) => (id ? world.players[id]?.name ?? "Unknown" : "");
 
@@ -24,7 +26,7 @@ export function MatchScreen() {
     <div>
       <PageTitle kicker={`${label.comp} · ${label.stage} · ${formatDate(f.date)}`} title="Match report" />
 
-      <section className="card overflow-hidden mb-5">
+      <section className="card overflow-hidden mb-5" style={{ backgroundImage: matchWash(kit.home, kit.away) }}>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6 px-6 py-8">
           <Link to={`/club/${home.id}`} className="flex flex-row-reverse items-center gap-4 text-right">
             <ClubBadge club={home} size={72} />

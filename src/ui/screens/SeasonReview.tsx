@@ -87,7 +87,7 @@ function Headline({ review }: { review: SeasonReview }) {
       {(trophies.length > 0 || review.move) && (
         <div className="flex flex-wrap gap-2">
           {trophies.map((t) => (
-            <span key={t.competitionId} className="rounded bg-accent px-2 py-1 text-bg font-display uppercase tracking-wide text-sm">🏆 {t.name}</span>
+            <span key={t.competitionId} className="rounded bg-accent px-2 py-1 text-on-accent font-display uppercase tracking-wide text-sm">🏆 {t.name}</span>
           ))}
           {review.move && (
             <span className={`rounded px-2 py-1 font-display uppercase tracking-wide text-sm ${review.move === "promoted" ? "bg-pos text-bg" : "bg-neg text-bg"}`}>

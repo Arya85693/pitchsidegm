@@ -15,7 +15,7 @@ export function Ticker() {
   return (
     <div className="border-b border-line bg-bg">
       <div className="mx-auto max-w-7xl px-4 flex items-center gap-3 h-9 overflow-hidden">
-        <span className="shrink-0 bg-accent text-[#1a0d05] font-display font-bold uppercase text-xs tracking-wider px-2 py-0.5 rounded-sm">
+        <span className="shrink-0 bg-accent text-on-accent font-display font-bold uppercase text-xs tracking-wider px-2 py-0.5 rounded-sm">
           {league.shortName} results
         </span>
         <div className="flex gap-5 overflow-x-auto whitespace-nowrap text-sm [scrollbar-width:none]">

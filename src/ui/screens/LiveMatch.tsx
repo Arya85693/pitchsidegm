@@ -25,6 +25,7 @@ import { matchInput } from "../../engine/sim-adapter";
 import type { Club, MatchEvent, Tactics } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty } from "../components/bits";
+import { colourDistance, hexRgb, kits, matchWash } from "../lib/theme";
 import { GoalList, isGoal } from "../components/GoalList";
 import { SubPlanner } from "../components/SubPlanner";
 
@@ -314,7 +315,7 @@ export function LiveMatchScreen() {
     <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
       <div className="grid gap-3 content-start">
         {/* Scoreboard */}
-        <div className="card px-4 py-3">
+        <div className="card px-4 py-3" style={{ backgroundImage: matchWash(colours.home, colours.away) }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <span className="h-8 w-1.5 rounded" style={{ background: colours.home }} />
@@ -323,7 +324,7 @@ export function LiveMatchScreen() {
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
             <span className="num text-4xl sm:text-5xl font-bold">{s.home.goals}</span>
-            <span className={`num rounded px-2 py-1 text-lg font-bold ${s.phase === "full_time" ? "bg-raised" : "bg-accent text-[#1a0d05]"}`}>{clock}</span>
+            <span className={`num rounded px-2 py-1 text-lg font-bold ${s.phase === "full_time" ? "bg-raised" : "bg-accent text-on-accent"}`}>{clock}</span>
             <span className="num text-4xl sm:text-5xl font-bold">{s.away.goals}</span>
           </div>
           <div className="flex items-center gap-3 min-w-0 flex-row-reverse">
@@ -547,13 +548,10 @@ function syncDots(s: MatchState, map: Map<string, Dot>) {
   for (const id of [...map.keys()]) if (!seen.has(id)) map.delete(id);
 }
 
-/** Kit colours: home primary; away primary unless it clashes, then away secondary. Each
- *  goalkeeper wears a colour far from both outfield kits. */
+/** Kit colours: home primary; away primary unless it clashes, then away secondary (theme.ts).
+ *  Each goalkeeper wears a colour far from both outfield kits. */
 function kitColours(home: Club, away: Club) {
-  const h = home.colors.primary;
-  let a = away.colors.primary;
-  if (colourDistance(h, a) < 120) a = away.colors.secondary;
-  if (colourDistance(h, a) < 120) a = "#f2f2f2";
+  const { home: h, away: a } = kits(home.colors, away.colors);
   const keepers = ["#f4d03f", "#39d0a8", "#b26df2", "#1b1b1b", "#ff7ab6", "#7fd8ff"]
     .map((c) => ({ c, d: Math.min(colourDistance(c, h), colourDistance(c, a)) }))
     .sort((x, y) => y.d - x.d);
@@ -563,7 +561,7 @@ type Colours = ReturnType<typeof kitColours>;
 
 /** Black or white text, whichever reads better on a colour. */
 function inkOn(c: string): string {
-  const [r, g, b] = hex(c);
+  const [r, g, b] = hexRgb(c);
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#111" : "#fff";
 }
 
@@ -608,18 +606,6 @@ function DotInfo({ s, id, left, top }: { s: MatchState; id: string; left: number
       </p>
     </div>
   );
-}
-
-function colourDistance(a: string, b: string): number {
-  const pa = hex(a);
-  const pb = hex(b);
-  return Math.sqrt((pa[0] - pb[0]) ** 2 + (pa[1] - pb[1]) ** 2 + (pa[2] - pb[2]) ** 2);
-}
-
-function hex(c: string): [number, number, number] {
-  const m = c.replace("#", "");
-  const v = m.length === 3 ? m.split("").map((x) => x + x).join("") : m.padEnd(6, "0");
-  return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)];
 }
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);

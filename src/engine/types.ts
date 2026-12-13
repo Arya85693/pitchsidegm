@@ -242,7 +242,7 @@ export interface Player {
 
 export interface ClubColors {
   primary: string;   // hex
-  secondary: string; // hex, readable on top of primary
+  secondary: string; // hex, the club's second colour (white or near-black if it has none of its own)
 }
 
 export type Formation = "4-3-3" | "4-2-3-1" | "4-4-2" | "3-5-2" | "3-4-3" | "5-3-2" | "4-1-4-1";

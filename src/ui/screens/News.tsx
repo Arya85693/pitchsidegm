@@ -133,7 +133,7 @@ function LatestTicker({ world, news, open }: { world: GameWorld; news: NewsItem[
   const items = [...latest, ...latest];
   return (
     <div className="card mb-5 flex items-center overflow-hidden h-10">
-      <span className="shrink-0 h-full flex items-center bg-accent text-[#1a0d05] font-display font-bold uppercase text-xs tracking-wider px-3">
+      <span className="shrink-0 h-full flex items-center bg-accent text-on-accent font-display font-bold uppercase text-xs tracking-wider px-3">
         Latest
       </span>
       <div className="overflow-hidden whitespace-nowrap flex-1">

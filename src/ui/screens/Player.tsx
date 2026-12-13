@@ -14,6 +14,7 @@ import { useGame, useWorld } from "../../game/GameContext";
 import { Bar, ClubBadge, Empty, Panel, PosTag, Rating, StatusTag } from "../components/bits";
 import { TransferPanel } from "../components/TransferPanel";
 import { money, wage } from "../lib/format";
+import { clubBand, clubWash, themeVars } from "../lib/theme";
 import { age, ovr, seasonTotals } from "../lib/select";
 
 const LABELS: Record<keyof Attributes, string> = {
@@ -39,8 +40,11 @@ export function PlayerScreen() {
   const settling = settlingNote(p, world.meta.date, leagueApps);
 
   return (
-    <div>
-      <div className="card mb-5 p-5 flex flex-wrap items-center gap-6">
+    // The club's colours on the player's page, as on the club's own.
+    <div style={club ? themeVars(club.colors) : undefined}>
+      <div className="card mb-5 overflow-hidden" style={club ? { backgroundImage: clubWash(club.colors) } : undefined}>
+      {club && <div className="h-2" style={{ background: clubBand(club.colors) }} />}
+      <div className="p-5 flex flex-wrap items-center gap-6">
         <div className="flex items-center gap-4">
           <div className="text-center">
             <Rating value={ovr(p)} size="lg" />
@@ -95,6 +99,7 @@ export function PlayerScreen() {
             <span className="font-display text-2xl font-bold">{club.name}</span>
           </Link>
         )}
+      </div>
       </div>
 
       {p.injury && p.injury.until > world.meta.date && (

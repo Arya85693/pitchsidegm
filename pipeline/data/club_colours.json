@@ -1,0 +1,2073 @@
+{
+ "c9825": {
+  "club": "Arsenal",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c8456": {
+  "club": "Man City",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "sky blue",
+   "white"
+  ]
+ },
+ "c8650": {
+  "club": "Liverpool",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c10204": {
+  "club": "Brighton",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ]
+ },
+ "c8463": {
+  "club": "Leeds",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "yellow",
+   "blue"
+  ]
+ },
+ "c9937": {
+  "club": "Brentford",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c8455": {
+  "club": "Chelsea",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "royal blue"
+  ]
+ },
+ "c8678": {
+  "club": "Bournemouth",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "black"
+  ]
+ },
+ "c8667": {
+  "club": "Hull",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "amber",
+   "black"
+  ]
+ },
+ "c8586": {
+  "club": "Tottenham",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "blue"
+  ]
+ },
+ "c10252": {
+  "club": "Aston Villa",
+  "secondary": "#6CABDD",
+  "from": "wikidata",
+  "official": [
+   "bordeaux",
+   "sky blue"
+  ]
+ },
+ "c10261": {
+  "club": "Newcastle",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ]
+ },
+ "c8668": {
+  "club": "Everton",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "royal blue"
+  ]
+ },
+ "c8669": {
+  "club": "Coventry",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": [
+   "sky blue"
+  ]
+ },
+ "c10203": {
+  "club": "Nottm Forest",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c9879": {
+  "club": "Fulham",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ]
+ },
+ "c9902": {
+  "club": "Ipswich",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ]
+ },
+ "c8472": {
+  "club": "Sunderland",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white",
+   "black"
+  ]
+ },
+ "c10260": {
+  "club": "Man United",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white",
+   "black"
+  ]
+ },
+ "c9826": {
+  "club": "Crystal Palace",
+  "secondary": "#D7141A",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "blue"
+  ]
+ },
+ "c8634": {
+  "club": "Barcelona",
+  "secondary": "#1F4FA3",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "red"
+  ]
+ },
+ "c8633": {
+  "club": "Real Madrid",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "purple"
+  ]
+ },
+ "c9906": {
+  "club": "Atlético Madrid",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white",
+   "blue"
+  ]
+ },
+ "c8603": {
+  "club": "Real Betis",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8302": {
+  "club": "Sevilla",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c8315": {
+  "club": "Athletic Club",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c8560": {
+  "club": "Real Sociedad",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ]
+ },
+ "c10205": {
+  "club": "Villarreal",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": [
+   "yellow"
+  ]
+ },
+ "c9866": {
+  "club": "Deportivo Alavés",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8696": {
+  "club": "Racing Santander",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "green"
+  ]
+ },
+ "c8371": {
+  "club": "Osasuna",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9783": {
+  "club": "Deportivo A Coruña",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8370": {
+  "club": "Rayo Vallecano",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8558": {
+  "club": "Espanyol",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ]
+ },
+ "c10267": {
+  "club": "Valencia",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black",
+   "orange"
+  ]
+ },
+ "c9910": {
+  "club": "Celta Vigo",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": []
+ },
+ "c8305": {
+  "club": "Getafe",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ]
+ },
+ "c8581": {
+  "club": "Levante",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10268": {
+  "club": "Elche",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "green"
+  ]
+ },
+ "c9864": {
+  "club": "Málaga",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "sky blue",
+   "white"
+  ]
+ },
+ "c9789": {
+  "club": "Dortmund",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": [
+   "yellow"
+  ]
+ },
+ "c9823": {
+  "club": "Bayern München",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8178": {
+  "club": "Leverkusen",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8358": {
+  "club": "Freiburg",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c178475": {
+  "club": "RB Leipzig",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8697": {
+  "club": "Werder Bremen",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9810": {
+  "club": "Frankfurt",
+  "secondary": "#D7141A",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "black",
+   "white"
+  ]
+ },
+ "c8406": {
+  "club": "Augsburg",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9905": {
+  "club": "Mainz",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c8232": {
+  "club": "Elversberg",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black",
+   "gold"
+  ]
+ },
+ "c9790": {
+  "club": "Hamburger SV",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "black",
+   "white"
+  ]
+ },
+ "c10269": {
+  "club": "VfB Stuttgart",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "red"
+  ]
+ },
+ "c8722": {
+  "club": "Köln",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c8460": {
+  "club": "Paderborn",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "black"
+  ]
+ },
+ "c8226": {
+  "club": "Hoffenheim",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10189": {
+  "club": "Schalke 04",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ]
+ },
+ "c8149": {
+  "club": "Union Berlin",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c9788": {
+  "club": "M'gladbach",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8543": {
+  "club": "Lazio",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "sky blue",
+   "white",
+   "navy blue"
+  ]
+ },
+ "c8686": {
+  "club": "Roma",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "red"
+  ]
+ },
+ "c8636": {
+  "club": "Inter",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "black"
+  ]
+ },
+ "c8564": {
+  "club": "Milan",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "black",
+   "white"
+  ]
+ },
+ "c10171": {
+  "club": "Como",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9891": {
+  "club": "Frosinone",
+  "secondary": "#1F4FA3",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "blue"
+  ]
+ },
+ "c9885": {
+  "club": "Juventus",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black",
+   "pink"
+  ]
+ },
+ "c9857": {
+  "club": "Bologna",
+  "secondary": "#D7141A",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "blue",
+   "grey"
+  ]
+ },
+ "c9875": {
+  "club": "Napoli",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "sky blue",
+   "white"
+  ]
+ },
+ "c8524": {
+  "club": "Atalanta",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10233": {
+  "club": "Genoa",
+  "secondary": "#1F4FA3",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "blue"
+  ]
+ },
+ "c8529": {
+  "club": "Cagliari",
+  "secondary": "#1F4FA3",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "blue"
+  ]
+ },
+ "c9804": {
+  "club": "Torino",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c6504": {
+  "club": "Monza",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c9888": {
+  "club": "Lecce",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "yellow",
+   "navy blue"
+  ]
+ },
+ "c8535": {
+  "club": "Fiorentina",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "purple",
+   "white"
+  ]
+ },
+ "c7881": {
+  "club": "Venezia",
+  "secondary": "#F47A20",
+  "from": "wikidata",
+  "official": [
+   "orange",
+   "black",
+   "green"
+  ]
+ },
+ "c7943": {
+  "club": "Sassuolo",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "green",
+   "black"
+  ]
+ },
+ "c8600": {
+  "club": "Udinese",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10167": {
+  "club": "Parma",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9847": {
+  "club": "PSG",
+  "secondary": "#D7141A",
+  "from": "wikidata",
+  "official": [
+   "navy blue",
+   "red",
+   "white"
+  ]
+ },
+ "c8592": {
+  "club": "Marseille",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "sky blue"
+  ]
+ },
+ "c6379": {
+  "club": "Paris FC",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9748": {
+  "club": "Lyon",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "blue",
+   "red"
+  ]
+ },
+ "c9829": {
+  "club": "Monaco",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c8639": {
+  "club": "Lille",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8521": {
+  "club": "Brest",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9831": {
+  "club": "Nice",
+  "secondary": "#D7141A",
+  "from": "wikidata",
+  "official": [
+   "red"
+  ]
+ },
+ "c9851": {
+  "club": "Rennes",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8689": {
+  "club": "Lorient",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "black",
+   "orange"
+  ]
+ },
+ "c8588": {
+  "club": "Lens",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": []
+ },
+ "c9941": {
+  "club": "Toulouse",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "violet"
+  ]
+ },
+ "c8682": {
+  "club": "Le Mans",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9848": {
+  "club": "Strasbourg",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8583": {
+  "club": "Auxerre",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10242": {
+  "club": "Troyes",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8121": {
+  "club": "Angers",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "black",
+   "white",
+   "gold"
+  ]
+ },
+ "c9746": {
+  "club": "Le Havre",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": [
+   "sky blue",
+   "navy blue"
+  ]
+ },
+ "c8602": {
+  "club": "Wolves",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "gold",
+   "black"
+  ]
+ },
+ "c8549": {
+  "club": "Middlesbrough",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "red"
+  ]
+ },
+ "c8659": {
+  "club": "West Brom",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "blue"
+  ]
+ },
+ "c10194": {
+  "club": "Stoke",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c8658": {
+  "club": "Birmingham",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ]
+ },
+ "c10003": {
+  "club": "Swansea",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ]
+ },
+ "c8466": {
+  "club": "Southampton",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c8657": {
+  "club": "Sheff Utd",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c10172": {
+  "club": "QPR",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "blue"
+  ]
+ },
+ "c9841": {
+  "club": "Wrexham",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white",
+   "green"
+  ]
+ },
+ "c8462": {
+  "club": "Portsmouth",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white",
+   "red"
+  ]
+ },
+ "c8655": {
+  "club": "Blackburn",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white",
+   "red"
+  ]
+ },
+ "c8654": {
+  "club": "West Ham",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "bordeaux"
+  ]
+ },
+ "c9850": {
+  "club": "Norwich",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "green"
+  ]
+ },
+ "c8559": {
+  "club": "Bolton",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "red",
+   "blue"
+  ]
+ },
+ "c8451": {
+  "club": "Charlton",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c10004": {
+  "club": "Millwall",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "navy blue",
+   "white"
+  ]
+ },
+ "c8344": {
+  "club": "Cardiff",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "blue"
+  ]
+ },
+ "c8430": {
+  "club": "Lincoln",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8427": {
+  "club": "Bristol City",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white",
+   "black"
+  ]
+ },
+ "c9817": {
+  "club": "Watford",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "black",
+   "red"
+  ]
+ },
+ "c8191": {
+  "club": "Burnley",
+  "secondary": "#1F4FA3",
+  "from": "wikidata",
+  "official": [
+   "bordeaux",
+   "blue"
+  ]
+ },
+ "c10170": {
+  "club": "Derby",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ]
+ },
+ "c8411": {
+  "club": "Preston",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white"
+  ]
+ },
+ "c10279": {
+  "club": "Castellón",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "black",
+   "white"
+  ]
+ },
+ "c9865": {
+  "club": "Almería",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c7878": {
+  "club": "Granada",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c7732": {
+  "club": "Girona",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c7876": {
+  "club": "Burgos CF",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c7869": {
+  "club": "Córdoba",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8661": {
+  "club": "Mallorca",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "black"
+  ]
+ },
+ "c8372": {
+  "club": "Eibar",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8306": {
+  "club": "Las Palmas",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": []
+ },
+ "c9869": {
+  "club": "Sporting Gijón",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c9867": {
+  "club": "Tenerife",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10281": {
+  "club": "Real Valladolid",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "purple"
+  ]
+ },
+ "c8670": {
+  "club": "Real Oviedo",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "blue"
+  ]
+ },
+ "c4033": {
+  "club": "Sabadell",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8288": {
+  "club": "Eldense",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c7854": {
+  "club": "Leganés",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8393": {
+  "club": "Albacete",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c494050": {
+  "club": "FC Andorra",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "red",
+   "blue"
+  ]
+ },
+ "c161744": {
+  "club": "Real Sociedad B",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c161743": {
+  "club": "Celta Fortuna",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": []
+ },
+ "c8385": {
+  "club": "Cádiz",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c357259": {
+  "club": "AD Ceuta FC",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8177": {
+  "club": "Hertha BSC",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8188": {
+  "club": "Magdeburg",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "blue"
+  ]
+ },
+ "c8350": {
+  "club": "Kaiserslautern",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c8165": {
+  "club": "1. FC Nürnberg",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "maroon",
+   "black",
+   "white"
+  ]
+ },
+ "c8721": {
+  "club": "Wolfsburg",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "green"
+  ]
+ },
+ "c9911": {
+  "club": "Bochum",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "navy blue",
+   "white"
+  ]
+ },
+ "c9912": {
+  "club": "Arminia Bielefeld",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c94937": {
+  "club": "FC Heidenheim",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9904": {
+  "club": "Hannover 96",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8152": {
+  "club": "St. Pauli",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8480": {
+  "club": "Dynamo Dresden",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": []
+ },
+ "c9776": {
+  "club": "Eintracht Braunschweig",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8262": {
+  "club": "Darmstadt",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8150": {
+  "club": "Holstein Kiel",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8398": {
+  "club": "Energie Cottbus",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8357": {
+  "club": "Greuther Fürth",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9775": {
+  "club": "VfL Osnabrück",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8295": {
+  "club": "Karlsruher SC",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8540": {
+  "club": "Palermo",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "pink",
+   "black"
+  ]
+ },
+ "c9887": {
+  "club": "Modena",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": []
+ },
+ "c9889": {
+  "club": "Mantova",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8522": {
+  "club": "Ascoli",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "black",
+   "white",
+   "red"
+  ]
+ },
+ "c6488": {
+  "club": "Carrarese",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c6722": {
+  "club": "Avellino",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c6479": {
+  "club": "Pisa",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "black"
+  ]
+ },
+ "c6266": {
+  "club": "Benevento",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "yellow",
+   "black"
+  ]
+ },
+ "c584022": {
+  "club": "Cesena",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ]
+ },
+ "c189475": {
+  "club": "Südtirol",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9876": {
+  "club": "Hellas Verona",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "yellow"
+  ]
+ },
+ "c7801": {
+  "club": "Cremonese",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9882": {
+  "club": "Sampdoria",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white",
+   "red",
+   "black"
+  ]
+ },
+ "c10168": {
+  "club": "Catanzaro",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9849": {
+  "club": "Arezzo",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "maroon",
+   "black"
+  ]
+ },
+ "c583944": {
+  "club": "Padova",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c6106": {
+  "club": "Juve Stabia",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "black"
+  ]
+ },
+ "c208932": {
+  "club": "Virtus Entella",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "sky blue",
+   "white",
+   "black"
+  ]
+ },
+ "c9877": {
+  "club": "Vicenza",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8534": {
+  "club": "Empoli",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ]
+ },
+ "c9853": {
+  "club": "Saint-Étienne",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "green",
+   "white"
+  ]
+ },
+ "c8481": {
+  "club": "Nancy",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white"
+  ]
+ },
+ "c10249": {
+  "club": "Montpellier",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "blue"
+  ]
+ },
+ "c9837": {
+  "club": "Reims",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8550": {
+  "club": "Metz",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "maroon",
+   "white"
+  ]
+ },
+ "c47214": {
+  "club": "Dunkerque",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c6355": {
+  "club": "Pau",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c293352": {
+  "club": "Annecy FC",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c6390": {
+  "club": "Red Star",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9836": {
+  "club": "Dijon",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9747": {
+  "club": "Guingamp",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "red"
+  ]
+ },
+ "c4170": {
+  "club": "Boulogne",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9830": {
+  "club": "Nantes",
+  "secondary": "#00843D",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "green"
+  ]
+ },
+ "c4120": {
+  "club": "Rodez",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "yellow"
+  ]
+ },
+ "c7853": {
+  "club": "Laval",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9874": {
+  "club": "Sochaux",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8311": {
+  "club": "Clermont Foot",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9855": {
+  "club": "Grenoble",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "blue"
+  ]
+ },
+ "c8640": {
+  "club": "PSV Eindhoven",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8593": {
+  "club": "Ajax",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8611": {
+  "club": "FC Twente",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10228": {
+  "club": "SC Heerenveen",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10229": {
+  "club": "AZ Alkmaar",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10235": {
+  "club": "Feyenoord",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white",
+   "black"
+  ]
+ },
+ "c6422": {
+  "club": "Fortuna Sittard",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c6433": {
+  "club": "Go Ahead Eagles",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c7788": {
+  "club": "Cambuur",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10218": {
+  "club": "Excelsior",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8674": {
+  "club": "FC Groningen",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8464": {
+  "club": "NEC Nijmegen",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c6413": {
+  "club": "PEC Zwolle",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "blue"
+  ]
+ },
+ "c9908": {
+  "club": "FC Utrecht",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8614": {
+  "club": "Sparta Rotterdam",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c6414": {
+  "club": "Telstar",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10217": {
+  "club": "ADO Den Haag",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8525": {
+  "club": "Willem II",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9773": {
+  "club": "FC Porto",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ]
+ },
+ "c9772": {
+  "club": "Benfica",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c9768": {
+  "club": "Sporting CP",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "green",
+   "white"
+  ]
+ },
+ "c1567": {
+  "club": "Santa Clara",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c158085": {
+  "club": "Arouca",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": [
+   "yellow"
+  ]
+ },
+ "c9764": {
+  "club": "Gil Vicente",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10264": {
+  "club": "Braga",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "red"
+  ]
+ },
+ "c1786": {
+  "club": "Académico Viseu",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9780": {
+  "club": "Alverca",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c1634": {
+  "club": "Famalicão",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8348": {
+  "club": "Moreirense",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c1074320": {
+  "club": "Estrela da Amadora",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10214": {
+  "club": "Nacional",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c7844": {
+  "club": "Vitória de Guimarães",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ]
+ },
+ "c212821": {
+  "club": "Casa Pia AC",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c7841": {
+  "club": "Rio Ave",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10212": {
+  "club": "Marítimo",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c7842": {
+  "club": "Estoril",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "blue"
+  ]
+ },
+ "c8637": {
+  "club": "Galatasaray",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "red"
+  ]
+ },
+ "c9752": {
+  "club": "Trabzonspor",
+  "secondary": "#6CABDD",
+  "from": "wikidata",
+  "official": [
+   "maroon",
+   "sky blue"
+  ]
+ },
+ "c96498": {
+  "club": "Amed Sportif",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c10188": {
+  "club": "Beşiktaş",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ]
+ },
+ "c8695": {
+  "club": "Fenerbahçe",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "navy blue"
+  ]
+ },
+ "c1933": {
+  "club": "Başakşehir",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "orange"
+  ]
+ },
+ "c4685": {
+  "club": "Kasımpaşa",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c1569": {
+  "club": "Kocaelispor",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c2166": {
+  "club": "Rizespor",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c1925": {
+  "club": "Göztepe",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c357274": {
+  "club": "Çorum FK",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c7800": {
+  "club": "Gençlerbirliği",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c281467": {
+  "club": "Erzurumspor FK",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8622": {
+  "club": "Konyaspor",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c4678": {
+  "club": "Alanyaspor",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9750": {
+  "club": "Samsunspor",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white",
+   "black"
+  ]
+ },
+ "c4081": {
+  "club": "Gaziantep FK",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c4681": {
+  "club": "Eyüpspor",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": []
+ },
+ "c7978": {
+  "club": "Union St.Gilloise",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": []
+ },
+ "c8342": {
+  "club": "Club Brugge",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "black"
+  ]
+ },
+ "c9986": {
+  "club": "Sporting Charleroi",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ]
+ },
+ "c9991": {
+  "club": "Gent",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [
+   "azure"
+  ]
+ },
+ "c8635": {
+  "club": "Anderlecht",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "mauve"
+  ]
+ },
+ "c9985": {
+  "club": "Standard Liège",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c9987": {
+  "club": "Genk",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ]
+ },
+ "c6702": {
+  "club": "Lommel",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c1773": {
+  "club": "OH Leuven",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c9984": {
+  "club": "Cercle Brugge",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "green",
+   "black"
+  ]
+ },
+ "c10000": {
+  "club": "Zulte Waregem",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "red"
+  ]
+ },
+ "c10001": {
+  "club": "Westerlo",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "blue"
+  ]
+ },
+ "c8475": {
+  "club": "SK Beveren",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "blue",
+   "red"
+  ]
+ },
+ "c9997": {
+  "club": "St.Truiden",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "blue"
+  ]
+ },
+ "c9988": {
+  "club": "Royal Antwerp",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ },
+ "c8203": {
+  "club": "KV Mechelen",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c1218969": {
+  "club": "RAAL La Louvière",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": []
+ },
+ "c8571": {
+  "club": "Kortrijk",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ]
+ }
+}
