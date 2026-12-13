@@ -27,6 +27,7 @@ import { useGame, useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty } from "../components/bits";
 import { colourDistance, hexRgb, kits, matchWash } from "../lib/theme";
 import { FullTime } from "../components/FullTime";
+import { KickIntro } from "../components/KickIntro";
 import { GoalList, isGoal } from "../components/GoalList";
 import { whistle } from "../lib/sound";
 import { SubPlanner } from "../components/SubPlanner";
@@ -94,6 +95,7 @@ export function LiveMatchScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
   const [fullTimeShown, setFullTimeShown] = useState(false);
+  const [intro, setIntro] = useState(true); // the kick at the screen, before the match
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const finishRef = useRef<(() => Promise<void>) | null>(null);
   const dots = useRef(new Map<string, Dot>());
@@ -333,6 +335,7 @@ export function LiveMatchScreen() {
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+      {intro && userSide && <KickIntro club={world.clubs[world.meta.userClubId]} shirt={colours[userSide]} onDone={() => setIntro(false)} />}
       {fullTimeShown && <FullTime home={home} away={away} homeGoals={s.home.goals} awayGoals={s.away.goals} />}
       <div className="grid gap-3 content-start">
         {/* Scoreboard: stays in view under the top bar while the page scrolls */}

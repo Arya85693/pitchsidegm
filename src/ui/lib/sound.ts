@@ -153,3 +153,59 @@ export function roar(seconds = 3.5): void {
   src.start(t0);
   src.stop(t0 + seconds + 0.05);
 }
+
+/** A boot striking the ball: a low thump with a sharp click. */
+export function kick(): void {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime + 0.01;
+  const thump = c.createOscillator();
+  thump.frequency.setValueAtTime(150, t);
+  thump.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.7, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+  thump.connect(g).connect(c.destination);
+  thump.start(t);
+  thump.stop(t + 0.2);
+  const click = c.createBufferSource();
+  click.buffer = noiseBuffer(c);
+  const hp = c.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 2500;
+  const cg = c.createGain();
+  cg.gain.setValueAtTime(0.35, t);
+  cg.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+  click.connect(hp).connect(cg).connect(c.destination);
+  click.start(t, 0, 0.05);
+}
+
+/** The ball rushing past: a noise sweep rising over `seconds`, ending in a thud. */
+export function whoosh(seconds = 0.55): void {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime + 0.01;
+  const src = c.createBufferSource();
+  src.buffer = noiseBuffer(c);
+  const band = c.createBiquadFilter();
+  band.type = "bandpass";
+  band.Q.value = 1.4;
+  band.frequency.setValueAtTime(300, t);
+  band.frequency.exponentialRampToValueAtTime(2400, t + seconds);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.exponentialRampToValueAtTime(0.5, t + seconds);
+  g.gain.exponentialRampToValueAtTime(0.001, t + seconds + 0.08);
+  src.connect(band).connect(g).connect(c.destination);
+  src.start(t, 0, seconds + 0.1);
+  const hit = c.createOscillator();
+  hit.frequency.setValueAtTime(90, t + seconds);
+  hit.frequency.exponentialRampToValueAtTime(35, t + seconds + 0.25);
+  const hg = c.createGain();
+  hg.gain.setValueAtTime(0.001, t);
+  hg.gain.setValueAtTime(0.9, t + seconds);
+  hg.gain.exponentialRampToValueAtTime(0.001, t + seconds + 0.3);
+  hit.connect(hg).connect(c.destination);
+  hit.start(t + seconds);
+  hit.stop(t + seconds + 0.32);
+}
