@@ -1,1370 +1,2254 @@
 {
  "c9825": {
   "club": "Arsenal",
+  "wikipedia": "Arsenal F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#EE0107",
+   "#023474",
+   "#FFFFFF"
   ]
  },
  "c8456": {
   "club": "Man City",
+  "wikipedia": "Manchester City F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "sky blue",
    "white"
+  ],
+  "navbox": [
+   "#6CADDE",
+   "#001B40",
+   "#001B40"
   ]
  },
  "c8650": {
   "club": "Liverpool",
+  "wikipedia": "Liverpool F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#D10A11",
+   "#D10A11",
+   "#FFFFFF"
   ]
  },
  "c10204": {
   "club": "Brighton",
+  "wikipedia": "Brighton & Hove Albion F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "blue",
    "white"
+  ],
+  "navbox": [
+   "#0054A6",
+   "#000000",
+   "#FFFFFF"
   ]
  },
  "c8463": {
   "club": "Leeds",
+  "wikipedia": "Leeds United F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "yellow",
    "blue"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#FFDF00",
+   "#0047AB"
   ]
  },
  "c9937": {
   "club": "Brentford",
+  "wikipedia": "Brentford F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#E00000",
+   "#000000",
+   "#FFFFFF"
   ]
  },
  "c8455": {
   "club": "Chelsea",
+  "wikipedia": "Chelsea F.C.",
   "secondary": "#FFFFFF",
-  "from": "contrast",
+  "from": "navbox",
   "official": [
    "royal blue"
+  ],
+  "navbox": [
+   "#001489",
+   "#FFFFFF"
   ]
  },
  "c8678": {
   "club": "Bournemouth",
+  "wikipedia": "AFC Bournemouth",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "red",
    "black"
+  ],
+  "navbox": [
+   "#E20E0E",
+   "#FFFFFF"
   ]
  },
  "c8667": {
   "club": "Hull",
+  "wikipedia": "Hull City A.F.C.",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "amber",
    "black"
+  ],
+  "navbox": [
+   "#FFAF00",
+   "#000000",
+   "#000000"
   ]
  },
  "c8586": {
   "club": "Tottenham",
+  "wikipedia": "Tottenham Hotspur F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "blue"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#001C58",
+   "#001C58"
   ]
  },
  "c10252": {
   "club": "Aston Villa",
+  "wikipedia": "Aston Villa F.C.",
   "secondary": "#6CABDD",
   "from": "wikidata",
   "official": [
    "bordeaux",
    "sky blue"
+  ],
+  "navbox": [
+   "#771F48",
+   "#FFDF00",
+   "#94BEE5"
   ]
  },
  "c10261": {
   "club": "Newcastle",
+  "wikipedia": "Newcastle United F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "black"
+  ],
+  "navbox": [
+   "#111111",
+   "#FFFFFF"
   ]
  },
  "c8668": {
   "club": "Everton",
+  "wikipedia": "Everton F.C.",
   "secondary": "#FFFFFF",
-  "from": "contrast",
+  "from": "navbox",
   "official": [
    "royal blue"
+  ],
+  "navbox": [
+   "#014593",
+   "#FFFFFF"
   ]
  },
  "c8669": {
   "club": "Coventry",
+  "wikipedia": "Coventry City F.C.",
   "secondary": "#111111",
   "from": "contrast",
   "official": [
    "sky blue"
+  ],
+  "navbox": [
+   "#AAD0FF",
+   "#000080"
   ]
  },
  "c10203": {
   "club": "Nottm Forest",
+  "wikipedia": "Nottingham Forest F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#DD0000",
+   "#FFFFFF"
   ]
  },
  "c9879": {
   "club": "Fulham",
+  "wikipedia": "Fulham F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "black"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#111111",
+   "#111111"
   ]
  },
  "c9902": {
   "club": "Ipswich",
+  "wikipedia": "Ipswich Town F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "blue",
    "white"
+  ],
+  "navbox": [
+   "#0000FF",
+   "#FFFFFF"
   ]
  },
  "c8472": {
   "club": "Sunderland",
+  "wikipedia": "Sunderland A.F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white",
    "black"
+  ],
+  "navbox": [
+   "#DD0000",
+   "#FFFFFF"
   ]
  },
  "c10260": {
   "club": "Man United",
+  "wikipedia": "Manchester United F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white",
    "black"
+  ],
+  "navbox": [
+   "#DA020E",
+   "#000000",
+   "#FFFFFF"
   ]
  },
  "c9826": {
   "club": "Crystal Palace",
+  "wikipedia": "Crystal Palace F.C.",
   "secondary": "#D7141A",
   "from": "wikidata",
   "official": [
    "red",
    "blue"
+  ],
+  "navbox": [
+   "#4267DC",
+   "#C7313C",
+   "#FFF000"
   ]
  },
  "c8634": {
   "club": "Barcelona",
+  "wikipedia": "FC Barcelona",
   "secondary": "#1F4FA3",
   "from": "wikidata",
   "official": [
    "blue",
    "red"
+  ],
+  "navbox": [
+   "#26559B",
+   "#C32148"
   ]
  },
  "c8633": {
   "club": "Real Madrid",
+  "wikipedia": "Real Madrid CF",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "purple"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#111111",
+   "#111111"
   ]
  },
  "c9906": {
   "club": "Atlético Madrid",
+  "wikipedia": "Atlético Madrid",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white",
    "blue"
+  ],
+  "navbox": [
+   "#CD3333",
+   "#2D315F",
+   "#FFFFFF"
   ]
  },
  "c8603": {
   "club": "Real Betis",
+  "wikipedia": "Real Betis",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c8302": {
   "club": "Sevilla",
+  "wikipedia": "Sevilla FC",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#DF0101",
+   "#DF0101"
   ]
  },
  "c8315": {
   "club": "Athletic Club",
+  "wikipedia": "Athletic Bilbao",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#DD0000",
+   "#FFFFFF"
   ]
  },
  "c8560": {
   "club": "Real Sociedad",
+  "wikipedia": "Real Sociedad",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "blue",
    "white"
+  ],
+  "navbox": [
+   "#0000AA",
+   "#FFFFFF"
   ]
  },
  "c10205": {
   "club": "Villarreal",
-  "secondary": "#111111",
-  "from": "contrast",
+  "wikipedia": "Villarreal CF",
+  "secondary": "#084B8A",
+  "from": "navbox",
   "official": [
    "yellow"
+  ],
+  "navbox": [
+   "#FDD000",
+   "#084B8A"
   ]
  },
  "c9866": {
   "club": "Deportivo Alavés",
+  "wikipedia": "Deportivo Alavés",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#1F4FA3",
+   "#111111",
+   "#FFFFFF"
+  ]
  },
  "c8696": {
   "club": "Racing Santander",
+  "wikipedia": "Racing de Santander",
   "secondary": "#FFFFFF",
-  "from": "contrast",
+  "from": "navbox",
   "official": [
    "green"
+  ],
+  "navbox": [
+   "#00843D",
+   "#FFFFFF"
   ]
  },
  "c8371": {
   "club": "Osasuna",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "CA Osasuna",
+  "secondary": "#0A346F",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#D91A21",
+   "#0A346F",
+   "#FFFFFF"
+  ]
  },
  "c9783": {
   "club": "Deportivo A Coruña",
+  "wikipedia": "Deportivo de A Coruña",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#094CA1",
+   "#FFFFFF"
+  ]
  },
  "c8370": {
   "club": "Rayo Vallecano",
+  "wikipedia": "Rayo Vallecano",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#E00000",
+   "#E00000"
+  ]
  },
  "c8558": {
   "club": "Espanyol",
+  "wikipedia": "RCD Espanyol",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "blue",
    "white"
+  ],
+  "navbox": [
+   "#4169E1",
+   "#FFFFFF"
   ]
  },
  "c10267": {
   "club": "Valencia",
+  "wikipedia": "Valencia CF",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "black",
    "orange"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#E86100"
   ]
  },
  "c9910": {
   "club": "Celta Vigo",
+  "wikipedia": "RC Celta de Vigo",
   "secondary": "#111111",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": [
+   "#AAD0FF",
+   "#13294B"
+  ]
  },
  "c8305": {
   "club": "Getafe",
+  "wikipedia": "Getafe CF",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "blue",
    "white"
+  ],
+  "navbox": [
+   "#12559D",
+   "#CFD0D1",
+   "#F1F5FA"
   ]
  },
  "c8581": {
   "club": "Levante",
+  "wikipedia": "Levante UD",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#005CA5",
+   "#FFFFFF"
+  ]
  },
  "c10268": {
   "club": "Elche",
+  "wikipedia": "Elche CF",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "green"
+  ],
+  "navbox": [
+   "#008000"
   ]
  },
  "c9864": {
   "club": "Málaga",
+  "wikipedia": "Málaga CF",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "sky blue",
    "white"
+  ],
+  "navbox": [
+   "#FFFFFF"
   ]
  },
  "c9789": {
   "club": "Dortmund",
-  "secondary": "#111111",
-  "from": "contrast",
+  "wikipedia": "Borussia Dortmund",
+  "secondary": "#000000",
+  "from": "navbox",
   "official": [
    "yellow"
+  ],
+  "navbox": [
+   "#FDE100",
+   "#000000"
   ]
  },
  "c9823": {
   "club": "Bayern München",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "FC Bayern Munich",
+  "secondary": "#0000FF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#DD0000",
+   "#0000FF",
+   "#FFFFFF"
+  ]
  },
  "c8178": {
   "club": "Leverkusen",
+  "wikipedia": "Bayer 04 Leverkusen",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
  },
  "c8358": {
   "club": "Freiburg",
+  "wikipedia": "SC Freiburg",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
  },
  "c178475": {
   "club": "RB Leipzig",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "RB Leipzig",
+  "secondary": "#FFCC33",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#FFCC33",
+   "#E32636"
+  ]
  },
  "c8697": {
   "club": "Werder Bremen",
+  "wikipedia": "SV Werder Bremen",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#348153",
+   "#FFFFFF"
+  ]
  },
  "c9810": {
   "club": "Frankfurt",
+  "wikipedia": "Eintracht Frankfurt",
   "secondary": "#D7141A",
   "from": "wikidata",
   "official": [
    "red",
    "black",
    "white"
+  ],
+  "navbox": [
+   "#000000",
+   "#FFFFFF"
   ]
  },
  "c8406": {
   "club": "Augsburg",
+  "wikipedia": "FC Augsburg",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
  },
  "c9905": {
   "club": "Mainz",
+  "wikipedia": "1. FSV Mainz 05",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#DD0000",
+   "#FFFFFF"
   ]
  },
  "c8232": {
   "club": "Elversberg",
+  "wikipedia": "SV Elversberg",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "black",
    "gold"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#000000",
+   "#000000"
   ]
  },
  "c9790": {
   "club": "Hamburger SV",
+  "wikipedia": "Hamburger SV",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "blue",
    "black",
    "white"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#FF0000",
+   "#000066"
   ]
  },
  "c10269": {
   "club": "VfB Stuttgart",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
+  "wikipedia": "VfB Stuttgart",
+  "secondary": "#F2F3F4",
+  "from": "navbox",
   "official": [
    "red"
+  ],
+  "navbox": [
+   "#F2F3F4",
+   "#E00000",
+   "#E00000"
   ]
  },
  "c8722": {
   "club": "Köln",
+  "wikipedia": "1. FC Köln",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
   ]
  },
  "c8460": {
   "club": "Paderborn",
+  "wikipedia": "SC Paderborn 07",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "blue",
    "black"
+  ],
+  "navbox": [
+   "#0000FF",
+   "#FFFFFF"
   ]
  },
  "c8226": {
   "club": "Hoffenheim",
+  "wikipedia": "TSG 1899 Hoffenheim",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#0000FF",
+   "#FFFFFF"
+  ]
  },
  "c10189": {
   "club": "Schalke 04",
+  "wikipedia": "FC Schalke 04",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "blue",
    "white"
+  ],
+  "navbox": [
+   "#004B9C",
+   "#FFFFFF"
   ]
  },
  "c8149": {
   "club": "Union Berlin",
+  "wikipedia": "1. FC Union Berlin",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
   ]
  },
  "c9788": {
   "club": "M'gladbach",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Borussia Mönchengladbach",
+  "secondary": "#000000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#000000",
+   "#00843D"
+  ]
  },
  "c8543": {
   "club": "Lazio",
+  "wikipedia": "SS Lazio",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "sky blue",
    "white",
    "navy blue"
+  ],
+  "navbox": [
+   "#86D9F8",
+   "#003976",
+   "#111111"
   ]
  },
  "c8686": {
   "club": "Roma",
+  "wikipedia": "AS Roma",
   "secondary": "#FDD000",
   "from": "wikidata",
   "official": [
    "yellow",
    "red"
+  ],
+  "navbox": [
+   "#990A2C",
+   "#FBB900",
+   "#FBB900"
   ]
  },
  "c8636": {
   "club": "Inter",
+  "wikipedia": "Inter Milan",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "blue",
    "black"
+  ],
+  "navbox": [
+   "#011EA0",
+   "#111111",
+   "#FFFFFF"
   ]
  },
  "c8564": {
   "club": "Milan",
+  "wikipedia": "AC Milan",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "red",
    "black",
    "white"
+  ],
+  "navbox": [
+   "#C90C0F",
+   "#FFFFFF",
+   "#FFFFFF"
   ]
  },
  "c10171": {
   "club": "Como",
+  "wikipedia": "Como 1907",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#1D48A1",
+   "#FFFFFF"
+  ]
  },
  "c9891": {
   "club": "Frosinone",
+  "wikipedia": "Frosinone Calcio",
   "secondary": "#1F4FA3",
   "from": "wikidata",
   "official": [
    "yellow",
    "blue"
-  ]
+  ],
+  "navbox": []
  },
  "c9885": {
   "club": "Juventus",
+  "wikipedia": "Juventus FC",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "black",
    "pink"
+  ],
+  "navbox": [
+   "#000000",
+   "#C9A227",
+   "#FFFFFF"
   ]
  },
  "c9857": {
   "club": "Bologna",
+  "wikipedia": "Bologna FC 1909",
   "secondary": "#D7141A",
   "from": "wikidata",
   "official": [
    "red",
    "blue",
    "grey"
+  ],
+  "navbox": [
+   "#000080",
+   "#D7141A",
+   "#FFFFFF"
   ]
  },
  "c9875": {
   "club": "Napoli",
+  "wikipedia": "SSC Napoli",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "sky blue",
    "white"
+  ],
+  "navbox": [
+   "#1E8EC9",
+   "#FFFFFF",
+   "#FFFFFF"
   ]
  },
  "c8524": {
   "club": "Atalanta",
+  "wikipedia": "Atalanta BC",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#006FC0",
+   "#FFFFFF"
+  ]
  },
  "c10233": {
   "club": "Genoa",
+  "wikipedia": "Genoa CFC",
   "secondary": "#1F4FA3",
   "from": "wikidata",
   "official": [
    "red",
    "blue"
+  ],
+  "navbox": [
+   "#000080",
+   "#FFFFFF"
   ]
  },
  "c8529": {
   "club": "Cagliari",
+  "wikipedia": "Cagliari Calcio",
   "secondary": "#1F4FA3",
   "from": "wikidata",
   "official": [
    "red",
    "blue"
+  ],
+  "navbox": [
+   "#00205B",
+   "#FF2020",
+   "#FFFFFF"
   ]
  },
  "c9804": {
   "club": "Torino",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Torino FC",
+  "secondary": "#C9A227",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#7B1B02",
+   "#C9A227",
+   "#FFFFFF"
+  ]
  },
  "c6504": {
   "club": "Monza",
+  "wikipedia": "AC Monza",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#E4032E",
+   "#111111",
+   "#FFFFFF"
   ]
  },
  "c9888": {
   "club": "Lecce",
+  "wikipedia": "US Lecce",
   "secondary": "#FDD000",
   "from": "wikidata",
   "official": [
    "red",
    "yellow",
    "navy blue"
+  ],
+  "navbox": [
+   "#FDD000",
+   "#132343",
+   "#E50000"
   ]
  },
  "c8535": {
   "club": "Fiorentina",
+  "wikipedia": "ACF Fiorentina",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "purple",
    "white"
+  ],
+  "navbox": [
+   "#420A92",
+   "#B59C7A",
+   "#FFFFFF"
   ]
  },
  "c7881": {
   "club": "Venezia",
+  "wikipedia": "Venezia FC",
   "secondary": "#F47A20",
   "from": "wikidata",
   "official": [
    "orange",
    "black",
    "green"
+  ],
+  "navbox": [
+   "#000000",
+   "#009E60",
+   "#FFAC1C"
   ]
  },
  "c7943": {
   "club": "Sassuolo",
+  "wikipedia": "US Sassuolo Calcio",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "green",
    "black"
+  ],
+  "navbox": [
+   "#08842C",
+   "#111111",
+   "#FFFFFF"
   ]
  },
  "c8600": {
   "club": "Udinese",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Udinese Calcio",
+  "secondary": "#C9A227",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#111111",
+   "#C9A227",
+   "#FFFFFF"
+  ]
  },
  "c10167": {
   "club": "Parma",
+  "wikipedia": "Parma Calcio 1913",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#111111",
+   "#000000"
+  ]
  },
  "c9847": {
   "club": "PSG",
+  "wikipedia": "Paris Saint-Germain FC",
   "secondary": "#D7141A",
   "from": "wikidata",
   "official": [
    "navy blue",
    "red",
    "white"
+  ],
+  "navbox": [
+   "#003665",
+   "#D32A31",
+   "#F5F5F5"
   ]
  },
  "c8592": {
   "club": "Marseille",
+  "wikipedia": "Olympique de Marseille",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "sky blue"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#009DDC",
+   "#009DDC"
   ]
  },
  "c6379": {
   "club": "Paris FC",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Paris FC",
+  "secondary": "#E20E0E",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#1F326F",
+   "#E20E0E",
+   "#FFFFFF"
+  ]
  },
  "c9748": {
   "club": "Lyon",
+  "wikipedia": "Olympique Lyonnais",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "blue",
    "red"
+  ],
+  "navbox": [
+   "#1112AB",
+   "#FFFFFF"
   ]
  },
  "c9829": {
   "club": "Monaco",
+  "wikipedia": "AS Monaco FC",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#E41B22",
+   "#CB9F18",
+   "#FFFFFF"
   ]
  },
  "c8639": {
   "club": "Lille",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Lille OSC",
+  "secondary": "#1A33E5",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E20E0E",
+   "#1A33E5",
+   "#FFFFFF"
+  ]
  },
  "c8521": {
   "club": "Brest",
+  "wikipedia": "Stade Brestois 29",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#E00000",
+   "#E00000"
+  ]
  },
  "c9831": {
   "club": "Nice",
+  "wikipedia": "OGC Nice",
   "secondary": "#D7141A",
   "from": "wikidata",
   "official": [
    "red"
+  ],
+  "navbox": [
+   "#000000",
+   "#C9A227",
+   "#FF0E1F"
   ]
  },
  "c9851": {
   "club": "Rennes",
+  "wikipedia": "Stade Rennais FC",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#000000",
+   "#FFFFFF"
+  ]
  },
  "c8689": {
   "club": "Lorient",
+  "wikipedia": "FC Lorient",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "black",
    "orange"
+  ],
+  "navbox": [
+   "#EA670B",
+   "#000000",
+   "#111111"
   ]
  },
  "c8588": {
   "club": "Lens",
-  "secondary": "#111111",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "RC Lens",
+  "secondary": "#E00000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#111111",
+   "#FDD000"
+  ]
  },
  "c9941": {
   "club": "Toulouse",
+  "wikipedia": "Toulouse FC",
   "secondary": "#FFFFFF",
-  "from": "contrast",
+  "from": "navbox",
   "official": [
    "violet"
+  ],
+  "navbox": [
+   "#56426F",
+   "#A891BA",
+   "#FFFFFF"
   ]
  },
  "c8682": {
   "club": "Le Mans",
+  "wikipedia": "Le Mans FC",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c9848": {
   "club": "Strasbourg",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "RC Strasbourg Alsace",
+  "secondary": "#CC0000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#10A3D4",
+   "#CC0000",
+   "#FFFFFF"
+  ]
  },
  "c8583": {
   "club": "Auxerre",
+  "wikipedia": "AJ Auxerre",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c10242": {
   "club": "Troyes",
+  "wikipedia": "ES Troyes AC",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#0000FF",
+   "#000000",
+   "#FFFFFF"
+  ]
  },
  "c8121": {
   "club": "Angers",
+  "wikipedia": "Angers SCO",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "black",
    "white",
    "gold"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#000000",
+   "#000000"
   ]
  },
  "c9746": {
   "club": "Le Havre",
+  "wikipedia": "Le Havre AC",
   "secondary": "#111111",
   "from": "contrast",
   "official": [
    "sky blue",
    "navy blue"
+  ],
+  "navbox": [
+   "#122E60",
+   "#99BFE6",
+   "#99BFE6"
   ]
  },
  "c8602": {
   "club": "Wolves",
+  "wikipedia": "Wolverhampton Wanderers F.C.",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "gold",
    "black"
+  ],
+  "navbox": [
+   "#FDB913",
+   "#111111",
+   "#111111"
   ]
  },
  "c8549": {
   "club": "Middlesbrough",
+  "wikipedia": "Middlesbrough F.C.",
   "secondary": "#FFFFFF",
-  "from": "contrast",
+  "from": "navbox",
   "official": [
    "red"
+  ],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
   ]
  },
  "c8659": {
   "club": "West Brom",
+  "wikipedia": "West Bromwich Albion F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "blue"
+  ],
+  "navbox": [
+   "#000080",
+   "#FFFFFF"
   ]
  },
  "c10194": {
   "club": "Stoke",
+  "wikipedia": "Stoke City F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
   ]
  },
  "c8658": {
   "club": "Birmingham",
+  "wikipedia": "Birmingham City F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "blue",
    "white"
+  ],
+  "navbox": [
+   "#000099",
+   "#FFFFFF"
   ]
  },
  "c10003": {
   "club": "Swansea",
+  "wikipedia": "Swansea City A.F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "black"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#C9A227",
+   "#111111"
   ]
  },
  "c8466": {
   "club": "Southampton",
+  "wikipedia": "Southampton F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#E00000",
+   "#111111",
+   "#FFFFFF"
   ]
  },
  "c8657": {
   "club": "Sheff Utd",
+  "wikipedia": "Sheffield United F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#DD0000",
+   "#FFFFFF"
   ]
  },
  "c10172": {
   "club": "QPR",
+  "wikipedia": "Queens Park Rangers F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "blue"
+  ],
+  "navbox": [
+   "#0066CC",
+   "#FFFFFF"
   ]
  },
  "c9841": {
   "club": "Wrexham",
+  "wikipedia": "Wrexham A.F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white",
    "green"
+  ],
+  "navbox": [
+   "#E5131C",
+   "#174A3F",
+   "#FFFFFF"
   ]
  },
  "c8462": {
   "club": "Portsmouth",
+  "wikipedia": "Portsmouth F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "blue",
    "white",
    "red"
+  ],
+  "navbox": [
+   "#DCDCDC",
+   "#FFFFFF"
   ]
  },
  "c8655": {
   "club": "Blackburn",
+  "wikipedia": "Blackburn Rovers F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "blue",
    "white",
    "red"
+  ],
+  "navbox": [
+   "#0000FF",
+   "#FFFFFF"
   ]
  },
  "c8654": {
   "club": "West Ham",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
+  "wikipedia": "West Ham United F.C.",
+  "secondary": "#2BAEE5",
+  "from": "navbox",
   "official": [
    "bordeaux"
+  ],
+  "navbox": [
+   "#7C2C3B",
+   "#2BAEE5",
+   "#FFFFFF"
   ]
  },
  "c9850": {
   "club": "Norwich",
+  "wikipedia": "Norwich City F.C.",
   "secondary": "#FDD000",
   "from": "wikidata",
   "official": [
    "yellow",
    "green"
+  ],
+  "navbox": [
+   "#FFF000",
+   "#038C40",
+   "#000000"
   ]
  },
  "c8559": {
   "club": "Bolton",
+  "wikipedia": "Bolton Wanderers F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "red",
    "blue"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#000033",
+   "#CC0000"
   ]
  },
  "c8451": {
   "club": "Charlton",
+  "wikipedia": "Charlton Athletic F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#DD0000",
+   "#FFFFFF"
   ]
  },
  "c10004": {
   "club": "Millwall",
+  "wikipedia": "Millwall F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "navy blue",
    "white"
+  ],
+  "navbox": [
+   "#15317E",
+   "#FFFFFF"
   ]
  },
  "c8344": {
   "club": "Cardiff",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
+  "wikipedia": "Cardiff City F.C.",
+  "secondary": "#FDD000",
+  "from": "navbox",
   "official": [
    "blue"
+  ],
+  "navbox": [
+   "#1F4FA3",
+   "#FDD000",
+   "#FFFFFF"
   ]
  },
  "c8430": {
   "club": "Lincoln",
+  "wikipedia": "Lincoln City F.C.",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
  },
  "c8427": {
   "club": "Bristol City",
+  "wikipedia": "Bristol City F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white",
    "black"
+  ],
+  "navbox": [
+   "#DD0000",
+   "#FFFFFF"
   ]
  },
  "c9817": {
   "club": "Watford",
+  "wikipedia": "Watford F.C.",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "yellow",
    "black",
    "red"
+  ],
+  "navbox": [
+   "#FFFF00",
+   "#FF0000",
+   "#111111"
   ]
  },
  "c8191": {
   "club": "Burnley",
+  "wikipedia": "Burnley F.C.",
   "secondary": "#1F4FA3",
   "from": "wikidata",
   "official": [
    "bordeaux",
    "blue"
+  ],
+  "navbox": [
+   "#970045",
+   "#ADD8E6"
   ]
  },
  "c10170": {
   "club": "Derby",
+  "wikipedia": "Derby County F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "black"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#000000",
+   "#000000"
   ]
  },
  "c8411": {
   "club": "Preston",
+  "wikipedia": "Preston North End F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#000056",
+   "#00005A"
   ]
  },
  "c10279": {
   "club": "Castellón",
+  "wikipedia": "CD Castellón",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "black",
    "white"
+  ],
+  "navbox": [
+   "#111111",
+   "#FFFFFF"
   ]
  },
  "c9865": {
   "club": "Almería",
+  "wikipedia": "UD Almería",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
  },
  "c7878": {
   "club": "Granada",
+  "wikipedia": "Granada CF",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#CA1D20",
+   "#FFFFFF"
+  ]
  },
  "c7732": {
   "club": "Girona",
+  "wikipedia": "Girona FC",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
  },
  "c7876": {
   "club": "Burgos CF",
+  "wikipedia": "Burgos CF",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#111111"
+  ]
  },
  "c7869": {
   "club": "Córdoba",
+  "wikipedia": "Córdoba CF",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#00843D",
+   "#FFFFFF"
+  ]
  },
  "c8661": {
   "club": "Mallorca",
+  "wikipedia": "RCD Mallorca",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "red",
    "black"
+  ],
+  "navbox": [
+   "#D7141A",
+   "#111111",
+   "#111111"
   ]
  },
  "c8372": {
   "club": "Eibar",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "SD Eibar",
+  "secondary": "#800000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#094CA1",
+   "#800000",
+   "#FFFFFF"
+  ]
  },
  "c8306": {
   "club": "Las Palmas",
-  "secondary": "#111111",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "UD Las Palmas",
+  "secondary": "#0000CD",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFF00",
+   "#0000CD",
+   "#0000CD"
+  ]
  },
  "c9869": {
   "club": "Sporting Gijón",
+  "wikipedia": "Sporting de Gijón",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
   ]
  },
  "c9867": {
   "club": "Tenerife",
+  "wikipedia": "CD Tenerife",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#0000CD",
+   "#0000CD"
+  ]
  },
  "c10281": {
   "club": "Real Valladolid",
+  "wikipedia": "Real Valladolid",
   "secondary": "#FFFFFF",
-  "from": "contrast",
+  "from": "navbox",
   "official": [
    "purple"
+  ],
+  "navbox": [
+   "#5B2C83",
+   "#FFFFFF"
   ]
  },
  "c8670": {
   "club": "Real Oviedo",
+  "wikipedia": "Real Oviedo",
   "secondary": "#FFFFFF",
-  "from": "contrast",
+  "from": "navbox",
   "official": [
    "blue"
+  ],
+  "navbox": [
+   "#0039A6",
+   "#FFFFFF"
   ]
  },
  "c4033": {
   "club": "Sabadell",
+  "wikipedia": "CE Sabadell FC",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#0857C3",
+   "#FFFFFF"
+  ]
  },
  "c8288": {
   "club": "Eldense",
+  "wikipedia": "CD Eldense",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c7854": {
   "club": "Leganés",
+  "wikipedia": "CD Leganés",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#1F4FA3",
+   "#FFFFFF"
+  ]
  },
  "c8393": {
   "club": "Albacete",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Albacete Balompié",
+  "secondary": "#111111",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#111111",
+   "#111111"
+  ]
  },
  "c494050": {
   "club": "FC Andorra",
+  "wikipedia": "FC Andorra",
   "secondary": "#FDD000",
   "from": "wikidata",
   "official": [
    "yellow",
    "red",
    "blue"
-  ]
+  ],
+  "navbox": []
  },
  "c161744": {
   "club": "Real Sociedad B",
+  "wikipedia": "Real Sociedad B",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c161743": {
   "club": "Celta Fortuna",
+  "wikipedia": "RC Celta Fortuna",
   "secondary": "#111111",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c8385": {
   "club": "Cádiz",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Cádiz CF",
+  "secondary": "#FDD000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FDD000",
+   "#111111",
+   "#1F4FA3"
+  ]
  },
  "c357259": {
   "club": "AD Ceuta FC",
+  "wikipedia": "AD Ceuta FC",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c8177": {
   "club": "Hertha BSC",
+  "wikipedia": "Hertha BSC",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#0000FF",
+   "#FFFFFF"
+  ]
  },
  "c8188": {
   "club": "Magdeburg",
+  "wikipedia": "1. FC Magdeburg",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "blue"
+  ],
+  "navbox": [
+   "#0000FF",
+   "#000000",
+   "#FFFFFF"
   ]
  },
  "c8350": {
   "club": "Kaiserslautern",
+  "wikipedia": "1. FC Kaiserslautern",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#770022",
+   "#FFFFFF"
   ]
  },
  "c8165": {
   "club": "1. FC Nürnberg",
+  "wikipedia": "1. FC Nürnberg",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "maroon",
    "black",
    "white"
+  ],
+  "navbox": [
+   "#C00000",
+   "#FFFFFF"
   ]
  },
  "c8721": {
   "club": "Wolfsburg",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
+  "wikipedia": "VfL Wolfsburg",
+  "secondary": "#000000",
+  "from": "navbox",
   "official": [
    "green"
+  ],
+  "navbox": [
+   "#32CD32",
+   "#000000"
   ]
  },
  "c9911": {
   "club": "Bochum",
+  "wikipedia": "VfL Bochum",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "navy blue",
    "white"
+  ],
+  "navbox": [
+   "#0B4A9E",
+   "#FFFFFF"
   ]
  },
  "c9912": {
   "club": "Arminia Bielefeld",
+  "wikipedia": "Arminia Bielefeld",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#0000FF",
+   "#FFFFFF"
+  ]
  },
  "c94937": {
   "club": "FC Heidenheim",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "1. FC Heidenheim",
+  "secondary": "#003B79",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E2001A",
+   "#003B79",
+   "#FFFFFF"
+  ]
  },
  "c9904": {
   "club": "Hannover 96",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Hannover 96",
+  "secondary": "#E00000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
  },
  "c8152": {
   "club": "St. Pauli",
+  "wikipedia": "FC St. Pauli",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#553321",
+   "#FFFFFF"
+  ]
  },
  "c8480": {
   "club": "Dynamo Dresden",
-  "secondary": "#111111",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Dynamo Dresden",
+  "secondary": "#000000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFCC00",
+   "#000000"
+  ]
  },
  "c9776": {
   "club": "Eintracht Braunschweig",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Eintracht Braunschweig",
+  "secondary": "#FDD000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FDD000",
+   "#1F4FA3"
+  ]
  },
  "c8262": {
   "club": "Darmstadt",
+  "wikipedia": "SV Darmstadt 98",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#000099",
+   "#000000",
+   "#FFFFFF"
+  ]
  },
  "c8150": {
   "club": "Holstein Kiel",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Holstein Kiel",
+  "secondary": "#FF0000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#2944B7",
+   "#FF0000",
+   "#FFFFFF"
+  ]
  },
  "c8398": {
   "club": "Energie Cottbus",
+  "wikipedia": "FC Energie Cottbus",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
  },
  "c8357": {
   "club": "Greuther Fürth",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "SpVgg Greuther Fürth",
+  "secondary": "#D7D7D7",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#009D3B",
+   "#D7D7D7"
+  ]
  },
  "c9775": {
   "club": "VfL Osnabrück",
+  "wikipedia": "VfL Osnabrück",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#8B4789",
+   "#FFFFFF"
+  ]
  },
  "c8295": {
   "club": "Karlsruher SC",
+  "wikipedia": "Karlsruher SC",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#0000FF",
+   "#FFFFFF"
+  ]
  },
  "c8540": {
   "club": "Palermo",
+  "wikipedia": "Palermo FC",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "pink",
    "black"
+  ],
+  "navbox": [
+   "#EEBBBB",
+   "#111111",
+   "#000000"
   ]
  },
  "c9887": {
   "club": "Modena",
+  "wikipedia": "Modena FC 2018",
   "secondary": "#111111",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c9889": {
   "club": "Mantova",
+  "wikipedia": "Mantova 1911",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c8522": {
   "club": "Ascoli",
+  "wikipedia": "Ascoli Calcio 1898 FC",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "black",
    "white",
    "red"
-  ]
+  ],
+  "navbox": []
  },
  "c6488": {
   "club": "Carrarese",
+  "wikipedia": "Carrarese Calcio 1908",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c6722": {
   "club": "Avellino",
+  "wikipedia": "US Avellino 1912",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c6479": {
   "club": "Pisa",
+  "wikipedia": "Pisa SC",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "blue",
    "black"
-  ]
+  ],
+  "navbox": []
  },
  "c6266": {
   "club": "Benevento",
+  "wikipedia": "Benevento Calcio",
   "secondary": "#FDD000",
   "from": "wikidata",
   "official": [
    "red",
    "yellow",
    "black"
+  ],
+  "navbox": [
+   "#E00000",
+   "#FDD000",
+   "#FDD000"
   ]
  },
  "c584022": {
   "club": "Cesena",
+  "wikipedia": "Cesena FC",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "black"
-  ]
+  ],
+  "navbox": []
  },
  "c189475": {
   "club": "Südtirol",
+  "wikipedia": "FC Südtirol",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c9876": {
   "club": "Hellas Verona",
+  "wikipedia": "Hellas Verona FC",
   "secondary": "#FDD000",
   "from": "wikidata",
   "official": [
    "blue",
    "yellow"
+  ],
+  "navbox": [
+   "#293860",
+   "#F4CA16"
   ]
  },
  "c7801": {
   "club": "Cremonese",
+  "wikipedia": "US Cremonese",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c9882": {
   "club": "Sampdoria",
+  "wikipedia": "UC Sampdoria",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
@@ -1372,702 +2256,1736 @@
    "white",
    "red",
    "black"
+  ],
+  "navbox": [
+   "#2657C5",
+   "#2651A5",
+   "#FFFFFF"
   ]
  },
  "c10168": {
   "club": "Catanzaro",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "US Catanzaro 1929",
+  "secondary": "#F4DB41",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#C30F1B",
+   "#F4DB41",
+   "#F4DB41"
+  ]
  },
  "c9849": {
   "club": "Arezzo",
+  "wikipedia": "SS Arezzo",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "maroon",
    "black"
-  ]
+  ],
+  "navbox": []
  },
  "c583944": {
   "club": "Padova",
+  "wikipedia": "Calcio Padova",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c6106": {
   "club": "Juve Stabia",
+  "wikipedia": "SS Juve Stabia",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "yellow",
    "black"
-  ]
+  ],
+  "navbox": []
  },
  "c208932": {
   "club": "Virtus Entella",
+  "wikipedia": "Virtus Entella",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "sky blue",
    "white",
    "black"
-  ]
+  ],
+  "navbox": []
  },
  "c9877": {
   "club": "Vicenza",
+  "wikipedia": "LR Vicenza",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF"
+  ]
  },
  "c8534": {
   "club": "Empoli",
+  "wikipedia": "Empoli FC",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "blue",
    "white"
+  ],
+  "navbox": [
+   "#2D71BC",
+   "#FFFFFF"
   ]
  },
  "c9853": {
   "club": "Saint-Étienne",
+  "wikipedia": "AS Saint-Étienne",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "green",
    "white"
+  ],
+  "navbox": [
+   "#077C3B",
+   "#A7A9AC",
+   "#FFFFFF"
   ]
  },
  "c8481": {
   "club": "Nancy",
+  "wikipedia": "AS Nancy Lorraine",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#606060",
+   "#EF2F24"
   ]
  },
  "c10249": {
   "club": "Montpellier",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
+  "wikipedia": "Montpellier HSC",
+  "secondary": "#F56701",
+  "from": "navbox",
   "official": [
    "blue"
+  ],
+  "navbox": [
+   "#002E7C",
+   "#F56701",
+   "#F56701"
   ]
  },
  "c9837": {
   "club": "Reims",
+  "wikipedia": "Stade de Reims",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#DD0000",
+   "#FFFFFF"
+  ]
  },
  "c8550": {
   "club": "Metz",
+  "wikipedia": "FC Metz",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "maroon",
    "white"
+  ],
+  "navbox": [
+   "#9C172B",
+   "#FFFFFF"
   ]
  },
  "c47214": {
   "club": "Dunkerque",
+  "wikipedia": "USL Dunkerque",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#0000FF",
+   "#FFFFFF"
+  ]
  },
  "c6355": {
   "club": "Pau",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Pau FC",
+  "secondary": "#FFD700",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFD700",
+   "#191970",
+   "#191970"
+  ]
  },
  "c293352": {
   "club": "Annecy FC",
+  "wikipedia": "FC Annecy",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c6390": {
   "club": "Red Star",
+  "wikipedia": "Red Star FC",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c9836": {
   "club": "Dijon",
+  "wikipedia": "Dijon FCO",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#DC1412",
+   "#000000",
+   "#FFFFFF"
+  ]
  },
  "c9747": {
   "club": "Guingamp",
+  "wikipedia": "En Avant Guingamp",
   "secondary": "#FFFFFF",
-  "from": "contrast",
+  "from": "navbox",
   "official": [
    "red"
+  ],
+  "navbox": [
+   "#E00000",
+   "#000000",
+   "#FFFFFF"
   ]
  },
  "c4170": {
   "club": "Boulogne",
+  "wikipedia": "US Boulogne",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c9830": {
   "club": "Nantes",
+  "wikipedia": "FC Nantes",
   "secondary": "#00843D",
   "from": "wikidata",
   "official": [
    "yellow",
    "green"
+  ],
+  "navbox": [
+   "#FFEC00",
+   "#005827",
+   "#005827"
   ]
  },
  "c4120": {
   "club": "Rodez",
+  "wikipedia": "Rodez AF",
   "secondary": "#FDD000",
   "from": "wikidata",
   "official": [
    "red",
    "yellow"
-  ]
+  ],
+  "navbox": []
  },
  "c7853": {
   "club": "Laval",
+  "wikipedia": "Stade Lavallois",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c9874": {
   "club": "Sochaux",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "FC Sochaux-Montbéliard",
+  "secondary": "#FBD419",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FBD419",
+   "#202552",
+   "#202552"
+  ]
  },
  "c8311": {
   "club": "Clermont Foot",
+  "wikipedia": "Clermont Foot 63",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c9855": {
   "club": "Grenoble",
+  "wikipedia": "Grenoble Foot 38",
   "secondary": "#FFFFFF",
-  "from": "contrast",
+  "from": "navbox",
   "official": [
    "blue"
+  ],
+  "navbox": [
+   "#0076BD",
+   "#000000",
+   "#FFFFFF"
   ]
  },
  "c8640": {
   "club": "PSV Eindhoven",
+  "wikipedia": "PSV Eindhoven",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E1001A",
+   "#FFFFFF"
+  ]
  },
  "c8593": {
   "club": "Ajax",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "AFC Ajax",
+  "secondary": "#000000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#C0042D",
+   "#000000"
+  ]
  },
  "c8611": {
   "club": "FC Twente",
+  "wikipedia": "FC Twente",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#DD0000",
+   "#FFFFFF"
+  ]
  },
  "c10228": {
   "club": "SC Heerenveen",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "SC Heerenveen",
+  "secondary": "#F40025",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#F40025",
+   "#2244AA"
+  ]
  },
  "c10229": {
   "club": "AZ Alkmaar",
+  "wikipedia": "AZ Alkmaar",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
  },
  "c10235": {
   "club": "Feyenoord",
+  "wikipedia": "Feyenoord",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white",
    "black"
+  ],
+  "navbox": [
+   "#ED1C24",
+   "#A29061",
+   "#FFFFFF"
   ]
  },
  "c6422": {
   "club": "Fortuna Sittard",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Fortuna Sittard",
+  "secondary": "#FFFF00",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFF00",
+   "#006400",
+   "#006400"
+  ]
  },
  "c6433": {
   "club": "Go Ahead Eagles",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Go Ahead Eagles",
+  "secondary": "#FFFF00",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFF00",
+   "#FFFF00"
+  ]
  },
  "c7788": {
   "club": "Cambuur",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "SC Cambuur",
+  "secondary": "#FFEE00",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#0000FF",
+   "#FFEE00"
+  ]
  },
  "c10218": {
   "club": "Excelsior",
+  "wikipedia": "Excelsior Rotterdam",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#111111",
+   "#FFFFFF"
+  ]
  },
  "c8674": {
   "club": "FC Groningen",
+  "wikipedia": "FC Groningen",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#008A57",
+   "#FFFFFF"
+  ]
  },
  "c8464": {
   "club": "NEC Nijmegen",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "NEC Nijmegen",
+  "secondary": "#40B840",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#111111",
+   "#D32A31",
+   "#40B840"
+  ]
  },
  "c6413": {
   "club": "PEC Zwolle",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
+  "wikipedia": "PEC Zwolle",
+  "secondary": "#FF0000",
+  "from": "navbox",
   "official": [
    "blue"
+  ],
+  "navbox": [
+   "#0000FF",
+   "#FF0000",
+   "#FFFFFF"
   ]
  },
  "c9908": {
   "club": "FC Utrecht",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "FC Utrecht",
+  "secondary": "#004797",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#D91E30",
+   "#004797",
+   "#FFFFFF"
+  ]
  },
  "c8614": {
   "club": "Sparta Rotterdam",
+  "wikipedia": "Sparta Rotterdam",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#DD0000",
+   "#000000",
+   "#FFFFFF"
+  ]
  },
  "c6414": {
   "club": "Telstar",
+  "wikipedia": "SC Telstar",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#016DB7",
+   "#000000",
+   "#FFFFFF"
+  ]
  },
  "c10217": {
   "club": "ADO Den Haag",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "ADO Den Haag",
+  "secondary": "#FFFF00",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#006633",
+   "#FFFF00"
+  ]
  },
  "c8525": {
   "club": "Willem II",
+  "wikipedia": "Willem II Tilburg",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c9773": {
   "club": "FC Porto",
+  "wikipedia": "FC Porto",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "blue",
    "white"
+  ],
+  "navbox": [
+   "#0000FF",
+   "#FFFFFF"
   ]
  },
  "c9772": {
   "club": "Benfica",
+  "wikipedia": "S.L. Benfica",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#EF0000",
+   "#FFFFFF"
   ]
  },
  "c9768": {
   "club": "Sporting CP",
+  "wikipedia": "Sporting CP",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "green",
    "white"
+  ],
+  "navbox": [
+   "#009933",
+   "#FFFFFF"
   ]
  },
  "c1567": {
   "club": "Santa Clara",
+  "wikipedia": "C.D. Santa Clara",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
  },
  "c158085": {
   "club": "Arouca",
+  "wikipedia": "F.C. Arouca",
   "secondary": "#111111",
   "from": "contrast",
   "official": [
    "yellow"
-  ]
+  ],
+  "navbox": []
  },
  "c9764": {
   "club": "Gil Vicente",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Gil Vicente F.C.",
+  "secondary": "#1F4FA3",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#DD0000",
+   "#1F4FA3",
+   "#FFFFFF"
+  ]
  },
  "c10264": {
   "club": "Braga",
+  "wikipedia": "S.C. Braga",
   "secondary": "#FFFFFF",
-  "from": "contrast",
+  "from": "navbox",
   "official": [
    "red"
+  ],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
   ]
  },
  "c1786": {
   "club": "Académico Viseu",
+  "wikipedia": "Académico de Viseu F.C.",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c9780": {
   "club": "Alverca",
+  "wikipedia": "F.C. Alverca",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c1634": {
   "club": "Famalicão",
+  "wikipedia": "F.C. Famalicão",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c8348": {
   "club": "Moreirense",
+  "wikipedia": "Moreirense F.C.",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c1074320": {
   "club": "Estrela da Amadora",
+  "wikipedia": "C.F. Estrela da Amadora",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c10214": {
   "club": "Nacional",
+  "wikipedia": "C.D. Nacional",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#111111",
+   "#111111"
+  ]
  },
  "c7844": {
   "club": "Vitória de Guimarães",
+  "wikipedia": "Vitória S.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "black"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#111111",
+   "#111111"
   ]
  },
  "c212821": {
   "club": "Casa Pia AC",
+  "wikipedia": "Casa Pia A.C.",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c7841": {
   "club": "Rio Ave",
+  "wikipedia": "Rio Ave F.C.",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#00843D",
+   "#FFFFFF"
+  ]
  },
  "c10212": {
   "club": "Marítimo",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "C.S. Marítimo",
+  "secondary": "#D7141A",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#00843D",
+   "#D7141A",
+   "#FFFFFF"
+  ]
  },
  "c7842": {
   "club": "Estoril",
+  "wikipedia": "G.D. Estoril Praia",
   "secondary": "#FFFFFF",
   "from": "contrast",
   "official": [
    "blue"
-  ]
+  ],
+  "navbox": []
  },
  "c8637": {
   "club": "Galatasaray",
+  "wikipedia": "Galatasaray S.K. (football)",
   "secondary": "#FDD000",
   "from": "wikidata",
   "official": [
    "yellow",
    "red"
-  ]
+  ],
+  "navbox": []
  },
  "c9752": {
   "club": "Trabzonspor",
+  "wikipedia": "Trabzonspor",
   "secondary": "#6CABDD",
   "from": "wikidata",
   "official": [
    "maroon",
    "sky blue"
+  ],
+  "navbox": [
+   "#5A0E27",
+   "#75B7E5"
   ]
  },
  "c96498": {
   "club": "Amed Sportif",
+  "wikipedia": "Amed S.F.K.",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c10188": {
   "club": "Beşiktaş",
+  "wikipedia": "Beşiktaş J.K.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "black"
+  ],
+  "navbox": [
+   "#000000",
+   "#FFFFFF"
   ]
  },
  "c8695": {
   "club": "Fenerbahçe",
+  "wikipedia": "Fenerbahçe S.K. (football)",
   "secondary": "#FDD000",
   "from": "wikidata",
   "official": [
    "yellow",
    "navy blue"
-  ]
+  ],
+  "navbox": []
  },
  "c1933": {
   "club": "Başakşehir",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
+  "wikipedia": "İstanbul Başakşehir F.K.",
+  "secondary": "#1D4A70",
+  "from": "navbox",
   "official": [
    "orange"
+  ],
+  "navbox": [
+   "#1D4A70",
+   "#ED5E27",
+   "#ED5E27"
   ]
  },
  "c4685": {
   "club": "Kasımpaşa",
+  "wikipedia": "Kasımpaşa S.K.",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#3249A2",
+   "#1E51A4",
+   "#FFFFFF"
+  ]
  },
  "c1569": {
   "club": "Kocaelispor",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Kocaelispor",
+  "secondary": "#000000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#2B2A29",
+   "#000000",
+   "#099E5D"
+  ]
  },
  "c2166": {
   "club": "Rizespor",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Çaykur Rizespor",
+  "secondary": "#009430",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#008BD0",
+   "#009430"
+  ]
  },
  "c1925": {
   "club": "Göztepe",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Göztepe S.K.",
+  "secondary": "#FFE800",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#EE3124",
+   "#FFE800",
+   "#FFE800"
+  ]
  },
  "c357274": {
   "club": "Çorum FK",
+  "wikipedia": "Çorum F.K.",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c7800": {
   "club": "Gençlerbirliği",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Gençlerbirliği S.K.",
+  "secondary": "#C8A575",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#1C1C1C",
+   "#C8A575",
+   "#CD2E25"
+  ]
  },
  "c281467": {
   "club": "Erzurumspor FK",
+  "wikipedia": "Erzurumspor F.K.",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c8622": {
   "club": "Konyaspor",
+  "wikipedia": "Konyaspor",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#00804D",
+   "#FFFFFF"
+  ]
  },
  "c4678": {
   "club": "Alanyaspor",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Alanyaspor",
+  "secondary": "#5CA04A",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E68939",
+   "#5CA04A",
+   "#FFFFFF"
+  ]
  },
  "c9750": {
   "club": "Samsunspor",
+  "wikipedia": "Samsunspor",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white",
    "black"
+  ],
+  "navbox": [
+   "#C70A0C",
+   "#FFFFFF"
   ]
  },
  "c4081": {
   "club": "Gaziantep FK",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Gaziantep F.K.",
+  "secondary": "#1F211D",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E1222F",
+   "#1F211D",
+   "#1F211D"
+  ]
  },
  "c4681": {
   "club": "Eyüpspor",
-  "secondary": "#111111",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Eyüpspor",
+  "secondary": "#593091",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#F9DA49",
+   "#593091",
+   "#593091"
+  ]
  },
  "c7978": {
   "club": "Union St.Gilloise",
-  "secondary": "#111111",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "Royale Union Saint-Gilloise",
+  "secondary": "#1F4FA3",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFEC00",
+   "#1F4FA3"
+  ]
  },
  "c8342": {
   "club": "Club Brugge",
+  "wikipedia": "Club Brugge KV",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "blue",
    "black"
+  ],
+  "navbox": [
+   "#0078BB",
+   "#000000",
+   "#000000"
   ]
  },
  "c9986": {
   "club": "Sporting Charleroi",
+  "wikipedia": "Royal Charleroi SC",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "black"
+  ],
+  "navbox": [
+   "#111111",
+   "#FFFFFF",
+   "#FFFFFF"
   ]
  },
  "c9991": {
   "club": "Gent",
+  "wikipedia": "KAA Gent",
   "secondary": "#FFFFFF",
-  "from": "contrast",
+  "from": "navbox",
   "official": [
    "azure"
+  ],
+  "navbox": [
+   "#004499",
+   "#A7A9AC",
+   "#FFFFFF"
   ]
  },
  "c8635": {
   "club": "Anderlecht",
+  "wikipedia": "RSC Anderlecht",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "mauve"
+  ],
+  "navbox": [
+   "#502A90",
+   "#ECBD12",
+   "#FFFFFF"
   ]
  },
  "c9985": {
   "club": "Standard Liège",
+  "wikipedia": "Standard Liège",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#DD0000",
+   "#FFFFFF"
   ]
  },
  "c9987": {
   "club": "Genk",
+  "wikipedia": "KRC Genk",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "blue",
    "white"
+  ],
+  "navbox": [
+   "#004D9D",
+   "#007EC3",
+   "#FFFFFF"
   ]
  },
  "c6702": {
   "club": "Lommel",
+  "wikipedia": "Lommel SK",
   "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#008000",
+   "#FFFFFF"
+  ]
  },
  "c1773": {
   "club": "OH Leuven",
+  "wikipedia": "Oud-Heverlee Leuven",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c9984": {
   "club": "Cercle Brugge",
+  "wikipedia": "Cercle Brugge KSV",
   "secondary": "#111111",
   "from": "wikidata",
   "official": [
    "green",
    "black"
+  ],
+  "navbox": [
+   "#006633",
+   "#000000",
+   "#FFFFFF"
   ]
  },
  "c10000": {
   "club": "Zulte Waregem",
+  "wikipedia": "SV Zulte Waregem",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "white",
    "red"
+  ],
+  "navbox": [
+   "#B11836",
+   "#4DDA3D",
+   "#FFFFFF"
   ]
  },
  "c10001": {
   "club": "Westerlo",
+  "wikipedia": "KVC Westerlo",
   "secondary": "#FDD000",
   "from": "wikidata",
   "official": [
    "yellow",
    "blue"
-  ]
+  ],
+  "navbox": []
  },
  "c8475": {
   "club": "SK Beveren",
+  "wikipedia": "SK Beveren",
   "secondary": "#FDD000",
   "from": "wikidata",
   "official": [
    "yellow",
    "blue",
    "red"
-  ]
+  ],
+  "navbox": []
  },
  "c9997": {
   "club": "St.Truiden",
+  "wikipedia": "Sint-Truidense VV",
   "secondary": "#FDD000",
   "from": "wikidata",
   "official": [
    "yellow",
    "blue"
-  ]
+  ],
+  "navbox": []
  },
  "c9988": {
   "club": "Royal Antwerp",
+  "wikipedia": "Royal Antwerp FC",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#E00000",
+   "#A7A9AC",
+   "#FFFFFF"
   ]
  },
  "c8203": {
   "club": "KV Mechelen",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": []
+  "wikipedia": "KV Mechelen",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "red"
+  ],
+  "navbox": [
+   "#E00000",
+   "#111111",
+   "#FFFF00"
+  ]
  },
  "c1218969": {
   "club": "RAAL La Louvière",
+  "wikipedia": "RAAL La Louvière",
   "secondary": "#FFFFFF",
   "from": "contrast",
-  "official": []
+  "official": [],
+  "navbox": []
  },
  "c8571": {
   "club": "Kortrijk",
+  "wikipedia": "KV Kortrijk",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
    "red",
    "white"
+  ],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
   ]
+ },
+ "c8402": {
+  "club": "Bodø/Glimt",
+  "wikipedia": "FK Bodø/Glimt",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "black"
+  ],
+  "navbox": [
+   "#FFEF00",
+   "#111111"
+  ]
+ },
+ "c7787": {
+  "club": "Slavia Prague",
+  "wikipedia": "SK Slavia Prague",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ],
+  "navbox": [
+   "#CB0B12",
+   "#FFFFFF"
+  ]
+ },
+ "c8638": {
+  "club": "Olympiacos",
+  "wikipedia": "Olympiacos F.C.",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
+ },
+ "c8113": {
+  "club": "FC Midtjylland",
+  "wikipedia": "FC Midtjylland",
+  "secondary": "#FF0000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#000000",
+   "#FF0000"
+  ]
+ },
+ "c8478": {
+  "club": "Viking",
+  "wikipedia": "Viking FK",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [
+   "blue"
+  ],
+  "navbox": [
+   "#132436",
+   "#A7A9AC",
+   "#FFFFFF"
+  ]
+ },
+ "c8563": {
+  "club": "AEK Athens",
+  "wikipedia": "AEK Athens F.C.",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "black"
+  ],
+  "navbox": [
+   "#C9A227",
+   "#000000",
+   "#111111"
+  ]
+ },
+ "c10200": {
+  "club": "Panathinaikos",
+  "wikipedia": "Panathinaikos F.C.",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "green",
+   "white"
+  ],
+  "navbox": [
+   "#007942",
+   "#FFFFFF"
+  ]
+ },
+ "c8222": {
+  "club": "Ferencváros",
+  "wikipedia": "Ferencvárosi TC",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "green",
+   "white"
+  ],
+  "navbox": [
+   "#006E3B",
+   "#B09434",
+   "#FFFFFF"
+  ]
+ },
+ "c9728": {
+  "club": "Shakhtar Donetsk",
+  "wikipedia": "FC Shakhtar Donetsk",
+  "secondary": "#111111",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#F1771D",
+   "#000000",
+   "#111111"
+  ]
+ },
+ "c8687": {
+  "club": "FK Crvena Zvezda",
+  "wikipedia": "Red Star Belgrade",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#D90512",
+   "#FFFFFF"
+  ]
+ },
+ "c2182": {
+  "club": "Lech Poznań",
+  "wikipedia": "Lech Poznań",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ],
+  "navbox": [
+   "#000099",
+   "#111111",
+   "#FFFFFF"
+  ]
+ },
+ "c8391": {
+  "club": "FC København",
+  "wikipedia": "F.C. Copenhagen",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#0000FF",
+   "#0000FF"
+  ]
+ },
+ "c10156": {
+  "club": "Dinamo Zagreb",
+  "wikipedia": "GNK Dinamo Zagreb",
+  "secondary": "#BD8E62",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#1C388B",
+   "#BD8E62",
+   "#FDFDFD"
+  ]
+ },
+ "c9925": {
+  "club": "Celtic",
+  "wikipedia": "Celtic F.C.",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [
+   "green"
+  ],
+  "navbox": [
+   "#009850",
+   "#FFFFFF"
+  ]
+ },
+ "c6033": {
+  "club": "Viktoria Plzeň",
+  "wikipedia": "FC Viktoria Plzeň",
+  "secondary": "#1F4FA3",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#1F4FA3",
+   "#FFFFFF"
+  ]
+ },
+ "c10013": {
+  "club": "Salzburg",
+  "wikipedia": "FC Red Bull Salzburg",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
+ },
+ "c7896": {
+  "club": "Lugano",
+  "wikipedia": "FC Lugano",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c9977": {
+  "club": "LASK",
+  "wikipedia": "LASK",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ],
+  "navbox": []
+ },
+ "c10202": {
+  "club": "Nordsjælland",
+  "wikipedia": "FC Nordsjælland",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c10247": {
+  "club": "Sparta Prague",
+  "wikipedia": "AC Sparta Prague",
+  "secondary": "#0B3F98",
+  "from": "navbox",
+  "official": [
+   "maroon"
+  ],
+  "navbox": [
+   "#B20000",
+   "#0B3F98",
+   "#C9A227"
+  ]
+ },
+ "c8044": {
+  "club": "Omonia Nicosia",
+  "wikipedia": "AC Omonia",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "green",
+   "white"
+  ],
+  "navbox": [
+   "#007942",
+   "#FFFFFF"
+  ]
+ },
+ "c8071": {
+  "club": "AGF",
+  "wikipedia": "Aarhus Gymnastikforening",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "blue"
+  ],
+  "navbox": []
+ },
+ "c480286": {
+  "club": "Universitatea Craiova",
+  "wikipedia": "CS Universitatea Craiova",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#006CB5",
+   "#FFFFFF"
+  ]
+ },
+ "c1957": {
+  "club": "Jagiellonia Białystok",
+  "wikipedia": "Jagiellonia Białystok",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "red"
+  ],
+  "navbox": []
+ },
+ "c10014": {
+  "club": "Sturm Graz",
+  "wikipedia": "SK Sturm Graz",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ],
+  "navbox": []
+ },
+ "c9754": {
+  "club": "Hapoel Beer Sheva",
+  "wikipedia": "Hapoel Be'er Sheva F.C.",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
+ },
+ "c10154": {
+  "club": "Hajduk Split",
+  "wikipedia": "HNK Hajduk Split",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#1C388B",
+   "#0540A0"
+  ]
+ },
+ "c8632": {
+  "club": "Levski Sofia",
+  "wikipedia": "PFC Levski Sofia",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [
+   "blue"
+  ],
+  "navbox": [
+   "#1F4FA3",
+   "#FFFFFF"
+  ]
+ },
+ "c8468": {
+  "club": "Brann",
+  "wikipedia": "SK Brann",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
+ },
+ "c2137": {
+  "club": "Pafos FC",
+  "wikipedia": "Pafos FC",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ],
+  "navbox": [
+   "#5BB8F8",
+   "#FFFFFF"
+  ]
+ },
+ "c951893": {
+  "club": "Sabah FK",
+  "wikipedia": "Sabah FK (Azerbaijan)",
+  "secondary": "#F4A6C6",
+  "from": "wikidata",
+  "official": [
+   "black",
+   "pink"
+  ],
+  "navbox": []
+ },
+ "c7758": {
+  "club": "Jablonec",
+  "wikipedia": "FK Jablonec",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c9860": {
+  "club": "Hearts",
+  "wikipedia": "Heart of Midlothian F.C.",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#7A1E3A",
+   "#FFFFFF"
+  ]
+ },
+ "c10191": {
+  "club": "Thun",
+  "wikipedia": "FC Thun",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c4622": {
+  "club": "NK Celje",
+  "wikipedia": "NK Celje",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#00008B",
+   "#1F4FA3",
+   "#FFFFFF"
+  ]
+ },
+ "c8476": {
+  "club": "Lillestrøm",
+  "wikipedia": "Lillestrøm SK",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "black"
+  ],
+  "navbox": [
+   "#FFE000",
+   "#111111",
+   "#111111"
+  ]
+ },
+ "c6019": {
+  "club": "Slovan Bratislava",
+  "wikipedia": "ŠK Slovan Bratislava",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#87CEEB",
+   "#111111",
+   "#FFFFFF"
+  ]
+ },
+ "c10144": {
+  "club": "CSKA Sofia",
+  "wikipedia": "PFC CSKA Sofia",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [
+   "red"
+  ],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
+ },
+ "c8127": {
+  "club": "Mjällby",
+  "wikipedia": "Mjällby AIF",
+  "secondary": "#111111",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFF00",
+   "#111111",
+   "#111111"
+  ]
+ },
+ "c7753": {
+  "club": "OFI Crete",
+  "wikipedia": "OFI Crete F.C.",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ],
+  "navbox": []
+ },
+ "c10116": {
+  "club": "Borac Banja Luka",
+  "wikipedia": "FK Borac Banja Luka",
+  "secondary": "#1F4FA3",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "red"
+  ],
+  "navbox": []
+ },
+ "c624924": {
+  "club": "Riga FC",
+  "wikipedia": "Riga FC",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c8037": {
+  "club": "Kairat Almaty",
+  "wikipedia": "FC Kairat",
+  "secondary": "#000000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFD700",
+   "#000000"
+  ]
+ },
+ "c1693": {
+  "club": "KuPS",
+  "wikipedia": "Kuopion Palloseura",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "gold",
+   "black"
+  ],
+  "navbox": []
+ },
+ "c212820": {
+  "club": "Torreense",
+  "wikipedia": "S.C.U. Torreense",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c10039": {
+  "club": "Egnatia",
+  "wikipedia": "KF Egnatia",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c866109": {
+  "club": "Ararat Armenia",
+  "wikipedia": "FC Ararat-Armenia",
+  "secondary": "#C80815",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#C80815",
+   "#111111"
+  ]
+ },
+ "c480291": {
+  "club": "Iberia 1999",
+  "wikipedia": "FC Iberia 1999",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c439132": {
+  "club": "FK Kauno Žalgiris",
+  "wikipedia": "FK Kauno Žalgiris",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c545012": {
+  "club": "Lincoln Red Imps FC",
+  "wikipedia": "Lincoln Red Imps F.C.",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c10050": {
+  "club": "Inter Club d'Escaldes",
+  "wikipedia": "Inter Club d'Escaldes",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
  }
 }

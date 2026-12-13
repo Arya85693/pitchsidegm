@@ -4,8 +4,11 @@ FotMob gives one colour per club, a good shade of its main one (build_world.py).
 from Wikidata's official colours (P6364) on the club's item, found through the Wikipedia article the
 manager pipeline matched it to (managers.py, all cached). The first official colour of a different
 family from the main one is the second (Barcelona garnet and blue, Galatasaray red and yellow, Inter
-navy and black), in a football shade rather than Wikidata's pure one. A club with none falls back on
-white or near-black, whichever stands out against the main colour (Dortmund yellow and black).
+navy and black), in a football shade rather than Wikidata's pure one. A club with none there takes
+it from its Wikipedia navigation box, whose colours editors set to the club's (Lens red with yellow,
+West Ham claret with sky blue), a real colour before white or black. A club with neither falls back
+on white or near-black, whichever stands out against the main colour.
+The European guest clubs are found by a Wikipedia search: the first hit Wikidata calls a football club.
 
     python pipeline/club_colours.py fetch   # colour names from Wikidata (cached), writes data/club_colours.json
     python pipeline/club_colours.py patch   # puts them into public/data/world.json without a rebuild
@@ -14,6 +17,7 @@ from __future__ import annotations
 
 import colorsys
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -114,19 +118,84 @@ def same_colour(a: str, b: str) -> bool:
     return min(d, 360 - d) < 35
 
 
-def second_colour(primary: str, colours: list[tuple[str, str, str]]) -> tuple[str, str]:
-    """The club's second colour, and where it came from."""
+PLAIN = {"white", "black", "grey"}
+
+
+def hex_of(value: str) -> str | None:
+    """A CSS colour from a style: #hex, or a name the shades know."""
+    v = value.strip().lower()
+    if re.fullmatch(r"#[0-9a-f]{6}", v):
+        return v.upper()
+    if re.fullmatch(r"#[0-9a-f]{3}", v):
+        return "#" + "".join(c * 2 for c in v[1:]).upper()
+    return SHADES[v][1] if v in SHADES else None
+
+
+def navbox_colours(text: str | None) -> list[str]:
+    """Background, border and text colours of a navigation box's title or base style."""
+    if not text:
+        return []
+    for key in ("titlestyle", "basestyle", "abovestyle"):
+        m = re.search(rf"\|\s*{key}\s*=\s*([^\n]*)", text)
+        if not m or "background" not in m.group(1):
+            continue
+        style = m.group(1)
+        found = [re.search(r"background(?:-color)?\s*:\s*([#\w]+)", style),
+                 re.search(r"box-shadow border\s*\|[^|]*\|\s*([#\w]+)", style)
+                 or re.search(r"border(?:-color)?\s*:[^;]*?(#[0-9a-fA-F]{3,6})", style),
+                 re.search(r"(?<![-\w])color\s*:\s*([#\w]+)", style)]
+        return [h for h in (hex_of(f.group(1)) for f in found if f) if h]
+    return []
+
+
+def second_colour(primary: str, colours: list[tuple[str, str, str]], navbox: list[str] = ()) -> tuple[str, str]:
+    """The club's second colour, and where it came from: Wikidata's official colours in their order,
+    then the navigation box's (a real colour first; of white and black, its text colour before its
+    border, grey last), then white or near-black against the main colour."""
     for _, _, shade in colours:
         if not same_colour(primary, shade):
             return shade, "wikidata"
+    others = [c for c in navbox if not same_colour(primary, c)]
+    real = [c for c in others if family(c) not in PLAIN]
+    plain = [c for c in reversed(others) if family(c) in ("white", "black")] + [c for c in others if family(c) == "grey"]
+    for c in real + plain:
+        return c, "navbox"
     return readable_on(primary), "contrast"
+
+
+NOT_CLUB_PAGE = re.compile(r"season|^List|women|W\.F\.C|Ladies|reserves|Academy|in European football|"
+                           r"Stadion|Stadium|Arena|derby|records|futsal|\bII$|\bB$", re.I)
+FOOTBALL_CLUB = {"Q476028", "Q103229495"}  # association football club; the same, as some clubs are typed
+
+
+def search_titles(M, clubs: list[dict]) -> dict[str, str]:
+    """Wikipedia articles for clubs outside the league tables: the first search hit that Wikidata
+    calls a football club."""
+    hits = {c["id"]: [h for h in M.wp_search(f'{c["name"]} football club', fetch=True) if not NOT_CLUB_PAGE.search(h)]
+            for c in clubs}
+    M.PROPS.fetch([h for hs in hits.values() for h in hs])
+    qids = {h: (M.PROPS.get(h) or {}).get("wikidata") for hs in hits.values() for h in hs}
+    M.WIKIDATA.fetch([q for q in qids.values() if q])
+    out = {}
+    for cid, hs in hits.items():
+        for h in hs:
+            claims = ((M.WIKIDATA.get(qids[h]) or {}).get("claims") or {}).get("P31", [])
+            kinds = {((c.get("mainsnak") or {}).get("datavalue") or {}).get("value", {}).get("id") for c in claims}
+            if FOOTBALL_CLUB & kinds:
+                out[cid] = M.PROPS.canonical(h) or h
+                break
+    return out
 
 
 def fetch() -> None:
     import managers as M
     world = M.read_json(M.WORLD)
+    clubs = world["clubs"] + world["europe"]["others"]
     changes, personnel = M.all_season_rows()
     titles = M.match_world_clubs(world["clubs"], changes, personnel)
+    titles.update(search_titles(M, [c for c in clubs if c["id"] not in titles]))
+    M.PROPS.fetch(titles.values())
+    M.PAGES.fetch([f"Template:{t}" for t in titles.values()])
     qid_of = {cid: (M.PROPS.get(t) or {}).get("wikidata") for cid, t in titles.items()}
     M.WIKIDATA.fetch([q for q in qid_of.values() if q])
     colour_ids = set()
@@ -144,14 +213,20 @@ def fetch() -> None:
         if h:
             hexes[v] = h
     out = {}
-    for c in world["clubs"]:
+    for c in clubs:
+        if not c.get("colors"):
+            continue
         q = qid_of.get(c["id"])
         colours = official(M.WIKIDATA.get(q) or {}, labels, hexes) if q else []
-        shade, source = second_colour(c["colors"]["primary"], colours)
-        out[c["id"]] = {"club": c["shortName"], "secondary": shade, "from": source, "official": [n for n, _, _ in colours]}
+        t = titles.get(c["id"])
+        box = navbox_colours((M.PAGES.get(f"Template:{t}") or {}).get("text")) if t else []
+        shade, source = second_colour(c["colors"]["primary"], colours, box)
+        out[c["id"]] = {"club": c["shortName"], "wikipedia": t, "secondary": shade, "from": source,
+                        "official": [n for n, _, _ in colours], "navbox": box}
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    n = sum(1 for v in out.values() if v["from"] == "wikidata")
-    print(f"{len(out)} clubs: second colour from Wikidata for {n}, contrast for {len(out) - n}")
+    by = {s: sum(1 for v in out.values() if v["from"] == s) for s in ("wikidata", "navbox", "contrast")}
+    print(f"{len(out)} clubs: second colour from Wikidata {by['wikidata']}, navigation box {by['navbox']}, "
+          f"white or black {by['contrast']}")
 
 
 def load() -> dict[str, dict]:
@@ -164,7 +239,7 @@ def patch() -> None:
     world = json.loads(text)
     got = load()
     changed = 0
-    for c in world["clubs"]:
+    for c in world["clubs"] + [o for o in world["europe"]["others"] if o.get("colors")]:
         g = got.get(c["id"])
         want = g["secondary"] if g else readable_on(c["colors"]["primary"])
         if c["colors"].get("secondary") != want:

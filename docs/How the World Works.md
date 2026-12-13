@@ -667,7 +667,11 @@ Russia is suspended.
 
 ## 13. Club colours
 
-- **Two colours a club.** The main one is FotMob's. The second is the club's real one: the first of its official colours on Wikidata that isn't the same colour as the main one (Barcelona garnet and blue, Galatasaray red and yellow, Roma's yellow). Close shades count as one, so Wolves' gold on their orange-gold doesn't count. A club with no second colour listed gets white or near-black, whichever stands out (Dortmund yellow and black). About 120 of 270 clubs have one from Wikidata. Built by `pipeline/club_colours.py`.
+- **Two colours a club.** The main one is FotMob's. The second is the club's real one: the first of its official colours on Wikidata that isn't the same colour as the main one (Barcelona garnet and blue, Galatasaray red and yellow, Roma's yellow). Close shades count as one, so Wolves' gold on their orange-gold doesn't count.
+  - **No second colour on Wikidata:** it comes from the club's navigation box on Wikipedia, whose colours editors set to the club's. A real colour comes before white or black (Lens gold and red, West Ham claret and sky blue). Between white and black, the box's text colour comes before its border.
+  - **Neither:** white or near-black, whichever stands out.
+  - **Coverage:** of 321 clubs, 145 from Wikidata, 129 from navigation boxes, 47 white or black. The 51 European guest clubs are found by a Wikipedia search, taking the first hit Wikidata calls a football club; 40 of them have a colour from a source.
+  - Built by `pipeline/club_colours.py`.
 - **Your club's colours run through the game.**
   - A band in its two colours tops the screen, over a faint wash of the main colour.
   - Buttons, the selected tab and highlights take its colour instead of orange. A dark colour is lightened until it stands out on the dark background, and the text on it is white or black, whichever reads better (Inter's navy becomes a bright blue). A club in black and white gets silver.
