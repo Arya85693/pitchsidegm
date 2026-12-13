@@ -4,6 +4,7 @@
  *   npx tsx scripts/ui-news.ts [baseUrl] [outDir]
  */
 import { chromium } from "playwright-core";
+import { openTab } from "./lib/nav";
 
 const [base = "http://localhost:4173", out = "test-results/ui-news"] = process.argv.slice(2);
 
@@ -36,7 +37,7 @@ async function main() {
     await page.waitForTimeout(3500);
   }
 
-  await page.getByRole("link", { name: "News", exact: true }).click();
+  await openTab(page, "News");
   await shot("01-front-page");
   await page.getByRole("button", { name: "Transfers", exact: true }).click();
   await shot("02-transfers-section");

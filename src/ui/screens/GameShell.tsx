@@ -20,25 +20,35 @@ import { money } from "../lib/format";
 import { Celebration, celebrated, markCelebrated } from "../components/Celebration";
 import { managerUnveil, markSigningUnveiled, primeUnveilings, recentSignings, setUnveiledClub, signingUnveiled, unveiledClub, Unveiling, type Unveil } from "../components/Unveiling";
 
-const NAV = [
-  { to: "/dashboard", label: "Home" },
-  { to: "/inbox", label: "Inbox" },
-  { to: "/squad", label: "Squad" },
-  { to: "/academy", label: "Academy" },
-  { to: "/fixtures", label: "Fixtures" },
-  { to: "/calendar", label: "Calendar" },
-  { to: "/table", label: "Table" },
-  { to: "/competitions", label: "Cups" },
-  { to: "/international", label: "International" },
-  { to: "/leaders", label: "Stats" },
-  { to: "/managers", label: "Managers" },
-  { to: "/jobs", label: "Jobs" },
-  { to: "/scout", label: "Scout" },
-  { to: "/transfers", label: "Transfers" },
-  { to: "/finances", label: "Finances" },
-  { to: "/news", label: "News" },
-  { to: "/save", label: "Save" },
+/** The navigation: sections across the top, each section's pages in the row below. */
+export const SECTIONS: { label: string; pages: { to: string; label: string }[]; also?: string[] }[] = [
+  { label: "Home", pages: [{ to: "/dashboard", label: "Home" }, { to: "/inbox", label: "Inbox" }, { to: "/news", label: "News" }], also: ["/review"] },
+  { label: "Squad", pages: [{ to: "/squad", label: "Squad" }, { to: "/academy", label: "Academy" }], also: ["/injuries"] },
+  {
+    label: "Season",
+    pages: [
+      { to: "/fixtures", label: "Fixtures" }, { to: "/calendar", label: "Calendar" }, { to: "/table", label: "Table" },
+      { to: "/competitions", label: "Cups" }, { to: "/leaders", label: "Stats" },
+    ],
+  },
+  { label: "Transfers", pages: [{ to: "/transfers", label: "Transfers" }, { to: "/scout", label: "Scout" }] },
+  {
+    label: "Club",
+    pages: [
+      { to: "/finances", label: "Finances" }, { to: "/managers", label: "Managers" }, { to: "/jobs", label: "Jobs" },
+      { to: "/international", label: "International" },
+    ],
+    also: ["/manager"],
+  },
+  { label: "Save", pages: [{ to: "/save", label: "Save" }] },
 ];
+
+const under = (path: string, to: string) => path === to || path.startsWith(`${to}/`);
+/** The section a page belongs to, or null for pages that belong to none (a player, a club, a match). */
+export function sectionOf(path: string): number | null {
+  const i = SECTIONS.findIndex((s) => s.pages.some((p) => under(path, p.to)) || (s.also ?? []).some((a) => under(path, a)));
+  return i >= 0 ? i : null;
+}
 
 export function GameShell() {
   const world = useWorld();
@@ -108,6 +118,11 @@ export function GameShell() {
   const pendingOffers = (world.offers ?? []).filter((o) => o.status === "pending" && o.sellerId === club.id).length;
   const opponent = next ? world.clubs[next.homeId === club.id ? next.awayId : next.homeId] : null;
   const standing = boardStanding(world);
+  // Pages outside every section (a player, a club, a match) keep the section you came from.
+  const lastSection = useRef(0);
+  const found = sectionOf(path);
+  if (found !== null) lastSection.current = found;
+  const section = found ?? lastSection.current;
   const jobTone = !standing ? "" : standing.tone === "pos" ? "text-pos" : standing.tone === "warn" ? "text-warn" : "text-neg";
 
   const play = async (mode: "day" | "toMatchday" | "week" | "toSeasonEnd" | "toWindow" | "toDeadline") => {
@@ -221,27 +236,49 @@ export function GameShell() {
             )}
           </div>
         </div>
-        <nav className="mx-auto max-w-7xl px-4 flex gap-1 overflow-x-auto">
-          {NAV.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              className={({ isActive }) =>
-                `font-display uppercase tracking-wider text-sm px-3 py-2 border-b-2 whitespace-nowrap ${
-                  isActive ? "border-accent text-text" : "border-transparent text-muted hover:text-text"
-                }`
-              }
-            >
-              {n.label}
-              {n.to === "/inbox" && unread > 0 && (
-                <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] text-on-accent num">{unread > 99 ? "99+" : unread}</span>
-              )}
-              {n.to === "/transfers" && pendingOffers > 0 && (
-                <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] text-on-accent num">{pendingOffers}</span>
-              )}
-            </NavLink>
-          ))}
+        <nav aria-label="Sections" className="mx-auto max-w-7xl px-4 flex gap-1 overflow-x-auto">
+          {SECTIONS.map((sec, i) => {
+            const active = i === section;
+            const badge = sec.label === "Home" ? unread : sec.label === "Transfers" ? pendingOffers : 0;
+            return (
+              <Link
+                key={sec.label}
+                to={sec.pages[0].to}
+                aria-current={active ? "true" : undefined}
+                className={`font-display uppercase tracking-wider text-sm px-3 py-2 border-b-2 whitespace-nowrap ${
+                  active ? "border-accent text-text" : "border-transparent text-muted hover:text-text"
+                }`}
+              >
+                {sec.label}
+                {badge > 0 && <span aria-hidden="true" className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] text-on-accent num">{badge > 99 ? "99+" : badge}</span>}
+              </Link>
+            );
+          })}
         </nav>
+        {SECTIONS[section].pages.length > 1 && (
+          <nav aria-label="Pages" className="border-t border-line bg-bg/30">
+            <div className="mx-auto max-w-7xl px-4 flex gap-1 overflow-x-auto">
+              {SECTIONS[section].pages.map((n) => (
+                <NavLink
+                  key={n.to}
+                  to={n.to}
+                  end={n.to === "/dashboard"}
+                  className={({ isActive }) =>
+                    `text-sm px-3 py-1.5 rounded-md my-1 whitespace-nowrap ${isActive ? "bg-card-hover text-text font-semibold" : "text-muted hover:text-text"}`
+                  }
+                >
+                  {n.label}
+                  {n.to === "/inbox" && unread > 0 && (
+                    <span aria-hidden="true" className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] text-on-accent num">{unread > 99 ? "99+" : unread}</span>
+                  )}
+                  {n.to === "/transfers" && pendingOffers > 0 && (
+                    <span aria-hidden="true" className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] text-on-accent num">{pendingOffers}</span>
+                  )}
+                </NavLink>
+              ))}
+            </div>
+          </nav>
+        )}
       </header>
 
       <Ticker />

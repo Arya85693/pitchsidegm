@@ -5,6 +5,7 @@
  *   npx tsx scripts/ui-competitions.ts [baseUrl] [outDir]
  */
 import { chromium } from "playwright-core";
+import { openTab } from "./lib/nav";
 
 const [base = "http://localhost:4173", out = "test-results/ui-competitions"] = process.argv.slice(2);
 
@@ -26,7 +27,7 @@ async function main() {
   await page.getByRole("button", { name: "Take charge" }).click();
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
 
-  await page.getByRole("link", { name: "Cups", exact: true }).click();
+  await openTab(page, "Cups");
   await shot("01-cups-start");
 
   // Simulate to the end of the season; offers for our players can interrupt, so repeat.
@@ -42,13 +43,13 @@ async function main() {
     await page.waitForFunction(() => !document.querySelector("button[disabled]"), null, { timeout: 600_000 }).catch(() => {});
     await page.waitForTimeout(1500);
   }
-  await page.getByRole("link", { name: "Cups", exact: true }).click();
+  await openTab(page, "Cups");
   await shot("02-cups-end");
   await page.getByRole("link", { name: /Champions League/ }).first().click();
   await shot("03-champions-league");
   await page.goto(`${base}/table/eng2`);
   await shot("04-championship-table");
-  await page.getByRole("link", { name: "News", exact: true }).click();
+  await openTab(page, "News");
   await shot("05-news");
 
   console.log(errors.length ? `ERRORS:\n${errors.join("\n")}` : "no page errors");

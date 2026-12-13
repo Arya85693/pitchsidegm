@@ -6,6 +6,7 @@
  *   npx tsx scripts/ui-smoke.ts [baseUrl] [outDir]
  */
 import { chromium } from "playwright-core";
+import { openTab } from "./lib/nav";
 
 const base = process.argv[2] ?? "http://localhost:5173";
 const out = process.argv[3] ?? "test-results/ui";
@@ -37,7 +38,7 @@ async function main() {
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
   await shot("03-dashboard");
 
-  await page.getByRole("link", { name: "Squad" }).click();
+  await openTab(page, "Squad");
   await shot("04-squad");
 
   // Continue to match day, then play the match.
@@ -56,9 +57,9 @@ async function main() {
   await page.waitForURL("**/match/**", { timeout: 120_000 });
   await shot("05-match-report");
 
-  await page.getByRole("link", { name: "Table" }).click();
+  await openTab(page, "Table");
   await shot("06-table");
-  await page.getByRole("link", { name: "Stats" }).click();
+  await openTab(page, "Stats");
   await shot("07-leaders");
 
   const firstPlayer = page.locator("a[href^='/player/']").first();
@@ -67,7 +68,7 @@ async function main() {
     await shot("08-player");
   }
 
-  await page.getByRole("link", { name: "Scout" }).click();
+  await openTab(page, "Scout");
   await page.getByLabel("Scouting search").fill("fast left back under 23 under €30M");
   await page.getByRole("button", { name: "Search" }).click();
   await shot("09-scout-query");
@@ -76,7 +77,7 @@ async function main() {
   await shot("10-scout-like");
 
   if (process.env.FULL_SEASON) {
-    await page.getByRole("link", { name: "Home" }).click();
+    await openTab(page, "Home");
     await page.getByRole("button", { name: "More options" }).click();
     await page.getByText("Simulate to end of season").click();
     const t0 = Date.now();

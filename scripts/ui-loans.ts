@@ -7,6 +7,7 @@
  *   npx tsx scripts/ui-loans.ts [baseUrl] [outDir]
  */
 import { chromium, type Page } from "playwright-core";
+import { openTab } from "./lib/nav";
 
 const [base = "http://localhost:4180", out = "test-results/ui-loans"] = process.argv.slice(2);
 
@@ -40,7 +41,7 @@ async function main() {
   await page.getByText(/week/i).first().click();
   await idle(page);
 
-  await page.getByRole("navigation").getByRole("link", { name: "Transfers", exact: true }).click();
+  await openTab(page, "Transfers");
   await page.getByRole("button", { name: "Available" }).click();
   const kind = page.locator("select").first();
   const counts: Record<string, number> = {};
@@ -85,7 +86,7 @@ async function main() {
   }
 
   // Loan-list one of your own young players.
-  await page.getByRole("navigation").getByRole("link", { name: "Squad", exact: true }).click();
+  await openTab(page, "Squad");
   await page.waitForTimeout(600);
   const own = await page.locator('tbody a[href^="/player/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
   await page.goto(`${base}${own[own.length - 1]}`);
@@ -95,12 +96,12 @@ async function main() {
   check("the button turns into Take off loan list", await page.getByRole("button", { name: "Take off loan list" }).isVisible());
   await page.screenshot({ path: `${out}/03-own-loan-listed.png`, fullPage: true });
 
-  await page.getByRole("navigation").getByRole("link", { name: "Squad", exact: true }).click();
+  await openTab(page, "Squad");
   await page.waitForTimeout(600);
   check("squad page shows status tags", (await page.getByText(/Loan listed|On loan/).count()) > 0);
   await page.screenshot({ path: `${out}/04-squad.png`, fullPage: true });
 
-  await page.getByRole("navigation").getByRole("link", { name: "Transfers", exact: true }).click();
+  await openTab(page, "Transfers");
   await page.getByRole("button", { name: /Offers/ }).click();
   await page.waitForTimeout(400);
   if (borrowed) check("the loans panel lists your loanee", (await page.getByText("On loan with you").count()) > 0);

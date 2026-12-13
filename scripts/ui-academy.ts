@@ -6,6 +6,7 @@
  *   npx tsx scripts/ui-academy.ts [baseUrl] [outDir]
  */
 import { chromium, type Page } from "playwright-core";
+import { openTab } from "./lib/nav";
 
 const [base = "http://localhost:4180", out = "test-results/ui-academy"] = process.argv.slice(2);
 
@@ -35,7 +36,7 @@ async function main() {
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
   await idle(page);
 
-  await page.getByRole("navigation").getByRole("link", { name: "Academy", exact: true }).click();
+  await openTab(page, "Academy");
   await page.getByRole("heading", { name: /Prospects/ }).waitFor();
   const rows = () => page.locator("tbody tr").count();
   const before = await rows();
@@ -52,11 +53,11 @@ async function main() {
   await idle(page);
   const promoted = await page.getByText(/joins the first-team squad/).count();
   check(`promoting ${first} moves him to the first team`, promoted > 0 && (await rows()) === before - 1);
-  await page.getByRole("navigation").getByRole("link", { name: "Squad", exact: true }).click();
+  await openTab(page, "Squad");
   await page.waitForTimeout(600);
   check("he is in the squad list", (await page.getByText(first, { exact: false }).count()) > 0);
 
-  await page.getByRole("navigation").getByRole("link", { name: "Academy", exact: true }).click();
+  await openTab(page, "Academy");
   await page.getByRole("heading", { name: /Prospects/ }).waitFor();
   const n = await rows();
   await page.locator("tbody tr").last().getByRole("button", { name: "Release" }).click();

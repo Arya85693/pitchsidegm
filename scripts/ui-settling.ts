@@ -6,6 +6,7 @@
  *   npx tsx scripts/ui-settling.ts [baseUrl] [outDir]
  */
 import { chromium, type Page } from "playwright-core";
+import { openTab } from "./lib/nav";
 
 const [base = "http://localhost:4180", out = "test-results/ui-settling"] = process.argv.slice(2);
 const NOTES = /hit the ground running|settled in well|Settling in as expected|Taking time to settle|Struggling to adapt/;
@@ -42,7 +43,7 @@ async function main() {
     if (!page.url().includes("/dashboard")) await page.goto(`${base}/dashboard`);
   }
 
-  await page.getByRole("navigation").getByRole("link", { name: "Squad", exact: true }).click();
+  await openTab(page, "Squad");
   await page.waitForTimeout(600);
   const links = await page.locator('tbody a[href^="/player/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!))]);
   const found: string[] = [];

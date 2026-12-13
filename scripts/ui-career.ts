@@ -5,6 +5,7 @@
  *   npx tsx scripts/ui-career.ts <save.pitchside> [baseUrl] [outDir] [playerId...]
  */
 import { chromium } from "playwright-core";
+import { openTab } from "./lib/nav";
 
 const [file, base = "http://localhost:4173", out = "test-results/ui-career", ...playerIds] = process.argv.slice(2);
 
@@ -26,13 +27,13 @@ async function main() {
   await page.locator(".card", { hasText: "2028/2029" }).getByRole("button", { name: "Play" }).first().click();
   await page.waitForURL("**/dashboard");
   await shot("01-dashboard");
-  await page.getByRole("link", { name: "News", exact: true }).click();
+  await openTab(page, "News");
   await shot("02-news");
-  await page.getByRole("link", { name: "Squad", exact: true }).click();
+  await openTab(page, "Squad");
   await shot("03-squad");
   await page.locator('a[href^="/player/"]').first().click();
   await shot("04-player");
-  await page.getByRole("link", { name: "Finances", exact: true }).click();
+  await openTab(page, "Finances");
   await shot("06-finances");
   for (const id of playerIds) {
     await page.goto(`${base}/player/${id}`);

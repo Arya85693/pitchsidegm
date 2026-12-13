@@ -5,6 +5,7 @@
  *   npx tsx scripts/ui-fairplay.ts [baseUrl] [outDir]
  */
 import { chromium, type Page } from "playwright-core";
+import { openTab } from "./lib/nav";
 
 const [base = "http://localhost:4180", out = "test-results/ui-fairplay"] = process.argv.slice(2);
 
@@ -39,7 +40,7 @@ async function main() {
     if (!page.url().includes("/dashboard")) await page.goto(`${base}/dashboard`);
   }
 
-  await page.getByRole("navigation").getByRole("link", { name: "Finances", exact: true }).click();
+  await openTab(page, "Finances");
   const panel = page.locator("section", { has: page.getByRole("heading", { name: "Financial rules" }) });
   await panel.waitFor();
   await panel.scrollIntoViewIfNeeded();

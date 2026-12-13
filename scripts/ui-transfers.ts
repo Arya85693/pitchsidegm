@@ -4,6 +4,7 @@
  *   npx tsx scripts/ui-transfers.ts [baseUrl] [outDir] [targetPlayerId]
  */
 import { chromium } from "playwright-core";
+import { openTab } from "./lib/nav";
 
 const [base = "http://localhost:4173", out = "test-results/ui-transfers", target = ""] = process.argv.slice(2);
 
@@ -33,13 +34,13 @@ async function main() {
   await page.waitForTimeout(1200);
   await shot("02-after-bid");
 
-  await page.getByRole("link", { name: "Transfers", exact: true }).click();
+  await openTab(page, "Transfers");
   await shot("03-transfers-available");
   await page.getByRole("button", { name: /Offers/ }).click();
   await shot("04-transfers-offers");
 
   // Own player: contract panel.
-  await page.getByRole("link", { name: "Squad", exact: true }).click();
+  await openTab(page, "Squad");
   await page.locator('a[href^="/player/"]').first().click();
   await shot("05-own-player-contract");
 
@@ -47,7 +48,7 @@ async function main() {
   await page.getByRole("button", { name: "More options" }).click();
   await page.getByText(/week/i).first().click();
   await page.waitForTimeout(3000);
-  await page.getByRole("link", { name: "Transfers", exact: true }).click();
+  await openTab(page, "Transfers");
   await page.getByRole("button", { name: "Done deals" }).click();
   await shot("06-done-deals");
 

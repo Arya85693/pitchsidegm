@@ -9,6 +9,7 @@
  *   npx tsx scripts/ui-cloud.ts [baseUrl] [outDir]
  */
 import { chromium, type Page } from "playwright-core";
+import { openTab } from "./lib/nav";
 
 const [base = "http://localhost:4173", out = "test-results/ui-cloud"] = process.argv.slice(2);
 const CLOUD = `${base}/__testcloud`;
@@ -90,7 +91,7 @@ async function main() {
   await laptop.page.waitForURL("**/dashboard", { timeout: 60_000 });
   await advance(laptop.page, 4);
   const laptopDate = await gameDate(laptop.page);
-  await laptop.page.getByRole("link", { name: "Save", exact: true }).click();
+  await openTab(laptop.page, "Save");
   await laptop.page.getByRole("button", { name: "Upload to cloud" }).click();
   await laptop.page.getByText("Uploaded.").waitFor();
   await shot(laptop.page, "02-laptop-uploaded");
@@ -111,7 +112,7 @@ async function main() {
   await shot(phone.page, "04-phone-dashboard");
 
   // Phone plays on with automatic upload switched on, then the tab is hidden.
-  await phone.page.getByRole("link", { name: "Save", exact: true }).click();
+  await openTab(phone.page, "Save");
   await phone.page.getByLabel("Keep the cloud copy up to date automatically").check();
   await advance(phone.page, 3);
   const phoneLater = await gameDate(phone.page);
