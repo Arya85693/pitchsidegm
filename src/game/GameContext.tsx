@@ -14,6 +14,8 @@ interface GameApi {
   error: string | null;
   clearError: () => void;
   run: (command: Command) => Promise<GameWorld | null>;
+  /** Stop the simulation in progress after the day it is playing. */
+  stop: () => void;
 }
 
 const GameCtx = createContext<GameApi | null>(null);
@@ -42,6 +44,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const reply = event.data;
       if (reply.type === "progress") {
         setProgressDate(reply.date);
+        return;
+      }
+      // A long simulation sends the world so far: the screens follow along.
+      if (reply.type === "snapshot") {
+        setWorld(reply.world);
+        setProgressDate(reply.world.meta.date);
         return;
       }
       const waiter = pending.current.get(reply.requestId);
@@ -76,9 +84,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [getWorker],
   );
 
+  const stop = useCallback(() => {
+    workerRef.current?.postMessage({ requestId: 0, command: { type: "stop" } } satisfies Envelope);
+  }, []);
+
   const api = useMemo<GameApi>(
-    () => ({ world, busy, progressDate, error, clearError: () => setError(null), run }),
-    [world, busy, progressDate, error, run],
+    () => ({ world, busy, progressDate, error, clearError: () => setError(null), run, stop }),
+    [world, busy, progressDate, error, run, stop],
   );
   return <GameCtx.Provider value={api}>{children}</GameCtx.Provider>;
 }

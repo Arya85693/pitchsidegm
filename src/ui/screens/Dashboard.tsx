@@ -1,14 +1,14 @@
 /**
  * Home screen of a save: next match, league position, form, news, squad alerts.
  */
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { formatDate, formatDay } from "../../engine/calendar";
 import { nextUserFixture } from "../../engine/season";
 import { useWorld } from "../../game/GameContext";
 import { KIND_LABEL } from "../lib/inbox";
-import { boardConfidence, userManager } from "../../engine/managers";
-import { ClubBadge, ClubLink, Empty, FormDots, Panel, PlayerLink, PosTag } from "../components/bits";
+import { boardStanding, userManager } from "../../engine/managers";
+import { Bar, ClubBadge, ClubLink, Empty, FormDots, Panel, PlayerLink, PosTag } from "../components/bits";
 import { clubForm, seasonTotals, squad, table, teamStrength, userClub, userLeague, fixtureLabel } from "../lib/select";
 
 export function Dashboard() {
@@ -108,7 +108,6 @@ export function Dashboard() {
           </Panel>
         </div>
 
-        <BoardPanel />
 
         <Panel title="Inbox" action={<Link to="/inbox" className="link-accent text-sm">Open inbox</Link>}>
           {(world.inbox ?? []).length === 0 ? (
@@ -148,6 +147,7 @@ export function Dashboard() {
       </div>
 
       <div className="grid gap-5 content-start">
+        <BoardPanel />
         <Panel title={league.name} action={<Link to="/table" className="link-accent text-sm">Full table</Link>}>
           <table className="table-broadcast text-sm">
             <thead>
@@ -273,21 +273,46 @@ function GettingStarted() {
   );
 }
 
-/** Your board: the finish it expects and how safe your job is. */
+/** Your board: the finish it expects, where you are, your form, how safe your job is and why. */
 function BoardPanel() {
   const world = useWorld();
-  const c = boardConfidence(world);
+  const st = boardStanding(world);
   const me = userManager(world);
-  if (!c || !me) return null;
-  const tone = c.tone === "pos" ? "text-pos" : c.tone === "warn" ? "text-warn" : "text-neg";
-  const nth = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+  // The header's job chip and the board's messages link here.
+  const hash = useLocation().hash;
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (hash === "#board") ref.current?.scrollIntoView({ block: "start" }); }, [hash]);
+  if (!st || !me) return null;
+  const tone = st.tone === "pos" ? "text-pos" : st.tone === "warn" ? "text-warn" : "text-neg";
+  const bar = st.tone === "pos" ? "pos" : st.tone === "warn" ? "accent" : "neg";
+  const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : n % 10 === 1 ? "st" : n % 10 === 2 ? "nd" : n % 10 === 3 ? "rd" : "th"}`;
+  const summer = !world.meta.sackable ? null
+    : st.summer < 0.1 ? "Safe: the board is happy with the season so far."
+    : st.summer < 0.25 ? `Some doubt: about a ${Math.round(st.summer * 100)}% chance of a change.`
+    : `At risk: about a ${Math.round(st.summer * 100)}% chance the board makes a change.`;
   return (
-    <Panel title="The board" action={<Link to={`/manager/${me.id}`} className="link-accent text-sm">Your profile</Link>}>
-      <dl className="grid grid-cols-3 gap-3 text-sm">
-        <div><dt className="label">Expects</dt><dd className="num font-semibold">{c.expected ? nth(c.expected) : "–"}</dd></div>
-        <div><dt className="label">Your job</dt><dd className={`font-semibold ${tone}`}>{c.label}</dd></div>
-        <div><dt className="label">Your reputation</dt><dd className="num font-semibold">{me.reputation}</dd></div>
-      </dl>
-    </Panel>
+    <div id="board" ref={ref} className="scroll-mt-28">
+      <Panel title="The board" action={<Link to={`/manager/${me.id}`} className="link-accent text-sm">Your profile</Link>}>
+        <div className="flex items-baseline justify-between gap-3">
+          <span className={`font-display text-xl font-bold uppercase ${tone}`}>{st.label}</span>
+          <span className="num text-sm text-muted">Confidence {st.confidence}/100</span>
+        </div>
+        <div className="mt-2"><Bar value={st.confidence} tone={bar} /></div>
+        <dl className="grid grid-cols-3 gap-3 text-sm mt-4">
+          <div><dt className="label">Target</dt><dd className="num font-semibold">{st.expected ? nth(st.expected) : "–"}</dd></div>
+          <div><dt className="label">Now</dt><dd className="num font-semibold">{st.position ? `${nth(st.position)} of ${st.n}` : "–"}</dd></div>
+          <div><dt className="label">Form</dt><dd>{st.form.length ? <FormDots results={st.form} /> : <span className="text-muted">–</span>}</dd></div>
+        </dl>
+        {st.reasons.length > 0 && (
+          <ul className="mt-4 space-y-1 text-sm">
+            {st.reasons.map((r) => <li key={r} className="flex gap-2"><span className="text-accent">•</span><span>{r}</span></li>)}
+          </ul>
+        )}
+        {summer && (
+          <p className="mt-3 text-sm"><span className="label mr-2">If the season ended today</span>{summer}</p>
+        )}
+        <p className="mt-3 text-xs text-muted">Your reputation {me.reputation}. The board warns you in your inbox before it acts.</p>
+      </Panel>
+    </div>
   );
 }

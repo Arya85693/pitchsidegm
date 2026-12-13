@@ -15,6 +15,8 @@ import { useAutoSync } from "../../cloud/useAutoSync";
 import { clubBand, clubWash, surfaceVars, themeVars } from "../lib/theme";
 import { setSoundOn, soundOn } from "../lib/sound";
 import { trophiesWon, type Trophy } from "../../engine/celebrations";
+import { boardStanding } from "../../engine/managers";
+import { money } from "../lib/format";
 import { Celebration, celebrated, markCelebrated } from "../components/Celebration";
 import { managerUnveil, markSigningUnveiled, primeUnveilings, recentSignings, setUnveiledClub, signingUnveiled, unveiledClub, Unveiling, type Unveil } from "../components/Unveiling";
 
@@ -40,7 +42,9 @@ const NAV = [
 
 export function GameShell() {
   const world = useWorld();
-  const { run, busy, progressDate, error, clearError } = useGame();
+  const { run, stop, busy, progressDate, error, clearError } = useGame();
+  const [stopping, setStopping] = useState(false);
+  useEffect(() => { if (!busy) setStopping(false); }, [busy]);
   const navigate = useNavigate();
   const path = useLocation().pathname;
   const watching = path.startsWith("/live/");
@@ -103,6 +107,8 @@ export function GameShell() {
   const unread = (world.inbox ?? []).filter((m) => !m.read).length;
   const pendingOffers = (world.offers ?? []).filter((o) => o.status === "pending" && o.sellerId === club.id).length;
   const opponent = next ? world.clubs[next.homeId === club.id ? next.awayId : next.homeId] : null;
+  const standing = boardStanding(world);
+  const jobTone = !standing ? "" : standing.tone === "pos" ? "text-pos" : standing.tone === "warn" ? "text-warn" : "text-neg";
 
   const play = async (mode: "day" | "toMatchday" | "week" | "toSeasonEnd" | "toWindow" | "toDeadline") => {
     setMenuOpen(false);
@@ -133,6 +139,20 @@ export function GameShell() {
               <span className="block text-xs text-muted num">{world.meta.season} · {formatDate(world.meta.date)}</span>
             </span>
           </Link>
+
+          {/* What's left to spend, and how safe your job is, on every page. */}
+          <div className="hidden sm:flex items-center gap-4 pl-4 border-l border-line">
+            <Link to="/finances" className="leading-tight hover:text-accent" title="Transfer budget left: Finances">
+              <span className="block label text-[10px]">Budget left</span>
+              <span className="block num font-semibold text-sm">{money(club.finances.transferBudget)}</span>
+            </Link>
+            {standing && (
+              <Link to="/dashboard#board" className="leading-tight hover:opacity-80" title={`Board confidence ${standing.confidence}/100: see the board`}>
+                <span className="block label text-[10px]">Your job</span>
+                <span className={`block font-semibold text-sm whitespace-nowrap ${jobTone}`}>{standing.label.replace(" (sackings off)", "")}</span>
+              </Link>
+            )}
+          </div>
 
           <div className="ml-auto flex items-center gap-3">
             <button
@@ -245,8 +265,13 @@ export function GameShell() {
         <div className="fixed inset-x-0 bottom-0 z-40 bg-card border-t border-accent/60">
           <div className="mx-auto max-w-7xl px-4 py-2 flex items-center gap-3 text-sm">
             <span className="h-2 w-2 rounded-full bg-accent animate-pulse" aria-hidden />
-            <span className="font-display uppercase tracking-wider">Simulating</span>
+            <span className="font-display uppercase tracking-wider">{stopping ? "Stopping" : "Simulating"}</span>
             {progressDate && <span className="num text-muted">{formatDate(progressDate)}</span>}
+            {!watching && (
+              <button className="btn ml-auto text-xs py-1" disabled={stopping} onClick={() => { setStopping(true); stop(); }}>
+                Stop
+              </button>
+            )}
           </div>
         </div>
       )}

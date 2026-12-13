@@ -641,7 +641,20 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
   - it moves each summer with your finish against the board's target;
   - players weigh it against your club's standing: up to 3 points of pull either way, 1 for every 6 points of difference, so an unknown at a big club draws fewer stars;
   - a better-known manager also gets a little more patience from the board.
-- **The board:** expects a finish, shown on the home screen with how safe your job is (secure, under pressure, on thin ice, on the line). If you let it, it judges you like any manager, every Monday and at the end of the season.
+- **The board:** expects a finish. If you let it, it judges you like any manager, every Monday and at the end of the season.
+  - **Where you stand** (the board panel at the top of Home):
+    - your job (secure, under pressure, on thin ice, on the line) and a confidence score out of 100 (about 75 on target);
+    - the target, where you are, the last five league results;
+    - the reasons in plain words (places above or below target, the relegation places, a good or poor run, a new manager's grace, a quick or patient board);
+    - what the summer would bring if the season ended today.
+  - The header shows your job and the transfer budget left on every page.
+  - **Warnings in the inbox,** every Monday once you're judged:
+    - "The board is concerned" when you slip to under pressure;
+    - an ultimatum at on thin ice;
+    - a last warning when your job is on the line;
+    - "The board is reassured" when you recover from thin ice.
+  - **You are never sacked out of the blue.** In the season the board only acts after one of those warnings, sent in an earlier week.
+  - **The end of the season:** with three league games left, a message gives the board's view of your season and what it means for the summer. A summer sacking needs at least a 10% chance (under that, you are kept). If you're kept, a message says so.
 - **If you're sacked:** the game stops and three or four clubs offer you a job. They are vacancies first, then boards ready for a change, from 30 below your reputation to 6 above it, or the closest clubs if none. Taking one moves you there; the man in charge makes way, and your old club appoints its own manager two days later.
 - **Moving clubs (the Jobs screen):** while in work you can apply for any job a caretaker is holding, in any of the game's leagues.
   - **Your chances:** a club picks its manager the way it always does: ability, name, knowing the country, then the luck of the interviews. Your "ability" is where you started (65 for a manager you made, the real man's own if you play as him) moved by your track record: your last two league finishes against your boards' targets (4th and 3rd at a club expected to finish 8th counts like one of the best coaches in the game), the season in progress, and up to 8 points for trophies. You're compared with the best free agent or manager of a smaller club it could get instead, and a club well above your name won't look at you. Each job shows Strong candidate, In the running, Outside chance or No chance, with the reason. **New:** the Jobs page shows the two things boards weigh, your ability (where you started, plus your track record) and your reputation, and each job shows your reputation against the least the club will look at and your ability against the best manager it could get instead. A board looks only at managers whose name is close to its club's, then rates them 70% on ability and 30% on name.
@@ -723,6 +736,7 @@ Russia is suspended.
   - **League titles** only on the final day, once every league match is played, never on the day the title is safe.
   - **Cups, European trophies and super cups** after the final. A promotion play-off isn't a trophy.
   - **Simulating several days** stops on the day a trophy is won, so it is celebrated that day.
+- **Simulating:** the table, fixtures, stats and every other screen update as the days are played, every few seconds (at least 2 seconds apart and six times as long as the last update took to send, so updates cost the simulation about 15% at most). **Stop** on the bar at the bottom ends it after the day being played.
   - Each trophy is celebrated once per save.
 - **Unveilings.** About 5 seconds; Skip ends it.
   - **The contract**, with its real terms, line by line. Both sides sign, and the club's seal goes on. There is no press conference.

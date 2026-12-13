@@ -18,7 +18,8 @@
  * The user's club is the user's: its board never sacks, and system fit there follows the
  * user's own tactics.
  */
-import { addDays, daysBetween, seasonStartYear, weekday } from "./calendar";
+import { addDays, daysBetween, formatDay, seasonStartYear, weekday } from "./calendar";
+import { postInbox } from "./inbox";
 import { payCompensation } from "./finance";
 import { generatedName } from "./names";
 import { ordinal, postNews, tableFor } from "./news";
@@ -626,6 +627,8 @@ export function boardDay(world: GameWorld, date: string): void {
   refreshUserPull(world);
   if (weekday(date) !== 1) return;
   const user = world.meta.userClubId;
+  // The user is only sacked after the board has warned him in an earlier week (watchBoard).
+  const warned = world.boardWatch?.season === world.meta.season && world.boardWatch.level >= 1;
   for (const league of playedLeagues(world)) {
     const table = tableFor(world, league.id);
     const n = table.length;
@@ -633,13 +636,14 @@ export function boardDay(world: GameWorld, date: string): void {
       const club = world.clubs[row.clubId];
       if (!club || !club.managerId || row.played < MANAGER_TUNING.minPlayed) return;
       if (row.played >= (n - 1) * 2) return;
-      if (club.id === user && !userSackable(world)) return;
+      if (club.id === user && (!userSackable(world) || !warned)) return;
       const risk = sackRisk(world, club, i + 1, n, lastFive(world, club.id, league.id), date);
       if (next(createRng(hashSeed(world.meta.seed, "sack", club.id, date))) >= risk) return;
       if (club.id === user) sackUser(world, date, i + 1, false);
       else sack(world, club, date, i + 1, false);
     });
   }
+  if (!world.meta.sacked) watchBoard(world, date);
 }
 
 /** The end-of-season verdict, before the summer: missed targets and relegations cost jobs. */
@@ -660,7 +664,15 @@ export function boardSummer(world: GameWorld, finalTables: Record<string, { club
       let p = relegated.has(club.id) ? t.relegated : t.summerBase * Math.exp(t.summerGap * gap);
       if (m.since && daysBetween(m.since, date) < 120) p *= 0.3;
       p *= club.board?.patience ?? 1;
-      if (next(createRng(hashSeed(world.meta.seed, "summer-sack", club.id, world.meta.season))) >= Math.min(0.9, p)) return;
+      // The user was told how the board saw his season (watchBoard): a small chance is no chance.
+      if (mine && p < 0.1) {
+        keptOn(world, i + 1, n);
+        return;
+      }
+      if (next(createRng(hashSeed(world.meta.seed, "summer-sack", club.id, world.meta.season))) >= Math.min(0.9, p)) {
+        if (mine) keptOn(world, i + 1, n);
+        return;
+      }
       if (mine) sackUser(world, date, i + 1, true);
       else sack(world, club, date, i + 1, true);
     });
@@ -1040,22 +1052,150 @@ export function refreshUserPull(world: GameWorld): void {
   club.managerPull = Math.max(-t.pullCap, Math.min(t.pullCap, (m.reputation - club.reputation) * t.pullPerRep));
 }
 
-/** How the user's board feels about him: this week's chance of the sack, as a label. */
-export function boardConfidence(world: GameWorld): { label: string; tone: "pos" | "warn" | "neg"; risk: number; expected: number } | null {
+/** Where the user stands with his board: what it expects, how he's doing, and how safe he is. */
+export interface BoardStanding {
+  label: string;
+  tone: "pos" | "warn" | "neg";
+  /** This week's chance of the sack (0 before the board starts judging, or with sackings off). */
+  risk: number;
+  expected: number;
+  /** League position now, of `n`; null before a game is played. */
+  position: number | null;
+  n: number;
+  played: number;
+  /** Last five league results, newest first (as the Form panel and the table show them). */
+  form: ("W" | "D" | "L")[];
+  /** 0 to 100: the board's confidence in him. */
+  confidence: number;
+  /** Why, in plain words. */
+  reasons: string[];
+  /** If the season ended now: the chance the board lets him go in the summer. */
+  summer: number;
+  /** The board has started judging (enough league games). */
+  judged: boolean;
+}
+
+/** The labels, by this week's risk. */
+export const STANDING_LEVELS: { below: number; label: string; tone: BoardStanding["tone"] }[] = [
+  { below: 0.01, label: "Secure", tone: "pos" },
+  { below: 0.05, label: "Under pressure", tone: "warn" },
+  { below: 0.15, label: "On thin ice", tone: "neg" },
+  { below: Infinity, label: "Your job is on the line", tone: "neg" },
+];
+
+export function boardStanding(world: GameWorld): BoardStanding | null {
+  const t = MANAGER_TUNING;
   const club = world.clubs[world.meta.userClubId];
   const m = userManager(world);
   if (!club || !m || m.clubId !== club.id || !club.board) return null;
   const league = world.leagues.find((l) => l.id === club.leagueId);
   const table = league ? tableFor(world, league.id) : [];
   const i = table.findIndex((r) => r.clubId === club.id);
+  const n = table.length || 20;
   const played = i >= 0 ? table[i].played : 0;
-  const risk = played >= MANAGER_TUNING.minPlayed && i >= 0 ? sackRisk(world, club, i + 1, table.length, lastFive(world, club.id, league!.id), world.meta.date) : 0;
   const expected = club.board.expected;
-  if (!world.meta.sackable) return { label: "Your job is safe (sackings off)", tone: "pos", risk: 0, expected };
-  if (risk < 0.01) return { label: "Secure", tone: "pos", risk, expected };
-  if (risk < 0.05) return { label: "Under pressure", tone: "warn", risk, expected };
-  if (risk < 0.15) return { label: "On thin ice", tone: "neg", risk, expected };
-  return { label: "Your job is on the line", tone: "neg", risk, expected };
+  const position = i >= 0 && played > 0 ? i + 1 : null;
+  const judged = played >= t.minPlayed;
+  const form: ("W" | "D" | "L")[] = [];
+  for (let k = world.fixtures.length - 1; k >= 0 && form.length < 5; k--) {
+    const f = world.fixtures[k];
+    if (!f.result || f.competitionId !== club.leagueId || (f.homeId !== club.id && f.awayId !== club.id)) continue;
+    const us = f.homeId === club.id ? f.result.homeGoals : f.result.awayGoals;
+    const them = f.homeId === club.id ? f.result.awayGoals : f.result.homeGoals;
+    form.push(us > them ? "W" : us === them ? "D" : "L");
+  }
+  // Before the board starts judging, it reads him as on target with ordinary form.
+  const at = judged && position ? position : expected || position || 1;
+  const points = form.length === 5 ? form.reduce((x, r) => x + (r === "W" ? 3 : r === "D" ? 1 : 0), 0) : 7;
+  const rawRisk = sackRisk(world, club, at, n, judged ? points : 7, world.meta.date);
+  const off = !world.meta.sackable;
+  const risk = off || !judged ? 0 : rawRisk;
+  // Confidence: 100 with no risk, about 75 at target, a third at "on thin ice".
+  const confidence = Math.round(100 / (1 + (off ? 0 : rawRisk) / 0.025));
+  const gap = (at - (expected || at)) / n;
+  let summer = at > n - 3 && league?.relegation.length ? t.relegated : t.summerBase * Math.exp(t.summerGap * gap);
+  if (m.since && daysBetween(m.since, world.meta.date) < 120) summer *= 0.3;
+  summer = off ? 0 : Math.min(0.9, summer * (club.board.patience ?? 1));
+
+  const reasons: string[] = [];
+  if (off) reasons.push("Sackings are off in this save.");
+  if (!judged) reasons.push(`The board judges you from ${t.minPlayed} league games in.`);
+  if (position && expected) {
+    const d = position - expected;
+    reasons.push(d === 0 ? `${ordinal(position)}: on target.` : d > 0 ? `${ordinal(position)}: ${d} place${d > 1 ? "s" : ""} below the target of ${ordinal(expected)}.` : `${ordinal(position)}: ${-d} place${d < -1 ? "s" : ""} above the target of ${ordinal(expected)}.`);
+  }
+  if (position && league?.relegation.includes(position)) reasons.push("In the relegation places: the board's biggest worry.");
+  if (form.length === 5) {
+    if (points >= 10) reasons.push(`A good run: ${points} points from the last five.`);
+    else if (points <= 4) reasons.push(`A poor run: ${points} points from the last five.`);
+  }
+  if (m.since && daysBetween(m.since, world.meta.date) < t.graceDays) reasons.push(`New in the job: the board is patient until ${formatDay(addDays(m.since, t.graceDays))}.`);
+  if ((club.board.patience ?? 1) > 1.2) reasons.push("This board is quicker than most to change manager.");
+  else if ((club.board.patience ?? 1) < 0.8) reasons.push("This board is more patient than most.");
+
+  if (off) return { label: "Your job is safe (sackings off)", tone: "pos", risk: 0, expected, position, n, played, form, confidence: 100, reasons, summer: 0, judged };
+  const level = STANDING_LEVELS.find((x) => risk < x.below)!;
+  return { label: level.label, tone: level.tone, risk, expected, position, n, played, form, confidence, reasons, summer, judged };
+}
+
+/**
+ * Every Monday: tell the user when his standing with the board gets worse (a warning, then an
+ * ultimatum, then a last warning), when it recovers, and with three league games left, how
+ * the board sees his season. The board only sacks him after one of these warnings.
+ */
+export function watchBoard(world: GameWorld, date: string): void {
+  const st = boardStanding(world);
+  if (!st || !world.meta.sackable) return;
+  const season = world.meta.season;
+  const user = world.meta.userClubId;
+  const club = world.clubs[user];
+  const before = world.boardWatch?.season === season ? world.boardWatch.level : 0;
+  const level = st.judged ? STANDING_LEVELS.findIndex((x) => st.risk < x.below) : 0;
+  const why = st.reasons.filter((r) => !r.startsWith("The board judges")).join(" ");
+  const msg = (key: string, title: string, body: string) => postInbox(world, {
+    key: `${key}:${season}:${date}`, date, kind: "board", title, body, playerIds: [], clubIds: [user], link: { to: "/dashboard#board", label: "The board" },
+  });
+  if (level > before) {
+    if (level === 1) msg("board-concern", "The board is concerned", `The board has noticed results falling short. ${why} It expects to see things turn around.`);
+    else if (level === 2) msg("board-ultimatum", "Ultimatum from the board", `The board has run out of patience. ${why} It wants a response in the next few games, or it will make a change.`);
+    else msg("board-final", "Last warning from the board", `Your job is on the line. ${why} Anything but a quick improvement and the board will act.`);
+  } else if (level === 0 && before >= 2) {
+    msg("board-relief", "The board is reassured", `Results have turned around and the board is happy again. ${why}`);
+  }
+  world.boardWatch = { season, level };
+
+  // Three league games left: the board's view of the season, and what the summer may bring.
+  const row = tableFor(world, club.leagueId).find((r) => r.clubId === user);
+  const left = row ? (st.n - 1) * 2 - row.played : 99;
+  if (left <= 3 && left > 0 && !(world.inbox ?? []).some((x) => x.key.startsWith(`board-verdict:${season}`))) {
+    const p = st.summer;
+    const view = p < 0.1 ? "The board is happy with your season: finish around here and your job is safe."
+      : p < 0.25 ? "The board has some doubts. A strong finish would settle them."
+      : p < 0.5 ? "The board is unhappy with the season. Unless the last games go well, it may make a change in the summer."
+      : "The board is very unhappy. As things stand, it is likely to make a change in the summer.";
+    postInbox(world, {
+      key: `board-verdict:${season}`, date, kind: "board", title: "The board's view of your season",
+      body: `${st.position ? `${ordinal(st.position)} with ${left} game${left > 1 ? "s" : ""} left; the target was ${ordinal(st.expected)}. ` : ""}${view}`,
+      playerIds: [], clubIds: [user], link: { to: "/dashboard#board", label: "The board" },
+    });
+  }
+}
+
+/** The board keeps the user after the season. */
+function keptOn(world: GameWorld, pos: number, n: number): void {
+  const club = world.clubs[world.meta.userClubId];
+  const target = club.board?.expected ?? pos;
+  postInbox(world, {
+    key: `board-kept:${world.meta.season}`, date: world.meta.date, kind: "board", title: "The board keeps faith in you",
+    body: `${ordinal(pos)} of ${n}, against a target of ${ordinal(target)}. ${pos <= target ? "The board is pleased and looks forward to next season." : "It wasn't the season the board wanted, but you keep your job. It expects better next season."}`,
+    playerIds: [], clubIds: [club.id], link: { to: "/dashboard#board", label: "The board" },
+  });
+  world.boardWatch = { season: world.meta.season, level: 0 };
+}
+
+/** How the user's board feels about him: this week's chance of the sack, as a label. */
+export function boardConfidence(world: GameWorld): BoardStanding | null {
+  return boardStanding(world);
 }
 
 /** The board sacks the user, or lets his contract run out (`expired`). The game waits while he

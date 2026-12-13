@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  MANAGER_TUNING, appoint, setManagerData, startingJobs, boardConfidence, boardSummer, contractLeft, contractsSummer, jobOffers, managerWage, poachFee, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
+  MANAGER_TUNING, appoint, boardDay, boardStanding, setManagerData, startingJobs, boardConfidence, boardSummer, contractLeft, contractsSummer, jobOffers, managerWage, poachFee, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
 } from "./managers";
 import { newGame, playUntil } from "./season";
 import { userAbility } from "./careers";
+import { addDays, weekday } from "./calendar";
 import { fakeSimulator, syntheticSnapshot } from "./testing/synthetic";
 
 function setup(seed = 3) {
@@ -288,5 +289,47 @@ describe("managers", () => {
     contractsSummer(w, tables);
     expect(w.meta.sacked ?? null).toBeNull();
     expect(userManager(w)!.contract!.until).toBe("2029-06-30");
+  });
+
+  it("shows where the user stands, warns him first, and only then sacks him", () => {
+    const w = newGame(syntheticSnapshot(2, 8, 3), {
+      userClubId: "c11", startMode: "season-start", seed: 3,
+      manager: { name: "Warned", nationality: "ENG", birthDate: "1980-01-01", background: "pro", formation: "4-3-3", pressing: "medium", tempo: "normal", sackable: true },
+    });
+    const league = w.clubs.c11.leagueId;
+    const played = () => w.fixtures.filter((f) => f.result && f.competitionId === league && (f.homeId === "c11" || f.awayId === "c11")).length;
+    expect(boardStanding(w)!.judged).toBe(false);
+    playUntil(w, fakeSimulator, () => played() >= 6, 200);
+    const board = w.clubs.c11.board!;
+    board.expected = 1;
+    board.patience = 200;
+    const st = boardStanding(w)!;
+    expect(st.judged).toBe(true);
+    expect(st.label).toBe("Your job is on the line");
+    expect(st.confidence).toBeLessThan(20);
+    expect(st.form.length).toBe(5);
+    expect(st.reasons.some((r) => /quicker than most/.test(r))).toBe(true);
+    let monday = w.meta.date;
+    while (weekday(monday) !== 1) monday = addDays(monday, 1);
+    w.boardWatch = undefined;
+    // The first bad Monday brings a warning, not the sack...
+    boardDay(w, monday);
+    expect(w.meta.sacked ?? null).toBeNull();
+    expect(w.inbox!.some((m) => m.title === "Last warning from the board")).toBe(true);
+    // ...the next one can.
+    boardDay(w, addDays(monday, 7));
+    expect(w.meta.sacked?.clubId).toBe("c11");
+  });
+
+  it("keeps a user who did well, and tells him so", () => {
+    const w = newGame(syntheticSnapshot(2, 8, 3), {
+      userClubId: "c11", startMode: "season-start", seed: 3,
+      manager: { name: "Kept", nationality: "ENG", birthDate: "1980-01-01", background: "pro", formation: "4-3-3", pressing: "medium", tempo: "normal", sackable: true },
+    });
+    w.clubs.c11.board!.expected = 8;
+    const tables = Object.fromEntries(w.leagues.map((l) => [l.id, [...l.clubIds].sort((a, b) => (b === "c11" ? 1 : 0) - (a === "c11" ? 1 : 0)).map((clubId) => ({ clubId }))]));
+    boardSummer(w, tables, new Set());
+    expect(w.meta.sacked ?? null).toBeNull();
+    expect(w.inbox!.some((m) => m.title === "The board keeps faith in you")).toBe(true);
   });
 });

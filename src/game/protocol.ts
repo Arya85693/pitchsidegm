@@ -66,11 +66,15 @@ export type Command =
   | { type: "save" }
   | { type: "close" }
   /** Close the open save and delete it from this browser. */
-  | { type: "deleteOpen" };
+  | { type: "deleteOpen" }
+  /** Stop the simulation in progress after the day it is playing (not queued; no reply). */
+  | { type: "stop" };
 
 export type Reply =
   | { type: "world"; requestId: number; world: GameWorld | null }
   | { type: "progress"; requestId: number; date: string }
+  /** The world so far, during a long simulation, so the screens follow along. */
+  | { type: "snapshot"; requestId: number; world: GameWorld }
   | { type: "error"; requestId: number; message: string };
 
 export interface Envelope {

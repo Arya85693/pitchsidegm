@@ -12,7 +12,7 @@ import { recordStartingSquads } from "../engine/registration";
 import { initInternational, setIntlData } from "../engine/international";
 import { answerJob, applyForJob } from "../engine/careers";
 import {
-  newGame, playDay, playUntil, seasonComplete, userMatchToday,
+  newGame, playDay, seasonComplete, userMatchToday,
   type DayReport, type MatchSimulator, type SimulatedMatch,
 } from "../engine/season";
 import { exerciseOption } from "../engine/transfers/loans";
@@ -101,8 +101,57 @@ function post(reply: Reply) {
   self.postMessage(reply);
 }
 
-self.onmessage = async (event: MessageEvent<Envelope>) => {
-  const { requestId, command } = event.data;
+/** Set by a "stop" command: a simulation in progress stops after the day it is playing. */
+let stopRequested = false;
+/** A simulation sends the screens the world so far at most this often (ms), and lets a "stop"
+ *  in this often. Copying a big world to the page takes about half a second, so the gap is also
+ *  at least six times the last copy: the updates cost the simulation about 15% at most. */
+const SNAPSHOT_MIN = 2000;
+const SNAPSHOT_COST = 6;
+const YIELD_EVERY = 100;
+const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/**
+ * `playUntil`, but the screens follow along: every few seconds the world so far goes to the
+ * page (the table, fixtures and stats update as it plays), and the worker stops to read its
+ * messages, so a "stop" ends the simulation after the current day.
+ */
+async function playLive(requestId: number, w: GameWorld, stop: (x: GameWorld) => boolean, maxDays: number, stopAfter: (r: DayReport) => boolean): Promise<void> {
+  stopRequested = false;
+  let snapped = Date.now();
+  let gap = SNAPSHOT_MIN;
+  let yielded = Date.now();
+  for (let i = 0; i < maxDays; i++) {
+    if (stopRequested || stop(w)) break;
+    const report = playDay(w, simulate);
+    if (report.seasonEnded || stopAfter(report)) break;
+    if (Date.now() - yielded >= YIELD_EVERY) {
+      if (Date.now() - snapped >= gap) {
+        const t = Date.now();
+        post({ type: "snapshot", requestId, world: w });
+        snapped = Date.now();
+        gap = Math.max(SNAPSHOT_MIN, SNAPSHOT_COST * (snapped - t));
+      }
+      await breathe();
+      yielded = Date.now();
+    }
+  }
+  stopRequested = false;
+}
+
+/** Commands run one at a time, even while a simulation is waiting for its messages. */
+let queue: Promise<void> = Promise.resolve();
+
+self.onmessage = (event: MessageEvent<Envelope>) => {
+  // A stop can't wait in the queue: it is for the simulation now running.
+  if (event.data.command.type === "stop") {
+    stopRequested = true;
+    return;
+  }
+  queue = queue.then(() => handle(event.data));
+};
+
+async function handle({ requestId, command }: Envelope): Promise<void> {
   try {
     if (command.type !== "close" && command.type !== "deleteOpen") await Promise.all([refreshFeed(), loadNames(), loadManagers(), loadInternational()]);
     switch (command.type) {
@@ -149,20 +198,20 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
         if (command.mode === "day") playDay(w, simulate);
         else if (command.mode === "toMatchday") {
           // Stop on the user's match day (before kick-off) or when the season is complete.
-          playUntil(w, simulate, withEvents((x) => userMatchToday(x) || seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 400, inbox);
+          await playLive(requestId, w, withEvents((x) => userMatchToday(x) || seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 400, inbox);
         } else if (command.mode === "week") {
           const stopDate = addDaysIso(w.meta.date, 7);
-          playUntil(w, simulate, withEvents((x) => x.meta.date >= stopDate || userMatchToday(x) || seasonComplete(x)), 400, inbox);
+          await playLive(requestId, w, withEvents((x) => x.meta.date >= stopDate || userMatchToday(x) || seasonComplete(x)), 400, inbox);
         } else if (command.mode === "toWindow" || command.mode === "toDeadline") {
           // Matches on the way are simulated, as when simulating to the end of the season.
           const start = w.meta.date;
           const days = command.mode === "toWindow" ? ["06-01", "01-01"] : ["08-31", "01-31"];
-          playUntil(w, simulate, withEvents((x) => (x.meta.date !== start && days.includes(x.meta.date.slice(5))) || seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 400, inbox);
+          await playLive(requestId, w, withEvents((x) => (x.meta.date !== start && days.includes(x.meta.date.slice(5))) || seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 400, inbox);
         } else if (command.mode === "toDate" && command.until) {
           const until = command.until;
-          playUntil(w, simulate, withEvents((x) => x.meta.date >= until || seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 400, inbox);
+          await playLive(requestId, w, withEvents((x) => x.meta.date >= until || seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 400, inbox);
         } else if (command.mode === "toSeasonEnd") {
-          playUntil(w, simulate, withEvents((x) => seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 420, inbox);
+          await playLive(requestId, w, withEvents((x) => seasonComplete(x) || (x.meta.date.endsWith("1") && progress(x))), 420, inbox);
         }
         break;
       }
@@ -354,7 +403,7 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
   } catch (err) {
     post({ type: "error", requestId, message: err instanceof Error ? err.message : String(err) });
   }
-};
+}
 
 function need(): GameWorld {
   if (!world) throw new Error("No save is open.");

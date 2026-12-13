@@ -108,6 +108,8 @@ export interface GameWorld {
   notice?: { ok: boolean; text: string; playerId?: string; loan?: boolean; budget?: boolean };
   /** The user's requests to the board for more money (budgets.ts), oldest first. */
   boardRequests?: import("./budgets").BoardRequest[];
+  /** The user's standing with his board as last reported (managers.ts watchBoard): 0 secure to 3 on the line. */
+  boardWatch?: { season: string; level: number };
 }
 
 /** The leagues the game plays: not the clubs from outside it, who only play in Europe (europe.ts). */
