@@ -683,6 +683,15 @@ Russia is suspended.
   - A black or grey darker colour leaves the background plain charcoal. When the other colour is black, the accent is the darker colour lightened. A black-and-white club gets silver-white.
   - A dark accent is lightened until it stands out, and the text on it is white or black, whichever reads better.
 - **Every club's page and its players' pages** use that club's colours the same way.
+- **Picking your club** on a new game.
+  - One bar for the league: its arrows step through the leagues.
+  - A card in the club's colours: its crest, its stars and its place in the league by strength. The card's arrows, the keyboard's left and right, or the crests below step through the league's clubs. The whole page takes the colours of the club you're looking at.
+    - **Stars** come from the best eleven's average: five at 84 and up, half a star less for every 3 points.
+  - **Beside the card, the club's file:**
+    - **The board's expectations:** the league place it will set you, in words (title, Champions League places, Europe, mid-table, avoiding relegation; promotion or the play-offs in a second tier). Also its money, its academy and, in the top leagues, Europe.
+    - The ground and its capacity, the manager, and its three best players.
+    - Transfer and wage budgets, squad value and size, formation, and the home and away kits.
+  - **The target shown is the one your save will get.** A start-of-season save fills squads first, so its targets can differ from a live save's. Both are worked out when the game is built.
 - **On match day** the scoreboard and the match report fade each side's kit colour in from its end. The away side wears its second colour when the main ones clash, as on the pitch.
 - **Trophies.** Winning one fires confetti in the club's two colours from both bottom corners (gold mixed in when the second colour is white or black), with the crowd's roar and applause, and shows the trophy.
   - **League titles** only on the final day, once every league match is played, never on the day the title is safe.

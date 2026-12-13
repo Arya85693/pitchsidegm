@@ -1,5 +1,5 @@
 /**
- * New game: choose how to start, then a league, then a club, then who you are as a manager.
+ * New game: choose how to start, then a club (league by league), then who you are as a manager.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -8,9 +8,9 @@ import { managerTactics, startingJobs, type Background, type ManagerData, type U
 import type { Club, Formation, StartMode, Tactics, WorldSnapshot } from "../../engine/types";
 import { buildWorldIndex, type WorldIndex } from "../../engine/world-index";
 import { useGame } from "../../game/GameContext";
-import { ClubBadge } from "../components/bits";
+import { ClubPicker } from "../components/ClubPicker";
+import { surfaceVars, themeVars } from "../lib/theme";
 import { managerUnveil, primeUnveilings, Unveiling, type Unveil } from "../components/Unveiling";
-import { money } from "../lib/format";
 
 export const SNAPSHOT_URL = "/data/world.json";
 export const INDEX_URL = "/data/world-index.json";
@@ -64,6 +64,10 @@ export function NewGame() {
       .sort((a, b) => (clubInfo.get(b.id)?.strength ?? 0) - (clubInfo.get(a.id)?.strength ?? 0));
   }, [snap, league, clubInfo]);
   const chosen = snap?.clubs.find((c) => c.id === clubId);
+  // A league always has a club showing: its strongest, until you pick another.
+  useEffect(() => {
+    if (clubs.length && !clubs.some((c) => c.id === clubId)) setClubId(clubs[0].id);
+  }, [clubs, clubId]);
   // The man in charge of the chosen club on the save's first day (August or today).
   const real: RealManager | null = useMemo(() => {
     if (!managers || !clubId) return null;
@@ -105,8 +109,10 @@ export function NewGame() {
   };
   const unveilClub = clubId && snap ? snap.clubs.find((c) => c.id === clubId) : undefined;
 
+  // The page takes the colours of the club you are looking at.
+  const look = chosen ? { ...surfaceVars(chosen.colors), ...themeVars(chosen.colors) } : undefined;
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-bg text-text transition-colors duration-300" style={look}>
       {unveiling && unveilClub && (
         <Unveiling club={unveilClub} who={contract} onDone={() => unveiled.current()} />
       )}
@@ -146,51 +152,15 @@ export function NewGame() {
           </div>
         </Step>
 
-        <Step n={2} title="Pick a league">
-          <div className="flex flex-wrap gap-2">
-            {snap?.leagues.map((l) => (
-              <button
-                key={l.id}
-                onClick={() => {
-                  setLeagueId(l.id);
-                  setClubId(null);
-                }}
-                className={`btn ${l.id === leagueId ? "btn-primary" : ""}`}
-              >
-                {l.name}
-              </button>
-            ))}
-          </div>
+        <Step n={2} title="Pick your club">
+          {snap && league && chosen && clubs.length > 0 ? (
+            <ClubPicker leagues={snap.leagues.filter((l) => !l.external)} league={league} clubs={clubs} club={chosen}
+              summary={clubInfo} table={liveTable} mode={mode} manager={real?.name ?? chosen.managerName}
+              onLeague={setLeagueId} onClub={setClubId} />
+          ) : <div className="card p-6 text-muted">Loading the clubs…</div>}
         </Step>
 
-        <Step n={3} title="Pick your club">
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {clubs.map((c) => {
-              const info = clubInfo.get(c.id);
-              const pos = liveTable?.findIndex((r) => r.clubId === c.id);
-              return (
-                <button
-                  key={c.id}
-                  onClick={() => setClubId(c.id)}
-                  className={`card text-left p-3 flex items-center gap-3 transition-colors hover:bg-card-hover ${
-                    c.id === clubId ? "border-accent ring-1 ring-accent" : ""
-                  }`}
-                >
-                  <ClubBadge club={c} size={40} />
-                  <span className="min-w-0">
-                    <span className="block font-display text-lg font-semibold leading-tight truncate">{c.name}</span>
-                    <span className="block text-xs text-muted">
-                      Strength <span className="num text-text">{info?.strength ?? "–"}</span> · {money(info?.value ?? 0)}
-                      {mode === "live" && pos !== undefined && pos >= 0 && <> · {ordinal(pos + 1)}</>}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </Step>
-
-        <Step n={4} title="Who are you?">
+        <Step n={3} title="Who are you?">
           <div className="grid gap-3 md:grid-cols-2 mb-4">
             <button
               disabled={!real}
@@ -383,10 +353,4 @@ function ModeCard(props: { active: boolean; onClick: () => void; title: string; 
       {props.detail && <span className="block mt-3 label">{props.detail}</span>}
     </button>
   );
-}
-
-function ordinal(n: number): string {
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }

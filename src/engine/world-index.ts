@@ -12,6 +12,12 @@ export interface ClubSummary {
   /** Total market value of the squad. */
   value: number;
   size: number;
+  /** The league place the board will expect in a save started today: the squad's rank in its league, as setExpectations (managers.ts) ranks it. */
+  target?: number;
+  /** The same in a save started at the start of the season (world-index-start.ts). */
+  targetStart?: number;
+  /** The three best players: name, position and overall. */
+  best?: { name: string; pos: string; ovr: number }[];
 }
 
 export interface WorldIndex {
@@ -25,17 +31,25 @@ export interface WorldIndex {
 }
 
 export function buildWorldIndex(snap: WorldSnapshot): WorldIndex {
-  const ratings = new Map<string, number[]>();
+  const squads = new Map<string, { name: string; pos: string; ovr: number }[]>();
   const values = new Map<string, number>();
   for (const p of snap.players) {
     if (!p.clubId) continue;
-    (ratings.get(p.clubId) ?? ratings.set(p.clubId, []).get(p.clubId)!).push(overall(p));
+    (squads.get(p.clubId) ?? squads.set(p.clubId, []).get(p.clubId)!).push({ name: p.name, pos: p.positions[0] ?? "", ovr: overall(p) });
     values.set(p.clubId, (values.get(p.clubId) ?? 0) + p.value);
   }
   const summary: Record<string, ClubSummary> = {};
-  for (const [id, list] of ratings) {
-    const top = [...list].sort((a, b) => b - a).slice(0, 11);
-    summary[id] = { strength: Math.round(top.reduce((s, x) => s + x, 0) / top.length), value: values.get(id) ?? 0, size: list.length };
+  const boardStrength = new Map<string, number>();
+  for (const [id, list] of squads) {
+    const sorted = [...list].sort((a, b) => b.ovr - a.ovr);
+    const avg = (n: number) => sorted.slice(0, n).reduce((s, x) => s + x.ovr, 0) / Math.max(1, Math.min(n, sorted.length));
+    boardStrength.set(id, avg(14));
+    summary[id] = { strength: Math.round(avg(11)), value: values.get(id) ?? 0, size: list.length, best: sorted.slice(0, 3) };
+  }
+  for (const league of snap.leagues) {
+    if (league.external) continue;
+    [...league.clubIds].sort((a, b) => (boardStrength.get(b) ?? 0) - (boardStrength.get(a) ?? 0))
+      .forEach((id, i) => { if (summary[id]) summary[id].target = i + 1; });
   }
   return {
     version: snap.version, season: snap.season, seasonStart: snap.seasonStart,
