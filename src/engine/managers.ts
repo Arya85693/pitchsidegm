@@ -107,8 +107,8 @@ export interface UserManagerInput {
   /** His board can sack him. */
   sackable: boolean;
   /** Play as the club's real manager (his id in managers.json): his name, age, nationality,
-   *  career and reputation instead of the ones above. His coaching ability stays the game's
-   *  average: how good a manager you are is up to you. */
+   *  career, reputation and ability (how boards rate him, careers.ts) instead of the ones above.
+   *  In matches it adds nothing: how good a manager you are there is up to you. */
   realId?: string | null;
 }
 
@@ -998,7 +998,7 @@ export function createUserManager(world: GameWorld, input: UserManagerInput): Ma
   const m: Manager = real
     ? {
         id: USER_MANAGER_ID, name: real.name, birthDate: real.birthDate, nationality: real.nationality,
-        real: true, user: true, ability: t.abilityMean, reputation: real.reputation,
+        real: true, user: true, ability: real.ability, reputation: real.reputation,
         style: styleFromTactics(club.tactics), clubId: club.id,
         since: open?.from && open.from <= date ? open.from : date,
         career: open ? real.career : [...real.career, { clubId: club.id, club: club.name, from: date, to: null }],

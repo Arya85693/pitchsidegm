@@ -4,8 +4,9 @@
  * Open jobs are the clubs with a caretaker in charge. For each one the game works out the user's
  * chances the way a board picks its manager (managers.ts, appoint): a club scores every manager
  * it could get by ability, name and knowing the country, and takes the best. The user's
- * "ability" is his track record: his last two league finishes against his boards' targets, and
- * the trophies he won. His chances are his score against the best free agent or poachable manager
+ * "ability" is where he started (the average, or the real man's own when he plays as him) moved
+ * by his track record: his last two league finishes against his boards' targets, and the
+ * trophies he won. His chances are his score against the best free agent or poachable manager
  * the club could get instead. A two-season run at a mid-table club makes the clubs a step up take
  * notice; the giants still look for the biggest names.
  *
@@ -158,8 +159,8 @@ export function candidacy(world: GameWorld, clubId: string): Candidacy {
   const floor = club ? club.reputation - MANAGER_TUNING.clubReach : 0;
   if (!m || !club) return { chance: 0, label: "No chance", reason: "", rival: null, you: { ability: MANAGER_TUNING.abilityMean, reputation: 0 }, needs: floor };
   const record = trackRecord(world);
-  const you = { ability: Math.round(MANAGER_TUNING.abilityMean + record.points), reputation: m.reputation };
-  const mine = candidateBase(world, m, club, MANAGER_TUNING.abilityMean + record.points);
+  const you = { ability: Math.round(userAbilityRaw(m, record.points)), reputation: m.reputation };
+  const mine = candidateBase(world, m, club, userAbilityRaw(m, record.points));
   const best = rivals(world, club)[0] ?? null;
   if (m.reputation < floor) {
     return { chance: 0.02, label: "No chance", reason: `They want a bigger name: your reputation is ${m.reputation}, they look for ${floor} or more.`, rival: best?.m ?? null, you, needs: floor };
@@ -175,9 +176,15 @@ export function candidacy(world: GameWorld, clubId: string): Candidacy {
   return { chance, label: label(chance), reason, rival: best?.m ?? null, you, needs: floor };
 }
 
-/** The user's ability as boards see it: the game's average manager plus his track record. */
+/** The user's ability as boards see it: where he started (the game's average for a manager he
+ *  made up, the real man's own when he plays as him) plus his track record. */
 export function userAbility(world: GameWorld): number {
-  return Math.round(MANAGER_TUNING.abilityMean + trackRecord(world).points);
+  const m = userManager(world);
+  return Math.round(m ? userAbilityRaw(m, trackRecord(world).points) : MANAGER_TUNING.abilityMean);
+}
+
+function userAbilityRaw(m: Manager, points: number): number {
+  return Math.max(30, Math.min(99, (m.ability ?? MANAGER_TUNING.abilityMean) + points));
 }
 
 /** The open jobs (caretakers in charge), best chances first, and the jobs that may open soon. */

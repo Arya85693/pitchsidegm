@@ -3,6 +3,7 @@ import {
   MANAGER_TUNING, appoint, setManagerData, startingJobs, boardConfidence, boardSummer, contractLeft, contractsSummer, jobOffers, managerWage, poachFee, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
 } from "./managers";
 import { newGame, playUntil } from "./season";
+import { userAbility } from "./careers";
 import { fakeSimulator, syntheticSnapshot } from "./testing/synthetic";
 
 function setup(seed = 3) {
@@ -128,7 +129,7 @@ describe("managers", () => {
     expect(jobOffers(w, next).length).toBeGreaterThan(0);
   });
 
-  it("lets the user play as his club's real manager, with the real man's record but average ability", () => {
+  it("lets the user play as his club's real manager, with the real man's record and ability", () => {
     setManagerData({
       version: "test",
       managers: [{
@@ -148,7 +149,11 @@ describe("managers", () => {
       });
       const me = userManager(w)!;
       expect(me).toMatchObject({ name: "Real Boss", nationality: "GER", birthDate: "1965-02-24", reputation: 97, real: true, user: true, since: "2024-05-29" });
-      expect(me.ability).toBe(MANAGER_TUNING.abilityMean);
+      expect(me.ability).toBe(92);
+      // Boards rate him as the real man, moved by his results from here.
+      expect(userAbility(w)).toBe(92);
+      // In matches it adds nothing: that part is up to the user.
+      expect(managerBoost(w, "c11")).toBe(0);
       expect(me.career).toHaveLength(2);
       expect(w.clubs.c11.managerName).toBe("Real Boss");
       // He is no longer a free agent another club could hire.

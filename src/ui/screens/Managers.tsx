@@ -236,7 +236,7 @@ export function ManagerScreen() {
               {m.contract && <><dt className="text-muted">Contract</dt><dd className="num">To June {m.contract.until.slice(0, 4)} · {money(m.contract.wage)} a year</dd></>}
               <dt className="text-muted">In this game</dt><dd className="num">{inGame.p ? `${inGame.w}-${inGame.d}-${inGame.l} (${winRate(inGame)} won)` : "–"}</dd>
             </dl>
-            {m.user && <p className="text-xs text-muted mt-3">That's you. Your ability is how boards rate you: 65, an average manager, plus your last two seasons against your boards' targets and the trophies you won. Your standing rises and falls with the same results.</p>}
+            {m.user && <p className="text-xs text-muted mt-3">That's you. Your ability is how boards rate you: where you started (65 for a new manager, the real man's own if you play as him), moved by your last two seasons against your boards' targets and the trophies you won. Your standing rises and falls with the same results.</p>}
             {!m.real && !m.user && <p className="text-xs text-muted mt-3">A new coach, made up for the game{m.playerId ? " (a former player)" : ""}.</p>}
           </Panel>
           <Panel title="Philosophy">
@@ -358,7 +358,7 @@ function JobMarket() {
           <div><dt className="label">Reputation</dt><dd className="num text-lg">{me.reputation}</dd></div>
         </dl>
         <p className="text-sm text-muted mt-2">
-          {record.line ? `Recent seasons: ${record.line}.` : "No full season in charge yet: your ability is the average manager's, 65, until your results move it."}
+          {record.line ? `Recent seasons: ${record.line}.` : me.real ? "No full season in charge yet: boards rate you on the real man's ability until your results move it." : "No full season in charge yet: your ability is the average manager's, 65, until your results move it."}
           {" "}A board looks only at managers whose reputation is close to its club's, then rates them mostly on ability (70%) and partly on name (30%), against the other managers it could get.
         </p>
         {world.notice && <p className="text-sm mt-2">{world.notice.text}</p>}

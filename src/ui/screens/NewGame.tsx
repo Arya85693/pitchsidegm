@@ -181,7 +181,7 @@ export function NewGame() {
               <span className="block font-display text-xl font-bold uppercase">{real ? `Play as ${real.name}` : "The real manager"}</span>
               <span className="block mt-1 text-sm text-muted">
                 {real
-                  ? "The club's real manager: his name, age, career and reputation. How well he does is up to you."
+                  ? "The club's real manager: his name, age, career, reputation and ability, so boards rate you as him. How well he does from here is up to you."
                   : clubId ? "No record of this club's manager: create your own." : "Choose a club first."}
               </span>
             </button>
