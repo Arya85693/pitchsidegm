@@ -198,34 +198,25 @@
   .unveil-rise, .unveil-out, .unveil-line, .unveil-sign, .unveil-seal, .unveil-glow, .unveil-bar, .unveil-press { animation: none; opacity: 1; stroke-dashoffset: 0; transform: none; }
 }
 
-/* Watch match (components/KickIntro.tsx): run-up, strike at 0.68s, the ball hits the screen at 1.33s, two bands sweep, the crest. */
-.kick-runner, .kick-leg, .kick-shin, .kick-arm-back, .kick-arm-front, .kick-ball, .kick-spin { transform-box: view-box; }
-@keyframes kick-run { from { transform: translateX(-300px); } to { transform: none; } }
-@keyframes kick-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
-@keyframes kick-leg { 0% { transform: rotate(-25deg); } 30% { transform: rotate(20deg); } 60% { transform: rotate(68deg); } 76% { transform: rotate(-38deg); } 100% { transform: rotate(-58deg); } }
-@keyframes kick-shin { 0% { transform: rotate(40deg); } 60% { transform: rotate(85deg); } 74% { transform: rotate(0deg); } 100% { transform: rotate(-5deg); } }
-@keyframes kick-arm-back { 0% { transform: rotate(-30deg); } 60% { transform: rotate(35deg); } 100% { transform: rotate(-40deg); } }
-@keyframes kick-arm-front { 0% { transform: rotate(20deg); } 60% { transform: rotate(-30deg); } 100% { transform: rotate(25deg); } }
-@keyframes kick-ball { from { transform: none; } to { transform: translate(8px, -137px) scale(48); } }
-@keyframes kick-spin { to { transform: rotate(540deg); } }
-@keyframes kick-shake { 0%, 100% { transform: none; } 33% { transform: translate(-5px, 3px); } 66% { transform: translate(4px, -3px); } }
+/* Watch match (components/KickIntro.tsx): the player volleys at 0.25s, the ball hits the screen at 1.45s, two bands sweep, the crest.
+ * Everything waits for .kick-go: the animation has loaded and the clock has started. */
+@keyframes kick-player-in { from { opacity: 0; transform: translateX(24px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes kick-shake { 0%, 100% { transform: none; } 33% { transform: translate(-6px, 4px); } 66% { transform: translate(5px, -3px); } }
 @keyframes kick-flash { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes kick-band { from { clip-path: polygon(0 0, 0 0, -25% 100%, -25% 100%); } to { clip-path: polygon(0 0, 125% 0, 100% 100%, -25% 100%); } }
 @keyframes kick-crest { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
 @keyframes kick-out { to { opacity: 0; } }
-.kick { animation: kick-out 0.3s ease 2s forwards; }
-.kick-runner { animation: kick-run 0.56s cubic-bezier(0.25, 0.8, 0.35, 1) both, kick-bob 0.19s ease-in-out 3; }
-.kick-leg { animation: kick-leg 0.9s cubic-bezier(0.45, 0, 0.3, 1) both; }
-.kick-shin { animation: kick-shin 0.9s ease-in-out both; }
-.kick-arm-back { animation: kick-arm-back 0.9s ease-in-out both; }
-.kick-arm-front { animation: kick-arm-front 0.9s ease-in-out both; }
-.kick-ball { animation: kick-ball 0.65s cubic-bezier(0.7, 0, 1, 1) 0.68s both; }
-.kick-spin { animation: kick-spin 0.65s linear 0.68s both; }
-.kick-stage { animation: kick-shake 0.15s linear 1.33s; }
-.kick-flash { opacity: 0; animation: kick-flash 0.35s ease-out 1.3s; }
-.kick-band { clip-path: polygon(0 0, 0 0, -25% 100%, -25% 100%); animation: kick-band 0.38s cubic-bezier(0.7, 0, 0.2, 1) 1.38s forwards; }
-.kick-band-2 { animation-delay: 1.48s; }
-.kick-crest { opacity: 0; animation: kick-crest 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 1.7s forwards; }
+.kick-player { opacity: 0; }
+.kick-flash { opacity: 0; }
+.kick-band { clip-path: polygon(0 0, 0 0, -25% 100%, -25% 100%); }
+.kick-crest { opacity: 0; }
+.kick-go { animation: kick-out 0.3s ease 2.3s forwards; }
+.kick-go .kick-player { animation: kick-player-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.kick-go .kick-stage { animation: kick-shake 0.16s linear 1.45s; }
+.kick-go .kick-flash { animation: kick-flash 0.35s ease-out 1.42s; }
+.kick-go .kick-band { animation: kick-band 0.38s cubic-bezier(0.7, 0, 0.2, 1) 1.5s forwards; }
+.kick-go .kick-band-2 { animation-delay: 1.6s; }
+.kick-go .kick-crest { animation: kick-crest 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 1.82s forwards; }
 
 /* New game: the club card and its file change as you browse (components/ClubPicker.tsx). */
 @keyframes picker-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

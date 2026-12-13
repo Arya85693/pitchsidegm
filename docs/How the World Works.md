@@ -115,7 +115,8 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - Big moments play slower: attacks in the box, crosses, through balls, shots and penalties run at 60% at 1× and at half speed otherwise. After a goal the picture holds for 2 seconds (1 second at 4× and 8×).
   - At 4× and 8× the commentary keeps only chances, cards, goals, injuries and substitutions.
   - Each dot shows the shirt number; keepers wear their own colour; the player on the ball is ringed and named; the ball leaves a short fading trail. Point at a dot (or tap it) for his name, position, rating so far and fitness.
-  - **Before kick-off:** under one floodlight, a backlit player rimmed in your club's colour strikes the ball at the screen. Two bands in your colours sweep across to your crest, then the match. About 2 seconds; a click skips it.
+  - **Before kick-off:** under the floodlights, a player in your kit (shirt, shorts in your other colour) volleys the ball, and it flies into the screen. Two bands in your colours sweep across to your crest, then the match. About 2½ seconds; a click skips it.
+    - The player is the animation "Soccer player flying kick the ball" by Abdul Latif from LottieFiles (Lottie Simple License: free to use, no credit required), recoloured to your kit. It loads only when the intro opens.
   - The scoreboard stays in view under the top bar as you scroll.
   - **Whistles:** one at kick-off and the start of the second half, two at half time, three at full time. The sounds are made in the browser, with no audio files; the speaker button in the top bar turns them off.
   - **Full time:** the whistle and the final score show for about 3 seconds, then the match is saved and its report opens. "Skip to end" leads into the same. The report stays under Fixtures.
