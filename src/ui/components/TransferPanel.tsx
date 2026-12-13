@@ -2,26 +2,18 @@
  * Transfer actions on a player page.
  *
  * Another club's player (or a free agent): the asking price, what the player wants to
- * earn, a form to make an offer, and a loan request. One of your players: renew the
+ * earn, a form to make an offer, and loan talks. One of your players: renew the
  * contract, put them on the transfer or loan list, or release them. Loanees show where
  * they belong and when they go back.
  */
 import { useEffect, useState } from "react";
 import { formatDay } from "../../engine/calendar";
-import { loanTerms } from "../../engine/transfers/loans";
-import { severance, windowStatus } from "../../engine/transfers/market";
-import { BidTalks, CounterForm, Talks } from "./Talks";
+import { severance } from "../../engine/transfers/market";
+import { BidTalks, CounterForm, LoanTalks, Talks } from "./Talks";
 import type { Player } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { money, wage } from "../lib/format";
 import { Panel, StatusTag } from "./bits";
-
-const field = "w-full rounded-md bg-raised border border-line-strong px-2 py-1.5 num";
-
-/** Parse "12.5" (millions) or "45" (thousands per week) style inputs. */
-function millions(v: string): number {
-  return Math.round(parseFloat(v || "0") * 1_000_000);
-}
 
 export function TransferPanel({ player }: { player: Player }) {
   const world = useWorld();
@@ -36,7 +28,7 @@ export function TransferPanel({ player }: { player: Player }) {
   ) : (
     <>
       <Talks player={player} title={player.clubId ? "Transfer talks" : "Sign free agent"} />
-      {player.clubId && <AskLoan player={player} />}
+      {player.clubId && <LoanTalks player={player} className="mt-5" />}
     </>
   );
 }
@@ -60,68 +52,6 @@ function OnLoan({ player }: { player: Player }) {
       </p>
       {player.loan?.buy && (player.clubId === me || player.loanFrom === me) && <BuyClause player={player} />}
       <Notice playerId={player.id} />
-    </Panel>
-  );
-}
-
-/** Ask to borrow a player for the rest of the season. */
-function AskLoan({ player }: { player: Player }) {
-  const world = useWorld();
-  const { run, busy } = useGame();
-  const me = world.meta.userClubId;
-  const terms = loanTerms(world, player.id, me);
-  const window = windowStatus(world.meta.date);
-  const [share, setShare] = useState("0.75");
-  const [buy, setBuy] = useState<"none" | "option" | "obligation">("none");
-  const [buyFee, setBuyFee] = useState("");
-  const lastAsk = [...(world.offers ?? [])].reverse().find((o) => o.playerId === player.id && o.buyerId === me);
-  useEffect(() => setShare(terms.minShare >= 1 ? "1" : terms.minShare > 0.5 ? "0.75" : "0.5"), [player.id, terms.minShare]);
-  return (
-    <Panel title="Loan" className="mt-5">
-      {terms.blocked ? (
-        <p className="text-sm text-muted">{terms.blocked}</p>
-      ) : (
-        <>
-          <p className="text-sm text-muted">
-            Borrow him until the end of the season. His club wants at least {Math.round(terms.minShare * 100)}% of his {wage(player.contract.wage)} wage paid.
-          </p>
-          {terms.refuses && <p className="mt-2 text-sm text-muted">{terms.refuses}</p>}
-          {window.open ? (
-            <form
-              className="mt-3 flex flex-wrap items-end gap-2 text-sm"
-              onSubmit={(e) => {
-                e.preventDefault();
-                run({ type: "loanBid", playerId: player.id, wageShare: Number(share), buy: buy === "none" ? null : { fee: millions(buyFee), obligation: buy === "obligation" } });
-              }}
-            >
-              <label className="block flex-1">
-                <span className="label">You pay</span>
-                <select className={field} value={share} onChange={(e) => setShare(e.target.value)}>
-                  {[0.5, 0.75, 1].map((s) => <option key={s} value={s}>{Math.round(s * 100)}% of wages ({wage(player.contract.wage * s)})</option>)}
-                </select>
-              </label>
-              <label className="block flex-1">
-                <span className="label">Then</span>
-                <select className={field} value={buy} onChange={(e) => setBuy(e.target.value as typeof buy)}>
-                  <option value="none">He goes back</option>
-                  <option value="option">Option to buy</option>
-                  <option value="obligation">Obligation to buy</option>
-                </select>
-              </label>
-              {buy !== "none" && (
-                <label className="block w-24">
-                  <span className="label">For (€M)</span>
-                  <input className={field} value={buyFee} onChange={(e) => setBuyFee(e.target.value.replace(/[^\d.]/g, ""))} />
-                </label>
-              )}
-              <button type="submit" className="btn" disabled={busy}>Ask about a loan</button>
-            </form>
-          ) : (
-            <p className="mt-2 text-xs text-muted">Loans are agreed while a transfer window is open.</p>
-          )}
-        </>
-      )}
-      {lastAsk?.loan && <Notice playerId={player.id} />}
     </Panel>
   );
 }

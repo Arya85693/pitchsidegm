@@ -21,6 +21,11 @@
  * Rival clubs can join the race for a player while talks drag on, and take him if the user
  * doesn't close the deal in time.
  *
+ * Loan talks work the same way (the same anger, counters and cooling off): the lending club has
+ * a share of the wage it wants paid and a lowest share it takes. For a player on its loan list
+ * the deal can include an option or an obligation to buy him when the loan ends, at a fee
+ * haggled like a transfer fee (an option costs a little more).
+ *
  * Calibrated on real fees: see FEE_MODEL in pricing.ts and docs/How the World Works.md §5.
  */
 import { addDays, daysBetween } from "../calendar";
@@ -34,11 +39,11 @@ import { roundMoney } from "../value";
 import type { GameWorld } from "../world";
 import { newId } from "../world";
 import {
-  completeTransfer, pushNews, seasonEndYear, windowOpen, type TransferOffer, type TransferRecord,
+  completeTransfer, pushNews, seasonEndYear, startLoan, windowOpen, type TransferOffer, type TransferRecord,
 } from "./market";
 import { isFirstTeam, marketContext, sellerTerms, type MarketContext } from "./policy";
 import { ageFeeFactor, askingPrice, dampBigFee, contractYears, refusesToJoin, roundWage, startersByGroup, wageDemand } from "./pricing";
-import { rankAt } from "./loans";
+import { LOAN_TUNING, loanTerms, rankAt } from "./loans";
 import { isExternalClub } from "../world";
 
 export const NEGOTIATION_TUNING = {
@@ -136,6 +141,20 @@ export const NEGOTIATION_TUNING = {
   },
   /** The player's agent: anger at a fair counter, and per share of his floor missing. */
   termsAnger: { counter: 15, below: 8, perShort: 200, lowball: 0.85 },
+  // Loan talks.
+  loan: {
+    /** The lowest wage share the lender takes moves this much either way, by player, buyer and window. */
+    shareSpread: 0.1,
+    /** …up when the lender is short of money, down for a loan-listed player in the last days. */
+    brokeShare: 0.1,
+    deadlineShare: 0.1,
+    /** The lender opens this far above its lowest share (lowest, highest). */
+    shareMarkup: [0.1, 0.3] as const,
+    /** An option to buy costs this much more than an obligation. */
+    optionPremium: 1.1,
+    /** Half-width of the scout's estimate of the lowest share. */
+    scoutShare: 0.1,
+  },
 };
 
 export type Promise = "none" | "rotation" | "starter";
@@ -171,7 +190,7 @@ export interface Negotiation {
   playerId: string;
   buyerId: string;
   sellerId: string | null;
-  kind: "transfer" | "free" | "renewal";
+  kind: "transfer" | "free" | "renewal" | "loan";
   /** fee: agreeing the fee · terms: the player's contract · done · off: broken down or lost. */
   stage: "fee" | "terms" | "done" | "off";
   opened: string;
@@ -208,6 +227,12 @@ export interface Negotiation {
   grade?: string;
   /** Last day the other side's anger was eased. */
   calmedOn?: string;
+  /**
+   * Loan talks: the lender's wanted and lowest share of the wage (0 to 1) and the best offered.
+   * For a buy clause, valuation, floor and ask above are the fee for an obligation; `buyBlocked`
+   * says why there can't be one.
+   */
+  loan?: { shareAsk: number; shareFloor: number; bestShare?: number; buyBlocked: string | null };
 }
 
 export interface Tension {
@@ -463,14 +488,15 @@ function currentFloor(world: GameWorld, neg: Negotiation): number {
 // Opening talks
 // ---------------------------------------------------------------------------
 
-export function activeTalks(world: GameWorld, playerId: string): Negotiation | undefined {
+/** The user's open talks for a player: to sign him (or renew him), or with `loan` to borrow him. */
+export function activeTalks(world: GameWorld, playerId: string, loan = false): Negotiation | undefined {
   const user = world.meta.userClubId;
-  return (world.negotiations ?? []).find((n) => n.playerId === playerId && n.buyerId === user && (n.stage === "fee" || n.stage === "terms"));
+  return (world.negotiations ?? []).find((n) => n.playerId === playerId && n.buyerId === user && (n.kind === "loan") === loan && (n.stage === "fee" || n.stage === "terms"));
 }
 
-function lastTalks(world: GameWorld, playerId: string): Negotiation | undefined {
+export function lastTalks(world: GameWorld, playerId: string, loan = false): Negotiation | undefined {
   const user = world.meta.userClubId;
-  return [...(world.negotiations ?? [])].reverse().find((n) => n.playerId === playerId && n.buyerId === user);
+  return [...(world.negotiations ?? [])].reverse().find((n) => n.playerId === playerId && n.buyerId === user && (n.kind === "loan") === loan);
 }
 
 function line(world: GameWorld, neg: Negotiation, who: TalkLine["who"], text: string): void {
@@ -1004,6 +1030,13 @@ export function talksDay(world: GameWorld, date = world.meta.date): void {
       if (p.clubId !== neg.buyerId) neg.stage = "off";
       continue;
     }
+    if (neg.kind === "loan") {
+      if (!windowOpen(date) || p.clubId !== neg.sellerId) {
+        neg.stage = "off";
+        line(world, neg, "news", p.clubId !== neg.sellerId ? `${p.name} has moved on.` : "The window has closed.");
+      }
+      continue;
+    }
     if (neg.kind === "transfer" && (!windowOpen(date) || p.clubId !== neg.sellerId)) {
       neg.stage = "off";
       line(world, neg, "news", p.clubId !== neg.sellerId ? `${p.name} has moved on.` : "The window has closed.");
@@ -1088,4 +1121,156 @@ function hijack(world: GameWorld, neg: Negotiation): void {
   const seller = p.clubId ? world.clubs[p.clubId] : null;
   completeTransfer(world, p, rival, fee, wageDemand(p, rival, world.meta.date, seller), contractYears(ageOn(p.birthDate, world.meta.date)));
   line(world, neg, "news", `${p.name} joins ${rival.shortName} instead.`);
+}
+
+// ---------------------------------------------------------------------------
+// Loan talks
+// ---------------------------------------------------------------------------
+
+const pct = (share: number) => `${Math.round(share * 100)}%`;
+/** Shares go in steps of 5%. */
+const step = (share: number) => Math.max(0, Math.min(1, Math.round(share * 20) / 20));
+
+export interface LoanOffer {
+  /** Share of his wage the user pays, 0 to 1. */
+  share: number;
+  /** An option or obligation to buy him when the loan ends (loan-listed players only). */
+  buy?: { fee: number; obligation: boolean } | null;
+}
+
+/** Open loan talks with the player's club: what it wants paid, and for a loan-listed player, what it would sell him for. */
+export function openLoanTalks(world: GameWorld, playerId: string): { neg?: Negotiation; error?: string } {
+  const t = NEGOTIATION_TUNING;
+  const p = world.players[playerId];
+  const user = world.meta.userClubId;
+  const buyer = world.clubs[user];
+  if (!p || p.retired) return { error: "He has left the game." };
+  const open = activeTalks(world, playerId, true);
+  if (open) return { neg: open };
+  const last = lastTalks(world, playerId, true);
+  if (last?.coolUntil && last.coolUntil > world.meta.date) return { error: `${world.clubs[last.sellerId!].shortName} won't talk about a loan again until ${last.coolUntil}.` };
+  if (!windowOpen(world.meta.date)) return { error: "Loans can only be agreed while a transfer window is open." };
+  if (buyer.transferBanUntil && buyer.transferBanUntil > world.meta.date) return { error: `You are under a transfer ban until ${buyer.transferBanUntil}.` };
+  const terms = loanTerms(world, p.id, user);
+  if (terms.blocked) return { error: terms.blocked };
+  if (terms.refuses) return { error: terms.refuses };
+  const loansIn = Object.values(world.players).filter((q) => q.clubId === user && q.loanFrom).length;
+  if (loansIn >= LOAN_TUNING.maxLoansIn) return { error: `You already have ${loansIn} players on loan, the most allowed.` };
+
+  const owner = world.clubs[p.clubId!];
+  const listed = p.transferStatus === "loanListed";
+  const key = `${p.id}|${user}|${windowKey(world.meta.date)}`;
+  const deadline = lastDaysOfWindow(world.meta.date);
+  let floor = terms.minShare + (u(world.meta.seed, "loanShare", key) - 0.5) * 2 * t.loan.shareSpread;
+  if (owner.finances.balance < 0) floor += t.loan.brokeShare;
+  if (deadline && listed) floor -= t.loan.deadlineShare;
+  const shareFloor = step(Math.max(0.25, floor));
+  const markup = t.loan.shareMarkup[0] + u(world.meta.seed, "loanAsk", key) * (t.loan.shareMarkup[1] - t.loan.shareMarkup[0]);
+  const shareAsk = Math.max(shareFloor, Math.min(1, Math.ceil((shareFloor + markup) * 20) / 20));
+
+  const seed = hashSeed(world.meta.seed, p.id, world.meta.date, "loanTalks");
+  const neg: Negotiation = {
+    id: newId(world, "n"), playerId, buyerId: user, sellerId: owner.id, kind: "loan", stage: "fee",
+    opened: world.meta.date, seed, valuation: 0, floor: 0, ask: 0, anger: 0, log: [],
+    temper: (listed ? t.anger.keen : 1) * (deadline ? t.anger.deadline : 1),
+    loan: { shareAsk, shareFloor, buyBlocked: listed ? null : "An option or obligation to buy is only for players on the loan list." },
+  };
+  let text = `${owner.shortName} would lend ${p.name} until the end of the season if you pay ${pct(shareAsk)} of his wages.`;
+  if (listed) {
+    const squad = Object.values(world.players).filter((q) => q.clubId === owner.id && !q.retired);
+    const pos = sellerPosition(world, p, buyer, squad);
+    if (pos.blocked) neg.loan!.buyBlocked = pos.blocked;
+    else {
+      neg.valuation = pos.valuation;
+      neg.floor = pos.floor;
+      neg.ask = pos.ask;
+      text += ` To buy him when it ends: ${fmt(pos.ask)} as an obligation, ${fmt(roundMoney(pos.ask * t.loan.optionPremium))} as an option.`;
+    }
+  }
+  line(world, neg, "club", text);
+  return { neg: keep(world, neg) };
+}
+
+/** The scout's read of the lowest wage share the lender takes. */
+export function loanShareEstimate(world: GameWorld, neg: Negotiation): { low: number; high: number } {
+  const w = NEGOTIATION_TUNING.loan.scoutShare;
+  const off = (u(world.meta.seed, "loanScout", neg.playerId, neg.buyerId, windowKey(neg.opened)) - 0.5) * w;
+  const floor = neg.loan?.shareFloor ?? 0.75;
+  return { low: step(Math.max(0, floor - w + off)), high: step(Math.min(1, floor + w + off)) };
+}
+
+/** Is a bid good enough: at the ask, or over the walk-away price and close to the ask (or the other side is worn down)? */
+function takes(value: number, ask: number, floor: number, worn: boolean): boolean {
+  if (value >= ask) return true;
+  return value >= floor && ((ask - value) / Math.max(1e-9, ask - floor) <= NEGOTIATION_TUNING.closeEnough || worn);
+}
+
+/** The user offers loan terms. The lender agrees, counters on the wage share and the buy fee, or loses patience. */
+export function loanOffer(world: GameWorld, negId: string, input: LoanOffer): BidResult {
+  const t = NEGOTIATION_TUNING;
+  const neg = find(world, negId);
+  if (!neg || neg.kind !== "loan" || neg.stage !== "fee" || !neg.loan) return { ok: false, text: "These talks are over." };
+  const p = world.players[neg.playerId];
+  const buyer = world.clubs[neg.buyerId];
+  const owner = world.clubs[neg.sellerId!];
+  if (p.clubId !== neg.sellerId) return end(world, neg, `${p.name} is no longer at ${owner.shortName}.`);
+  if (!windowOpen(world.meta.date)) return end(world, neg, "The window has closed.");
+  const share = step(input.share);
+  const buy = input.buy && input.buy.fee > 0 ? { fee: roundMoney(input.buy.fee), obligation: input.buy.obligation } : null;
+  if (buy && neg.loan.buyBlocked) return { ok: false, text: neg.loan.buyBlocked, neg };
+  if (buy && buy.fee > buyer.finances.transferBudget) return { ok: false, text: "The board won't commit a fee above your transfer budget.", neg };
+  if (weeklyWageBill(world, buyer.id) + Math.round(p.contract.wage * share) > buyer.finances.wageBudget * 1.02) {
+    return { ok: false, text: "The board won't let the wage bill go over budget.", neg };
+  }
+  line(world, neg, "you", `You offer to pay ${pct(share)} of his wages${buy ? `, with ${buy.obligation ? "an obligation" : "an option"} to buy him for ${fmt(buy.fee)}` : ""}.`);
+
+  const l = neg.loan;
+  const before = feeAnger(neg);
+  const worn = before >= t.anger.takeIt;
+  const opts = { ...t.anger, lowball: t.lowball };
+  // The wage share.
+  const priorShare = l.bestShare ?? 0;
+  l.bestShare = Math.max(priorShare, share);
+  let add = angerFrom(share, priorShare, l.shareFloor, l.shareAsk, opts);
+  const shareOk = takes(share, l.shareAsk, l.shareFloor, worn);
+  // The buy clause, counted as an obligation's fee (an option is worth less to the lender).
+  const premium = buy && !buy.obligation ? t.loan.optionPremium : 1;
+  const basis = buy ? buy.fee / premium : 0;
+  const floor = buy ? currentFloor(world, neg) : 0;
+  let buyOk = true;
+  if (buy) {
+    const prior = neg.best ?? 0;
+    neg.best = Math.max(prior, basis);
+    add = Math.max(add, angerFrom(basis, prior, floor, neg.ask, opts));
+    buyOk = takes(basis, neg.ask, floor, worn);
+  }
+  neg.anger = Math.min(100, before + (neg.temper ?? 1) * add);
+
+  if (shareOk && buyOk) {
+    // Squad limits or the player's mind may have changed while talking.
+    const now = loanTerms(world, p.id, buyer.id);
+    if (now.blocked) return end(world, neg, now.blocked);
+    if (now.refuses) return end(world, neg, now.refuses);
+    const loansIn = Object.values(world.players).filter((q) => q.clubId === buyer.id && q.loanFrom).length;
+    if (loansIn >= LOAN_TUNING.maxLoansIn) return { ok: false, text: `You already have ${loansIn} players on loan, the most allowed.`, neg };
+    startLoan(world, p, buyer, share);
+    if (buy && p.loan) p.loan.buy = buy;
+    neg.stage = "done";
+    const text = `${owner.shortName} agree. ${p.name} joins on loan until the end of the season${buy ? (buy.obligation ? `, then for ${fmt(buy.fee)}` : ` with an option to buy for ${fmt(buy.fee)}`) : ""}.`;
+    line(world, neg, "club", text);
+    return { ok: true, text, neg };
+  }
+  if (neg.anger >= 100) return collapse(world, neg, `${owner.shortName} have had enough and end talks.`);
+
+  // Counter: each part they don't take moves towards the offer; a part they take stays agreed.
+  const insulting = share < l.shareFloor * t.lowball || (buy != null && basis < floor * t.lowball);
+  const c = t.concession[0] + u(neg.seed, "concede", neg.log.length) * (t.concession[1] - t.concession[0]);
+  if (shareOk) l.shareAsk = Math.max(l.shareFloor, share);
+  else if (!insulting) l.shareAsk = Math.max(l.shareFloor, Math.ceil((l.shareAsk - (l.shareAsk - share) * (share >= l.shareFloor ? c : t.concessionBelow)) * 20) / 20);
+  if (buy) {
+    if (buyOk) neg.ask = Math.max(floor, roundMoney(basis));
+    else if (!insulting) neg.ask = Math.max(floor, roundMoney(neg.ask - (neg.ask - basis) * (basis >= floor ? c : t.concessionBelow)));
+  }
+  const want = `${pct(l.shareAsk)} of his wages${buy ? ` and ${fmt(roundMoney(neg.ask * premium))} for ${buy.obligation ? "the obligation" : "the option"}` : ""}`;
+  return counter(world, neg, insulting ? `${owner.shortName} call the offer insulting. They still want ${want}.` : `${owner.shortName} would take ${want}.`);
 }

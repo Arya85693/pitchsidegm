@@ -278,10 +278,18 @@ The selling club's valuation is the market value adjusted for age (above), contr
 
 **Loans:**
 - A young player outside the first team is loan-listed (60% chance at age 21 or under).
-- Borrowers pay at least half his wages if he's loan-listed, three quarters otherwise.
+- Borrowers pay about half his wages if he's loan-listed, about three quarters otherwise.
 - A club can have at most 3 players in on loan.
 - Loans end with the season.
-- A loan can carry an option to buy (the club wants 10% over its walk-away price) or an obligation (its walk-away price; the club's selling rules apply, so a first-team player can go this way). An obligation, or an option taken up, becomes a transfer when the loan ends.
+- **Your loan talks** work like transfer talks, with the same tension bar.
+  - The lending club asks for a share of his wages above the lowest it would take. That lowest share is hidden, but the scout gives a range.
+    - It's higher when the club is short of money.
+    - It's lower for a loan-listed player in the last days of a window.
+  - You offer a share in steps of 5%. The club accepts, comes down towards you, or calls a lowball insulting.
+  - Low offers and token raises raise the tension; quiet days calm it. At breaking point, a fair offer is taken. At 100, talks end for 10 days.
+  - **Buying him when the loan ends:** only for a player on the loan list, and only if his club would sell him.
+    - The fee is haggled like a transfer fee, from the club's own valuation, in the same offers as the wage share.
+    - An option costs 10% more than an obligation. An obligation, or an option taken up, becomes a transfer when the loan ends.
 
 **Registration and nationality rules** (from each league's own texts; see the [Real Academies Report](Real%20Academies%20Report.md)):
 - Premier League and Championship: a list of 25, at most 17 not trained in England or Wales; under-21s need no place. The Championship also needs 7 players trained in England or Wales on each team sheet.

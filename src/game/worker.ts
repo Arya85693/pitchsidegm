@@ -15,8 +15,8 @@ import {
   newGame, playDay, playUntil, seasonComplete, userMatchToday,
   type DayReport, type MatchSimulator, type SimulatedMatch,
 } from "../engine/season";
-import { exerciseOption, userLoanBid } from "../engine/transfers/loans";
-import { bidFee, counterOffer, offerTerms, openTalks, walkAway } from "../engine/transfers/negotiation";
+import { exerciseOption } from "../engine/transfers/loans";
+import { bidFee, counterOffer, loanOffer, offerTerms, openLoanTalks, openTalks, walkAway } from "../engine/transfers/negotiation";
 import { releasePlayer, renewContract, respondToOffer, setListed, userBid } from "../engine/transfers/market";
 import { applyRealEvents, type EventFeed } from "../engine/realworld";
 import { setNameData } from "../engine/names";
@@ -271,10 +271,17 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
       case "setListed":
         setListed(need(), command.playerId, command.listed, command.kind);
         break;
-      case "loanBid": {
+      case "openLoanTalks": {
         const w = need();
-        const offer = userLoanBid(w, command.playerId, command.wageShare, command.buy);
-        w.notice = { ok: offer.status === "completed", text: offer.reason ?? offer.status, playerId: offer.playerId };
+        const r = openLoanTalks(w, command.playerId);
+        w.notice = r.error ? { ok: false, text: r.error, playerId: command.playerId, loan: true } : undefined;
+        break;
+      }
+      case "loanOffer": {
+        const w = need();
+        const r = loanOffer(w, command.negId, command.offer);
+        const neg = w.negotiations?.find((n) => n.id === command.negId);
+        w.notice = { ok: r.ok, text: r.text, playerId: neg?.playerId, loan: true };
         break;
       }
       case "exerciseOption": {

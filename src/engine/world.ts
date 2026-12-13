@@ -104,7 +104,8 @@ export interface GameWorld {
   /** The user's club, one review per finished season (inbox.ts). */
   reviews?: SeasonReview[];
   /** Outcome of the user's last market action (bid, renewal, release), for the screen to show. */
-  notice?: { ok: boolean; text: string; playerId?: string };
+  /** The answer to the user's last action; `loan` marks loan talks, shown in their own panel. */
+  notice?: { ok: boolean; text: string; playerId?: string; loan?: boolean };
 }
 
 /** The leagues the game plays: not the clubs from outside it, who only play in Europe (europe.ts). */

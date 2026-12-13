@@ -7,7 +7,8 @@ import { marketDay, squadNeed, startersByGroup } from "./ai";
 import { leaveChance, relegationExodus } from "./exodus";
 import { expireContracts, negotiationTerms, releasePlayer, renewContract, respondToOffer, userBid, windowOpen } from "./market";
 import { weeklyWageFor } from "../finance";
-import { loanTerms, userLoanBid } from "./loans";
+import { loanTerms } from "./loans";
+import { NEGOTIATION_TUNING, loanOffer, openLoanTalks } from "./negotiation";
 import { endLoans } from "./market";
 import { POLICY_TUNING, sellerBlock, sellerTerms, type MarketContext } from "./policy";
 import { askingPrice, contractYears, marketWage, wageDemand } from "./pricing";
@@ -431,34 +432,86 @@ describe("loans", () => {
     return { w, me, other, p };
   };
 
-  it("takes a loan-listed youngster, splits his wage, and sends him back in summer", () => {
+  /** Open loan talks; they must open. */
+  const talks = (w: ReturnType<typeof world>, id: string) => {
+    const r = openLoanTalks(w, id);
+    expect(r.error).toBeUndefined();
+    return r.neg!;
+  };
+
+  it("borrows a loan-listed youngster at the club's share, splits his wage, and sends him back in summer", () => {
     const { w, me, other, p } = setup();
     p.transferStatus = "loanListed";
-    const offer = userLoanBid(w, p.id, 0.5);
-    expect(offer.status).toBe("completed");
+    const neg = talks(w, p.id);
+    const share = neg.loan!.shareAsk;
+    const r = loanOffer(w, neg.id, { share });
+    expect(r.ok).toBe(true);
+    expect(neg.stage).toBe("done");
     expect(p.clubId).toBe(me.id);
     expect(p.loanFrom).toBe(other.id);
     expect(weeklyWageFor(p, me.id) + weeklyWageFor(p, other.id)).toBe(p.contract.wage);
-    expect(weeklyWageFor(p, me.id)).toBe(Math.round(p.contract.wage * 0.5));
+    expect(weeklyWageFor(p, me.id)).toBe(Math.round(p.contract.wage * share));
     expect(w.transfers!.at(-1)!.kind).toBe("loan");
     endLoans(w);
     expect(p.clubId).toBe(other.id);
     expect(p.loanFrom).toBeNull();
   });
 
-  it("wants a bigger wage share for a player who isn't loan-listed, and won't lend first-teamers", () => {
-    const { w, me, other, p } = setup();
-    expect(userLoanBid(w, p.id, 0.5).status).toBe("countered");
-    expect(userLoanBid(w, p.id, 0.75).status).toBe("completed");
-    const star = squad(w, other.id).sort((a, b) => overall(b) - overall(a))[0];
-    expect(loanTerms(w, star.id, me.id).blocked).toMatch(/first-team/);
+  it("haggles over the wage share: a low offer is countered and angers the club, and it comes down towards a fair one", () => {
+    const { w, p } = setup();
+    const neg = talks(w, p.id);
+    const l = neg.loan!;
+    expect(l.shareAsk).toBeGreaterThan(l.shareFloor); // not loan-listed: it wants most of his wage
+    expect(l.shareFloor).toBeGreaterThanOrEqual(0.6);
+    const ask = l.shareAsk;
+    expect(loanOffer(w, neg.id, { share: l.shareFloor - 0.15 }).ok).toBe(false);
+    expect(neg.anger).toBeGreaterThan(0);
+    expect(l.shareAsk).toBeLessThanOrEqual(ask);
+    // Meeting its lowest share gets a yes, or a counter close to it; its price never goes under it.
+    let done = false;
+    for (let i = 0; i < 6 && !done; i++) done = loanOffer(w, neg.id, { share: Math.max(l.shareFloor, l.shareAsk - (i < 2 ? 0.05 : 0)) }).ok;
+    expect(done).toBe(true);
+    expect(weeklyWageFor(p, w.meta.userClubId)).toBeGreaterThanOrEqual(Math.round(p.contract.wage * l.shareFloor));
   });
 
-  it("is turned down by a player who wouldn't play", () => {
-    const { w, me, p } = setup();
+  it("ends talks after insulting offers, and won't reopen them for a while", () => {
+    const { w, p } = setup();
+    const neg = talks(w, p.id);
+    for (let i = 0; i < 6 && neg.stage === "fee"; i++) loanOffer(w, neg.id, { share: 0.05 });
+    expect(neg.stage).toBe("off");
+    expect(neg.coolUntil! > w.meta.date).toBe(true);
+    expect(openLoanTalks(w, p.id).error).toMatch(/won't talk/);
+  });
+
+  it("only offers an option or obligation to buy for a loan-listed player, haggled like a fee", () => {
+    const { w, p } = setup();
+    const neg = talks(w, p.id);
+    expect(neg.loan!.buyBlocked).toMatch(/loan list/);
+    expect(loanOffer(w, neg.id, { share: 1, buy: { fee: 50_000_000, obligation: true } }).text).toMatch(/loan list/);
+    expect(p.loanFrom).toBeNull();
+
+    const { w: w2, p: q } = setup();
+    q.transferStatus = "loanListed";
+    const n2 = talks(w2, q.id);
+    expect(n2.loan!.buyBlocked).toBeNull();
+    expect(n2.ask).toBeGreaterThan(n2.floor);
+    // An option at the obligation's price is too little: the option costs more.
+    const share = n2.loan!.shareAsk;
+    expect(loanOffer(w2, n2.id, { share, buy: { fee: n2.floor * 0.95, obligation: false } }).ok).toBe(false);
+    const want = Math.ceil(n2.ask * NEGOTIATION_TUNING.loan.optionPremium);
+    const r = loanOffer(w2, n2.id, { share, buy: { fee: want, obligation: false } });
+    expect(r.ok).toBe(true);
+    expect(q.loan!.buy).toEqual({ fee: expect.any(Number), obligation: false });
+  });
+
+  it("won't open talks for a first-teamer, or for a player who wouldn't play", () => {
+    const { w, me, other, p } = setup();
+    const star = squad(w, other.id).sort((a, b) => overall(b) - overall(a))[0];
+    expect(loanTerms(w, star.id, me.id).blocked).toMatch(/first-team/);
+    expect(openLoanTalks(w, star.id).error).toMatch(/first-team/);
     p.transferStatus = "loanListed";
     for (const q of squad(w, me.id)) if (POSITION_GROUP[q.positions[0]] === POSITION_GROUP[p.positions[0]]) q.attrs = flat(q.attrs, 95);
-    expect(userLoanBid(w, p.id, 1).status).toBe("refused");
+    expect(openLoanTalks(w, p.id).error).toMatch(/regular football/);
   });
 });
 

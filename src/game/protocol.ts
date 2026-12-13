@@ -8,7 +8,7 @@ import type { NewGameOptions, SimulatedMatch } from "../engine/season";
 import type { Tactics } from "../engine/types";
 import type { GameWorld, UserLineup } from "../engine/world";
 import type { BidInput } from "../engine/transfers/market";
-import type { DealPackage, PersonalTerms } from "../engine/transfers/negotiation";
+import type { DealPackage, LoanOffer, PersonalTerms } from "../engine/transfers/negotiation";
 
 export type PlayMode =
   | "day"          // one day
@@ -50,7 +50,8 @@ export type Command =
   | { type: "readInbox"; ids: string[] | "all" }
   | { type: "setListed"; playerId: string; listed: boolean; kind?: "listed" | "loanListed" }
   /** Ask to borrow a player, paying this share (0.25–1) of his wages. */
-  | { type: "loanBid"; playerId: string; wageShare: number; buy?: { fee: number; obligation: boolean } | null }
+  | { type: "openLoanTalks"; playerId: string }
+  | { type: "loanOffer"; negId: string; offer: LoanOffer }
   | { type: "exerciseOption"; playerId: string }
   /** Negotiations (negotiation.ts): open talks, bid a fee package, offer terms, walk away. */
   | { type: "openTalks"; playerId: string }
