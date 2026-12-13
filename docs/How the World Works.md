@@ -163,6 +163,15 @@ Weekly news picks out the season's surprises, for example "X's recruitment is pa
 
 ## 5. Transfers
 
+**Searching for players (Transfers → Search players).** The first thing on Transfers, unless a bid for one of your players is waiting.
+- Eight tiles, one per filter: player name, position (type it, or click a spot on the little pitch), nationality, transfer status, age, league, club (pick a league first) and price & level (up to a value in millions or within your transfer budget, and a lowest rating).
+- Every filter is typed into: a list narrows as you type ("fra" finds France, "cb" Centre-back); ages, price and rating are numbers. The arrow keys move through a list, Enter picks.
+- The tile you are in fills with your club's colour; a tile in use has a square by its title and a Clear link. Below the tiles, a live count of who matches; Search opens the list.
+- Transfer status: transfer listed, loan listed, wants to leave, contract ending this season, or free agents.
+- The search covers every player outside your club except those out on loan. Results come best first (or by potential, youngest or value), 50 at a time, with what his club would ask from you and what he wants to earn.
+- Each filter shows as a chip above the results; click one to drop it. The search stays as you left it when you open a player and come back. Esc goes back to the tiles.
+- Flags are from flag-icons (MIT licence); league logos load from the same image source as the club badges.
+
 **The chief scout's recommendations (Transfers → Recommended).** The scout reads your squad against your formation, unit by unit (keepers, centre-backs, full-backs, central midfield, attacking midfield, wingers, strikers), and lists up to four needs with their reasons:
 - **Depth:** fit players for each place, with cover (three keepers). Players out for six weeks or more don't count.
 - **Quality:** the weakest starter in a unit against the team's level, judged against what is normal for that unit across all clubs.

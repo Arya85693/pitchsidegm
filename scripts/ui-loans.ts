@@ -42,25 +42,31 @@ async function main() {
   await idle(page);
 
   await openTab(page, "Transfers");
-  await page.getByRole("button", { name: "Available" }).click();
-  const kind = page.locator("select").first();
-  const counts: Record<string, number> = {};
-  for (const k of ["listed", "loanListed", "wants", "free", "all"]) {
-    await kind.selectOption(k);
+  // Transfers › Search players: pick a transfer status on its tile, then Search.
+  await page.getByRole("button", { name: "Search players", exact: true }).first().click();
+  const search = async (status: string) => {
+    const back = page.getByRole("button", { name: "‹ Change search" });
+    if (await back.isVisible()) await back.click();
+    const label: Record<string, string> = { listed: "Transfer listed", loanListed: "Loan listed", wants: "Wants to leave", free: "Free agents", any: "" };
+    const box = page.getByRole("combobox", { name: "Transfer status" });
+    await box.fill(label[status]);
+    await box.press("Enter");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     await page.waitForTimeout(300);
-    counts[k] = await page.locator("tbody tr").count();
-  }
-  console.log(`available rows: ${JSON.stringify(counts)}`);
+    return page.locator("tbody tr").count();
+  };
+  const counts: Record<string, number> = {};
+  for (const k of ["listed", "loanListed", "wants", "free", "any"]) counts[k] = await search(k);
+  console.log(`search rows: ${JSON.stringify(counts)}`);
   check("loan-listed players appear", counts.loanListed > 0);
   check("transfer-listed players appear", counts.listed > 0);
-  await kind.selectOption("loanListed");
-  await page.waitForTimeout(300);
-  const tags = await page.locator("tbody tr td:nth-child(7)").allInnerTexts();
+  await search("loanListed");
+  const tags = await page.locator("tbody tr").allInnerTexts();
   check("every row in the loan filter says Loan listed", tags.every((t) => /loan listed/i.test(t)));
   await page.screenshot({ path: `${out}/01-loan-listed.png`, fullPage: true });
 
   // Ask about a loan for the first few loan-listed players until one says yes.
-  const links = await page.locator("tbody tr td:first-child a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!).slice(0, 8));
+  const links = await page.locator("tbody tr td:nth-child(2) a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!).slice(0, 8));
   let borrowed = false;
   for (const href of links) {
     await page.goto(`${base}${href}`);

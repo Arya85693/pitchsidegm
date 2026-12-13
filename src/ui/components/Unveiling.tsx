@@ -8,9 +8,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createRng, hashSeed, next } from "../../engine/rng";
 import { addDays, formatDay } from "../../engine/calendar";
 import { userManager } from "../../engine/managers";
-import type { Club, Position } from "../../engine/types";
+import type { Club } from "../../engine/types";
 import type { GameWorld } from "../../engine/world";
-import { money } from "../lib/format";
+import { money, POSITION_NAME } from "../lib/format";
 import { clubAccent, clubBand, inkOn, rgba } from "../lib/theme";
 import { ClubBadge } from "./bits";
 
@@ -60,12 +60,6 @@ export function markSigningUnveiled(keys: string[]): void {
     /* private mode */
   }
 }
-
-const POSITION_NAME: Record<Position, string> = {
-  GK: "Goalkeeper", RB: "Right-back", CB: "Centre-back", LB: "Left-back", RWB: "Right wing-back", LWB: "Left wing-back",
-  DM: "Defensive midfielder", CM: "Central midfielder", AM: "Attacking midfielder", RM: "Right midfielder", LM: "Left midfielder",
-  RW: "Right winger", LW: "Left winger", ST: "Striker",
-};
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 

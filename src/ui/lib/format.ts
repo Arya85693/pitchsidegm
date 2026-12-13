@@ -1,4 +1,11 @@
 /** Display formatting used across screens. */
+import type { Position } from "../../engine/types";
+
+export const POSITION_NAME: Record<Position, string> = {
+  GK: "Goalkeeper", RB: "Right-back", CB: "Centre-back", LB: "Left-back", RWB: "Right wing-back", LWB: "Left wing-back",
+  DM: "Defensive midfielder", CM: "Central midfielder", AM: "Attacking midfielder", RM: "Right midfielder", LM: "Left midfielder",
+  RW: "Right winger", LW: "Left winger", ST: "Striker",
+};
 
 /** €85.5M, €950K, €12K */
 export function money(euros: number): string {

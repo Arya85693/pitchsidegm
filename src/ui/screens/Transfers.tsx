@@ -1,23 +1,21 @@
 /**
- * Transfers: the chief scout's recommendations, bids for your players, your own recent bids,
- * who is available, and every deal done around Europe.
+ * Transfers: searching for players, the chief scout's recommendations, bids for your players,
+ * your own recent bids, and every deal done around Europe.
  */
 import { feeAdvice, type FeeAdvice } from "../../engine/transfers/advice";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatDate, formatDay } from "../../engine/calendar";
 import { overall } from "../../engine/ratings";
-import { negotiationTerms, windowStatus } from "../../engine/transfers/market";
+import { windowStatus } from "../../engine/transfers/market";
 import { recommendSignings, type Need } from "../../engine/transfers/recommend";
-import type { PositionGroup } from "../../engine/types";
-import { POSITION_GROUP } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
-import { ClubBadge, Empty, PageTitle, Panel, PlayerLink, PosTag, Rating, StatusTag, FitChip } from "../components/bits";
+import { PlayerSearch } from "../components/PlayerSearch";
+import { ClubBadge, Empty, PageTitle, Panel, PlayerLink, PosTag, Rating, FitChip } from "../components/bits";
 import { money, wage } from "../lib/format";
 import { BidTalks, CounterForm, GradeChip, TalksList } from "../components/Talks";
-import { age } from "../lib/select";
 
-type Tab = "scout" | "inbox" | "market" | "deals";
+type Tab = "search" | "scout" | "inbox" | "deals";
 
 const STATUS_TEXT: Record<string, string> = {
   pending: "Waiting for you",
@@ -35,7 +33,7 @@ export function TransfersScreen() {
   const { run, busy } = useGame();
   const me = world.meta.userClubId;
   const pending = (world.offers ?? []).filter((o) => o.status === "pending" && o.sellerId === me);
-  const [tab, setTab] = useState<Tab>(pending.length ? "inbox" : "scout");
+  const [tab, setTab] = useState<Tab>(pending.length ? "inbox" : "search");
   const window = windowStatus(world.meta.date);
   const myBids = [...(world.offers ?? [])].filter((o) => o.buyerId === me && o.loan).reverse().slice(0, 15);
   const club = world.clubs[me];
@@ -47,12 +45,12 @@ export function TransfersScreen() {
         title="Transfers"
         right={<span className="text-sm text-muted">Budget <span className="num text-text font-semibold">{money(club.finances.transferBudget)}</span></span>}
       />
-      <div className="flex gap-2 mb-4">
+      <div className="flex flex-wrap gap-2 mb-4">
+        <button className={`btn text-sm ${tab === "search" ? "btn-primary" : ""}`} onClick={() => setTab("search")}>Search players</button>
         <button className={`btn text-sm ${tab === "scout" ? "btn-primary" : ""}`} onClick={() => setTab("scout")}>Recommended</button>
         <button className={`btn text-sm ${tab === "inbox" ? "btn-primary" : ""}`} onClick={() => setTab("inbox")}>
           Offers {pending.length > 0 && <span className="ml-1 rounded-full bg-bg px-1.5 text-text num">{pending.length}</span>}
         </button>
-        <button className={`btn text-sm ${tab === "market" ? "btn-primary" : ""}`} onClick={() => setTab("market")}>Available</button>
         <button className={`btn text-sm ${tab === "deals" ? "btn-primary" : ""}`} onClick={() => setTab("deals")}>Done deals</button>
       </div>
 
@@ -122,7 +120,7 @@ export function TransfersScreen() {
       )}
 
       {tab === "scout" && <Recommended />}
-      {tab === "market" && <Available />}
+      {tab === "search" && <PlayerSearch />}
       {tab === "deals" && <Deals />}
     </div>
   );
@@ -239,86 +237,6 @@ function Loans() {
           {inn.map((p) => row(p, p.loanFrom!))}
         </tbody>
       </table>
-    </Panel>
-  );
-}
-
-type Kind = "all" | "listed" | "loanListed" | "wants" | "free";
-
-function matchesKind(p: { clubId: string | null; transferStatus: string }, kind: Kind): boolean {
-  if (kind === "free") return !p.clubId;
-  if (kind === "all") return !p.clubId || p.transferStatus !== "none";
-  if (!p.clubId) return false;
-  if (kind === "wants") return p.transferStatus === "requested" || p.transferStatus === "unsettled";
-  return p.transferStatus === kind;
-}
-
-function Available() {
-  const world = useWorld();
-  const me = world.meta.userClubId;
-  const [kind, setKind] = useState<Kind>("all");
-  const [group, setGroup] = useState<PositionGroup | "">("");
-  const rows = useMemo(() => {
-    return Object.values(world.players)
-      .filter((p) => !p.retired && p.clubId !== me && !p.loanFrom)
-      .filter((p) => matchesKind(p, kind))
-      .filter((p) => !group || POSITION_GROUP[p.positions[0]] === group)
-      .map((p) => ({ p, ovr: overall(p) }))
-      .sort((a, b) => b.ovr - a.ovr)
-      .slice(0, 60);
-  }, [world, kind, group, me]);
-  return (
-    <Panel
-      title="Available players"
-      action={
-        <div className="flex flex-wrap justify-end gap-2 text-sm">
-          <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className="max-w-[11rem] sm:max-w-none rounded-md bg-raised border border-line-strong px-2 py-1">
-            <option value="all">Everyone available</option>
-            <option value="listed">Transfer listed</option>
-            <option value="loanListed">Loan listed</option>
-            <option value="wants">Wants out</option>
-            <option value="free">Free agents</option>
-          </select>
-          <select value={group} onChange={(e) => setGroup(e.target.value as PositionGroup | "")} className="rounded-md bg-raised border border-line-strong px-2 py-1">
-            <option value="">All positions</option>
-            <option value="GK">Goalkeepers</option>
-            <option value="DEF">Defenders</option>
-            <option value="MID">Midfielders</option>
-            <option value="ATT">Attackers</option>
-          </select>
-        </div>
-      }
-    >
-      {rows.length === 0 ? (
-        <Empty>Nobody fits right now.</Empty>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="table-broadcast text-sm min-w-[760px]">
-            <thead>
-              <tr><th>Player</th><th>Pos</th><th className="text-right">Age</th><th className="text-right">Ovr</th><th className="text-right">Pot</th><th>Club</th><th>Status</th><th className="text-right">Asking</th><th className="text-right">Wants</th></tr>
-            </thead>
-            <tbody>
-              {rows.map(({ p, ovr }) => {
-                const t = negotiationTerms(world, p.id, me);
-                const club = p.clubId ? world.clubs[p.clubId] : null;
-                return (
-                  <tr key={p.id}>
-                    <td><PlayerLink player={p} /></td>
-                    <td><PosTag pos={p.positions[0]} /></td>
-                    <td className="num text-right">{age(world, p)}</td>
-                    <td className="text-right"><Rating value={ovr} /></td>
-                    <td className="num text-right text-muted">{p.potential}</td>
-                    <td>{club ? <Link to={`/club/${club.id}`} className="hover:text-accent">{club.shortName}</Link> : <span className="text-muted">Free agent</span>}</td>
-                    <td>{!club ? <span className="text-xs text-muted">Free agent</span> : <StatusTag player={p} />}</td>
-                    <td className="num text-right">{club ? money(t.asking) : "–"}</td>
-                    <td className="num text-right">{wage(t.wage)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
     </Panel>
   );
 }
