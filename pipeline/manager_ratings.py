@@ -5,9 +5,12 @@ ClubElo, managerial changes since 2010) and the saved FotMob stat files, and wri
 public/data/managers.json for the game (src/engine/managers.ts).
 
 Ability: how much a manager's clubs gained in ClubElo while he was in charge, beyond what
-strength alone predicts (strong clubs drift back towards their league, weak ones up). The gain
-per year is shrunk towards the average by how long he has coached, then put on a 1-100 scale
-(mean 65, spread 8). The level of the jobs he has held counts too: big clubs hire on evidence.
+strength alone predicts (strong clubs drift back towards their league, weak ones up). A rise in a
+second division counts half, no spell counts beyond the 90th percentile of gains per year, and
+spells that were someone else's job (an assistant's, the youth team: mark_not_in_charge) don't
+count. The gain per year is shrunk towards the average by how long he has coached, then put on a
+1-100 scale (mean 65, spread 8). The level of the jobs he has held counts too: big clubs hire on
+evidence.
 
 Style, for managers who ran a club in the game's leagues in 2024/25 or 2025/26 (the season he
 was in charge for most of): possession, winning the ball in the final third, and the share of
@@ -25,7 +28,7 @@ import math
 import re
 import statistics
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -45,7 +48,12 @@ FORMATION_ALIASES = {"3-4-2-1": "3-4-3", "3-4-1-2": "3-5-2", "4-4-1-1": "4-4-2",
 
 ABILITY_MEAN, ABILITY_SD = 65, 8
 # Years of coaching that count as much as the prior (shrinkage of the Elo gain per year).
-PRIOR_YEARS = 3.0
+PRIOR_YEARS = 5.0
+# A rise in a second division counts this much: beating weak sides and a promotion budget, less
+# of it the coach. And no spell's gain per year counts for more than this share of spells reach
+# (one big-money project, like Como's, shouldn't set a whole career).
+SECOND_TIER_WEIGHT = 0.5
+RATE_CAP_QUANTILE = 0.9
 # Weight of the level of the jobs held, against the measured gain (both as z-scores).
 LEVEL_WEIGHT = 0.45
 # Clubs' patience: sackings counted as much as this many club seasons of the league's rate.
@@ -212,12 +220,52 @@ def elo_to_reputation(world: dict, managers: list[dict]) -> tuple[float, float]:
     return slope, my - slope * mx
 
 
+def mark_not_in_charge(managers: list[dict], changes: list[dict]) -> int:
+    """Marks spells that were someone else's job: an assistant's, youth or B-team years that Wikipedia
+    lists like a head coach's. A spell overlapping, for more than half its length, another manager's
+    at the same club is his only if the managerial-changes tables (from 2010/11) name him there
+    during it and name the other man during his. Returns how many were marked."""
+    named: dict[tuple, list[date]] = defaultdict(list)
+    for c in changes:
+        for k, when in (("incomingId", "appointed"), ("outgoingId", "vacated")):
+            d = _parse(c.get(when))
+            if c.get(k) and c.get("clubId") and d:
+                named[(c[k], c["clubId"])].append(d)
+
+    def confirmed(mid: str, cid: str, a: date, b: date) -> bool:
+        return any(a - timedelta(days=90) <= d <= b + timedelta(days=90) for d in named.get((mid, cid), ()))
+
+    by_club: dict[str, list[tuple[dict, dict, date, date]]] = defaultdict(list)
+    today = date(2026, 12, 11)
+    for m in managers:
+        for s in m.get("spells") or []:
+            a = _parse(s.get("from"))
+            if s.get("nationalTeam") or not s.get("clubId") or not a:
+                continue
+            b = _parse(s.get("to")) or today
+            if b > a:
+                by_club[s["clubId"]].append((m, s, a, b))
+    marked = 0
+    tables_from = date(2010, 6, 1)
+    for cid, spells in by_club.items():
+        for m, s, a, b in spells:
+            if confirmed(m["id"], cid, a, b):
+                continue
+            for m2, _, a2, b2 in spells:
+                if m2 is not m and max(a, a2) >= tables_from and (min(b, b2) - max(a, a2)).days > 0.5 * (b - a).days \
+                        and confirmed(m2["id"], cid, a2, b2):
+                    s["notInCharge"] = True
+                    marked += 1
+                    break
+    return marked
+
+
 def ability_and_standing(managers: list[dict], world: dict) -> None:
     """Fills m["ability"] and m["reputation"] in place."""
     spells = []
     for m in managers:
         for s in m.get("spells") or []:
-            if s.get("nationalTeam") or s.get("caretaker") or s.get("eloStart") is None or s.get("eloEnd") is None:
+            if s.get("nationalTeam") or s.get("caretaker") or s.get("notInCharge") or s.get("eloStart") is None or s.get("eloEnd") is None:
                 continue
             months = s.get("months") or 0
             if months < 4:
@@ -236,8 +284,12 @@ def ability_and_standing(managers: list[dict], world: dict) -> None:
     gain: dict[str, float] = defaultdict(float)
     years: dict[str, float] = defaultdict(float)
     level: dict[str, list[tuple[float, float]]] = defaultdict(list)
+    resids = sorted(g - (my + beta * (x - mx)) for _, _, x, g, _ in spells)
+    cap = resids[min(len(resids) - 1, int(RATE_CAP_QUANTILE * len(resids)))]
     for m, y, x, g, s in spells:
-        resid = g - (my + beta * (x - mx))
+        resid = min(cap, g - (my + beta * (x - mx)))
+        if s.get("level") == 2 and resid > 0:
+            resid *= SECOND_TIER_WEIGHT
         gain[m["id"]] += resid * y
         years[m["id"]] += y
         level[m["id"]].append((y, max(s["eloStart"], s.get("eloMax") or s["eloStart"])))
@@ -260,7 +312,7 @@ def ability_and_standing(managers: list[dict], world: dict) -> None:
         # Standing: the strongest club he has led in the last six years, on the club reputation
         # scale, plus a little for what he did there.
         recent = [max(s.get("eloStart") or 0, s.get("eloMax") or 0) for s in (m.get("spells") or [])
-                  if not s.get("nationalTeam") and (not s.get("to") or (_parse(s["to"]) or today) >= date(today.year - 6, 1, 1))]
+                  if not s.get("nationalTeam") and not s.get("notInCharge") and (not s.get("to") or (_parse(s["to"]) or today) >= date(today.year - 6, 1, 1))]
         peak = max(recent) if recent and max(recent) > 0 else None
         base = slope * peak + icept if peak else 45
         nt = any(s.get("nationalTeam") and not s.get("caretaker") for s in m.get("spells") or [])
@@ -351,6 +403,7 @@ def main() -> None:
     birth = {p["name"]: p["birthDate"] for p in world["players"] if p.get("birthDate")}
     rows = club_seasons(birth)
     managers = [m for m in src["managers"] if m.get("name")]
+    print("spells that were someone else's job (assistant, youth, B team):", mark_not_in_charge(managers, src.get("changes") or []))
     ability_and_standing(managers, world)
     styles(managers, rows, world)
     clubs_per_league = defaultdict(int)
