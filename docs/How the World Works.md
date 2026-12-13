@@ -181,6 +181,11 @@ For each need it suggests up to four players who would help and whom you can aff
 - **Prime stars at the great clubs stay.** At a club with pull 82 or more (about the ten biggest), one of the best three players aged 29 or under goes only to a club 7 or more bigger, and only if he's ambitious. Stars at clubs without that standing, even ones that just finished high, are the ones that move.
 - **A star at a European club** pushes for the move only if he's ambitious (ambition 10 or more out of 20).
 - **A new signing** isn't sold within a year (six months for fringe players). The exception: in January, a summer signing in outstanding form (top 5% of his league and position by average match rating, 10+ games) can go to a clearly bigger club.
+- **Your own bids go further.** Computer clubs keep the rules above. For your bids:
+  - A club always hears a respectable offer. You can be up to 6 points short for its best three players and 10 for other starters, at 6% more per point short.
+  - A good squad player the club would rather keep costs 20% more.
+  - A good player signed over six months ago costs 30% more.
+  - This summer's signings, prime stars at the great clubs, rivals and January are as strict as for anyone.
 
 Players can also be:
 - **transfer-listed:** the club wants him gone;
@@ -279,6 +284,7 @@ The selling club's valuation is the market value adjusted for age (above), contr
 **Loans:**
 - A young player outside the first team is loan-listed (60% chance at age 21 or under).
 - Borrowers pay about half his wages if he's loan-listed, about three quarters otherwise.
+- **Smaller clubs lend to bigger ones.** When the borrower has more pull, the lending club's position in its league doesn't matter. It lends any player but its best three, at any age, and wants about 90% of the wage for a first-team player. Rivals don't lend first-team players.
 - A club can have at most 3 players in on loan.
 - Loans end with the season.
 - **Your loan talks** work like transfer talks, with the same tension bar.

@@ -4,7 +4,10 @@
  * - The owning club keeps the contract. The borrowing club pays a share of the wage
  *   (at least half; three quarters for a player the owner didn't put on the loan list).
  * - Owners lend players they want playing elsewhere (the loan list) and, if asked, young
- *   players outside their first team. They don't lend first-team regulars.
+ *   players outside their first team. They don't lend first-team regulars...
+ * - ...except to a bigger club: a smaller club lends a bigger one any player but its three
+ *   best, whatever his age, if the borrower pays (nearly) all his wage (Italy's loans between
+ *   clubs of different size). Rivals don't.
  * - Players go where they will play: a loan to a club where he'd sit on the bench is
  *   turned down.
  * - Every loan ends on 30 June, when the player returns (`endLoans` in market.ts).
@@ -15,9 +18,11 @@
 import { ageOn, overall } from "../ratings";
 import { POSITION_GROUP, type Club, type Player } from "../types";
 import type { GameWorld } from "../world";
+import { pull } from "../legacy";
 import { isFirstTeam } from "./policy";
+import { rivalryTier } from "./rivals";
 import { signingBlock, squadLimitBlock } from "../registration";
-import { startersByGroup } from "./pricing";
+import { isStarter, squadRank, startersByGroup } from "./pricing";
 
 export const LOAN_TUNING = {
   /** Most players a club can have in on loan at once. */
@@ -27,6 +32,10 @@ export const LOAN_TUNING = {
   minShareOther: 0.75,
   /** Oldest player an owner will lend without him being loan-listed. */
   maxAgeUnlisted: 23,
+  /** A smaller club lending a first-team player to a bigger one wants this share of his wage. */
+  minShareFirstTeam: 0.9,
+  /** A smaller club still keeps its best players: this many, by squad rank. */
+  keepBest: 3,
 };
 
 /** The player's place in the pecking order for his position group at a club (1 = first choice). */
@@ -57,19 +66,26 @@ export interface LoanTerms {
 }
 
 export function loanTerms(world: GameWorld, playerId: string, borrowerId: string): LoanTerms {
+  const t = LOAN_TUNING;
   const p = world.players[playerId];
   const borrower = world.clubs[borrowerId];
   const owner = p.clubId ? world.clubs[p.clubId] : null;
   const listed = p.transferStatus === "loanListed";
-  const minShare = listed ? LOAN_TUNING.minShareListed : LOAN_TUNING.minShareOther;
-  if (!owner) return { blocked: "Free agents can't be loaned: offer him a contract instead.", refuses: null, minShare };
-  if (owner.id === borrower.id) return { blocked: `${p.name} already plays for you.`, refuses: null, minShare };
-  if (p.loanFrom) return { blocked: `${p.name} is already out on loan.`, refuses: null, minShare };
+  if (!owner) return { blocked: "Free agents can't be loaned: offer him a contract instead.", refuses: null, minShare: t.minShareOther };
+  if (owner.id === borrower.id) return { blocked: `${p.name} already plays for you.`, refuses: null, minShare: t.minShareOther };
+  if (p.loanFrom) return { blocked: `${p.name} is already out on loan.`, refuses: null, minShare: t.minShareOther };
   const squad = Object.values(world.players).filter((q) => q.clubId === owner.id && !q.retired);
   const age = ageOn(p.birthDate, world.meta.date);
+  const firstTeam = isFirstTeam(p, squad);
+  // A smaller club lends to a bigger one: anyone but its best players, if the wage is covered.
+  const bigger = pull(borrower) > pull(owner) && !rivalryTier(owner.id, borrower.id);
+  let minShare = listed ? t.minShareListed : t.minShareOther;
   let blocked: string | null = null;
-  if (!listed && isFirstTeam(p, squad)) blocked = `${owner.shortName} won't loan out a first-team player.`;
-  else if (!listed && age > LOAN_TUNING.maxAgeUnlisted) blocked = `${owner.shortName} only loan out young players unless they're on the loan list.`;
+  if (!listed && bigger) {
+    if (squadRank(p, squad) <= t.keepBest) blocked = `${owner.shortName} won't loan out one of their best players.`;
+    else if (firstTeam || isStarter(p, squad)) minShare = t.minShareFirstTeam;
+  } else if (!listed && firstTeam) blocked = `${owner.shortName} won't loan out a first-team player.`;
+  else if (!listed && age > t.maxAgeUnlisted) blocked = `${owner.shortName} only loan out young players unless they're on the loan list.`;
   // The league's rules come first (quotas, FIFA's rules on minors, Athletic's policy), and for the
   // user a place on his league list.
   const limit = borrower.id === world.meta.userClubId ? squadLimitBlock(world, borrower, p) : null;

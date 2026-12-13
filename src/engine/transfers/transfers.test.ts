@@ -7,7 +7,7 @@ import { marketDay, squadNeed, startersByGroup } from "./ai";
 import { leaveChance, relegationExodus } from "./exodus";
 import { expireContracts, negotiationTerms, releasePlayer, renewContract, respondToOffer, userBid, windowOpen } from "./market";
 import { weeklyWageFor } from "../finance";
-import { loanTerms } from "./loans";
+import { LOAN_TUNING, loanTerms } from "./loans";
 import { NEGOTIATION_TUNING, loanOffer, openLoanTalks } from "./negotiation";
 import { endLoans } from "./market";
 import { POLICY_TUNING, sellerBlock, sellerTerms, type MarketContext } from "./policy";
@@ -61,6 +61,7 @@ describe("pricing", () => {
   it("keeps a club's best players unless a bigger club comes", () => {
     const w = world();
     const [a, b] = w.leagues[0].clubIds.map((id) => w.clubs[id]);
+    w.meta.userClubId = w.leagues[0].clubIds[5]; // a computer club buying
     const s = squad(w, b.id).sort((x, y) => overall(y) - overall(x));
     a.reputation = b.reputation;
     expect(sellerBlock(w, s[0], s, b, a, summer)).toMatch(/key player/);
@@ -240,6 +241,7 @@ describe("selling rules", () => {
   const setup = () => {
     const w = world();
     const [a, b] = w.leagues[0].clubIds.map((id) => w.clubs[id]);
+    w.meta.userClubId = w.leagues[0].clubIds[5]; // a computer club buying (the user's bids: below)
     const s = squad(w, b.id).sort((x, y) => overall(y) - overall(x));
     return { w, buyer: a, seller: b, s, star: s[0], fringe: s[s.length - 1] };
   };
@@ -415,6 +417,47 @@ describe("selling rules", () => {
 /** Every attribute set to one value. */
 const flat = (a: Attributes, v: number): Attributes => Object.fromEntries(Object.keys(a).map((k) => [k, v])) as unknown as Attributes;
 
+describe("the user's bids", () => {
+  const setup = () => {
+    const w = world();
+    const [me, seller] = w.leagues[0].clubIds.map((id) => w.clubs[id]);
+    const s = squad(w, seller.id).sort((x, y) => overall(y) - overall(x));
+    for (const p of s) p.joined = "2020-07-01";
+    return { w, me, seller, s };
+  };
+
+  it("are always heard when a little short, and from further short than a computer club's", () => {
+    const { w, me, seller, s } = setup();
+    const starter = s[5];
+    starter.contract.expires = 2030;
+    const keep = POLICY_TUNING.premiumOpenChance;
+    try {
+      POLICY_TUNING.premiumOpenChance = 0;
+      me.reputation = seller.reputation - 8; // 9 points short of the starter gap
+      const terms = sellerTerms(w, starter, s, seller, me, summer);
+      expect(terms.block).toBeNull();
+      expect(terms.premium).toBeGreaterThan(1.3);
+      me.reputation = seller.reputation - 20;
+      expect(sellerBlock(w, starter, s, seller, me, summer)).toMatch(/won't sell a first-team player/);
+    } finally {
+      POLICY_TUNING.premiumOpenChance = keep;
+    }
+  });
+
+  it("prise away a good squad player, or one signed over six months ago, at a premium; not this summer's signing", () => {
+    const { w, me, seller, s } = setup();
+    me.reputation = seller.reputation + 20;
+    const squadPlayer = s[s.length - 1];
+    squadPlayer.value = 30_000_000;
+    expect(sellerTerms(w, squadPlayer, s, seller, me, summer)).toEqual({ block: null, premium: POLICY_TUNING.userSquadPremium });
+    const star = s[0];
+    star.joined = "2026-01-02";
+    expect(sellerTerms(w, star, s, seller, me, summer)).toEqual({ block: null, premium: POLICY_TUNING.userRecentPremium });
+    star.joined = "2026-06-20";
+    expect(sellerBlock(w, star, s, seller, me, summer)).toMatch(/only joined/);
+  });
+});
+
 describe("loans", () => {
   const setup = () => {
     const w = world(3);
@@ -512,6 +555,24 @@ describe("loans", () => {
     p.transferStatus = "loanListed";
     for (const q of squad(w, me.id)) if (POSITION_GROUP[q.positions[0]] === POSITION_GROUP[p.positions[0]]) q.attrs = flat(q.attrs, 95);
     expect(openLoanTalks(w, p.id).error).toMatch(/regular football/);
+  });
+
+  it("from a smaller club: any first-teamer but its best three, for nearly all his wage; not from rivals", () => {
+    const { w, me, other } = setup();
+    other.reputation = other.prestige = me.reputation - 10;
+    const theirs = squad(w, other.id).sort((a, b) => overall(b) - overall(a));
+    expect(loanTerms(w, theirs[0].id, me.id).blocked).toMatch(/best players/);
+    const regular = theirs[5];
+    regular.birthDate = "1995-01-01";
+    const terms = loanTerms(w, regular.id, me.id);
+    expect(terms.blocked).toBeNull();
+    expect(terms.minShare).toBe(LOAN_TUNING.minShareFirstTeam);
+    RIVALRIES.push({ a: me.id, b: other.id, tier: 2, names: "test", evidence: "test" });
+    try {
+      expect(loanTerms(w, regular.id, me.id).blocked).toMatch(/first-team/);
+    } finally {
+      RIVALRIES.pop();
+    }
   });
 });
 

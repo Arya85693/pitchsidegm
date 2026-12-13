@@ -24,6 +24,10 @@
  *   depends on the rivalry: once in a generation for the fiercest, now and then for others.
  * - Anyone good signed in the last year stays put (six months for ordinary players),
  *   unless he asked to leave.
+ * - The user's bids, made in talks, go further: a club always hears a respectable offer from
+ *   a buyer a little short of the size it wants (and from further short), and sells a good
+ *   squad player, or a good player signed over six months ago, at a premium. Elite stars,
+ *   rivals, January and this summer's signings are as strict as for anyone.
  *
  * `MarketContext` is worked out once per market day, so the rules can ask "is this club
  * in the European places?" cheaply for thousands of candidates.
@@ -111,6 +115,15 @@ export const POLICY_TUNING = {
   athleticGap: 6,
   athleticChance: 0.3,
   releaseClause: 1.5,
+  /** The user's own bids, made in talks with the club. It always hears a respectable offer
+   *  when he's a little short (computer clubs: premiumOpenChance), up to this many points short:
+   *  best three players / other first-team players. */
+  userBestShortLimit: 6,
+  userStarterShortLimit: 10,
+  /** The user can prise away a good squad player the club would rather keep, or last summer's
+   *  signing (half a year in), at this premium. This summer's signings still stay. */
+  userSquadPremium: 1.2,
+  userRecentPremium: 1.3,
 };
 
 export interface MarketContext {
@@ -271,86 +284,97 @@ export function sellerTerms(world: GameWorld, p: Player, squad: Player[], seller
   // A new signing stays a year, unless he asked to leave or, in January, has been outstanding
   // for his new club and a bigger one comes in (Piątek at Genoa, Drăgușin at Genoa).
   const breakout = ctx.window === "winter" && !!ctx.hot?.has(p.id);
+  const user = buyer.id === world.meta.userClubId;
+  // The user can still pay over the odds for a notable player signed over half a year ago.
+  let recent = 1;
   if (p.transferStatus !== "requested" && !breakout && days < (notable ? t.settleDays : t.settleDaysFringe)) {
-    return no(`${p.name} only joined ${seller.shortName} recently.`);
+    if (!user || days < t.settleDaysFringe) return no(`${p.name} only joined ${seller.shortName} recently.`);
+    recent = t.userRecentPremium;
   }
   // Ordinary players outside the first team can go anywhere: the club is happy to move them on.
   if (!notable) return OPEN;
-  if (isAthletic(seller)) {
-    // Athletic can't replace a first-team player from the open market, so it doesn't sell one.
-    // A player who wants a much bigger club can leave by having his release clause paid.
-    const wants = p.personality.ambition >= t.athleticAmbition || p.transferStatus === "requested";
-    if (ctx.window === "summer" && wants && pull(buyer) - pull(seller) >= t.athleticGap && seasonRoll(world, p, "clause") < t.athleticChance) {
-      return { block: null, premium: t.releaseClause };
-    }
-    return no(`${seller.shortName} don't sell first-team players; only a bigger club paying his release clause could take ${p.name}.`);
-  }
+  const terms = rules();
+  return terms.block || recent === 1 ? terms : { block: null, premium: Math.max(terms.premium, recent) };
 
-  const tier = rivalryTier(seller.id, buyer.id);
-  if (tier && !rivalSaleOpen(world, p, tier)) return no(`${seller.shortName} won't sell ${p.name} to their rivals ${buyer.shortName}.`);
-  const status = p.transferStatus;
-  if (status === "requested" || status === "listed") return OPEN;
-  // A good squad player goes if the club wants to move him on or he's unhappy about his minutes.
-  if (!firstTeam) {
-    if (status === "loanListed" || status === "unsettled") return OPEN;
-    return no(`${seller.shortName} are happy to keep ${p.name} as a squad player.`);
-  }
-
-  const sellerPull = pull(seller);
-  const gap = pull(buyer) - sellerPull;
-  const best = squadRank(p, squad) <= 3;
-  const european = ctx.european.has(seller.id);
-  const winter = ctx.window === "winter";
-  if (winter) {
-    // Six months left and no new deal: sell now rather than lose him for nothing.
-    const expiring = p.contract.expires <= Number(ctx.date.slice(0, 4));
-    // (A side chasing the title keeps him for the run-in.)
-    if (expiring && !ctx.top4.has(seller.id) && gap >= 0 && seasonRoll(world, p, "expiring") < t.expiringSaleChance) return OPEN;
-    // A top-four side doesn't weaken itself mid-season; only the elite can prise a star away.
-    const roll = seasonRoll(world, p, "winter");
-    if (ctx.top4.has(seller.id)) {
-      if (!best) {
-        // Real top-four January sales are squad regulars to similar or bigger clubs (Weigl, Demme, Trippier).
-        if (gap < 0 || roll >= t.winterTop4Chance) return no(`${seller.shortName} are in the top four and won't weaken the squad in January.`);
-      } else if (pull(buyer) < t.eliteRep || gap < t.europeanBestGap || p.personality.ambition < t.starAmbition || roll >= t.januaryStarChance) {
-        return no(`${seller.shortName} won't sell ${p.name} in the middle of a top-four season.`);
+  function rules(): SellerTerms {
+    if (isAthletic(seller)) {
+      // Athletic can't replace a first-team player from the open market, so it doesn't sell one.
+      // A player who wants a much bigger club can leave by having his release clause paid.
+      const wants = p.personality.ambition >= t.athleticAmbition || p.transferStatus === "requested";
+      if (ctx.window === "summer" && wants && pull(buyer) - pull(seller) >= t.athleticGap && seasonRoll(world, p, "clause") < t.athleticChance) {
+        return { block: null, premium: t.releaseClause };
       }
-    } else if (roll >= (ctx.zone.has(seller.id) ? t.winterZoneChance : t.winterOpenChance)) {
-      return no(`${seller.shortName} won't sell ${p.name} in the middle of the season.`);
+      return no(`${seller.shortName} don't sell first-team players; only a bigger club paying his release clause could take ${p.name}.`);
     }
-    // Mid-season there's no haggling: the buyer must be clearly bigger.
-    const need = best ? (european ? t.europeanBestGap : t.bestGap) : (european ? t.winterEuropeanStarterGap : t.winterStarterGap);
-    if (gap < need) return no(`${seller.shortName} won't sell ${p.name} in the middle of the season.`);
-    return OPEN;
+
+    const tier = rivalryTier(seller.id, buyer.id);
+    if (tier && !rivalSaleOpen(world, p, tier)) return no(`${seller.shortName} won't sell ${p.name} to their rivals ${buyer.shortName}.`);
+    const status = p.transferStatus;
+    if (status === "requested" || status === "listed") return OPEN;
+    // A good squad player goes if the club wants to move him on or he's unhappy about his minutes.
+    if (!firstTeam) {
+      if (status === "loanListed" || status === "unsettled") return OPEN;
+      if (user) return { block: null, premium: t.userSquadPremium };
+      return no(`${seller.shortName} are happy to keep ${p.name} as a squad player.`);
+    }
+
+    const sellerPull = pull(seller);
+    const gap = pull(buyer) - sellerPull;
+    const best = squadRank(p, squad) <= 3;
+    const european = ctx.european.has(seller.id);
+    const winter = ctx.window === "winter";
+    if (winter) {
+      // Six months left and no new deal: sell now rather than lose him for nothing.
+      const expiring = p.contract.expires <= Number(ctx.date.slice(0, 4));
+      // (A side chasing the title keeps him for the run-in.)
+      if (expiring && !ctx.top4.has(seller.id) && gap >= 0 && seasonRoll(world, p, "expiring") < t.expiringSaleChance) return OPEN;
+      // A top-four side doesn't weaken itself mid-season; only the elite can prise a star away.
+      const roll = seasonRoll(world, p, "winter");
+      if (ctx.top4.has(seller.id)) {
+        if (!best) {
+          // Real top-four January sales are squad regulars to similar or bigger clubs (Weigl, Demme, Trippier).
+          if (gap < 0 || roll >= t.winterTop4Chance) return no(`${seller.shortName} are in the top four and won't weaken the squad in January.`);
+        } else if (pull(buyer) < t.eliteRep || gap < t.europeanBestGap || p.personality.ambition < t.starAmbition || roll >= t.januaryStarChance) {
+          return no(`${seller.shortName} won't sell ${p.name} in the middle of a top-four season.`);
+        }
+      } else if (roll >= (ctx.zone.has(seller.id) ? t.winterZoneChance : t.winterOpenChance)) {
+        return no(`${seller.shortName} won't sell ${p.name} in the middle of the season.`);
+      }
+      // Mid-season there's no haggling: the buyer must be clearly bigger.
+      const need = best ? (european ? t.europeanBestGap : t.bestGap) : (european ? t.winterEuropeanStarterGap : t.winterStarterGap);
+      if (gap < need) return no(`${seller.shortName} won't sell ${p.name} in the middle of the season.`);
+      return OPEN;
+    }
+    // A prime star at one of the great clubs (by pull, so even in a bad season) stays unless a
+    // clearly bigger club wants him and he wants to go. Stars at clubs without that standing,
+    // even ones that just finished high (Dortmund, Napoli, Leverkusen), are the ones that move.
+    const age = ageOn(p.birthDate, ctx.date);
+    if (best && sellerPull >= t.elitePull && age <= t.primeAge && (gap < t.europeanBestGap || p.personality.ambition < t.starAmbition)) {
+      return no(`${seller.shortName} won't sell ${p.name}, one of their stars.`);
+    }
+    // A happy star at a European club isn't pushing to leave for a club that's no bigger.
+    if (best && european && status !== "unsettled" && p.personality.ambition < t.starAmbition && gap < t.bestGap) {
+      return no(`${p.name} is happy at ${seller.shortName} and isn't pushing for a move.`);
+    }
+    let need = p.academy && isStarter(p, squad)
+      ? t.academyGap
+      : best ? (european ? t.europeanBestGap : t.bestGap) : (european ? t.europeanStarterGap : t.starterGap);
+    // A second-division club sells a young player on to any bigger club: that is its business.
+    const sellerTier = world.leagues.find((l) => l.id === seller.leagueId)?.tier ?? 1;
+    if (sellerTier >= 2 && age <= t.youngSaleAge) need = Math.min(need, t.starterGap);
+    const short = need - gap;
+    if (short <= 0) return OPEN;
+    // A buyer that isn't big enough can still get him with an offer the club respects: the
+    // further short it falls, the more it pays, up to a limit.
+    // Whether the club will listen to a computer club at all is a fixed roll per player per
+    // season (half the time it simply says no), so the answer doesn't change from day to day.
+    // The user, bidding in talks, is always heard, and from further short.
+    const limit = user ? (best ? t.userBestShortLimit : t.userStarterShortLimit) : best ? t.bestShortLimit : t.starterShortLimit;
+    if (short > limit || (!user && seasonRoll(world, p, "premium") >= t.premiumOpenChance)) return no(best
+      ? `${seller.shortName} consider ${p.name} a key player and won't sell to ${buyer.shortName}.`
+      : `${seller.shortName} won't sell a first-team player to ${buyer.shortName}.`);
+    return { block: null, premium: 1 + t.premiumPerPoint * short };
   }
-  // A prime star at one of the great clubs (by pull, so even in a bad season) stays unless a
-  // clearly bigger club wants him and he wants to go. Stars at clubs without that standing,
-  // even ones that just finished high (Dortmund, Napoli, Leverkusen), are the ones that move.
-  const age = ageOn(p.birthDate, ctx.date);
-  if (best && sellerPull >= t.elitePull && age <= t.primeAge && (gap < t.europeanBestGap || p.personality.ambition < t.starAmbition)) {
-    return no(`${seller.shortName} won't sell ${p.name}, one of their stars.`);
-  }
-  // A happy star at a European club isn't pushing to leave for a club that's no bigger.
-  if (best && european && status !== "unsettled" && p.personality.ambition < t.starAmbition && gap < t.bestGap) {
-    return no(`${p.name} is happy at ${seller.shortName} and isn't pushing for a move.`);
-  }
-  let need = p.academy && isStarter(p, squad)
-    ? t.academyGap
-    : best ? (european ? t.europeanBestGap : t.bestGap) : (european ? t.europeanStarterGap : t.starterGap);
-  // A second-division club sells a young player on to any bigger club: that is its business.
-  const sellerTier = world.leagues.find((l) => l.id === seller.leagueId)?.tier ?? 1;
-  if (sellerTier >= 2 && age <= t.youngSaleAge) need = Math.min(need, t.starterGap);
-  const short = need - gap;
-  if (short <= 0) return OPEN;
-  // A buyer that isn't big enough can still get him with an offer the club respects: the
-  // further short it falls, the more it pays, up to a limit.
-  // Whether the club will listen at all is a fixed roll per player per season (most of the
-  // time it simply says no), so the answer doesn't change from day to day.
-  const limit = best ? t.bestShortLimit : t.starterShortLimit;
-  if (short > limit || seasonRoll(world, p, "premium") >= t.premiumOpenChance) return no(best
-    ? `${seller.shortName} consider ${p.name} a key player and won't sell to ${buyer.shortName}.`
-    : `${seller.shortName} won't sell a first-team player to ${buyer.shortName}.`);
-  return { block: null, premium: 1 + t.premiumPerPoint * short };
 }
 
 /** Whether the selling club will deal at all. Returns the reason it won't, or null. */
