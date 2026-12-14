@@ -1,0 +1,4934 @@
+{
+ "about": "Each club's cash and bank debt (loans and bonds, not owner loans) from its latest balance sheet, euros, and its owners: type and wealth 1 (none) to 5 (state-backed). Built by pipeline/club_finances.py balance; each club lists its sources.",
+ "clubs": [
+  {
+   "id": "c10000",
+   "name": "Zulte Waregem",
+   "season": "2024/25",
+   "cash": 207124,
+   "borrowings": 20206342,
+   "ownerLoans": null,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/9aea4b31-bfe4-11f0-84f0-2b9aed8296c3",
+    "https://en.wikipedia.org/wiki/S.V._Zulte_Waregem"
+   ],
+   "owner": null,
+   "ownerType": null,
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10001",
+   "name": "Westerlo",
+   "season": "2024/25",
+   "cash": 135090,
+   "borrowings": 240000,
+   "ownerLoans": 21532871,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/c7d07a4d-dcb7-11f0-ac05-75681f82dd0b",
+    "https://en.wikipedia.org/wiki/K.V.C._Westerlo"
+   ],
+   "owner": "Oktay Ercan",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10003",
+   "name": "Swansea City",
+   "season": "2024/25",
+   "cash": 3527634,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/00123414/",
+    "https://en.wikipedia.org/wiki/Swansea_City_A.F.C."
+   ],
+   "owner": "Andy Coleman, Brett Cravatt & US investors",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10004",
+   "name": "Millwall",
+   "season": "2024/25",
+   "cash": 926640,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/02355508/",
+    "https://theaccounts.uk/company/01924222/",
+    "https://en.wikipedia.org/wiki/Millwall_F.C."
+   ],
+   "owner": "Berylson family",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10008",
+   "name": "Altach",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SCR_Altach"
+   ]
+  },
+  {
+   "id": "c10011",
+   "name": "Austria Wien",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 1,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FK_Austria_Wien"
+   ]
+  },
+  {
+   "id": "c10012",
+   "name": "Grazer AK",
+   "owner": null,
+   "ownerType": null,
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Grazer_AK"
+   ]
+  },
+  {
+   "id": "c10013",
+   "name": "Salzburg",
+   "owner": "Red Bull GmbH",
+   "ownerType": "corporate",
+   "wealth": 4,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Red_Bull_Salzburg"
+   ]
+  },
+  {
+   "id": "c10014",
+   "name": "Sturm Graz",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SK_Sturm_Graz"
+   ]
+  },
+  {
+   "id": "c10015",
+   "name": "Rapid Wien",
+   "season": "2024/25",
+   "cash": 3852761,
+   "borrowings": 19262125,
+   "ownerLoans": 0,
+   "sources": [
+    "https://res.cloudinary.com/sk-rapid/image/upload/v1762333080/SK_Rapid_-_Geschaeftsbericht_-_2024-25_nstdmz.pdf",
+    "https://en.wikipedia.org/wiki/SK_Rapid_Wien"
+   ],
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10017",
+   "name": "Ried",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SV_Ried"
+   ]
+  },
+  {
+   "id": "c10056",
+   "name": "Hartberg",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/TSV_Hartberg"
+   ]
+  },
+  {
+   "id": "c10167",
+   "name": "Parma",
+   "season": "2025 (calendar)",
+   "cash": 10615371,
+   "borrowings": 7100000,
+   "ownerLoans": 60513430,
+   "sources": [
+    "https://www.parmacalcio1913.com/wp-content/uploads/2026/04/PARMA-CALCIO-1913-Fascicolo-di-Bilancio-31.12.25_2026-03-31_INTERNET_2026-04-23.pdf",
+    "https://www.calcioefinanza.it/?p=223753",
+    "https://en.wikipedia.org/wiki/Parma_Calcio_1913"
+   ],
+   "owner": "Krause Group (Kyle Krause)",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c10168",
+   "name": "Catanzaro",
+   "owner": "Floriano Noto",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/US_Catanzaro_1929"
+   ]
+  },
+  {
+   "id": "c10170",
+   "name": "Derby County",
+   "season": "2024/25",
+   "cash": 1891309,
+   "borrowings": null,
+   "ownerLoans": 73805530,
+   "sources": [
+    "https://www.dcfc.co.uk/news/2025/11/club-news-derby-county-football-club-financial-results-year-ending-june-2025",
+    "https://www.dcfc.co.uk/media/get/Derby%20County%20(The%20Rams)%20Limited_2025_06_30_Accounts.pdf",
+    "https://en.wikipedia.org/wiki/Derby_County_F.C."
+   ],
+   "owner": "David Clowes",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10171",
+   "name": "Como",
+   "owner": "Hartono brothers (Djarum / Sent Entertainment)",
+   "ownerType": "billionaire",
+   "wealth": 4,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Como_1907"
+   ]
+  },
+  {
+   "id": "c10172",
+   "name": "Queens Park Rangers",
+   "season": "2024/25",
+   "cash": 2230020,
+   "borrowings": 8064810,
+   "ownerLoans": 118969110,
+   "sources": [
+    "https://find-and-update.company-information.service.gov.uk/company/03197756/filing-history",
+    "https://theaccounts.uk/company/03197756/",
+    "https://footballeconomyv2.blogspot.com/2026/02/qpr-face-big-challenges-despite-owner.html",
+    "https://en.wikipedia.org/wiki/Queens_Park_Rangers_F.C."
+   ],
+   "owner": "Tony Fernandes, Amit Bhatia & Ruben Gnanalingam",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10179",
+   "name": "Sion",
+   "owner": "Christian Constantin",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Sion"
+   ]
+  },
+  {
+   "id": "c10180",
+   "name": "Mladá Boleslav",
+   "owner": null,
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://cs.wikipedia.org/wiki/FK_Mladá_Boleslav"
+   ]
+  },
+  {
+   "id": "c10187",
+   "name": "Atromitos",
+   "owner": "Giorgos Spanos (sale pending/stalled)",
+   "ownerType": "local-owner",
+   "wealth": 1,
+   "troubled": true,
+   "sources": [
+    "https://www.skai.gr/news/sports/atromitos-ston-aera-i-symfonia-gia-tin-polisi"
+   ]
+  },
+  {
+   "id": "c10188",
+   "name": "Beşiktaş",
+   "season": "2024/25",
+   "cash": 1007328,
+   "borrowings": 92317566,
+   "ownerLoans": 0,
+   "sources": [
+    "https://kap.org.tr/tr/api/BildirimPdf/1476579",
+    "https://kap.org.tr/tr/api/file/download/4028328d98455cf601989ac9dcd15cbc",
+    "https://en.wikipedia.org/wiki/Beşiktaş_J.K."
+   ],
+   "owner": "Club members (association-controlled)",
+   "ownerType": "members",
+   "wealth": 1,
+   "troubled": false
+  },
+  {
+   "id": "c10189",
+   "name": "Schalke 04",
+   "season": "2024/25",
+   "cash": 6205000,
+   "borrowings": 116963000,
+   "ownerLoans": null,
+   "sources": [
+    "https://storage.schalke04.de/sites/1/2025/10/konzerngeschaeftsbericht_20242025.pdf",
+    "https://schalke04.de/en/inside-en/financial-report-2425/",
+    "https://en.wikipedia.org/wiki/FC_Schalke_04"
+   ],
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 1,
+   "troubled": false
+  },
+  {
+   "id": "c10190",
+   "name": "St. Gallen",
+   "owner": "FC St. Gallen Event AG & local shareholders",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://www.srf.ch/sport/fussball/super-league/fcsg-aktionariat-schrumpft-machtkampf-gewonnen-hueppi-bleibt-praesident-des-fc-st-gallen"
+   ]
+  },
+  {
+   "id": "c10191",
+   "name": "Thun",
+   "owner": "Berner Oberland United AG (Alexander Lühr) 58%",
+   "ownerType": "local-owner",
+   "wealth": 1,
+   "troubled": true,
+   "sources": [
+    "https://www.plattformj.ch/artikel/246405/"
+   ]
+  },
+  {
+   "id": "c10192",
+   "name": "Young Boys",
+   "owner": "Rihs family",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/BSC_Young_Boys"
+   ]
+  },
+  {
+   "id": "c10194",
+   "name": "Stoke City",
+   "season": "2024/25",
+   "cash": 29860740,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/00099885/stoke-city-football-club-limited/",
+    "https://en.wikipedia.org/wiki/Stoke_City_F.C."
+   ],
+   "owner": "Coates family (bet365)",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c10199",
+   "name": "Luzern",
+   "season": "2025/26 (to 30.06.2026)",
+   "cash": 1698524,
+   "borrowings": 8473704,
+   "ownerLoans": 5490800,
+   "sources": [
+    "https://a.storyblok.com/f/289711774865567/x/692927757c/geschaftsbericht_fc_luzern_2025-26.pdf",
+    "https://www.bluewin.ch/en/sport/football/bernhard-alpstaeg-wins-shareholder-dispute-at-fc-lucerne-li.3574884"
+   ],
+   "owner": "Bernhard Alpstaeg (52%, disputed)",
+   "ownerType": "local-owner",
+   "wealth": 1,
+   "troubled": true
+  },
+  {
+   "id": "c10200",
+   "name": "Panathinaikos",
+   "season": "2024/25",
+   "cash": 1620564,
+   "borrowings": 0,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.pao.gr/wp-content/uploads/2026/05/08/%CE%9C%CE%91%CE%9A%CE%95%CE%A4%CE%91-IFRS-30.06.2025.pdf",
+    "https://en.wikipedia.org/wiki/Panathinaikos_F.C."
+   ],
+   "owner": "Giannis Alafouzos",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c10202",
+   "name": "Nordsjælland",
+   "owner": "Right to Dream (Mansour Group)",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Nordsjælland"
+   ]
+  },
+  {
+   "id": "c10203",
+   "name": "Nottingham Forest",
+   "season": "2024/25",
+   "cash": 15548130,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/10613412/nf-football-investments-limited/",
+    "https://theesk.org/2026/04/17/analysis-series-analysis-of-the-financial-operational-framework-of-nottingham-forest-football-club-limited-2024-2026/",
+    "https://en.wikipedia.org/wiki/Nottingham_Forest_F.C."
+   ],
+   "owner": "Evangelos Marinakis",
+   "ownerType": "billionaire",
+   "wealth": 4,
+   "troubled": false
+  },
+  {
+   "id": "c10204",
+   "name": "Brighton & Hove Albion",
+   "season": "2024/25",
+   "cash": 46608120,
+   "borrowings": null,
+   "ownerLoans": 475605000,
+   "sources": [
+    "https://theaccounts.uk/company/00081077/brighton-and-hove-albion-football-club-limited-the/",
+    "https://footballeconomyv2.blogspot.com/2026/01/brightons-big-loss-is-not-worry.html",
+    "https://en.wikipedia.org/wiki/Brighton_%26_Hove_Albion_F.C."
+   ],
+   "owner": "Tony Bloom",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c10205",
+   "name": "Villarreal",
+   "owner": "Fernando Roig",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Villarreal_CF"
+   ]
+  },
+  {
+   "id": "c10212",
+   "name": "Marítimo",
+   "owner": "Club members (club holds SAD majority)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/C.S._Marítimo"
+   ]
+  },
+  {
+   "id": "c10214",
+   "name": "Nacional",
+   "owner": "Club members (Rui Alves president)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://www.rtp.pt/noticias/futebol-nacional/nacional-cancela-negocio-da-venda-da-sad-a-grupo-de-investimento-privado_d1665597"
+   ]
+  },
+  {
+   "id": "c10217",
+   "name": "ADO Den Haag",
+   "season": "2024/25",
+   "cash": 3974238,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://adodenhaag.nl/images/jaarverslagen/jaarrekening2024-25.pdf",
+    "https://en.wikipedia.org/wiki/ADO_Den_Haag"
+   ],
+   "owner": "Global Football Holdings (David Blitzer)",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10218",
+   "name": "Excelsior",
+   "season": "2024/25",
+   "cash": 2331517,
+   "borrowings": 1278151,
+   "ownerLoans": null,
+   "sources": [
+    "https://excelsiorrotterdam.nl/wp-content/uploads/2026/04/Jaarcijfers-24-25.pdf",
+    "https://en.wikipedia.org/wiki/Excelsior_Rotterdam"
+   ],
+   "owner": "Club association / foundation (members)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10228",
+   "name": "SC Heerenveen",
+   "season": "2024/25",
+   "cash": 3004273,
+   "borrowings": 0,
+   "ownerLoans": 0,
+   "sources": [
+    "https://www.sc-heerenveen.nl/media/4rwbf4wa/publicatiejaarrekening-sc-heerenveen-holding-bv-2024-2025-final-10-11-2025.pdf",
+    "https://en.wikipedia.org/wiki/SC_Heerenveen"
+   ],
+   "owner": "Club association / foundation (members)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10229",
+   "name": "AZ Alkmaar",
+   "season": "2024/25",
+   "cash": 8877000,
+   "borrowings": 11638000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://www.az.nl/media/nkdhwrll/az-jaarrekening-20242025.pdf",
+    "https://en.wikipedia.org/wiki/AZ_Alkmaar"
+   ],
+   "owner": "AZ Holding (Stichting AZ & local investors)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10233",
+   "name": "Genoa",
+   "owner": "Dan Șucu",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Genoa_CFC"
+   ]
+  },
+  {
+   "id": "c10235",
+   "name": "Feyenoord",
+   "season": "2024/25",
+   "cash": 14648000,
+   "borrowings": 21265000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://cdn.sanity.io/files/2hlolhb1/production/3b58ecdd9732113a40e1d201e6438a92529de418.pdf",
+    "https://en.wikipedia.org/wiki/Feyenoord"
+   ],
+   "owner": "Feyenoord association / foundation (members)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10242",
+   "name": "Troyes",
+   "season": "2024/25",
+   "cash": 7700000,
+   "borrowings": 200000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statarena.fr/clubs/troyes",
+    "https://en.wikipedia.org/wiki/ES_Troyes_AC"
+   ],
+   "owner": "City Football Group",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10243",
+   "name": "FC Zürich",
+   "owner": "Ancillo & Heliane Canepa",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Zürich"
+   ]
+  },
+  {
+   "id": "c10245",
+   "name": "Slovan Liberec",
+   "owner": "Ondřej Kania",
+   "ownerType": "local-owner",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://cc.cz/kretinsky-tykac-kania-a-spol-fotbal-laka-ceske-miliardare-jako-nikdy-jaky-klub-komu-patri-a-kdo-pribude/"
+   ]
+  },
+  {
+   "id": "c10247",
+   "name": "Sparta Prague",
+   "owner": "Daniel Křetínský",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/AC_Sparta_Prague"
+   ]
+  },
+  {
+   "id": "c10249",
+   "name": "Montpellier",
+   "season": "2024/25",
+   "cash": 8300000,
+   "borrowings": 7200000,
+   "ownerLoans": 2500000,
+   "sources": [
+    "https://statarena.fr/clubs/montpellier",
+    "https://en.wikipedia.org/wiki/Montpellier_HSC"
+   ],
+   "owner": "Nicollin family",
+   "ownerType": "local-owner",
+   "wealth": 1,
+   "troubled": false
+  },
+  {
+   "id": "c10251",
+   "name": "Hibernian",
+   "season": "2024/25",
+   "cash": 3825900,
+   "borrowings": 1404000,
+   "ownerLoans": 117000,
+   "sources": [
+    "https://psrwatch.com/club/sco-hibernian/financials",
+    "https://en.wikipedia.org/wiki/Hibernian_F.C."
+   ],
+   "owner": "Gordon family with Black Knight minority",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10252",
+   "name": "Aston Villa",
+   "season": "2024/25",
+   "cash": 9009000,
+   "borrowings": 129368070,
+   "ownerLoans": null,
+   "sources": [
+    "https://theesk.org/2026/04/14/the-analysis-series-aston-villa-analysis-of-nswe-sports-limited-capital-management-subsidiary-disposals-and-a-path-to-fiscal-sustainability-2024-25/",
+    "https://theesk.org/2026/05/05/the-analysis-series-nswe-uk-limited-aston-villa-accounts-year-ended-30-june-2025/",
+    "https://footballeconomyv2.blogspot.com/2026/05/villa-bang-on-big-sixs-glass-ceiling.html",
+    "https://en.wikipedia.org/wiki/Aston_Villa_F.C."
+   ],
+   "owner": "V Sports (Nassef Sawiris & Wes Edens)",
+   "ownerType": "billionaire",
+   "wealth": 4,
+   "troubled": false
+  },
+  {
+   "id": "c10260",
+   "name": "Manchester United",
+   "season": "2024/25",
+   "cash": 100742850,
+   "borrowings": 745259580,
+   "ownerLoans": null,
+   "sources": [
+    "https://markets.financialcontent.com/pennwell.cabling/article/bizwire-2025-9-17-manchester-united-plc-reports-fourth-quarter-and-full-year-fiscal-2025-results",
+    "https://theesk.org/2026/09/24/the-analysis-series-manchester-united-plc-annual-report-financial-year-ended-30-june-2025/",
+    "https://en.wikipedia.org/wiki/Manchester_United_F.C."
+   ],
+   "owner": "Glazer family / INEOS (Jim Ratcliffe)",
+   "ownerType": "public-listed",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10261",
+   "name": "Newcastle United",
+   "season": "2024/25",
+   "cash": 14859000,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://theesk.org/2026/04/14/the-analysis-series-analysis-of-newcastle-united-limited-financial-results-2024-2025/",
+    "https://www.newcastleunited.com/en/news/newcastle-united-announces-record-income",
+    "https://en.wikipedia.org/wiki/Newcastle_United_F.C."
+   ],
+   "owner": "Public Investment Fund (Saudi Arabia)",
+   "ownerType": "state",
+   "wealth": 5,
+   "troubled": false
+  },
+  {
+   "id": "c10264",
+   "name": "Braga",
+   "owner": "SC Braga club (António Salvador) with Qatar Sports Investments minority",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/S.C._Braga"
+   ]
+  },
+  {
+   "id": "c10267",
+   "name": "Valencia",
+   "owner": "Peter Lim (Meriton Holdings)",
+   "ownerType": "billionaire",
+   "wealth": 1,
+   "troubled": true,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Valencia_CF"
+   ]
+  },
+  {
+   "id": "c10268",
+   "name": "Elche",
+   "season": "2024/25",
+   "cash": 14549509,
+   "borrowings": 12029629,
+   "ownerLoans": 3300,
+   "sources": [
+    "https://statics-maker.llt-services.com/elc/documents/2026/04/17/9e462f22-9e98-4d31-bb65-74e547ff34f6-312.pdf",
+    "https://en.wikipedia.org/wiki/Elche_CF"
+   ],
+   "owner": "Christian Bragarnik",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10269",
+   "name": "VfB Stuttgart",
+   "owner": "Club members (50+1); Mercedes-Benz & Porsche minority",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/VfB_Stuttgart"
+   ]
+  },
+  {
+   "id": "c10279",
+   "name": "Castellón",
+   "season": "2025/26",
+   "cash": 2528978,
+   "borrowings": 4091445,
+   "ownerLoans": 14972271,
+   "sources": [
+    "https://www.cdcastellon.com/wp-content/uploads/2026/12/202701_Convocatoria-JGOyE-y-CCAA-Auditadas_30062026.pdf",
+    "https://en.wikipedia.org/wiki/CD_Castellón",
+    "https://cuatrecasas.com/en/spain/art/entrepreneur-haralabos-voulgaris-takes-over-cd-castellon-football-club"
+   ],
+   "owner": "Haralabos Voulgaris",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c10281",
+   "name": "Real Valladolid",
+   "season": "2024/25",
+   "cash": 10717000,
+   "borrowings": 25663597,
+   "ownerLoans": null,
+   "sources": [
+    "https://statics-maker.llt-services.com/vll/documents/2026/02/23/3d2ec435-c63f-477b-9f4d-fc022e3c38a6-814.pdf",
+    "https://en.wikipedia.org/wiki/Real_Valladolid"
+   ],
+   "owner": "Grupo Ignite (54%) & Ben Oldman Partners (33%)",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c106189",
+   "name": "Artis Brno",
+   "season": "2025 (calendar)",
+   "cash": 222640,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://or.justice.cz/ias/ui/vypis-sl-detail?dokument=91616507&subjektId=1084250&spis=1215202",
+    "https://cs.wikipedia.org/wiki/SK_Artis_Brno"
+   ],
+   "owner": "Igor Fait",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c1074320",
+   "name": "Estrela da Amadora",
+   "owner": "International consortium (ADvantage / LEAD) 90%",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://www.abola.pt/noticias/oficial-consorcio-adquire-90porcento-da-sad-e-estrela-da-amadora-tem-figuras-mundiais-como-novos-donos-2026082508012383908"
+   ]
+  },
+  {
+   "id": "c1218969",
+   "name": "RAAL La Louvière",
+   "season": "2024/25",
+   "cash": 1547354,
+   "borrowings": 0,
+   "ownerLoans": null,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/3da9c761-afea-11f0-af00-b73f56e1a2c4",
+    "https://en.wikipedia.org/wiki/RAAL_La_Louvière"
+   ],
+   "owner": "Salvatore Curaba",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c1567",
+   "name": "Santa Clara",
+   "owner": "Bruno Vicintin",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/C.D._Santa_Clara",
+    "https://www.abola.pt/noticias/governo-dos-acores-recua-vicintin-aplaude-e-santa-clara-mantem-se-em-sao-miguel-2026022216481554290"
+   ]
+  },
+  {
+   "id": "c1569",
+   "name": "Kocaelispor",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kocaelispor"
+   ]
+  },
+  {
+   "id": "c158085",
+   "name": "Arouca",
+   "owner": "Club (led by Carlos Pinho)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://www.abola.pt/noticias/presidente-do-arouca-absolvido-de-fraude-fiscal-2026013016573999462"
+   ]
+  },
+  {
+   "id": "c1583",
+   "name": "WSG Tirol",
+   "owner": null,
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/WSG_Tirol"
+   ]
+  },
+  {
+   "id": "c1585",
+   "name": "Kalamata",
+   "owner": "George Prassas",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kalamata_F.C."
+   ]
+  },
+  {
+   "id": "c161743",
+   "name": "Celta Fortuna",
+   "owner": "RC Celta de Vigo (reserve team; Mouriño family)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Celta_Fortuna"
+   ]
+  },
+  {
+   "id": "c161744",
+   "name": "Real Sociedad B",
+   "owner": "Real Sociedad (reserve team)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Real_Sociedad_B"
+   ]
+  },
+  {
+   "id": "c162386",
+   "name": "Panetolikos",
+   "season": "2024/25",
+   "cash": 222825,
+   "borrowings": 0,
+   "ownerLoans": 0,
+   "sources": [
+    "https://titormosnet.gr/aftos-einai-o-isologismos-tis-pae-panaitolikos-gia-to-2024-25/",
+    "https://en.wikipedia.org/wiki/Panetolikos_F.C."
+   ],
+   "owner": "Fotis Kostoulas",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c1634",
+   "name": "Famalicão",
+   "owner": "Quantum Pacific (Idan Ofer)",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/F.C._Famalicão"
+   ]
+  },
+  {
+   "id": "c1670",
+   "name": "Bohemians 1905",
+   "owner": "Jakubowicz family",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://www.e15.cz/byznys/mocenska-mapa-ceskeho-fotbalu-slavia-slovan-a-dalsi-v-rukou-bohacu-1425973"
+   ]
+  },
+  {
+   "id": "c1673",
+   "name": "FC Zbrojovka Brno",
+   "owner": "Vojtěch Kačena (majority), OneCap 20%",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://cs.wikipedia.org/wiki/FC_Zbrojovka_Brno"
+   ]
+  },
+  {
+   "id": "c1712",
+   "name": "Hradec Králové",
+   "season": "2024/25",
+   "cash": 292240,
+   "borrowings": 0,
+   "ownerLoans": 0,
+   "sources": [
+    "https://or.justice.cz/ias/ui/vypis-sl-detail?dokument=89100981&subjektId=225202&spis=608289",
+    "https://cs.wikipedia.org/wiki/FC_Hradec_Králové"
+   ],
+   "owner": "Fotbal HK 1905 (Ivo Ulich, Pavel Nedvěd & others) 89%",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c1773",
+   "name": "OH Leuven",
+   "season": "2024/25",
+   "cash": 1195443,
+   "borrowings": 0,
+   "ownerLoans": 11237500,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/787f04e2-cf87-11f0-b728-8b1587616984",
+    "https://en.wikipedia.org/wiki/Oud-Heverlee_Leuven"
+   ],
+   "owner": "King Power (Srivaddhanaprabha family)",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c178475",
+   "name": "RB Leipzig",
+   "owner": "Red Bull GmbH",
+   "ownerType": "corporate",
+   "wealth": 4,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/RB_Leipzig"
+   ]
+  },
+  {
+   "id": "c1786",
+   "name": "Académico Viseu",
+   "owner": "Hobra GmbH (German investor, 51%)",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://www.abola.pt/noticias/a-paciencia-do-investidor-estara-a-chegar-a-um-limite-e-teremos-de-mostrar-resultados-2025052619432340890"
+   ]
+  },
+  {
+   "id": "c1860",
+   "name": "FC Zlín",
+   "owner": "Zdeněk Červenka (Fastav)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://cs.wikipedia.org/wiki/FC_Zlín"
+   ]
+  },
+  {
+   "id": "c189475",
+   "name": "Südtirol",
+   "owner": "Consortium of South Tyrol businesses (Gerhard Comper president)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://www.tuttomercatoweb.com/serie-b/sudtirol-assemblea-degli-azionisti-gerhard-comper-confermato-presidente-2162230"
+   ]
+  },
+  {
+   "id": "c1925",
+   "name": "Göztepe",
+   "owner": "Sport Republic",
+   "ownerType": "multi-club",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Göztepe_S.K."
+   ]
+  },
+  {
+   "id": "c1933",
+   "name": "Başakşehir",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/İstanbul_Başakşehir_F.K."
+   ]
+  },
+  {
+   "id": "c1954",
+   "name": "Wolfsberger AC",
+   "owner": "Dietmar Riegler (RZ Pellets)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Wolfsberger_AC"
+   ]
+  },
+  {
+   "id": "c2021",
+   "name": "Slovácko",
+   "owner": "Solar Global (Vítězslav Skopal)",
+   "ownerType": "corporate",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://cs.wikipedia.org/wiki/1._FC_Slovácko"
+   ]
+  },
+  {
+   "id": "c208932",
+   "name": "Virtus Entella",
+   "owner": "Antonio Gozzi (Duferco)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Virtus_Entella"
+   ]
+  },
+  {
+   "id": "c212821",
+   "name": "Casa Pia AC",
+   "owner": "Robert Platek (MSP Sports Capital)",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Casa_Pia_A.C."
+   ]
+  },
+  {
+   "id": "c2166",
+   "name": "Rizespor",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Çaykur_Rizespor"
+   ]
+  },
+  {
+   "id": "c2305",
+   "name": "KFUM",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/KFUM-Kameratene_Oslo"
+   ]
+  },
+  {
+   "id": "c2406",
+   "name": "Pardubice",
+   "season": "2024/25",
+   "cash": 207360,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://or.justice.cz/ias/ui/vypis-sl-detail?dokument=93536330&subjektId=808570&spis=646229",
+    "https://cc.cz/kretinsky-tykac-kania-a-spol-fotbal-laka-ceske-miliardare-jako-nikdy-jaky-klub-komu-patri-a-kdo-pribude/"
+   ],
+   "owner": "Vladimír Pitter & co-owners",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c281467",
+   "name": "Erzurumspor FK",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Erzurumspor_F.K."
+   ]
+  },
+  {
+   "id": "c293352",
+   "name": "Annecy FC",
+   "season": "2024/25",
+   "cash": 2300000,
+   "borrowings": 2500000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statarena.fr/clubs/annecy",
+    "https://morning-foot.com/ligue-2/fc-annecy-v-sports-proprietaire-daston-villa-entre-au-capital/"
+   ],
+   "owner": "Local shareholders; V Sports minority (2026)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c357259",
+   "name": "AD Ceuta FC",
+   "owner": "Fahd Ahmed (reported)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://elfarodeceuta.es/luhay-hamido-recibe-placa-acudemire-convertir-murube-templo-caballas/"
+   ]
+  },
+  {
+   "id": "c357274",
+   "name": "Çorum FK",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Çorum_FK"
+   ]
+  },
+  {
+   "id": "c4033",
+   "name": "Sabadell",
+   "owner": "Sabarcat Partners (Esteve Calzada)",
+   "ownerType": "investment-fund",
+   "wealth": 1,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/CE_Sabadell_FC",
+    "https://www.cesabadellfc.com/?p=21435"
+   ]
+  },
+  {
+   "id": "c4081",
+   "name": "Gaziantep FK",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Gaziantep_F.K."
+   ]
+  },
+  {
+   "id": "c4120",
+   "name": "Rodez",
+   "season": "2024/25",
+   "cash": 1700000,
+   "borrowings": 300000,
+   "ownerLoans": 600000,
+   "sources": [
+    "https://statarena.fr/clubs/rodez",
+    "https://en.wikipedia.org/wiki/Rodez_AF"
+   ],
+   "owner": "Pierre-Olivier Murat",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c4170",
+   "name": "Boulogne",
+   "owner": null,
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/US_Boulogne"
+   ]
+  },
+  {
+   "id": "c4493",
+   "name": "Levadiakos",
+   "owner": "Kolokythas family",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Levadiakos_F.C."
+   ]
+  },
+  {
+   "id": "c4678",
+   "name": "Alanyaspor",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Alanyaspor"
+   ]
+  },
+  {
+   "id": "c4681",
+   "name": "Eyüpspor",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Eyüpspor"
+   ]
+  },
+  {
+   "id": "c4685",
+   "name": "Kasımpaşa",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kasımpaşa_S.K."
+   ]
+  },
+  {
+   "id": "c4721",
+   "name": "Teplice",
+   "owner": "Accolade group (Milan Kratina, Zdeněk Šoustal)",
+   "ownerType": "corporate",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://forbes.cz/teplice-meni-majitele-fotbalovy-klub-kupuje-spolecnost-accolade-miliardare-kratiny/"
+   ]
+  },
+  {
+   "id": "c47214",
+   "name": "Dunkerque",
+   "season": "2024/25",
+   "cash": 1900000,
+   "borrowings": 0,
+   "ownerLoans": 1500000,
+   "sources": [
+    "https://statarena.fr/clubs/dunkerque",
+    "https://en.wikipedia.org/wiki/USL_Dunkerque"
+   ],
+   "owner": "Amissos Group (Yüksel Yıldırım) 85%",
+   "ownerType": "corporate",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c488099",
+   "name": "Kifisia FC",
+   "owner": null,
+   "ownerType": null,
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/A.E._Kifisia_F.C."
+   ]
+  },
+  {
+   "id": "c494050",
+   "name": "FC Andorra",
+   "owner": "Kosmos Holding (Gerard Piqué)",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Andorra"
+   ]
+  },
+  {
+   "id": "c583944",
+   "name": "Padova",
+   "owner": "Joseph Oughourlian (Amber Capital)",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Calcio_Padova"
+   ]
+  },
+  {
+   "id": "c584022",
+   "name": "Cesena",
+   "owner": "JRL Investment Partners (John Aiello, Robert Lewis)",
+   "ownerType": "investment-fund",
+   "wealth": 1,
+   "troubled": true,
+   "sources": [
+    "https://www.tuttomercatoweb.com/serie-b/cesena-cambio-vertice-club-mike-melby-presidente-bianconero-2279531"
+   ]
+  },
+  {
+   "id": "c6033",
+   "name": "Viktoria Plzeň",
+   "owner": "Michal Strnad (CSG) majority; Adolf Šádek minority",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://czechoslovakgroup.com/en/news/michal-strnad-acquires-fc-viktoria-plzen"
+   ]
+  },
+  {
+   "id": "c6106",
+   "name": "Juve Stabia",
+   "owner": "Brera Holdings (majority since 2025)",
+   "ownerType": "multi-club",
+   "wealth": 1,
+   "troubled": true,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SS_Juve_Stabia_1907"
+   ]
+  },
+  {
+   "id": "c6266",
+   "name": "Benevento",
+   "owner": "Oreste Vigorito",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Benevento_Calcio"
+   ]
+  },
+  {
+   "id": "c6355",
+   "name": "Pau",
+   "season": "2024/25",
+   "cash": 2000000,
+   "borrowings": 1200000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statarena.fr/clubs/pau",
+    "https://en.wikipedia.org/wiki/Pau_FC"
+   ],
+   "owner": "Bernard Laporte-Fray",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c6362",
+   "name": "Baník Ostrava",
+   "owner": "Václav Brabec",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://www.e15.cz/byznys/mocenska-mapa-ceskeho-fotbalu-slavia-slovan-a-dalsi-v-rukou-bohacu-1425973"
+   ]
+  },
+  {
+   "id": "c6379",
+   "name": "Paris FC",
+   "season": "2024/25",
+   "cash": 78900000,
+   "borrowings": 2000000,
+   "ownerLoans": 95000000,
+   "sources": [
+    "https://statarena.fr/clubs/paris-fc",
+    "https://en.wikipedia.org/wiki/Paris_FC"
+   ],
+   "owner": "Arnault family (Agache) with Red Bull minority",
+   "ownerType": "billionaire",
+   "wealth": 4,
+   "troubled": false
+  },
+  {
+   "id": "c6390",
+   "name": "Red Star",
+   "season": "2024/25",
+   "cash": 12300000,
+   "borrowings": 200000,
+   "ownerLoans": 9900000,
+   "sources": [
+    "https://statarena.fr/clubs/red-star",
+    "https://en.wikipedia.org/wiki/Red_Star_F.C."
+   ],
+   "owner": "A-CAP (after 777 Partners collapse)",
+   "ownerType": "investment-fund",
+   "wealth": 1,
+   "troubled": true
+  },
+  {
+   "id": "c6413",
+   "name": "PEC Zwolle",
+   "season": "2024/25",
+   "cash": 1273199,
+   "borrowings": 2266529,
+   "ownerLoans": null,
+   "sources": [
+    "https://peczwolle.nl/storage/files/Jaarverslag24:25.pdf",
+    "https://en.wikipedia.org/wiki/PEC_Zwolle"
+   ],
+   "owner": "Club association / foundation (members)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c6414",
+   "name": "Telstar",
+   "owner": null,
+   "ownerType": null,
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SC_Telstar"
+   ]
+  },
+  {
+   "id": "c6422",
+   "name": "Fortuna Sittard",
+   "season": "2024/25",
+   "cash": 32190,
+   "borrowings": 3598324,
+   "ownerLoans": 2902220,
+   "sources": [
+    "https://fortunasittard.nl/storage/images/24-25.-Fortuna-Sittard-Jaarrekening-2024-2025.pdf",
+    "https://en.wikipedia.org/wiki/Fortuna_Sittard"
+   ],
+   "owner": "Işıtan Gün (majority)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c6433",
+   "name": "Go Ahead Eagles",
+   "owner": "Club association / foundation (members)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Go_Ahead_Eagles"
+   ]
+  },
+  {
+   "id": "c6461",
+   "name": "Sigma Olomouc",
+   "season": "2024/25",
+   "cash": 899680,
+   "borrowings": 0,
+   "ownerLoans": 0,
+   "sources": [
+    "https://or.justice.cz/ias/ui/vypis-sl-detail?dokument=92303907&subjektId=622096&spis=817120",
+    "https://www.e15.cz/byznys/mocenska-mapa-ceskeho-fotbalu-slavia-slovan-a-dalsi-v-rukou-bohacu-1425973"
+   ],
+   "owner": "Sigma Group",
+   "ownerType": "corporate",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c6479",
+   "name": "Pisa",
+   "owner": "Alexander Knaster",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pisa_SC"
+   ]
+  },
+  {
+   "id": "c6488",
+   "name": "Carrarese",
+   "owner": "Colonna S.r.l. (Manrico Gemignani)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Carrarese_Calcio_1908"
+   ]
+  },
+  {
+   "id": "c6504",
+   "name": "Monza",
+   "owner": "Beckett Layne Ventures",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/AC_Monza"
+   ]
+  },
+  {
+   "id": "c6702",
+   "name": "Lommel",
+   "season": "2024/25",
+   "cash": 890401,
+   "borrowings": 0,
+   "ownerLoans": 19916807,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/c891b3bd-da86-11f0-bc5f-b5e6b586fa31",
+    "https://en.wikipedia.org/wiki/Lommel_S.K."
+   ],
+   "owner": "City Football Group",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c6722",
+   "name": "Avellino",
+   "owner": "Angelo Antonio D'Agostino",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/US_Avellino_1912"
+   ]
+  },
+  {
+   "id": "c7730",
+   "name": "Lausanne",
+   "owner": "INEOS",
+   "ownerType": "corporate",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Lausanne-Sport"
+   ]
+  },
+  {
+   "id": "c7732",
+   "name": "Girona",
+   "season": "2024/25",
+   "cash": 11121773,
+   "borrowings": 27767591,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statics-maker.llt-services.com/gir/documents/2026/02/02/8b27c007-4c7c-43e7-aa15-9789a0ffd6ce-850.pdf",
+    "https://en.wikipedia.org/wiki/Girona_FC"
+   ],
+   "owner": "City Football Group, Marcelo Claure & Girona Football Group",
+   "ownerType": "multi-club",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c7753",
+   "name": "OFI Crete",
+   "owner": "Michael Bousis",
+   "ownerType": "local-owner",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://www.thenationalherald.com/everything-for-a-strong-ofi-an-interview-with-iraklio-soccer-team-owner-michael-bousis/"
+   ]
+  },
+  {
+   "id": "c7758",
+   "name": "Jablonec",
+   "season": "2024/25",
+   "cash": 25280,
+   "borrowings": 3959120,
+   "ownerLoans": 0,
+   "sources": [
+    "https://or.justice.cz/ias/ui/vypis-sl-detail?dokument=89737905&subjektId=2161&spis=540995",
+    "https://cs.wikipedia.org/wiki/FK_Jablonec"
+   ],
+   "owner": null,
+   "ownerType": "local-owner",
+   "wealth": 1,
+   "troubled": true
+  },
+  {
+   "id": "c7787",
+   "name": "Slavia Prague",
+   "season": "2024-01-01..2025-06-30 (18 months)",
+   "cash": 5219640,
+   "borrowings": 0,
+   "ownerLoans": 46786080,
+   "sources": [
+    "https://or.justice.cz/ias/ui/vypis-sl-detail?dokument=89682410&subjektId=706684&spis=76053",
+    "https://en.wikipedia.org/wiki/SK_Slavia_Prague"
+   ],
+   "owner": "Pavel Tykač",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c7788",
+   "name": "Cambuur",
+   "owner": "Club association / foundation (members)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SC_Cambuur"
+   ]
+  },
+  {
+   "id": "c7800",
+   "name": "Gençlerbirliği",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Gençlerbirliği_S.K."
+   ]
+  },
+  {
+   "id": "c7801",
+   "name": "Cremonese",
+   "season": "2024/25",
+   "cash": 1800000,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.calcioefinanza.it/?p=210118",
+    "https://en.wikipedia.org/wiki/US_Cremonese"
+   ],
+   "owner": "Arvedi family",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c7841",
+   "name": "Rio Ave",
+   "owner": "Evangelos Marinakis",
+   "ownerType": "multi-club",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Rio_Ave_F.C."
+   ]
+  },
+  {
+   "id": "c7842",
+   "name": "Estoril",
+   "owner": "David Blitzer group",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/G.D._Estoril_Praia"
+   ]
+  },
+  {
+   "id": "c7844",
+   "name": "Vitória de Guimarães",
+   "owner": "Club members (club holds SAD majority); V Sports minority",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Vitória_S.C."
+   ]
+  },
+  {
+   "id": "c7853",
+   "name": "Laval",
+   "season": "2024/25",
+   "cash": 500000,
+   "borrowings": 1200000,
+   "ownerLoans": 1500000,
+   "sources": [
+    "https://statarena.fr/clubs/laval",
+    "https://www.lejournaldesentreprises.com/article/le-stade-lavallois-est-dirige-par-80-entrepreneurs-1981350"
+   ],
+   "owner": "~80 local entrepreneurs",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c7854",
+   "name": "Leganés",
+   "season": "2024/25",
+   "cash": 6211000,
+   "borrowings": 20061000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://campusytorneos.cdleganes.com/public/Attachment/2026/2/informeauditoracdleganes2024_2025definitivo.pdf",
+    "https://en.wikipedia.org/wiki/CD_Leganés"
+   ],
+   "owner": "Blue Crow Sports Group (Jeff Luhnow)",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c7869",
+   "name": "Córdoba",
+   "owner": "Infinity Capital (Bahrain)",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Córdoba_CF"
+   ]
+  },
+  {
+   "id": "c7876",
+   "name": "Burgos CF",
+   "owner": "Marcelo Figoli",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Burgos_CF",
+    "https://www.cronista.com/espana/economia-finanzas/el-empresario-argentino-marcelo-figoli-compro-un-equipo-del-futbol-espanol"
+   ]
+  },
+  {
+   "id": "c7878",
+   "name": "Granada",
+   "season": "2024/25",
+   "cash": 338485,
+   "borrowings": 27296940,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statics-maker.llt-services.com/gra/documents/2026/04/10/a01ef969-ca42-41a1-9f73-f6b08d3768b3-148.pdf",
+    "https://en.wikipedia.org/wiki/Granada_CF",
+    "https://www.elgoldigital.com/futbol/granada-cf/sophia-yang-granada-cf-desmiente-venta-investiga-desinformacion-continuidad/"
+   ],
+   "owner": "Wuhan DDMC / Desport (Jiang Lizhang)",
+   "ownerType": "corporate",
+   "wealth": 1,
+   "troubled": false
+  },
+  {
+   "id": "c7881",
+   "name": "Venezia",
+   "season": "2024/25",
+   "cash": 18700000,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.calcioefinanza.it/?p=209690",
+    "https://en.wikipedia.org/wiki/Venezia_FC",
+    "https://www.businesswire.com/news/home/20260506538467/en/"
+   ],
+   "owner": "VFC Newco 2020 (US consortium, Niederauer group)",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c7896",
+   "name": "Lugano",
+   "owner": "Joe Mansueto",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Lugano"
+   ]
+  },
+  {
+   "id": "c7943",
+   "name": "Sassuolo",
+   "season": "2025 (calendar)",
+   "cash": 447461,
+   "borrowings": 35846644,
+   "ownerLoans": 21967931,
+   "sources": [
+    "https://www.sassuolocalcio.it/wp-content/uploads/files/bilancio/Fascicolo-di-bilancio-31-dicembre-2025_U.S.-Sassuolo-Calcio_.pdf",
+    "https://en.wikipedia.org/wiki/US_Sassuolo_Calcio"
+   ],
+   "owner": "Mapei (Squinzi family)",
+   "ownerType": "corporate",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c7978",
+   "name": "Union St.Gilloise",
+   "season": "2024/25",
+   "cash": 1275320,
+   "borrowings": 0,
+   "ownerLoans": 3154000,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/57d0238d-c08f-11f0-b410-839afdb573d5",
+    "https://en.wikipedia.org/wiki/Royale_Union_Saint-Gilloise"
+   ],
+   "owner": "Tony Bloom (Alex Muzio)",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8007",
+   "name": "Vålerenga",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Vålerenga_Fotball"
+   ]
+  },
+  {
+   "id": "c80654",
+   "name": "Asteras Tripolis",
+   "owner": "Dimitrios Bakos & Giannis Kaimenakis",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Asteras_Tripolis_F.C."
+   ]
+  },
+  {
+   "id": "c8071",
+   "name": "AGF",
+   "season": "2024/25",
+   "cash": 2617958,
+   "borrowings": 0,
+   "ownerLoans": 0,
+   "sources": [
+    "https://ml-eu.globenewswire.com/Resource/Download/e5aff356-9216-4c2a-add6-27c9473e0c27",
+    "https://companydata.dk/en/virksomhed/83839910-agf-a-s"
+   ],
+   "owner": "AGF A/S (listed, dispersed holders)",
+   "ownerType": "public-listed",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8113",
+   "name": "FC Midtjylland",
+   "season": "2024/25",
+   "cash": 3195230,
+   "borrowings": 0,
+   "ownerLoans": 15226286,
+   "sources": [
+    "https://fcm.dk/app/uploads/Aarsrapport-for-FC-Midtjylland-2024-2025.pdf",
+    "https://en.wikipedia.org/wiki/FC_Midtjylland"
+   ],
+   "owner": "Anders Holch Povlsen",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c8121",
+   "name": "Angers",
+   "season": "2024/25",
+   "cash": 7000000,
+   "borrowings": 10900000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statarena.fr/clubs/angers",
+    "https://en.wikipedia.org/wiki/Angers_SCO"
+   ],
+   "owner": "Saïd Chabane family",
+   "ownerType": "local-owner",
+   "wealth": 1,
+   "troubled": false
+  },
+  {
+   "id": "c8149",
+   "name": "Union Berlin",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/1._FC_Union_Berlin"
+   ]
+  },
+  {
+   "id": "c8150",
+   "name": "Holstein Kiel",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Holstein_Kiel"
+   ]
+  },
+  {
+   "id": "c8152",
+   "name": "St. Pauli",
+   "owner": "Club members (50+1; fan cooperative stake)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_St._Pauli"
+   ]
+  },
+  {
+   "id": "c8165",
+   "name": "1. FC Nürnberg",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/1._FC_Nürnberg"
+   ]
+  },
+  {
+   "id": "c8177",
+   "name": "Hertha BSC",
+   "season": "2024/25",
+   "cash": 12900000,
+   "borrowings": 40000000,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.presseportal.de/pm/39410/6149244",
+    "https://en.wikipedia.org/wiki/Hertha_BSC"
+   ],
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 1,
+   "troubled": false
+  },
+  {
+   "id": "c8178",
+   "name": "Bayer Leverkusen",
+   "owner": "Bayer AG",
+   "ownerType": "corporate",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Bayer_04_Leverkusen"
+   ]
+  },
+  {
+   "id": "c8188",
+   "name": "Magdeburg",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/1._FC_Magdeburg"
+   ]
+  },
+  {
+   "id": "c8191",
+   "name": "Burnley",
+   "season": "2024/25",
+   "cash": 15093000,
+   "borrowings": 123251310,
+   "ownerLoans": null,
+   "sources": [
+    "https://theesk.org/2026/05/07/the-analysis-series-burnley-fc-holdings-limited-annual-report-and-financial-statements-2024-25/",
+    "https://en.wikipedia.org/wiki/Burnley_F.C."
+   ],
+   "owner": "Velocity Sports Partners / ALK Capital (Alan Pace)",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8203",
+   "name": "KV Mechelen",
+   "season": "2024/25",
+   "cash": 3134613,
+   "borrowings": 17444224,
+   "ownerLoans": null,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/pdf/0321b9c4-d5c9-11f0-b5ac-7b21eaf737d4",
+    "https://en.wikipedia.org/wiki/K.V._Mechelen"
+   ],
+   "owner": null,
+   "ownerType": null,
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8226",
+   "name": "Hoffenheim",
+   "owner": "Club members (50+1); Dietmar Hopp shareholder",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/TSG_Hoffenheim"
+   ]
+  },
+  {
+   "id": "c8232",
+   "name": "Elversberg",
+   "owner": "Club members (50+1); Holzer family (Ursapharm) backing",
+   "ownerType": "members",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SV_Elversberg"
+   ]
+  },
+  {
+   "id": "c8239",
+   "name": "Aris Thessaloniki",
+   "owner": "Karypidis family",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Aris_Thessaloniki_F.C."
+   ]
+  },
+  {
+   "id": "c8262",
+   "name": "Darmstadt",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SV_Darmstadt_98"
+   ]
+  },
+  {
+   "id": "c8284",
+   "name": "Dundee FC",
+   "season": "2024/25",
+   "cash": 269100,
+   "borrowings": 58500,
+   "ownerLoans": null,
+   "sources": [
+    "https://psrwatch.com/club/sco-dundee/financials",
+    "https://en.wikipedia.org/wiki/Dundee_F.C."
+   ],
+   "owner": "Tim Keyes (Keyes Capital) & John Nelms",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8288",
+   "name": "Eldense",
+   "season": "2024/25",
+   "cash": 300162,
+   "borrowings": 2623377,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statics-maker.llt-services.com/eld/documents/2026/07/15/134a3687-3582-4045-bd0b-c3fb7f05858b-835.pdf",
+    "https://www.beinsports.com/en-us/soccer/articles/official-lionel-messi-becomes-owner-of-eldense-2026-10-01?c=35"
+   ],
+   "owner": "Lionel Messi (purchase announced Oct 2026)",
+   "ownerType": "billionaire",
+   "wealth": 1,
+   "troubled": true
+  },
+  {
+   "id": "c8295",
+   "name": "Karlsruher SC",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Karlsruher_SC"
+   ]
+  },
+  {
+   "id": "c8302",
+   "name": "Sevilla",
+   "owner": "Local shareholder bloc (Del Nido Carrasco, Carrión, Alés families)",
+   "ownerType": "local-owner",
+   "wealth": 1,
+   "troubled": true,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Sevilla_FC",
+    "https://espndeportes.espn.com/futbol/espana/nota/_/id/16788039/sevilla-sergio-ramos-caida-venta-grupo-inversor"
+   ]
+  },
+  {
+   "id": "c8305",
+   "name": "Getafe",
+   "owner": "Ángel Torres",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Getafe_CF"
+   ]
+  },
+  {
+   "id": "c8306",
+   "name": "Las Palmas",
+   "owner": "Miguel Ángel Ramírez",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/UD_Las_Palmas"
+   ]
+  },
+  {
+   "id": "c8311",
+   "name": "Clermont Foot",
+   "season": "2024/25",
+   "cash": 8800000,
+   "borrowings": 4000000,
+   "ownerLoans": 7200000,
+   "sources": [
+    "https://statarena.fr/clubs/clermont",
+    "https://en.wikipedia.org/wiki/Clermont_Foot"
+   ],
+   "owner": "Ahmet Schaefer",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8315",
+   "name": "Athletic Club",
+   "owner": "Club members (socios)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Athletic_Bilbao"
+   ]
+  },
+  {
+   "id": "c8342",
+   "name": "Club Brugge",
+   "season": "2024/25",
+   "cash": 20991164,
+   "borrowings": 15000000,
+   "ownerLoans": null,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/4f26d3aa-ae70-11f0-84f0-2f7f82fc1163",
+    "https://en.wikipedia.org/wiki/Club_Brugge_KV"
+   ],
+   "owner": "Bart Verhaeghe",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8344",
+   "name": "Cardiff City",
+   "season": "2024/25",
+   "cash": 1618110,
+   "borrowings": null,
+   "ownerLoans": 113490000,
+   "sources": [
+    "https://theaccounts.uk/company/00109065/",
+    "https://www.ccfctrust.org/cardiff-city-fcs-latest-accounts-the-verdict-from-the-trust-chair/",
+    "https://en.wikipedia.org/wiki/Cardiff_City_F.C."
+   ],
+   "owner": "Vincent Tan",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8348",
+   "name": "Moreirense",
+   "owner": "Black Knight Football Club (Bill Foley) 66.67%",
+   "ownerType": "multi-club",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://pt.soccerway.com/noticias/futebol-liga-portugal-betclic-moreirense-confirma-transmissao-de-maioria-da-sad-ao-fundo-black-knight/fBDE3wZh"
+   ]
+  },
+  {
+   "id": "c8350",
+   "name": "Kaiserslautern",
+   "owner": "Club members (50+1); Saar-Pfalz-Invest minority",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/1._FC_Kaiserslautern"
+   ]
+  },
+  {
+   "id": "c8357",
+   "name": "Greuther Fürth",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SpVgg_Greuther_Fürth"
+   ]
+  },
+  {
+   "id": "c8358",
+   "name": "Freiburg",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SC_Freiburg"
+   ]
+  },
+  {
+   "id": "c8370",
+   "name": "Rayo Vallecano",
+   "owner": "Raúl Martín Presa",
+   "ownerType": "local-owner",
+   "wealth": 1,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Rayo_Vallecano"
+   ]
+  },
+  {
+   "id": "c8371",
+   "name": "Osasuna",
+   "owner": "Club members (socios)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/CA_Osasuna"
+   ]
+  },
+  {
+   "id": "c8372",
+   "name": "Eibar",
+   "owner": "Dispersed shareholders (popular SAD)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SD_Eibar"
+   ]
+  },
+  {
+   "id": "c8385",
+   "name": "Cádiz",
+   "season": "2024/25",
+   "cash": 10381342,
+   "borrowings": 44684471,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statics-maker.llt-services.com/cad/documents/2026/01/07/573aecd2-68d4-4496-b640-d1e526204eac-684.pdf",
+    "https://en.wikipedia.org/wiki/Cádiz_CF"
+   ],
+   "owner": "Manuel Vizcaíno",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8391",
+   "name": "FC København",
+   "owner": "Parken Sport & Entertainment",
+   "ownerType": "public-listed",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/F.C._Copenhagen"
+   ]
+  },
+  {
+   "id": "c8393",
+   "name": "Albacete",
+   "owner": "Skyline International (Georges Kabchi)",
+   "ownerType": "corporate",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Albacete_Balompié"
+   ]
+  },
+  {
+   "id": "c8398",
+   "name": "Energie Cottbus",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Energie_Cottbus"
+   ]
+  },
+  {
+   "id": "c8402",
+   "name": "Bodø/Glimt",
+   "season": "2025",
+   "cash": 26545500,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.glimt.no/om-klubben/arsmoter-og-regnskap/_/attachment/inline/8bc5a5b5-4eeb-46dc-a9c0-c7390dd587de:d745afe06b56cc9edbe9ab05aac9976223a7a8ea/%C3%85rsrapport%202025.pdf",
+    "https://en.wikipedia.org/wiki/FK_Bodø/Glimt"
+   ],
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8404",
+   "name": "Aalesund",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Aalesunds_FK"
+   ]
+  },
+  {
+   "id": "c8406",
+   "name": "Augsburg",
+   "owner": "Club members (50+1); investors Klaus Hofmann & David Blitzer",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Augsburg"
+   ]
+  },
+  {
+   "id": "c8410",
+   "name": "Randers FC",
+   "owner": "Suzuyo (Japan) 80%",
+   "ownerType": "corporate",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://www.flashscore.com/news/soccer-superliga-danish-superliga-club-randers-taken-over-by-japanese-investors/hxpKqXLF/"
+   ]
+  },
+  {
+   "id": "c8411",
+   "name": "Preston North End",
+   "season": "2024/25",
+   "cash": 2843100,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/01621060/",
+    "https://footballeconomyv2.blogspot.com/2026/01/an-uneven-battle-for-clubs-like-preston.html",
+    "https://en.wikipedia.org/wiki/Preston_North_End_F.C."
+   ],
+   "owner": "Hemmings family",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8414",
+   "name": "OB",
+   "owner": "Niels Thorborg (3C Groups)",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Odense_Boldklub"
+   ]
+  },
+  {
+   "id": "c8415",
+   "name": "Silkeborg",
+   "season": "2024",
+   "cash": 2749948,
+   "borrowings": 0,
+   "ownerLoans": 1882432,
+   "sources": [
+    "https://www.silkeborgif.com/wp-content/uploads/2025/06/Aarsrapport-2024-SIF.pdf",
+    "https://www.inderes.dk/en/releases/salg-af-aktiemajoriteten-i-silkeborg-if-as"
+   ],
+   "owner": "Trivela Group 80%",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8417",
+   "name": "Fredrikstad",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Fredrikstad_FK"
+   ]
+  },
+  {
+   "id": "c8422",
+   "name": "Rosenborg",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Rosenborg_BK"
+   ]
+  },
+  {
+   "id": "c8427",
+   "name": "Bristol City",
+   "season": "2024/25",
+   "cash": 38715,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/03230871/",
+    "https://en.wikipedia.org/wiki/Bristol_City_F.C."
+   ],
+   "owner": "Steve Lansdown",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c8430",
+   "name": "Lincoln City",
+   "season": "2024/25",
+   "cash": 1872000,
+   "borrowings": 720720,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.weareimps.com/news/lincoln-city-accounts-202425",
+    "https://en.wikipedia.org/wiki/Lincoln_City_F.C."
+   ],
+   "owner": "Clive Nates & investors",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8448",
+   "name": "Hamarkameratene",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hamarkameratene"
+   ]
+  },
+  {
+   "id": "c8451",
+   "name": "Charlton Athletic",
+   "season": "2024/25",
+   "cash": 540540,
+   "borrowings": 7070310,
+   "ownerLoans": 30265560,
+   "sources": [
+    "https://theaccounts.uk/company/01788466/",
+    "https://find-and-update.company-information.service.gov.uk/company/01788466/filing-history",
+    "https://en.wikipedia.org/wiki/Charlton_Athletic_F.C."
+   ],
+   "owner": "Global Football Partners",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8455",
+   "name": "Chelsea",
+   "season": "2024/25",
+   "cash": 4680,
+   "borrowings": null,
+   "ownerLoans": 2368153710,
+   "sources": [
+    "https://theaccounts.uk/company/01965149/",
+    "https://theesk.org/2026/04/13/the-analysis-series-financial-and-structural-analysis-of-chelsea-football-club-limited-2024-25-annual-report-and-recapitalisation/",
+    "https://en.wikipedia.org/wiki/Chelsea_F.C."
+   ],
+   "owner": "BlueCo (Todd Boehly / Clearlake Capital)",
+   "ownerType": "multi-club",
+   "wealth": 4,
+   "troubled": false
+  },
+  {
+   "id": "c8456",
+   "name": "Manchester City",
+   "season": "2024/25",
+   "cash": 203257080,
+   "borrowings": 0,
+   "ownerLoans": 119376270,
+   "sources": [
+    "https://www.mancity.com/meta/media/d4cd0k1u/mcfc_financial_report_2025.pdf",
+    "https://theaccounts.uk/company/00040946/manchester-city-football-club-limited/",
+    "https://en.wikipedia.org/wiki/Manchester_City_F.C."
+   ],
+   "owner": "City Football Group (Abu Dhabi United Group)",
+   "ownerType": "state",
+   "wealth": 5,
+   "troubled": false
+  },
+  {
+   "id": "c8460",
+   "name": "Paderborn",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SC_Paderborn_07"
+   ]
+  },
+  {
+   "id": "c8462",
+   "name": "Portsmouth",
+   "season": "2024/25",
+   "cash": 2390310,
+   "borrowings": 0,
+   "ownerLoans": 9360000,
+   "sources": [
+    "https://theaccounts.uk/company/07940335/",
+    "https://footballeconomyv2.blogspot.com/2026/03/pompey-exemplify-championship-struggle.html",
+    "https://pompeytrust.com/supporter-engagement/review-of-pfc-financial-statement-season-24-25",
+    "https://en.wikipedia.org/wiki/Portsmouth_F.C."
+   ],
+   "owner": "Michael Eisner (Tornante Company)",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8463",
+   "name": "Leeds United",
+   "season": "2024/25",
+   "cash": 39724618,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/06233875/leeds-united-football-club-limited/",
+    "https://footballeconomyv2.blogspot.com/2026/04/leeds-united-surge-forward-off-pitch.html",
+    "https://en.wikipedia.org/wiki/Leeds_United_F.C."
+   ],
+   "owner": "49ers Enterprises",
+   "ownerType": "investment-fund",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c8464",
+   "name": "NEC Nijmegen",
+   "season": "2024/25",
+   "cash": 2199715,
+   "borrowings": 7442647,
+   "ownerLoans": null,
+   "sources": [
+    "https://nec.gxcloud.net/download/document-jaarverslag-n.e.c.-2024-2025.htm",
+    "https://en.wikipedia.org/wiki/N.E.C._(football_club)"
+   ],
+   "owner": "Club association / foundation (members)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8466",
+   "name": "Southampton",
+   "season": "2024/25",
+   "cash": 10935990,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/00053301/southampton-football-club-limited/",
+    "https://footballeconomyv2.blogspot.com/2026/06/the-sad-plight-of-saints.html",
+    "https://en.wikipedia.org/wiki/Southampton_F.C."
+   ],
+   "owner": "Sport Republic (Dragan Šolak)",
+   "ownerType": "multi-club",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c8467",
+   "name": "St. Johnstone",
+   "season": "2024/25",
+   "cash": 3088800,
+   "borrowings": 2609100,
+   "ownerLoans": null,
+   "sources": [
+    "https://psrwatch.com/club/sco-st-johnstone/financials",
+    "https://en.wikipedia.org/wiki/St_Johnstone_F.C."
+   ],
+   "owner": "Adam Webb",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8468",
+   "name": "Brann",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SK_Brann"
+   ]
+  },
+  {
+   "id": "c8472",
+   "name": "Sunderland",
+   "season": "2024/25",
+   "cash": 24231870,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/00049116/sunderland-association-football-club-limited-the/",
+    "https://footballeconomyv2.blogspot.com/2026/05/black-cats-are-purring.html",
+    "https://en.wikipedia.org/wiki/Sunderland_A.F.C."
+   ],
+   "owner": "Kyril Louis-Dreyfus",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c8475",
+   "name": "SK Beveren",
+   "season": "2024/25",
+   "cash": 654279,
+   "borrowings": 1000000,
+   "ownerLoans": null,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/58de7dae-af17-11f0-84f0-79050356e7a6",
+    "https://en.wikipedia.org/wiki/S.K._Beveren"
+   ],
+   "owner": "David Blitzer, Jahm Najafi & Jeff Moorad",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8476",
+   "name": "Lillestrøm",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Lillestrøm_SK"
+   ]
+  },
+  {
+   "id": "c8478",
+   "name": "Viking",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Viking_FK"
+   ]
+  },
+  {
+   "id": "c8480",
+   "name": "Dynamo Dresden",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Dynamo_Dresden"
+   ]
+  },
+  {
+   "id": "c8481",
+   "name": "Nancy",
+   "owner": "Chien Lee & Krishen Sud",
+   "ownerType": "investment-fund",
+   "wealth": 1,
+   "troubled": true,
+   "sources": [
+    "https://en.wikipedia.org/wiki/AS_Nancy_Lorraine"
+   ]
+  },
+  {
+   "id": "c8485",
+   "name": "Aberdeen",
+   "season": "2024/25",
+   "cash": 10319400,
+   "borrowings": 3369600,
+   "ownerLoans": 4352400,
+   "sources": [
+    "https://psrwatch.com/club/sco-aberdeen/financials",
+    "https://en.wikipedia.org/wiki/Aberdeen_F.C."
+   ],
+   "owner": "Dave Cormack",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8487",
+   "name": "Sønderjyske",
+   "owner": "Robert Platek (MSP Sports Capital)",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SønderjyskE_Fodbold"
+   ]
+  },
+  {
+   "id": "c8509",
+   "name": "Sarpsborg 08",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Sarpsborg_08_FF"
+   ]
+  },
+  {
+   "id": "c8521",
+   "name": "Brest",
+   "season": "2024/25",
+   "cash": 2700000,
+   "borrowings": 1000000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statarena.fr/clubs/brest",
+    "https://en.wikipedia.org/wiki/Stade_Brestois_29"
+   ],
+   "owner": "Denis Le Saint family",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8522",
+   "name": "Ascoli",
+   "owner": "Passeri family (Passeri Impresa & Alo & Partners)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://www.tuttomercatoweb.com/serie-c/ascoli-ecco-la-nota-ufficiale-il-club-passa-alla-famiglia-passeri-2118161"
+   ]
+  },
+  {
+   "id": "c8524",
+   "name": "Atalanta",
+   "season": "2024/25",
+   "cash": 43700000,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.calcioefinanza.it/?p=209394",
+    "https://en.wikipedia.org/wiki/Atalanta_BC"
+   ],
+   "owner": "Percassi family & Stephen Pagliuca consortium",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8525",
+   "name": "Willem II",
+   "season": "2024/25",
+   "cash": 1274107,
+   "borrowings": 5328235,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.willem-ii.nl/sites/default/files/pdf/2025-11/Willem%20II%20Jaarverslag%202024-2025.pdf",
+    "https://en.wikipedia.org/wiki/Willem_II_(football_club)"
+   ],
+   "owner": "Club association / foundation (members)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8529",
+   "name": "Cagliari",
+   "season": "2024/25",
+   "cash": 102000,
+   "borrowings": 39700000,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.calcioefinanza.it/2026/01/16/cagliari-bilancio-2025-calcio-fatturato-costi-debiti/",
+    "https://en.wikipedia.org/wiki/Cagliari_Calcio"
+   ],
+   "owner": "Tommaso Giulini",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8534",
+   "name": "Empoli",
+   "owner": "Fabrizio Corsi",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Empoli_FC"
+   ]
+  },
+  {
+   "id": "c8535",
+   "name": "Fiorentina",
+   "season": "2024/25",
+   "cash": 7300000,
+   "borrowings": 0,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.calcioefinanza.it/2025/11/03/fiorentina-bilancio-2025-fatturato-perdita-debiti/",
+    "https://en.wikipedia.org/wiki/ACF_Fiorentina",
+    "https://www.calcioefinanza.it/2026/01/18/futuro-fiorentina-commisso-moglie-e-figlio/"
+   ],
+   "owner": "Commisso family (Columbia Soccer Ventures)",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c8540",
+   "name": "Palermo",
+   "season": "2025/26",
+   "cash": 2400000,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.tuttomercatoweb.com/serie-b/palermo-perdita-38-2026-city-group-versa-125-2295457",
+    "https://en.wikipedia.org/wiki/Palermo_FC"
+   ],
+   "owner": "City Football Group",
+   "ownerType": "multi-club",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c8543",
+   "name": "Lazio",
+   "owner": "Claudio Lotito",
+   "ownerType": "local-owner",
+   "wealth": 1,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SS_Lazio"
+   ]
+  },
+  {
+   "id": "c8548",
+   "name": "Rangers",
+   "season": "2024/25",
+   "cash": 35685000,
+   "borrowings": 2094300,
+   "ownerLoans": 19082700,
+   "sources": [
+    "https://theesk.org/2026/05/10/the-analysis-series-rangers-international-football-club-ltd-annual-report-and-financial-statements-year-ended-30-june-2025/",
+    "https://en.wikipedia.org/wiki/Rangers_F.C."
+   ],
+   "owner": "49ers Enterprises-led consortium (Andrew Cavenagh)",
+   "ownerType": "investment-fund",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c8549",
+   "name": "Middlesbrough",
+   "owner": "Steve Gibson",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middlesbrough_F.C."
+   ]
+  },
+  {
+   "id": "c8550",
+   "name": "Metz",
+   "season": "2024/25",
+   "cash": 8100000,
+   "borrowings": 3900000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statarena.fr/clubs/metz",
+    "https://en.wikipedia.org/wiki/FC_Metz"
+   ],
+   "owner": "Bernard Serin",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8558",
+   "name": "Espanyol",
+   "owner": "Velocity Sports Partners (Alan Pace)",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/RCD_Espanyol"
+   ]
+  },
+  {
+   "id": "c8559",
+   "name": "Bolton Wanderers",
+   "season": "2024/25",
+   "cash": 541247,
+   "borrowings": 5887983,
+   "ownerLoans": 6434973,
+   "sources": [
+    "https://cdn.bwfc.co.uk/sites/default/files/2026-03/Full%20Consolidated%20Accounts%20-%20Football%20Ventures%20%28Whites%29%20Limited.pdf",
+    "https://en.wikipedia.org/wiki/Bolton_Wanderers_F.C."
+   ],
+   "owner": "Football Ventures (Sharon Brittan)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8560",
+   "name": "Real Sociedad",
+   "owner": "Dispersed local shareholders (Jokin Aperribay)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Real_Sociedad"
+   ]
+  },
+  {
+   "id": "c8563",
+   "name": "AEK Athens",
+   "owner": "Marios Iliopoulos",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/AEK_Athens_F.C."
+   ]
+  },
+  {
+   "id": "c8564",
+   "name": "Milan",
+   "owner": "RedBird Capital Partners (Gerry Cardinale)",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/AC_Milan"
+   ]
+  },
+  {
+   "id": "c8571",
+   "name": "Kortrijk",
+   "season": "2024/25",
+   "cash": 274307,
+   "borrowings": 0,
+   "ownerLoans": null,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/91129327-df40-11f0-be6d-ef4362813f2c",
+    "https://en.wikipedia.org/wiki/K.V._Kortrijk"
+   ],
+   "owner": "Vincent Tan",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8581",
+   "name": "Levante",
+   "season": "2024/25",
+   "cash": 447960,
+   "borrowings": 61829020,
+   "ownerLoans": 18043550,
+   "sources": [
+    "https://statics-maker.llt-services.com/lev/documents/2026/01/16/40857c3b-c82f-429a-bb08-84d0dc5f2561-448.pdf",
+    "https://en.wikipedia.org/wiki/Levante_UD"
+   ],
+   "owner": "Fundación Levante UD (majority)",
+   "ownerType": "members",
+   "wealth": 1,
+   "troubled": false
+  },
+  {
+   "id": "c8583",
+   "name": "Auxerre",
+   "season": "2024/25",
+   "cash": 14200000,
+   "borrowings": 1800000,
+   "ownerLoans": 32300000,
+   "sources": [
+    "https://statarena.fr/clubs/auxerre",
+    "https://en.wikipedia.org/wiki/AJ_Auxerre"
+   ],
+   "owner": "James Zhou (ORG Packaging)",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8586",
+   "name": "Tottenham Hotspur",
+   "season": "2024/25",
+   "cash": 23883210,
+   "borrowings": 996489000,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.tottenhamhotspur.com/news/2026/march/financial-results-year-ended-30-june-2025/",
+    "https://theaccounts.uk/company/01706358/tottenham-hotspur-limited/",
+    "https://theesk.org/2026/04/17/the-analysis-series-analysis-of-tottenham-hotspur-football-athletic-co-ltd-and-tottenham-hotspur-limited-strategic-review-of-the-2024-25-fiscal-period/",
+    "https://en.wikipedia.org/wiki/Tottenham_Hotspur_F.C."
+   ],
+   "owner": "ENIC (Lewis family trust)",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c8588",
+   "name": "Lens",
+   "season": "2024/25",
+   "cash": 16900000,
+   "borrowings": 43600000,
+   "ownerLoans": 200000,
+   "sources": [
+    "https://statarena.fr/clubs/lens",
+    "https://en.wikipedia.org/wiki/RC_Lens"
+   ],
+   "owner": "Joseph Oughourlian (Amber Capital)",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8592",
+   "name": "Marseille",
+   "season": "2024/25",
+   "cash": 114200000,
+   "borrowings": 71900000,
+   "ownerLoans": 1700000,
+   "sources": [
+    "https://statarena.fr/clubs/marseille",
+    "https://en.wikipedia.org/wiki/Olympique_de_Marseille"
+   ],
+   "owner": "Frank McCourt",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c8593",
+   "name": "Ajax",
+   "season": "2024/25",
+   "cash": 40295000,
+   "borrowings": 103694000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://www.ajax.nl/media/4tyefgaj/ajax-jaarverslag-2024_2025.pdf",
+    "https://en.wikipedia.org/wiki/AFC_Ajax"
+   ],
+   "owner": "AFC Ajax association (majority; listed NV)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8595",
+   "name": "Brøndby IF",
+   "season": "2024/25",
+   "cash": 18670890,
+   "borrowings": 0,
+   "ownerLoans": 22636218,
+   "sources": [
+    "https://ml-eu.globenewswire.com/Resource/Download/a05071d6-12a6-4682-824b-83a25ccfbbd4",
+    "https://en.wikipedia.org/wiki/Brøndby_IF"
+   ],
+   "owner": "Global Football Holdings (David Blitzer)",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8596",
+   "name": "Falkirk",
+   "season": "2025/26",
+   "cash": 3112200,
+   "borrowings": 327600,
+   "ownerLoans": 444600,
+   "sources": [
+    "https://psrwatch.com/club/sco-falkirk/financials",
+    "https://en.wikipedia.org/wiki/Falkirk_F.C."
+   ],
+   "owner": "Falkirk Supporters Society",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8597",
+   "name": "Kilmarnock",
+   "season": "2024/25",
+   "cash": 244349,
+   "borrowings": 1181171,
+   "ownerLoans": null,
+   "sources": [
+    "https://find-and-update.company-information.service.gov.uk/company/SC006219/filing-history/MzUwNjgzOTU3OGFkaXF6a2N4/document?format=pdf&download=0",
+    "https://psrwatch.com/club/sco-kilmarnock/financials",
+    "https://en.wikipedia.org/wiki/Kilmarnock_F.C."
+   ],
+   "owner": "Billy Bowie",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8600",
+   "name": "Udinese",
+   "owner": "Pozzo family",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Udinese_Calcio",
+    "https://www.calcioefinanza.it/2025/06/08/pozzo-cessione-udinese/"
+   ]
+  },
+  {
+   "id": "c8602",
+   "name": "Wolverhampton Wanderers",
+   "season": "2024/25",
+   "cash": 39123630,
+   "borrowings": 118630980,
+   "ownerLoans": 289577340,
+   "sources": [
+    "https://theaccounts.uk/company/01989823/wolverhampton-wanderers-football-club-1986-limited/",
+    "https://theesk.org/2026/05/08/the-analysis-series-wolverhampton-wanderers-annual-report-and-accounts-2024-25/",
+    "https://footballeconomyv2.blogspot.com/2026/05/geopolitics-dont-help-wolves.html",
+    "https://en.wikipedia.org/wiki/Wolverhampton_Wanderers_F.C."
+   ],
+   "owner": "Fosun International",
+   "ownerType": "corporate",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8603",
+   "name": "Real Betis",
+   "season": "2024/25",
+   "cash": 15954506,
+   "borrowings": 198310061,
+   "ownerLoans": 0,
+   "sources": [
+    "https://www.realbetisbalompie.es/media/files/rbetis/pdf/2025_ccaa_informeauditoria.pdf",
+    "https://en.wikipedia.org/wiki/Real_Betis"
+   ],
+   "owner": "Local shareholders (Ángel Haro)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8605",
+   "name": "Kristiansund",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kristiansund_BK"
+   ]
+  },
+  {
+   "id": "c8608",
+   "name": "Tromsø",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Tromsø_IL"
+   ]
+  },
+  {
+   "id": "c8609",
+   "name": "Sandefjord",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Sandefjord_Fotball"
+   ]
+  },
+  {
+   "id": "c8611",
+   "name": "FC Twente",
+   "season": "2024/25",
+   "cash": 10377000,
+   "borrowings": 18258000,
+   "ownerLoans": null,
+   "sources": [
+    "https://fctwente.nl/assets/Jaarrekening-2025-2026.pdf",
+    "https://en.wikipedia.org/wiki/FC_Twente"
+   ],
+   "owner": "Club association / foundation (members)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8614",
+   "name": "Sparta Rotterdam",
+   "season": "2024/25",
+   "cash": 368981,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.sparta-rotterdam.nl/wp-content/uploads/2026/09/Jaarrekening-Sparta-Beheer-BV-2024-2025-Website-v2.pdf",
+    "https://en.wikipedia.org/wiki/Sparta_Rotterdam"
+   ],
+   "owner": "Club association / foundation (members)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8619",
+   "name": "PAOK Thessaloniki",
+   "owner": "Ivan Savvidis",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/PAOK_FC"
+   ]
+  },
+  {
+   "id": "c8622",
+   "name": "Konyaspor",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Konyaspor"
+   ]
+  },
+  {
+   "id": "c8633",
+   "name": "Real Madrid",
+   "owner": "Club members (socios)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Real_Madrid_CF"
+   ]
+  },
+  {
+   "id": "c8634",
+   "name": "Barcelona",
+   "owner": "Club members (socios)",
+   "ownerType": "members",
+   "wealth": 1,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Barcelona"
+   ]
+  },
+  {
+   "id": "c8635",
+   "name": "Anderlecht",
+   "season": "2024/25",
+   "cash": 1516034,
+   "borrowings": 287548,
+   "ownerLoans": null,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/17253687-cf85-11f0-9195-db8d229c5f97",
+    "https://en.wikipedia.org/wiki/R.S.C._Anderlecht"
+   ],
+   "owner": "Marc Coucke",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8636",
+   "name": "Inter",
+   "season": "2024/25 (consolidated)",
+   "cash": 118170188,
+   "borrowings": 366528803,
+   "ownerLoans": 31365312,
+   "sources": [
+    "https://www.inter.it/media/downloads/2026/2026_04_13_10_54_53CONSOLIDATO%20INTER%20FASCICOLO%20COMPLETO%2030.06.2025.pdf",
+    "https://www.calcioefinanza.it/2025/10/15/inter-bilancio-2025-conti-fatturato-costi-debiti-patrimonio-netto/",
+    "https://en.wikipedia.org/wiki/Inter_Milan"
+   ],
+   "owner": "Oaktree Capital Management",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8637",
+   "name": "Galatasaray",
+   "season": "2024/25",
+   "cash": 6615962,
+   "borrowings": 59663761,
+   "ownerLoans": 9394589,
+   "sources": [
+    "https://kap.org.tr/tr/api/BildirimPdf/1476602",
+    "https://kap.org.tr/tr/api/file/download/4028328d98455cf601989b322c9564c3",
+    "https://en.wikipedia.org/wiki/Galatasaray_S.K._(football)"
+   ],
+   "owner": "Club members (association-controlled)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8638",
+   "name": "Olympiacos",
+   "season": "2024/25",
+   "cash": 7649641,
+   "borrowings": 8341918,
+   "ownerLoans": 0,
+   "sources": [
+    "https://www.olympiacos.org/wp-content/uploads/2025/12/11/PAE-Olympiacos-IFRS-Financial-Statements-30.06.2025_signed.pdf",
+    "https://en.wikipedia.org/wiki/Olympiacos_F.C."
+   ],
+   "owner": "Evangelos Marinakis",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c8639",
+   "name": "Lille",
+   "season": "2024/25",
+   "cash": 87200000,
+   "borrowings": 6100000,
+   "ownerLoans": 10800000,
+   "sources": [
+    "https://statarena.fr/clubs/lille",
+    "https://en.wikipedia.org/wiki/Lille_OSC"
+   ],
+   "owner": "Merlyn Partners (Olivier Létang)",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8640",
+   "name": "PSV Eindhoven",
+   "owner": "PSV association (members)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/PSV_Eindhoven"
+   ]
+  },
+  {
+   "id": "c8650",
+   "name": "Liverpool",
+   "season": "2024/25",
+   "cash": 2972970,
+   "borrowings": 80730000,
+   "ownerLoans": 254943000,
+   "sources": [
+    "https://theaccounts.uk/company/00035668/the-liverpool-football-club-and-athletic-grounds-limited/",
+    "https://theesk.org/2026/04/15/the-analysis-series-liverpool-football-club-and-athletic-grounds-limited-re-capitalisation-operational-resilience-and-systemic-risk-assessment-fiscal-year-2025/",
+    "https://en.wikipedia.org/wiki/Liverpool_F.C."
+   ],
+   "owner": "Fenway Sports Group",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8654",
+   "name": "West Ham United",
+   "season": "2024/25",
+   "cash": 534690,
+   "borrowings": 24334830,
+   "ownerLoans": 0,
+   "sources": [
+    "https://assets.ctfassets.net/zl2jjr3puakk/4sRKoDQyFLPLY2S8gtakAG/adee382d6d8b8c51de797bb72aa9b08b/WH_Holding_Limited_FY25_-_SIGNED.pdf",
+    "https://theaccounts.uk/company/00066516/west-ham-united-football-club-limited/",
+    "https://en.wikipedia.org/wiki/West_Ham_United_F.C."
+   ],
+   "owner": "David Sullivan & Daniel Křetínský",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8655",
+   "name": "Blackburn Rovers",
+   "season": "2024/25",
+   "cash": 308489,
+   "borrowings": 15444000,
+   "ownerLoans": 162396000,
+   "sources": [
+    "https://theaccounts.uk/company/00053482/",
+    "https://footballeconomyv2.blogspot.com/2026/06/did-chicken-cross-road-not-at-blackburn.html",
+    "https://en.wikipedia.org/wiki/Blackburn_Rovers_F.C."
+   ],
+   "owner": "Venky's (Rao family)",
+   "ownerType": "corporate",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8657",
+   "name": "Sheffield United",
+   "season": "2024/25",
+   "cash": 3247222,
+   "borrowings": 53176500,
+   "ownerLoans": 12870000,
+   "sources": [
+    "https://theaccounts.uk/company/00061564/",
+    "https://theesk.org/2026/09/28/the-analysis-series-sheffield-united-ownership-finance-and-regulatory-exposure-fy2020-21-fy2024-25-and-post-balance-sheet-events-to-25-september-2026/",
+    "https://en.wikipedia.org/wiki/Sheffield_United_F.C."
+   ],
+   "owner": "COH Sports (Steven Rosen, Helmy Eltoukhy)",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8658",
+   "name": "Birmingham City",
+   "season": "2024/25",
+   "cash": 16653306,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/00027318/",
+    "https://en.wikipedia.org/wiki/Birmingham_City_F.C."
+   ],
+   "owner": "Knighthead Capital Management (Tom Wagner)",
+   "ownerType": "investment-fund",
+   "wealth": 4,
+   "troubled": false
+  },
+  {
+   "id": "c8659",
+   "name": "West Bromwich Albion",
+   "season": "2024/25",
+   "cash": 563940,
+   "borrowings": 30090060,
+   "ownerLoans": 32306040,
+   "sources": [
+    "https://cdn.wba.co.uk/sites/default/files/2026-03/WBA%20Group%20YE%20Accounts%20June%202025.pdf",
+    "https://en.wikipedia.org/wiki/West_Bromwich_Albion_F.C."
+   ],
+   "owner": "Shilen Patel (Bilkul Football WBA)",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8661",
+   "name": "Mallorca",
+   "owner": "Andy Kohlberg & Robert Sarver",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/RCD_Mallorca"
+   ]
+  },
+  {
+   "id": "c8667",
+   "name": "Hull City",
+   "owner": "Acun Ilıcalı",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hull_City_A.F.C."
+   ]
+  },
+  {
+   "id": "c8668",
+   "name": "Everton",
+   "season": "2024/25",
+   "cash": 92594970,
+   "borrowings": 548194140,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/00036624/everton-football-club-company-limited/",
+    "https://theesk.org/2026/03/31/the-analysis-series-financial-reconstruction-analysis-of-everton-football-clubs-2024-25-annual-report-and-accounts/",
+    "https://footballeconomyv2.blogspot.com/2026/05/evertons-out-performance-brings.html",
+    "https://en.wikipedia.org/wiki/Everton_F.C."
+   ],
+   "owner": "The Friedkin Group",
+   "ownerType": "billionaire",
+   "wealth": 4,
+   "troubled": false
+  },
+  {
+   "id": "c8669",
+   "name": "Coventry City",
+   "season": "2024/25",
+   "cash": 436818,
+   "borrowings": 0,
+   "ownerLoans": 58500000,
+   "sources": [
+    "https://theaccounts.uk/company/07612487/coventry-city-football-club-limited/",
+    "https://footballeconomyv2.blogspot.com/2026/03/blue-skies-over-coventry.html",
+    "https://en.wikipedia.org/wiki/Coventry_City_F.C."
+   ],
+   "owner": "Doug King",
+   "ownerType": "local-owner",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c8670",
+   "name": "Real Oviedo",
+   "owner": "Grupo Pachuca (Jesús Martínez)",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Real_Oviedo"
+   ]
+  },
+  {
+   "id": "c8674",
+   "name": "FC Groningen",
+   "season": "2024/25",
+   "cash": 10654981,
+   "borrowings": 2861035,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.fcgroningen.nl/wp-content/uploads/sites/7/2025/11/20251016-FinancieelVerslag-DEFINITIEF-2-1.pdf",
+    "https://en.wikipedia.org/wiki/FC_Groningen"
+   ],
+   "owner": "Club association / foundation (members)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8675",
+   "name": "Iraklis",
+   "owner": "Panagiotis Monemvasiotis",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Iraklis_F.C._(Thessaloniki)"
+   ]
+  },
+  {
+   "id": "c8678",
+   "name": "AFC Bournemouth",
+   "season": "2024/25",
+   "cash": 55266120,
+   "borrowings": 58500000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://theaccounts.uk/company/06632170/afc-bournemouth-limited/",
+    "https://theesk.org/2026/05/11/the-analysis-series-afc-bournemouth-limited-annual-report-and-financial-statements-for-the-year-ended-30-june-2025/",
+    "https://en.wikipedia.org/wiki/AFC_Bournemouth"
+   ],
+   "owner": "Black Knight Football Club (Bill Foley)",
+   "ownerType": "multi-club",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c8682",
+   "name": "Le Mans",
+   "owner": "OutField Inc (Brazilian consortium; Djokovic, Courtois & others minority)",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Le_Mans_FC"
+   ]
+  },
+  {
+   "id": "c8686",
+   "name": "Roma",
+   "season": "2024/25 (consolidated)",
+   "cash": 24413083,
+   "borrowings": 177847000,
+   "ownerLoans": 234801000,
+   "sources": [
+    "https://media.asroma.com/prod/files/file/gm-af5a5d7a-4129-48ec-ba0f-e27c9e2c327c-bilancio-di-esercizio-e-consolidato-al-30-giugno-2025.pdf",
+    "https://www.calcioefinanza.it/?p=216210",
+    "https://en.wikipedia.org/wiki/AS_Roma"
+   ],
+   "owner": "The Friedkin Group",
+   "ownerType": "billionaire",
+   "wealth": 4,
+   "troubled": false
+  },
+  {
+   "id": "c8689",
+   "name": "Lorient",
+   "season": "2024/25",
+   "cash": 4500000,
+   "borrowings": 9300000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statarena.fr/clubs/lorient",
+    "https://en.wikipedia.org/wiki/FC_Lorient"
+   ],
+   "owner": "Black Knight Football Club & Loïc Féry",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c8695",
+   "name": "Fenerbahçe",
+   "owner": "Club members (association-controlled)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Fenerbahçe_S.K._(football)"
+   ]
+  },
+  {
+   "id": "c8696",
+   "name": "Racing Santander",
+   "owner": "Sebastián Ceria",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Racing_de_Santander"
+   ]
+  },
+  {
+   "id": "c8697",
+   "name": "Werder Bremen",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SV_Werder_Bremen"
+   ]
+  },
+  {
+   "id": "c8721",
+   "name": "Wolfsburg",
+   "owner": "Volkswagen AG",
+   "ownerType": "corporate",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/VfL_Wolfsburg"
+   ]
+  },
+  {
+   "id": "c8722",
+   "name": "1. FC Köln",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/1._FC_Köln"
+   ]
+  },
+  {
+   "id": "c885256",
+   "name": "NFC Volos",
+   "owner": null,
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Volos_N.F.C."
+   ]
+  },
+  {
+   "id": "c94937",
+   "name": "FC Heidenheim",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/1._FC_Heidenheim"
+   ]
+  },
+  {
+   "id": "c96498",
+   "name": "Amed Sportif",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Amed_S.F.K."
+   ]
+  },
+  {
+   "id": "c9746",
+   "name": "Le Havre",
+   "season": "2024/25",
+   "cash": 1200000,
+   "borrowings": 23400000,
+   "ownerLoans": 5000000,
+   "sources": [
+    "https://statarena.fr/clubs/le-havre",
+    "https://en.wikipedia.org/wiki/Le_Havre_AC"
+   ],
+   "owner": "Blue Crow Sports Group",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9747",
+   "name": "Guingamp",
+   "season": "2024/25",
+   "cash": 5400000,
+   "borrowings": 500000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statarena.fr/clubs/guingamp",
+    "https://en.wikipedia.org/wiki/En_Avant_Guingamp"
+   ],
+   "owner": "Local shareholders",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9748",
+   "name": "Lyon",
+   "season": "2024/25",
+   "cash": 27400000,
+   "borrowings": 389100000,
+   "ownerLoans": 136700000,
+   "sources": [
+    "https://statarena.fr/clubs/lyon",
+    "https://en.wikipedia.org/wiki/Olympique_Lyonnais"
+   ],
+   "owner": "Eagle Football Group (Ares Management as main creditor; Michele Kang)",
+   "ownerType": "multi-club",
+   "wealth": 1,
+   "troubled": true
+  },
+  {
+   "id": "c9750",
+   "name": "Samsunspor",
+   "owner": "Yüksel Yıldırım (Yıldırım Group)",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Samsunspor"
+   ]
+  },
+  {
+   "id": "c9752",
+   "name": "Trabzonspor",
+   "season": "2024/25",
+   "cash": 447614,
+   "borrowings": 2037035,
+   "ownerLoans": 107655930,
+   "sources": [
+    "https://kap.org.tr/tr/api/BildirimPdf/1476558",
+    "https://kap.org.tr/tr/api/file/download/4028328d98455cf601989a1c95964332",
+    "https://en.wikipedia.org/wiki/Trabzonspor"
+   ],
+   "owner": "Club members (association-controlled)",
+   "ownerType": "members",
+   "wealth": 1,
+   "troubled": false
+  },
+  {
+   "id": "c9764",
+   "name": "Gil Vicente",
+   "owner": "Club members (club holds SAD majority)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://www.abola.pt/noticias/rui-silva-lider-do-gil-vicente-o-clube-deve-ser-so-dos-socios-2025072113541102883"
+   ]
+  },
+  {
+   "id": "c9768",
+   "name": "Sporting CP",
+   "owner": "Club members (club holds SAD majority)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Sporting_CP"
+   ]
+  },
+  {
+   "id": "c9772",
+   "name": "Benfica",
+   "season": "2024/25",
+   "cash": 6376000,
+   "borrowings": 203299000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://media.slbenfica.pt/-/media/BenficaDP/Images/Instituicao/SAD/prestacao-de-contas/anuais/Relatorio_Benfica_SAD_24_25",
+    "https://en.wikipedia.org/wiki/S.L._Benfica"
+   ],
+   "owner": "Club members (club holds SAD majority)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9773",
+   "name": "FC Porto",
+   "owner": "Club members (club holds SAD majority)",
+   "ownerType": "members",
+   "wealth": 1,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Porto"
+   ]
+  },
+  {
+   "id": "c9775",
+   "name": "VfL Osnabrück",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/VfL_Osnabrück"
+   ]
+  },
+  {
+   "id": "c9776",
+   "name": "Eintracht Braunschweig",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Eintracht_Braunschweig"
+   ]
+  },
+  {
+   "id": "c9777",
+   "name": "Servette",
+   "owner": "Fondation 1890 (funded by Hans Wilsdorf Foundation)",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://www.letemps.ch/sport/didier-fischer-quitte-la-presidence-de-la-fondation-1890-proprietaire-des-quatre-servette"
+   ]
+  },
+  {
+   "id": "c9780",
+   "name": "Alverca",
+   "owner": "Investor group including Vinícius Júnior",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://www.record.pt/futebol/futebol-nacional/liga-betclic/alverca/detalhe/ricardo-vicintin-anuncia-venda-da-participacaona-sad-do-alverca"
+   ]
+  },
+  {
+   "id": "c9783",
+   "name": "Deportivo A Coruña",
+   "owner": "Abanca (Juan Carlos Escotet)",
+   "ownerType": "corporate",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Deportivo_de_La_Coruña"
+   ]
+  },
+  {
+   "id": "c9788",
+   "name": "Borussia Mönchengladbach",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Borussia_Mönchengladbach"
+   ]
+  },
+  {
+   "id": "c9789",
+   "name": "Borussia Dortmund",
+   "season": "2024/25",
+   "cash": 20633000,
+   "borrowings": 34173000,
+   "ownerLoans": null,
+   "sources": [
+    "https://report.bvb.de/annual-report/2024-2025/consolidated-financial-statements/consolidated-statement-of-financial-position.html",
+    "https://report.bvb.de/annual-report/2024-2025/consolidated-financial-statements/notes-to-the-consolidated-financial-statements/notes-to-the-consolidated-statement-of-financial-position/financial-liabilities.html",
+    "https://en.wikipedia.org/wiki/Borussia_Dortmund"
+   ],
+   "owner": "Borussia Dortmund GmbH & Co. KGaA (listed; club controls)",
+   "ownerType": "public-listed",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9790",
+   "name": "Hamburger SV",
+   "season": "2024/25",
+   "cash": 36000000,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.insideworldfootball.com/2025/11/18/hamburg-spotlight-hsv-st-pauli-report-financial-results/",
+    "https://en.wikipedia.org/wiki/Hamburger_SV"
+   ],
+   "owner": "Club members (50+1); Klaus-Michael Kühne minority",
+   "ownerType": "members",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9800",
+   "name": "St. Mirren",
+   "season": "2024/25",
+   "cash": 2281500,
+   "borrowings": 1193400,
+   "ownerLoans": null,
+   "sources": [
+    "https://psrwatch.com/club/sco-st-mirren/financials",
+    "https://en.wikipedia.org/wiki/St_Mirren_F.C."
+   ],
+   "owner": "St Mirren Independent Supporters Association",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9804",
+   "name": "Torino",
+   "season": "2025 (calendar)",
+   "cash": 14500000,
+   "borrowings": null,
+   "ownerLoans": 4700000,
+   "sources": [
+    "https://www.calcioefinanza.it/?p=223606",
+    "https://en.wikipedia.org/wiki/Torino_FC"
+   ],
+   "owner": "Urbano Cairo",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9810",
+   "name": "Eintracht Frankfurt",
+   "season": "2024/25",
+   "cash": null,
+   "borrowings": 71800000,
+   "ownerLoans": null,
+   "sources": [
+    "https://en.eintracht.de/news/die-finanzdaten-2024-25-172834",
+    "https://en.wikipedia.org/wiki/Eintracht_Frankfurt"
+   ],
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9814",
+   "name": "AC Horsens",
+   "owner": "Carlisle Capital (Bill Binnie) 55%",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://www.insideworldfootball.com/2026/08/14/buying-a-club-adam-binnie-discusses-carlisle-capitals-ownership-of-ac-horsens/"
+   ]
+  },
+  {
+   "id": "c9817",
+   "name": "Watford",
+   "season": "2024/25",
+   "cash": 1529190,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/00104194/",
+    "https://footballeconomyv2.blogspot.com/2026/05/do-hornets-lack-financial-sting.html",
+    "https://en.wikipedia.org/wiki/Watford_F.C."
+   ],
+   "owner": "Pozzo family",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9823",
+   "name": "Bayern München",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Bayern_Munich"
+   ]
+  },
+  {
+   "id": "c9824",
+   "name": "FC Vaduz",
+   "owner": null,
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Vaduz"
+   ]
+  },
+  {
+   "id": "c9825",
+   "name": "Arsenal",
+   "season": "2024/25",
+   "cash": 65520000,
+   "borrowings": null,
+   "ownerLoans": 397800000,
+   "sources": [
+    "https://dailycannon.com/2026/02/arsenal-accounts-2425",
+    "https://theesk.org/2026/04/22/the-analysis-series-strategic-and-financial-analysis-of-arsenal-holdings-limited-2025-and-the-kroenke-sports-entertainment-empire/",
+    "https://en.wikipedia.org/wiki/Arsenal_F.C."
+   ],
+   "owner": "Kroenke Sports & Entertainment",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9826",
+   "name": "Crystal Palace",
+   "season": "2024/25",
+   "cash": 16046550,
+   "borrowings": 111150000,
+   "ownerLoans": 30420000,
+   "sources": [
+    "https://theaccounts.uk/company/09898364/palace-holdco-uk-limited/",
+    "https://footballeconomyv2.blogspot.com/2026/05/eagles-soar-on-and-off-pitch.html",
+    "https://en.wikipedia.org/wiki/Crystal_Palace_F.C."
+   ],
+   "owner": "Steve Parish, Josh Harris & David Blitzer, Woody Johnson",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9829",
+   "name": "Monaco",
+   "season": "2024/25",
+   "cash": 64300000,
+   "borrowings": 158000000,
+   "ownerLoans": 1700000,
+   "sources": [
+    "https://statarena.fr/clubs/monaco",
+    "https://en.wikipedia.org/wiki/AS_Monaco_FC"
+   ],
+   "owner": "Dmitry Rybolovlev",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9830",
+   "name": "Nantes",
+   "season": "2024/25",
+   "cash": 6000000,
+   "borrowings": 2700000,
+   "ownerLoans": 2100000,
+   "sources": [
+    "https://statarena.fr/clubs/nantes",
+    "https://en.wikipedia.org/wiki/FC_Nantes"
+   ],
+   "owner": "Waldemar Kita family",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9831",
+   "name": "Nice",
+   "season": "2024/25",
+   "cash": 62200000,
+   "borrowings": 6000000,
+   "ownerLoans": 100100000,
+   "sources": [
+    "https://statarena.fr/clubs/nice",
+    "https://en.wikipedia.org/wiki/OGC_Nice"
+   ],
+   "owner": "INEOS",
+   "ownerType": "corporate",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9836",
+   "name": "Dijon",
+   "owner": "Pierre-Henri Deballon (taking over from Olivier Delcourt)",
+   "ownerType": "local-owner",
+   "wealth": 1,
+   "troubled": true,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Dijon_FCO"
+   ]
+  },
+  {
+   "id": "c9837",
+   "name": "Reims",
+   "season": "2024/25",
+   "cash": 12300000,
+   "borrowings": 2700000,
+   "ownerLoans": 7300000,
+   "sources": [
+    "https://statarena.fr/clubs/reims",
+    "https://en.wikipedia.org/wiki/Stade_de_Reims"
+   ],
+   "owner": "Jean-Pierre Caillot",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9841",
+   "name": "Wrexham",
+   "season": "2024/25",
+   "cash": 3883230,
+   "borrowings": 773370,
+   "ownerLoans": 0,
+   "sources": [
+    "https://theesk.org/2026/05/15/the-analysis-series-wrexham-afc-limited-annual-report-and-financial-statements-year-ended-30-june-2025/",
+    "https://en.wikipedia.org/wiki/Wrexham_A.F.C."
+   ],
+   "owner": "Ryan Reynolds & Rob McElhenney (Allyn family minority)",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9847",
+   "name": "Paris Saint-Germain",
+   "season": "2024/25",
+   "cash": 12100000,
+   "borrowings": 26400000,
+   "ownerLoans": 260100000,
+   "sources": [
+    "https://statarena.fr/clubs/psg",
+    "https://en.wikipedia.org/wiki/Paris_Saint-Germain_FC"
+   ],
+   "owner": "Qatar Sports Investments",
+   "ownerType": "state",
+   "wealth": 5,
+   "troubled": false
+  },
+  {
+   "id": "c9848",
+   "name": "Strasbourg",
+   "season": "2024/25",
+   "cash": 77800000,
+   "borrowings": 200000,
+   "ownerLoans": 2200000,
+   "sources": [
+    "https://statarena.fr/clubs/strasbourg",
+    "https://en.wikipedia.org/wiki/RC_Strasbourg_Alsace"
+   ],
+   "owner": "BlueCo",
+   "ownerType": "multi-club",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9849",
+   "name": "Arezzo",
+   "owner": "Guglielmo Manzo",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SS_Arezzo"
+   ]
+  },
+  {
+   "id": "c9850",
+   "name": "Norwich City",
+   "season": "2024/25",
+   "cash": 2340000,
+   "borrowings": 15085980,
+   "ownerLoans": 50931270,
+   "sources": [
+    "https://files.canaries.co.uk/canaries/ar25.pdf",
+    "https://theaccounts.uk/company/00154044/norwich-city-football-club-plc/",
+    "https://en.wikipedia.org/wiki/Norwich_City_F.C."
+   ],
+   "owner": "Mark Attanasio",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9851",
+   "name": "Rennes",
+   "season": "2024/25",
+   "cash": 16400000,
+   "borrowings": 4200000,
+   "ownerLoans": 164600000,
+   "sources": [
+    "https://statarena.fr/clubs/rennes",
+    "https://en.wikipedia.org/wiki/Stade_Rennais_FC"
+   ],
+   "owner": "François Pinault (Artémis)",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9853",
+   "name": "Saint-Étienne",
+   "season": "2024/25",
+   "cash": 41200000,
+   "borrowings": 7800000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statarena.fr/clubs/saint-etienne",
+    "https://en.wikipedia.org/wiki/AS_Saint-Étienne"
+   ],
+   "owner": "Kilmer Sports Ventures (Larry Tanenbaum, Ivan Gazidis)",
+   "ownerType": "investment-fund",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9855",
+   "name": "Grenoble",
+   "season": "2024/25",
+   "cash": 3700000,
+   "borrowings": 1500000,
+   "ownerLoans": 5600000,
+   "sources": [
+    "https://statarena.fr/clubs/grenoble",
+    "https://en.wikipedia.org/wiki/Grenoble_Foot_38"
+   ],
+   "owner": "Stéphane Rosnoblet",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9857",
+   "name": "Bologna",
+   "owner": "Joey Saputo",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Bologna_FC_1909"
+   ]
+  },
+  {
+   "id": "c9860",
+   "name": "Heart of Midlothian",
+   "season": "2024/25",
+   "cash": 12003030,
+   "borrowings": 35100,
+   "ownerLoans": 6011460,
+   "sources": [
+    "https://cdn.shopify.com/s/files/1/0705/7352/3240/files/AGM_2025_Report.pdf?v=1762156307",
+    "https://en.wikipedia.org/wiki/Heart_of_Midlothian_F.C."
+   ],
+   "owner": "Foundation of Hearts (fans) with Tony Bloom minority",
+   "ownerType": "members",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9864",
+   "name": "Málaga",
+   "season": "2024/25",
+   "cash": 5049930,
+   "borrowings": 36905955,
+   "ownerLoans": null,
+   "sources": [
+    "https://statics-maker.llt-services.com/mga/documents/2026/08/13/22737279-affa-454f-a964-e3651e31739b-591.pdf",
+    "https://en.wikipedia.org/wiki/Málaga_CF"
+   ],
+   "owner": "Abdullah Al Thani (club under judicial administration)",
+   "ownerType": "billionaire",
+   "wealth": 1,
+   "troubled": true
+  },
+  {
+   "id": "c9865",
+   "name": "Almería",
+   "owner": "SMC Group (Mohammed Al-Khereiji) 75%, Cristiano Ronaldo 25%",
+   "ownerType": "investment-fund",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/UD_Almería"
+   ]
+  },
+  {
+   "id": "c9866",
+   "name": "Deportivo Alavés",
+   "owner": "Baskonia-Alavés group (Josean Querejeta)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Deportivo_Alavés"
+   ]
+  },
+  {
+   "id": "c9867",
+   "name": "Tenerife",
+   "season": "2023/24",
+   "cash": 3879372,
+   "borrowings": 13825513,
+   "ownerLoans": 0,
+   "sources": [
+    "https://statics-maker.llt-services.com/ten/documents/2026/03/04/67ab68af-f242-4d2b-8b97-6a3ec05baa7a-206.pdf",
+    "https://en.wikipedia.org/wiki/CD_Tenerife",
+    "https://rtvc.es/rayco-garcia-se-convierte-en-el-mayor-accionista-del-cd-tenerife/"
+   ],
+   "owner": "Rayco García (largest shareholder)",
+   "ownerType": "local-owner",
+   "wealth": 1,
+   "troubled": true
+  },
+  {
+   "id": "c9869",
+   "name": "Sporting Gijón",
+   "owner": "Grupo Orlegi (Alejandro Irarragorri)",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Sporting_de_Gijón"
+   ]
+  },
+  {
+   "id": "c9874",
+   "name": "Sochaux",
+   "owner": "FCSM 2028 (Jean-Claude Plessis group) & Sociochaux fans",
+   "ownerType": "local-owner",
+   "wealth": 1,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/FC_Sochaux-Montbéliard"
+   ]
+  },
+  {
+   "id": "c9875",
+   "name": "Napoli",
+   "season": "2024/25",
+   "cash": 174400000,
+   "borrowings": 37000000,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.calcioefinanza.it/2025/12/02/napoli-bilancio-2025-fatturato-costi-debiti/",
+    "https://en.wikipedia.org/wiki/SSC_Napoli"
+   ],
+   "owner": "Aurelio De Laurentiis (Filmauro)",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9876",
+   "name": "Hellas Verona",
+   "season": "2024/25",
+   "cash": 2000000,
+   "borrowings": 91000000,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.calcioefinanza.it/?p=209778",
+    "https://en.wikipedia.org/wiki/Hellas_Verona_FC"
+   ],
+   "owner": "Presidio Investors (Italo Zanzi)",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9877",
+   "name": "Vicenza",
+   "owner": "Renzo Rosso (OTB)",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/LR_Vicenza"
+   ]
+  },
+  {
+   "id": "c9879",
+   "name": "Fulham",
+   "season": "2024/25",
+   "cash": 15926040,
+   "borrowings": 146250000,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/03374347/fulham-football-leisure-limited/",
+    "https://footballeconomyv2.blogspot.com/2026/06/fulham-cost-owner-14m-week.html",
+    "https://en.wikipedia.org/wiki/Fulham_F.C."
+   ],
+   "owner": "Shahid Khan",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9882",
+   "name": "Sampdoria",
+   "owner": "Gestio Capital (Joseph Tey) & Matteo Manfredi",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/UC_Sampdoria"
+   ]
+  },
+  {
+   "id": "c9885",
+   "name": "Juventus",
+   "season": "2024/25 (consolidated)",
+   "cash": 36588330,
+   "borrowings": 330324000,
+   "ownerLoans": 0,
+   "sources": [
+    "https://www.juventus.com/images/image/private/fl_attachment/dev/hetdofhydbsuqyxolabg.pdf",
+    "https://www.calcioefinanza.it/2025/10/16/juventus-bilancio-2025-fatturato-perdita-debiti/",
+    "https://en.wikipedia.org/wiki/Juventus_FC"
+   ],
+   "owner": "Exor (Agnelli family)",
+   "ownerType": "corporate",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9887",
+   "name": "Modena",
+   "owner": "Rivetti family",
+   "ownerType": "billionaire",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Modena_FC_2018"
+   ]
+  },
+  {
+   "id": "c9888",
+   "name": "Lecce",
+   "season": "2024/25",
+   "cash": 5500000,
+   "borrowings": 8700000,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.calcioefinanza.it/2026/01/23/lecce-bilancio-2025-fatturato-utile-plusvalenze/",
+    "https://en.wikipedia.org/wiki/US_Lecce",
+    "https://www.calcioefinanza.it/2026/01/23/lecce-bilancio-2025-fatturato-utile-plusvalenze/"
+   ],
+   "owner": "Saverio Sticchi Damiani and local shareholders",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9889",
+   "name": "Mantova",
+   "owner": "Filippo Piccoli",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Mantova_1911"
+   ]
+  },
+  {
+   "id": "c9891",
+   "name": "Frosinone",
+   "owner": "Maurizio Stirpe",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Frosinone_Calcio"
+   ]
+  },
+  {
+   "id": "c9902",
+   "name": "Ipswich Town",
+   "season": "2024/25",
+   "cash": 15993900,
+   "borrowings": null,
+   "ownerLoans": null,
+   "sources": [
+    "https://theaccounts.uk/company/00315421/ipswich-town-football-club-company-limited/",
+    "https://www.twtd.co.uk/ipswich-town-news/51744/town-accounts-show-%c24m-profit-in-premier-league-season",
+    "https://en.wikipedia.org/wiki/Ipswich_Town_F.C."
+   ],
+   "owner": "Gamechanger 20 (Brett Johnson, Mark Detmer, Berke Bakay)",
+   "ownerType": "investment-fund",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9904",
+   "name": "Hannover 96",
+   "owner": "Club members (50+1); Martin Kind investor",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hannover_96"
+   ]
+  },
+  {
+   "id": "c9905",
+   "name": "Mainz 05",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/1._FSV_Mainz_05"
+   ]
+  },
+  {
+   "id": "c9906",
+   "name": "Atlético Madrid",
+   "season": "2024/25",
+   "cash": 130176510,
+   "borrowings": 599624291,
+   "ownerLoans": null,
+   "sources": [
+    "https://www.atleticodemadrid.com/pdf/cuentas_anuales_2025.pdf",
+    "https://en.wikipedia.org/wiki/Atlético_Madrid"
+   ],
+   "owner": "Apollo Sports Capital",
+   "ownerType": "investment-fund",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9907",
+   "name": "Lyngby",
+   "owner": "Friends of Lyngby (local) with Philadelphia Union 10%",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Lyngby_Boldklub"
+   ]
+  },
+  {
+   "id": "c9908",
+   "name": "FC Utrecht",
+   "season": "2024/25",
+   "cash": 12728662,
+   "borrowings": 20466914,
+   "ownerLoans": 9883032,
+   "sources": [
+    "https://www.fcutrecht.nl/media/14znzf1p/25359-fc-utrecht-jaarverslag-24-25_210x297mm_v5-1.pdf",
+    "https://en.wikipedia.org/wiki/FC_Utrecht"
+   ],
+   "owner": "Frans van Seumeren (main shareholder)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9910",
+   "name": "Celta Vigo",
+   "season": "2024/25",
+   "cash": 13975070,
+   "borrowings": 50309331,
+   "ownerLoans": 34668,
+   "sources": [
+    "https://rccelta.es/app/uploads/2025/10/INFORME-CUENTAS-ANUALES-FORMULADAS-individuales-INFORME-AUDITOR%C3%8DA.pdf",
+    "https://en.wikipedia.org/wiki/RC_Celta_de_Vigo"
+   ],
+   "owner": "Mouriño family (Carlos Mouriño)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9911",
+   "name": "Bochum",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/VfL_Bochum"
+   ]
+  },
+  {
+   "id": "c9912",
+   "name": "Arminia Bielefeld",
+   "owner": "Club members (50+1)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Arminia_Bielefeld"
+   ]
+  },
+  {
+   "id": "c9917",
+   "name": "Molde",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Molde_FK"
+   ]
+  },
+  {
+   "id": "c9919",
+   "name": "Start",
+   "owner": "Club members (Norwegian 51% rule)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/IK_Start"
+   ]
+  },
+  {
+   "id": "c9925",
+   "name": "Celtic",
+   "season": "2024/25",
+   "cash": 90452700,
+   "borrowings": 112320,
+   "ownerLoans": 0,
+   "sources": [
+    "https://www.ticker.app/lse/CCP/rns/2025-09-19/Results-for-the-year-ended-30-June-2025/1389A",
+    "https://en.wikipedia.org/wiki/Celtic_F.C."
+   ],
+   "owner": "Dermot Desmond (largest shareholder)",
+   "ownerType": "public-listed",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9927",
+   "name": "Motherwell",
+   "season": "2024/25",
+   "cash": 748800,
+   "borrowings": 1731600,
+   "ownerLoans": 1017900,
+   "sources": [
+    "https://psrwatch.com/club/sco-motherwell/financials",
+    "https://en.wikipedia.org/wiki/Motherwell_F.C."
+   ],
+   "owner": "The Well Society (fans)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9931",
+   "name": "Basel",
+   "season": "2025 (calendar)",
+   "cash": 13985912,
+   "borrowings": 11299600,
+   "ownerLoans": 15889400,
+   "sources": [
+    "https://storage.aico.swiss/19839_61ea00/files/FCB_Jahresrechnung-2025_GV26_69d664d33bf3f.pdf",
+    "https://en.wikipedia.org/wiki/FC_Basel"
+   ],
+   "owner": "David Degen",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9937",
+   "name": "Brentford",
+   "season": "2024/25",
+   "cash": null,
+   "borrowings": 82368000,
+   "ownerLoans": 26676000,
+   "sources": [
+    "https://www.brentfordfc.com/en/news/article/club-news-brentford-fc-financial-results-2024-25",
+    "https://theesk.org/2026/05/12/the-analysis-series-financial-analysis-of-brentford-football-club-consolidation-capital-restructuring-and-the-2024-25-fiscal-cycle/",
+    "https://en.wikipedia.org/wiki/Brentford_F.C."
+   ],
+   "owner": "Matthew Benham",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9938",
+   "name": "Dundee United",
+   "season": "2024/25",
+   "cash": 456300,
+   "borrowings": 1638000,
+   "ownerLoans": 15678000,
+   "sources": [
+    "https://psrwatch.com/club/sco-dundee-utd/financials",
+    "https://en.wikipedia.org/wiki/Dundee_United_F.C."
+   ],
+   "owner": "Mark Ogren",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9939",
+   "name": "Viborg",
+   "season": "2024/25",
+   "cash": 4643200,
+   "borrowings": 112719,
+   "ownerLoans": 0,
+   "sources": [
+    "https://www.vff.dk/images/PDF/2025%20rsrapport%20Viborg%20F%20F%20%20Prof%20%20Fodbold%20AS.pdf",
+    "https://www.insideworldfootball.com/2021/06/24/danish-superligas-viborg-takes-new-money-owner-link-notts-county/"
+   ],
+   "owner": "Investor group (Jesper Søgaard holding & Reedtz brothers)",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9941",
+   "name": "Toulouse",
+   "season": "2024/25",
+   "cash": 4700000,
+   "borrowings": 2400000,
+   "ownerLoans": 5000000,
+   "sources": [
+    "https://statarena.fr/clubs/toulouse",
+    "https://en.wikipedia.org/wiki/Toulouse_FC"
+   ],
+   "owner": "RedBird Capital Partners",
+   "ownerType": "investment-fund",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9956",
+   "name": "Grasshopper",
+   "owner": "Bridge Football Group",
+   "ownerType": "multi-club",
+   "wealth": 1,
+   "troubled": true,
+   "sources": [
+    "https://www.foxsports.com/articles/soccer/celebritybacked-lafc-sells-majority-stake-in-struggling-swiss-soccer-club-grasshopper"
+   ]
+  },
+  {
+   "id": "c9977",
+   "name": "LASK",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/LASK"
+   ]
+  },
+  {
+   "id": "c9982",
+   "name": "Austria Lustenau",
+   "owner": "Club members (association)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false,
+   "sources": [
+    "https://en.wikipedia.org/wiki/SC_Austria_Lustenau"
+   ]
+  },
+  {
+   "id": "c9984",
+   "name": "Cercle Brugge",
+   "season": "2024/25",
+   "cash": 6900418,
+   "borrowings": 0,
+   "ownerLoans": 3616870,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/bd417f1c-aa5a-11f0-84f0-03d593d5585f",
+    "https://en.wikipedia.org/wiki/Cercle_Brugge_K.S.V."
+   ],
+   "owner": "Dmitry Rybolovlev (AS Monaco)",
+   "ownerType": "multi-club",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9985",
+   "name": "Standard Liège",
+   "season": "2024/25",
+   "cash": 311835,
+   "borrowings": 4867705,
+   "ownerLoans": null,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/a1bb52a7-5027-11f0-b2e8-939c05d23458",
+    "https://en.wikipedia.org/wiki/Standard_Liège"
+   ],
+   "owner": "Giacomo Angelini (SDL Holding)",
+   "ownerType": "local-owner",
+   "wealth": 1,
+   "troubled": true
+  },
+  {
+   "id": "c9986",
+   "name": "Sporting Charleroi",
+   "season": "2024/25",
+   "cash": 898948,
+   "borrowings": 907778,
+   "ownerLoans": null,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/c24aabe9-e2ef-11f0-8055-8d5dc33ac2f5",
+    "https://en.wikipedia.org/wiki/R._Charleroi_S.C."
+   ],
+   "owner": "Mehdi Bayat & Fabien Debecq",
+   "ownerType": "local-owner",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9987",
+   "name": "Genk",
+   "season": "2024/25",
+   "cash": 3500316,
+   "borrowings": 8729455,
+   "ownerLoans": null,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/241b7d66-d5ba-11f0-9195-a940a632d958",
+    "https://en.wikipedia.org/wiki/K.R.C._Genk"
+   ],
+   "owner": "Club association (cooperative)",
+   "ownerType": "members",
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9988",
+   "name": "Royal Antwerp",
+   "season": "2024/25",
+   "cash": 4159718,
+   "borrowings": null,
+   "ownerLoans": 13438683,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/bc40632f-0809-11f1-ad9d-9db82a9fa56a",
+    "https://en.wikipedia.org/wiki/Royal_Antwerp_F.C."
+   ],
+   "owner": "Paul Gheysens family",
+   "ownerType": "billionaire",
+   "wealth": 3,
+   "troubled": false
+  },
+  {
+   "id": "c9991",
+   "name": "Gent",
+   "season": "2024/25",
+   "cash": 9057614,
+   "borrowings": 18948932,
+   "ownerLoans": null,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/4baee9bf-a418-11f0-a15a-6b4aa817b935",
+    "https://en.wikipedia.org/wiki/K.A.A._Gent"
+   ],
+   "owner": null,
+   "ownerType": null,
+   "wealth": 2,
+   "troubled": false
+  },
+  {
+   "id": "c9997",
+   "name": "St.Truiden",
+   "season": "2024/25",
+   "cash": 3805795,
+   "borrowings": null,
+   "ownerLoans": 8661285,
+   "sources": [
+    "https://consult.cbso.nbb.be/api/external/broker/public/deposits/consult/csv/6f5a68f5-dc22-11f0-92a2-cbfdd745c136",
+    "https://en.wikipedia.org/wiki/Sint-Truidense_V.V."
+   ],
+   "owner": "DMM.com",
+   "ownerType": "corporate",
+   "wealth": 2,
+   "troubled": false
+  }
+ ]
+}

@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   calibrateToReal,
+  crowd,
+  debtPayment,
+  DEBT,
   closeSeasonFinances,
   europeFor,
   financeDay,
+  initFinances,
   LEAGUE_ECONOMY,
   ledgerTotals,
   matchdayPerGame,
@@ -133,6 +137,43 @@ describe("money through a season", () => {
     expect(spent).toBeGreaterThan(300 * M);
     expect(ai.finances.balance).toBeGreaterThan(ai.finances.transferBudget);
     expect(user.finances.ledger?.expenses.facilities ?? 0).toBe(0);
+  });
+});
+
+describe("bank debt", () => {
+  it("is repaid like a mortgage and clears in DEBT.years", () => {
+    const pay = debtPayment(100 * M);
+    expect(pay).toBeGreaterThan(100 * M * DEBT.rate);
+    let owed = 100 * M;
+    for (let y = 0; y < DEBT.years * 12; y++) owed = owed * (1 + DEBT.rate / 12) - pay / 12;
+    expect(Math.abs(owed)).toBeLessThan(5 * M); // yearly sum paid monthly: within a few percent
+  });
+
+  it("is paid monthly in a save, shown as its own expense", () => {
+    const w = world(4);
+    const c = Object.values(w.clubs)[1];
+    c.finances.debt = { amount: 50 * M };
+    delete c.finances.plan;
+    delete c.finances.costShare;
+    initFinances(w);
+    const before = c.finances.debt!.amount;
+    playUntil(w, fakeSimulator, (x) => x.meta.date >= `${x.meta.date.slice(0, 4)}-09-02`, 60);
+    expect(c.finances.ledger!.expenses.debt).toBeGreaterThan(0);
+    expect(c.finances.debt!.amount).toBeLessThan(before);
+  });
+});
+
+describe("real crowds", () => {
+  it("starts from the real average, follows reputation, and never overfills the stadium", () => {
+    const c = club(70, 40_000);
+    c.attendance = { average: 25_000, reputation: 70 };
+    const base = crowd(c);
+    expect(base).toBeGreaterThan(20_000);
+    expect(base).toBeLessThan(30_000);
+    c.reputation = 80;
+    expect(crowd(c)).toBeGreaterThan(base * 1.1);
+    c.attendance = { average: 60_000, reputation: 70 };
+    expect(crowd(c)).toBeLessThanOrEqual(0.99 * 40_000);
   });
 });
 

@@ -17,7 +17,7 @@
  * Prints the corrections and the settings to paste into finance.ts. Run again whenever the
  * accounts or the formulas change; the settings it prints are relative to the ones in the file.
  *
- *   npx tsx scripts/fit-finances.ts
+ *   npx tsx scripts/fit-finances.ts [world.json]
  */
 import { readFileSync } from "node:fs";
 import {
@@ -31,7 +31,7 @@ interface Acc {
   uefa: number | null; parachute: number | null; europe: "ucl" | "uel" | "uecl" | null; setAside?: string;
 }
 interface Total { league: string; revenue: number | null; matchday: number | null; broadcast: number | null; commercial: number | null }
-const snap = JSON.parse(readFileSync("public/data/world.json", "utf8")) as WorldSnapshot;
+const snap = JSON.parse(readFileSync(process.argv[2] ?? "public/data/world.json", "utf8")) as WorldSnapshot;
 const accounts = (JSON.parse(readFileSync("pipeline/data/club_finances.json", "utf8")).clubs as Acc[]).filter((a) => !a.setAside);
 const byId = new Map(accounts.map((a) => [a.id, a]));
 const totals = new Map((JSON.parse(readFileSync("pipeline/data/league_finances.json", "utf8")).leagues as Total[]).map((t) => [t.league, t]));

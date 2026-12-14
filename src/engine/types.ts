@@ -269,6 +269,7 @@ export interface ClubFinances {
   revenueBase: number;    // expected yearly revenue, euros (the board's forecast from Phase 8 on)
   /** Phase 8 fields, filled in when a save starts. */
   ownerWealth?: number;   // 1 (no money) to 5 (state-backed)
+  owner?: string;         // who owns the club (club_balance.json), for the Finances screen
   commercial?: number;    // yearly sponsorship and merchandise income, euros
   tier?: number;          // division the club played in last season
   costShare?: number;     // other costs as a share of revenue (fixed per club when the save starts)
@@ -280,6 +281,9 @@ export interface ClubFinances {
   /** From the snapshot: a second-division club that was in its country's top flight this many
    *  seasons ago (1 or 2), so its parachute payments are already running when the save starts. */
   relegatedSeasonsAgo?: number;
+  /** Bank loans and bonds from the club's latest published balance sheet (not owner loans):
+   *  what is still owed, and the yearly repayment with interest (set when the save starts). */
+  debt?: { amount: number; payment?: number };
   /** The club's real figures from its latest published accounts (pipeline/data/club_finances.json). */
   real?: RealFinances;
   /** Set from `real` when the save starts: domestic TV money beyond the league's formula (its own
@@ -320,6 +324,9 @@ export interface Club {
   badgeUrl: string | null; // remote image; the UI falls back to a monogram
   stadium: string | null;
   capacity: number | null;
+  /** The real average home league crowd when the world was built, and the club's reputation then
+   *  (FotMob). Matchday income follows it, moved by reputation and the fans' mood. */
+  attendance?: { average: number; reputation: number };
   reputation: number;      // 1 to 100, how attractive the club is to players
   /** Hidden: how good the club is at recruiting, about -2 to +2 (settling.ts). */
   recruitment?: number;

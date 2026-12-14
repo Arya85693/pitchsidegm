@@ -40,32 +40,32 @@ export interface LeagueEconomy {
 /**
  * Fitted to the clubs' published accounts and each league's published total (Deloitte, UEFA's club
  * finance report, the leagues' own reports) by scripts/fit-finances.ts. The ticket is matchday income
- * per seat the formula expects filled, so it carries hospitality and empty seats as well as prices.
+ * per fan in the real crowd (FotMob's average), so it carries hospitality and season tickets too.
  * Clubs with their own accounts are fitted to them one by one when a save starts (calibrateToReal).
  * Second divisions use only the ticket: their TV is SECOND_TIER_TV.
  */
 export const LEAGUE_ECONOMY: Record<string, LeagueEconomy> = {
-  eng1: { tvBase: 135.4 * M, tvPerPlace: 3.95 * M, tvPopularity: 0, ticket: 54 },
-  esp1: { tvBase: 35.4 * M, tvPerPlace: 1.55 * M, tvPopularity: 55 * M, ticket: 26 },
-  ger1: { tvBase: 42.8 * M, tvPerPlace: 3.35 * M, tvPopularity: 46 * M, ticket: 50 },
-  ita1: { tvBase: 28.7 * M, tvPerPlace: 1.70 * M, tvPopularity: 34.5 * M, ticket: 25 },
-  fra1: { tvBase: 8.2 * M, tvPerPlace: 0.70 * M, tvPopularity: 10.5 * M, ticket: 25 },
-  eng2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 29 },
-  esp2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 17 },
+  eng1: { tvBase: 135.4 * M, tvPerPlace: 3.95 * M, tvPopularity: 0, ticket: 56 },
+  esp1: { tvBase: 35.4 * M, tvPerPlace: 1.55 * M, tvPopularity: 55 * M, ticket: 34 },
+  ger1: { tvBase: 42.8 * M, tvPerPlace: 3.35 * M, tvPopularity: 46 * M, ticket: 48 },
+  ita1: { tvBase: 28.7 * M, tvPerPlace: 1.70 * M, tvPopularity: 34.5 * M, ticket: 27 },
+  fra1: { tvBase: 8.2 * M, tvPerPlace: 0.70 * M, tvPopularity: 10.5 * M, ticket: 32 },
+  eng2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 30 },
+  esp2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 21 },
   ger2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 67 },
-  ita2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 25 },
-  fra2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 5 },
-  ned1: { tvBase: 3.7 * M, tvPerPlace: 0.25 * M, tvPopularity: 5 * M, ticket: 28 },
-  por1: { tvBase: 2.6 * M, tvPerPlace: 0.15 * M, tvPopularity: 36.5 * M, ticket: 21 },
-  tur1: { tvBase: 0.8 * M, tvPerPlace: 0.05 * M, tvPopularity: 1 * M, ticket: 13 },
-  bel1: { tvBase: 2.6 * M, tvPerPlace: 0.10 * M, tvPopularity: 2 * M, ticket: 39 },
-  sco1: { tvBase: 2.3 * M, tvPerPlace: 0.45 * M, tvPopularity: 3 * M, ticket: 75 },
-  aut1: { tvBase: 4.4 * M, tvPerPlace: 0.45 * M, tvPopularity: 9.5 * M, ticket: 57 },
-  sui1: { tvBase: 1.1 * M, tvPerPlace: 0.10 * M, tvPopularity: 1.5 * M, ticket: 103 },
-  gre1: { tvBase: 2.8 * M, tvPerPlace: 0.20 * M, tvPopularity: 55 * M, ticket: 28 },
-  nor1: { tvBase: 2.0 * M, tvPerPlace: 0.10 * M, tvPopularity: 0, ticket: 20 },
-  cze1: { tvBase: 1.5 * M, tvPerPlace: 0.10 * M, tvPopularity: 4 * M, ticket: 12 },
-  den1: { tvBase: 1.9 * M, tvPerPlace: 0.15 * M, tvPopularity: 4 * M, ticket: 14 },
+  ita2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 36 },
+  fra2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 8 },
+  ned1: { tvBase: 3.7 * M, tvPerPlace: 0.25 * M, tvPopularity: 5 * M, ticket: 25 },
+  por1: { tvBase: 2.6 * M, tvPerPlace: 0.15 * M, tvPopularity: 36.5 * M, ticket: 24 },
+  tur1: { tvBase: 0.8 * M, tvPerPlace: 0.05 * M, tvPopularity: 1 * M, ticket: 19 },
+  bel1: { tvBase: 2.6 * M, tvPerPlace: 0.10 * M, tvPopularity: 2 * M, ticket: 55 },
+  sco1: { tvBase: 2.3 * M, tvPerPlace: 0.45 * M, tvPopularity: 3 * M, ticket: 84 },
+  aut1: { tvBase: 4.4 * M, tvPerPlace: 0.45 * M, tvPopularity: 9.5 * M, ticket: 90 },
+  sui1: { tvBase: 1.1 * M, tvPerPlace: 0.10 * M, tvPopularity: 1.5 * M, ticket: 130 },
+  gre1: { tvBase: 2.8 * M, tvPerPlace: 0.20 * M, tvPopularity: 55 * M, ticket: 56 },
+  nor1: { tvBase: 2.0 * M, tvPerPlace: 0.10 * M, tvPopularity: 0, ticket: 22 },
+  cze1: { tvBase: 1.5 * M, tvPerPlace: 0.10 * M, tvPopularity: 4 * M, ticket: 17 },
+  den1: { tvBase: 1.9 * M, tvPerPlace: 0.15 * M, tvPopularity: 4 * M, ticket: 18 },
 };
 
 /**
@@ -203,7 +203,7 @@ export interface Ledger {
   season: string;
   openingBalance: number;
   income: { tv: number; merit: number; europe: number; matchday: number; commercial: number; parachute: number; transfers: number; owner: number; compensation?: number };
-  expenses: { wages: number; operating: number; transfers: number; fines?: number; facilities?: number; manager?: number; compensation?: number };
+  expenses: { wages: number; operating: number; transfers: number; fines?: number; facilities?: number; manager?: number; compensation?: number; debt?: number };
   /** For the financial rules: profit on sales over the players' remaining book value. */
   saleProfit?: number;
 }
@@ -265,11 +265,23 @@ export function meritPayment(position: number, league: League): number {
 /** Matchday income for one home league match. */
 export function matchdayPerGame(club: Club, league: League): number {
   const e = LEAGUE_ECONOMY[league.id] ?? { ticket: 20 };
-  const capacity = club.capacity ?? 20_000;
-  // The fans' mood fills or empties seats (fans.ts).
-  const occupancy = Math.min(0.99, (0.7 + club.reputation / 300) * attendanceFactor(club));
   const price = e.ticket * Math.max(0.5, 0.6 + 0.8 * ((club.reputation - 50) / 45));
-  return capacity * occupancy * price * (club.finances.matchdayFactor ?? 1);
+  return crowd(club) * price * (club.finances.matchdayFactor ?? 1);
+}
+
+/** Every point of reputation gained since the real crowd was measured brings this much more demand. */
+export const CROWD_PER_REP = 0.015;
+
+/** Expected home league crowd: the real average, moved by reputation since then and the fans' mood
+ *  (fans.ts), never more than the stadium holds. Clubs without a real figure: the old estimate. */
+export function crowd(club: Club): number {
+  const capacity = club.capacity ?? 20_000;
+  const a = club.attendance;
+  if (a && a.average > 0) {
+    const demand = a.average * Math.exp(CROWD_PER_REP * (club.reputation - a.reputation)) * attendanceFactor(club);
+    return club.capacity ? Math.min(0.99 * club.capacity, demand) : demand;
+  }
+  return capacity * Math.min(0.99, (0.7 + club.reputation / 300) * attendanceFactor(club));
 }
 
 /**
@@ -347,6 +359,25 @@ export function planTotal(p: RevenuePlan, merit = 0): number {
   return p.tv + p.europe + p.matchday + p.commercial + p.parachute + merit;
 }
 
+/** Bank debt is paid off like a long mortgage: stadium loans and bonds run for decades. */
+export const DEBT = { rate: 0.04, years: 25 };
+
+/** The yearly repayment, interest included, that clears `amount` in DEBT.years. */
+export function debtPayment(amount: number): number {
+  const r = DEBT.rate;
+  return Math.round((amount * r) / (1 - (1 + r) ** -DEBT.years));
+}
+
+/** This month's loan repayment: the interest, and the rest off what is owed. */
+function repayDebt(f: Club["finances"]): number {
+  const d = f.debt;
+  if (!d || d.amount <= 0) return 0;
+  const interest = (d.amount * DEBT.rate) / 12;
+  const pay = Math.round(Math.min((d.payment ?? debtPayment(d.amount)) / 12, d.amount + interest));
+  d.amount = Math.max(0, Math.round(d.amount + interest - pay));
+  return pay;
+}
+
 export function operatingCosts(club: Club, revenue: number): number {
   return (club.finances.costShare ?? 0.3) * revenue;
 }
@@ -405,7 +436,9 @@ export function initFinances(world: GameWorld): void {
       const revenue = planTotal(f.plan, meritPayment(rank, league));
       const wages = wages0.get(club.id) ?? 0;
       const t = FINANCE_TUNING;
-      f.costShare ??= clamp((revenue - wages - 0.8 * f.transferBudget) / revenue, t.costShareMin, t.costShareMax);
+      if (f.debt && f.debt.amount > 0) f.debt.payment ??= debtPayment(f.debt.amount);
+      const loans = f.debt?.payment ?? 0;
+      f.costShare ??= clamp((revenue - wages - loans - 0.8 * f.transferBudget) / revenue, t.costShareMin, t.costShareMax);
       f.wageShare ??= clamp((wages * 1.05) / revenue, t.wageShareMin, t.wageShareMax);
       // From now on the board's forecast is the game's own revenue model, not the snapshot's figure.
       f.revenueBase = Math.round(revenue);
@@ -476,6 +509,11 @@ function monthStart(world: GameWorld, month: number): void {
     l.expenses.operating += operating;
     if (manager) l.expenses.manager = (l.expenses.manager ?? 0) + manager;
     f.balance -= monthlyWages + operating + manager;
+    const loan = repayDebt(f);
+    if (loan) {
+      l.expenses.debt = (l.expenses.debt ?? 0) + loan;
+      f.balance -= loan;
+    }
     if (plan && isPayMonth(month)) {
       const tv = Math.round(plan.tv / 10);
       const commercial = Math.round(plan.commercial / 10);
@@ -607,7 +645,7 @@ export function closeSeasonFinances(world: GameWorld, record: SeasonRecord): Boa
       const revenue = planTotal(plan, expectedMerit);
       const wagesNow = wages.get(club.id) ?? 0;
       const wealth = f.ownerWealth ?? 2;
-      const surplus = revenue - operatingCosts(club, revenue) - wagesNow;
+      const surplus = revenue - operatingCosts(club, revenue) - wagesNow - (f.debt?.amount ? (f.debt.payment ?? 0) : 0);
       const cuts = f.balance < 0;
       let transferBudget = cuts
         ? t.ownerInvestment[wealth - 1] * 0.5

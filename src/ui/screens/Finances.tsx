@@ -31,6 +31,7 @@ const EXPENSE_LABELS: Record<keyof Ledger["expenses"], string> = {
   facilities: "Facilities investment",
   manager: "Manager's wages",
   compensation: "Manager payoffs",
+  debt: "Loan repayments",
 };
 const EUROPE = { ucl: "Champions League", uel: "Europa League", uecl: "Conference League" } as const;
 
@@ -53,7 +54,8 @@ export function FinancesScreen() {
       <PageTitle kicker={`${club.name} · ${world.meta.season}`} title="Finances" />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-5">
-        <Stat label="Cash balance" value={money(f.balance)} tone={f.balance < 0 ? "text-neg" : undefined} />
+        <Stat label="Cash balance" value={money(f.balance)} tone={f.balance < 0 ? "text-neg" : undefined}
+          note={f.debt?.amount ? `Bank debt ${money(f.debt.amount)}, ${money(f.debt.payment ?? 0)} a year to repay` : undefined} />
         <Stat label="Transfer budget" value={money(f.transferBudget)} tone="text-accent" />
         <Stat label="Wage budget" value={wage(f.wageBudget)} note={`Current bill ${wage(weeklyWages)}`} />
         <Stat label="Expected revenue" value={money(f.revenueBase)} note={plan?.europeCompetition ? EUROPE[plan.europeCompetition] : "No European football"} />
@@ -92,6 +94,7 @@ export function FinancesScreen() {
               <dt className="text-muted">Commercial</dt><dd className="num text-right">{money(plan.commercial)}</dd>
               <dt className="text-muted">Europe</dt><dd className="num text-right">{money(plan.europe)}</dd>
               {plan.parachute > 0 && (<><dt className="text-muted">Parachute</dt><dd className="num text-right">{money(plan.parachute)}</dd></>)}
+              {f.owner && (<><dt className="text-muted">Owners</dt><dd className="text-right">{f.owner}</dd></>)}
               <dt className="text-muted">Owner support</dt><dd className="text-right">{["None", "Modest", "Steady", "Generous", "Lavish"][(f.ownerWealth ?? 2) - 1]}</dd>
               <dt className="text-muted">Reputation</dt><dd className="num text-right">{club.reputation}</dd>
             </dl>

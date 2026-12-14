@@ -16,6 +16,11 @@ Rules:
   wage bill (Serie B, then compared to the players directly, not to all staff), a stated budget.
 
     python pipeline/club_finances.py merge <folder with real-*.json>
+    python pipeline/club_finances.py balance <folder with bs-*.json and owners.json>
+
+`balance` writes pipeline/data/club_balance.json: each club's cash and bank debt from its latest
+balance sheet (owner loans are noted but not charged: owners rarely call them in), and who owns it
+with how much they can and will put in (wealth 1 to 5, the game's ownerWealth).
 """
 from __future__ import annotations
 
@@ -175,8 +180,72 @@ def merge(folder: Path) -> None:
               + (", ".join(r["name"] for r in rs if r.get("setAside")) or "none"))
 
 
+BALANCE_OUT = ROOT / "data" / "club_balance.json"
+# Euros per unit, 2025 averages (the accounts' year ends).
+TO_EUR = {"EUR": 1.0, "GBP": GBP, "CHF": 1.06, "DKK": 0.134, "NOK": 0.085, "SEK": 0.087, "CZK": 0.040, "TRY": 0.024}
+# Balance sheets that cover more than the football club are left out.
+BALANCE_SET_ASIDE = {"FC København": "Parken group figures, with its property business and the Lalandia resorts"}
+OWNER_TYPES = {"state", "billionaire", "corporate", "multi-club", "investment-fund", "members", "local-owner", "public-listed"}
+
+
+def money(v, rate: float) -> int | None:
+    return int(round(v * rate)) if isinstance(v, (int, float)) and v >= 0 else None
+
+
+def balance(folder: Path) -> None:
+    world = json.loads(WORLD.read_text(encoding="utf-8"))
+    current = {c["id"]: c for c in world["clubs"]}
+    out: dict[str, dict] = {}
+    for f in sorted(folder.glob("bs-*.json")):
+        for r in json.loads(f.read_text(encoding="utf-8")):
+            cid = r.get("id")
+            if cid not in current:
+                print(f"  no club for {r.get('name')} ({f.name})")
+                continue
+            cur = str(r.get("currency") or "EUR").upper()
+            rate = TO_EUR.get(cur)
+            if rate is None:
+                print(f"  {r['name']}: unknown currency {cur}, left out")
+                continue
+            rec = {"id": cid, "name": current[cid]["name"], "season": r.get("season"),
+                   "cash": money(r.get("cash"), rate), "borrowings": money(r.get("borrowings"), rate),
+                   "ownerLoans": money(r.get("ownerLoans"), rate), "sources": (r.get("sources") or [])[:3]}
+            if rec["cash"] is None and rec["borrowings"] is None:
+                continue
+            if rec["name"] in BALANCE_SET_ASIDE:
+                print(f"  {rec['name']}: set aside ({BALANCE_SET_ASIDE[rec['name']]})")
+                continue
+            out[cid] = rec
+    owners = folder / "owners.json"
+    if owners.exists():
+        for r in json.loads(owners.read_text(encoding="utf-8")):
+            cid = r.get("id")
+            if cid not in current:
+                continue
+            w = r.get("wealth")
+            rec = out.setdefault(cid, {"id": cid, "name": current[cid]["name"]})
+            rec["owner"] = r.get("owner")
+            rec["ownerType"] = r.get("type") if r.get("type") in OWNER_TYPES else None
+            # A troubled owner (unpaid wages, takeover chaos) can't put money in, whatever his wealth.
+            rec["wealth"] = 1 if r.get("troubled") else (int(w) if isinstance(w, (int, float)) and 1 <= w <= 5 else 2)
+            rec["troubled"] = bool(r.get("troubled"))
+            rec.setdefault("sources", [])
+            rec["sources"] = (rec["sources"] + (r.get("sources") or [])[:2])[:5]
+    BALANCE_OUT.write_text(json.dumps({
+        "about": "Each club's cash and bank debt (loans and bonds, not owner loans) from its latest balance "
+                 "sheet, euros, and its owners: type and wealth 1 (none) to 5 (state-backed). Built by "
+                 "pipeline/club_finances.py balance; each club lists its sources.",
+        "clubs": sorted(out.values(), key=lambda r: r["id"]),
+    }, ensure_ascii=False, indent=1), encoding="utf-8")
+    rs = list(out.values())
+    print(f"{len(rs)} clubs: cash {sum(1 for r in rs if r.get('cash') is not None)}, bank debt "
+          f"{sum(1 for r in rs if r.get('borrowings'))}, owners {sum(1 for r in rs if 'wealth' in r)}")
+
+
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "merge":
         merge(Path(sys.argv[2]))
+    elif len(sys.argv) >= 3 and sys.argv[1] == "balance":
+        balance(Path(sys.argv[2]))
     else:
         print(__doc__)

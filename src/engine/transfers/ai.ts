@@ -36,7 +36,7 @@ import { modelValue, roundMoney } from "../value";
 import type { GameWorld } from "../world";
 import { newId } from "../world";
 import { MARKET_TUNING, anyWindowOpen, completeTransfer, ownWindow, OWN_WINDOWS, pushNews, release, seasonEndYear, startLoan, windowOpen, type TransferOffer } from "./market";
-import { weeklyWageFor } from "../finance";
+import { planTotal, weeklyWageFor } from "../finance";
 import { bookValue } from "../fairplay-books";
 import { LOAN_TUNING, wouldPlay } from "./loans";
 import { isFirstTeam, marketContext, sellerTerms, type MarketContext } from "./policy";
@@ -114,6 +114,12 @@ export const AI_TUNING = {
   /** Money trouble: cash below this share of yearly revenue, or wages this far over budget. */
   troubleCash: -0.15,
   troubleWages: 1.25,
+  /** Selling clubs (Benfica, Salzburg, Brugge): when wages and running costs come to more than this
+   *  share of the season's income without sales, the club lists its most valuable players aged up
+   *  to sellAge each summer, at most sellMax, until their values cover the gap. */
+  sellGapShare: 0.05,
+  sellAge: 26,
+  sellMax: 2,
   /** January, club heading down: chance a good, ambitious player asks to leave. */
   doomedRequestChance: 0.4,
   /** Ages of players signed from abroad, from 20: the ages at which today's top-flight players
@@ -597,9 +603,39 @@ function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng
           });
         }
       }
-      // Money trouble: the most valuable players are up for sale, in any window.
       const f = club.finances;
       const bill = squad.reduce((n, p) => n + weeklyWageFor(p, club.id), 0);
+      // A selling club: its income without sales doesn't cover wages and running costs, so each
+      // summer its best young players are for sale, enough of them to close the gap.
+      if (kind === "summer" && f.plan) {
+        const revenue = planTotal(f.plan);
+        const gap = bill * 52 + (f.costShare ?? 0) * revenue - revenue;
+        if (gap > t.sellGapShare * revenue) {
+          const young = squad
+            .filter((p) => p.transferStatus === "none" && !p.captain && ageOn(p.birthDate, date) <= t.sellAge)
+            .sort((a, b) => b.value - a.value);
+          const sold: Player[] = [];
+          let covered = 0;
+          for (const p of young) {
+            if (covered >= gap || sold.length >= t.sellMax) break;
+            list(p, "listed", "Club sells to balance its books");
+            covered += p.value;
+            sold.push(p);
+          }
+          if (sold.length && leagueTier(world, club.id) === 1) {
+            pushNews(world, {
+              date,
+              category: "transfers",
+              headline: `${club.shortName} ready to cash in on ${sold[0].name}`,
+              body: `${club.name} rely on player sales to pay their way. ${sold.map((p) => p.name).join(" and ")} ${sold.length === 1 ? "is" : "are"} available this summer at the right price.`,
+              clubIds: [club.id],
+              playerIds: sold.map((p) => p.id),
+              importance: 1,
+            });
+          }
+        }
+      }
+      // Money trouble: the most valuable players are up for sale, in any window.
       if (f.balance < t.troubleCash * f.revenueBase || bill > f.wageBudget * t.troubleWages) {
         const assets = [...squad].filter((p) => p.transferStatus !== "requested").sort((a, b) => b.value - a.value).slice(0, 2);
         for (const p of assets) list(p, "listed", "Club needs to raise money");

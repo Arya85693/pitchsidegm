@@ -379,10 +379,15 @@ The selling club's valuation is the market value adjusted for age (above), contr
 - **Every other club** follows its league's formula, fitted to the published clubs (the median of real over formula for each stream) and to the league's published total (Deloitte, UEFA). In leagues where under three-quarters of clubs publish, the formula is scaled so the league adds up to its total. Greece's total is from an older season than its big four's accounts, so there the median of the published clubs is used instead.
 - **TV:** a league base, plus more for popular clubs. The Premier League pays €135M a club; LaLiga depends far more on popularity.
 - **Prize money** by finishing place.
-- **Matchday:** stadium size × occupancy × an effective ticket price (it carries hospitality and empty seats), all rising with reputation.
+- **Matchday:** the club's real average home crowd (FotMob, 348 clubs; the other 16 are estimated from stadium and reputation) × an effective ticket price (it carries hospitality and season tickets). The crowd grows 1.5% for every reputation point gained since and moves with the fans' mood, but never beyond the stadium.
 - **Commercial:** rises with reputation; the 15 biggest brands have their own figures (Real Madrid €480M).
 - **Europe:** money for the places that qualify.
 - **Parachute payments** after relegation: England pays 3 seasons (about €57M, €47M and €21M), the other leagues fewer. Clubs relegated in the two seasons before the save start part-way through theirs (Burnley, West Ham and Wolves in their first year, Southampton in its second).
+
+**Cash, debt and owners:**
+- **Starting cash** is the club's real cash at its last year end where published (171 clubs), otherwise 15% of revenue.
+- **Bank debt** (loans and bonds from the latest balance sheet, 121 clubs; owner loans are left out, as owners rarely call them in) is repaid like a 25-year mortgage at 4%, monthly, as "Loan repayments": Tottenham owe about €1bn, Manchester United €745M, Atlético €600M, Everton €548M. The Finances screen shows what is left.
+- **Owners** are the real ones, with how much they can and will put in (1 to 5): state-backed Manchester City, PSG and Newcastle at 5; Chelsea, Aston Villa, Como, Red Bull's Salzburg at 4; members' clubs at 2, deep in debt ones (Barcelona, Schalke, Porto) at 1. An owner in trouble (unpaid wages, takeover chaos: Sevilla, Valencia, Lyon) puts nothing in. The big leagues' owners were checked less closely than the rest (largely from what is widely known rather than page by page).
 
 **Spending:**
 - Wages and running costs are paid on the 1st of each month.
@@ -392,6 +397,7 @@ The selling club's valuation is the market value adjusted for age (above), contr
 - **Transfer budget:** 85% of the expected surplus, plus a little of the spare cash, plus the owners' investment.
 - **Wage budget:** a share of revenue, higher with richer owners.
 - **When cash runs out:** budgets are cut, and the club lists its two most valuable players.
+- **Selling clubs:** a computer club whose wages and running costs come to more than its income without sales (by over 5%) lists up to two of its most valuable players aged 26 or under each summer, enough to close the gap. At the start that is most of Portugal outside the big three, Gent, Standard and Genk, and several Championship clubs.
 - **How much of a sale fee can be spent again** depends on the club. There is no single real rule. LaLiga's limit is the one written rule: 100% inside it, 20% over it.
   - By owner wealth 1 to 5: 50%, 60%, 75%, 90%, 100%.
   - 10 points more for a club with cash over half a season's revenue.

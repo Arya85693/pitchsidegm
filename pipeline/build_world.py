@@ -134,6 +134,16 @@ FINANCES_FILE = Path(__file__).resolve().parent / "data" / "club_finances.json"
 PLAYER_SHARE_OF_STAFF = 0.78
 
 
+# Each club's cash, bank debt and owners (club_finances.py balance).
+BALANCE_FILE = Path(__file__).resolve().parent / "data" / "club_balance.json"
+
+
+def load_balances() -> dict[str, dict]:
+    if not BALANCE_FILE.exists():
+        return {}
+    return {c["id"]: c for c in json.loads(BALANCE_FILE.read_text(encoding="utf-8"))["clubs"]}
+
+
 # Each league's total club revenue and staff costs (Deloitte, UEFA, the leagues' reports).
 LEAGUE_FINANCES_FILE = Path(__file__).resolve().parent / "data" / "league_finances.json"
 
@@ -205,6 +215,27 @@ def fit_wages_to_accounts(players: list[dict], club_league: dict[str, str], real
         if f != 1.0:
             p["contract"]["wage"] = int(round(min(R.WAGE_CAP, max(500, p["contract"]["wage"] * f)) / 500) * 500)
     return factor
+
+
+STATS_DIR = Path(__file__).resolve().parent / "data" / "raw" / "stats"
+
+
+def real_attendances(min_games: int = 5) -> dict[int, int]:
+    """Each club's average home league crowd (FotMob), from the latest season with at least
+    `min_games` home games, in whichever of our leagues it played."""
+    best: dict[int, tuple[str, int]] = {}
+    for f in STATS_DIR.glob("*/*/home_attendance_team.json"):
+        season = f.parent.name
+        try:
+            doc = json.loads(f.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        for tl in doc.get("TopLists") or []:
+            for r in tl.get("StatList") or []:
+                tid, avg, n = r.get("TeamId"), r.get("StatValue"), r.get("StatValueCount") or 0
+                if tid and avg and n >= min_games and (tid not in best or season > best[tid][0]):
+                    best[int(tid)] = (season, int(round(avg)))
+    return {t: a for t, (_, a) in best.items()}
 
 
 # Leagues whose season is the calendar year (the engine's formats.ts).
@@ -878,6 +909,8 @@ def main() -> None:
                 break
     print("relegated in the last two seasons: " + ", ".join(
         f"{teams_raw[t]['shortName']} ({a})" for t, a in sorted(relegated_ago.items(), key=lambda x: x[1]) if t in teams_raw))
+    crowds = real_attendances()
+    balances = load_balances()
     clubs = []
     leagues = []
     adjustments: dict[str, int] = {}
@@ -904,6 +937,7 @@ def main() -> None:
             acc = real_fin.get(cid)
             if acc and acc.get("revenue"):
                 revenue = acc["revenue"]
+            bal = balances.get(cid, {})
             clubs.append({
                 "id": cid,
                 "name": t["name"],
@@ -915,9 +949,14 @@ def main() -> None:
                 "badgeUrl": f"https://images.fotmob.com/image_resources/logo/teamlogo/{tid}.png",
                 "stadium": t["stadium"],
                 "capacity": t["capacity"],
+                **({"attendance": {"average": crowds[tid], "reputation": rep}} if tid in crowds else {}),
                 "reputation": rep,
                 "finances": {
-                    "balance": int(round(revenue * 0.15, -5)),
+                    # Real cash at the last year end where it is published, else 15% of revenue.
+                    "balance": int(round(bal["cash"] if bal.get("cash") is not None else revenue * 0.15, -5)),
+                    **({"debt": {"amount": int(round(bal["borrowings"], -5))}} if bal.get("borrowings") else {}),
+                    **({"ownerWealth": bal["wealth"]} if bal.get("ownerType") or bal.get("troubled") else {}),
+                    **({"owner": bal["owner"]} if bal.get("owner") else {}),
                     "transferBudget": int(round(max(2e6, sv * 0.10), -5)),
                     "wageBudget": int(round(wage_bill * 1.05, -3)),
                     "revenueBase": int(round(revenue, -5)),
