@@ -26,7 +26,7 @@ export function FixturesScreen() {
   for (const f of fixtures) (rounds.get(f.round) ?? rounds.set(f.round, []).get(f.round)!).push(f);
   const defaultLeague = userLeague(world).id;
   const leagues = playedLeagues(world);
-  const countries = [...new Set(leagues.map((l) => l.country))];
+  const countries = [...new Set(leagues.map((l) => l.country))].sort((a, b) => (COUNTRY_NAME[a] ?? a).localeCompare(COUNTRY_NAME[b] ?? b));
 
   return (
     <div>

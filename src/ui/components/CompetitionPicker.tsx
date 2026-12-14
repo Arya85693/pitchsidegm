@@ -15,7 +15,7 @@ export function CompetitionPicker({ value }: { value: string }) {
   const navigate = useNavigate();
   const running = (world.competitions ?? []).filter((c) => c.season === world.meta.season);
   const leagues = playedLeagues(world);
-  const countries = [...new Set(leagues.map((l) => l.country))];
+  const countries = [...new Set(leagues.map((l) => l.country))].sort((a, b) => (COUNTRY_NAME[a] ?? a).localeCompare(COUNTRY_NAME[b] ?? b));
   // Cups and Europe the game plays, listed even when they have not started yet.
   const known = [
     ...countries.filter((c) => CUP_NAMES[c]).map((c) => ({ id: `${c.toLowerCase()}-cup`, name: CUP_NAMES[c].name })),

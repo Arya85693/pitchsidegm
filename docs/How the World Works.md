@@ -103,7 +103,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
 - **When they start:** the first season uses the real European draw and UEFA's dates.
   - A Start of Season save plays everything from the first matchday.
   - A Live save starts in December. It picks up the real league phase with the real results so far, and joins the cups from the next season.
-- **Finding them:** one Competition dropdown on the Table and Cups pages lists the leagues (grouped by country), this season's cups, the European competitions and play-offs. Competitions not running yet are shown as "From next season".
+- **Finding them:** one Competition dropdown on the Table and Cups pages lists the leagues (grouped by country, in alphabetical order), this season's cups, the European competitions and play-offs. Competitions not running yet are shown as "From next season".
 
 ## 3. How a match is decided
 
@@ -801,7 +801,7 @@ The busiest leagues (Turkey, Serie B) still change less often than real: their b
   - **Where to see it** (new):
     - **Board** (Home → Board): the standing, the target, your form; the season's chart of the board's confidence and the fans' mood, logged every Monday, with today's values as the last point (hover for each week, or show it as a table); the board's reasons in four groups (results and the season, credit, the dressing room and the fans, the board itself); the fans' panel. Home keeps the first three reasons.
     - **Club page:** what the board wants, how patient it is, the fans' mood, the club's rivals with this season's derby scores, honours won in this save and its managers.
-    - **Fixtures** marks derbies (one dropdown picks your club or any league, grouped by country); the **Table** has a Target column: where each board expects its club to finish, green ahead of it and red more than two places behind (after five games).
+    - **Fixtures** marks derbies (one dropdown picks your club or any league, grouped by country in alphabetical order); the **Table** has a Target column: where each board expects its club to finish, green ahead of it and red more than two places behind (after five games).
   - **Time depends on how you arrived:**
     - taking over mid-season: your first 10 league games count half (the board is judging the rebuild);
     - your first season in charge: 0.6× (not on Hard);

@@ -433,3 +433,4 @@ python -m pytest pipeline/tests
 | Update | ✅ Done: real crowds (FotMob's average home attendance) drive matchday income; every club has its real owners and how much they put in (shown on the Finances screen); selling clubs (Portugal, Belgium, the Championship) list their best young players each summer to balance the books | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: Fixtures and Table pick a league from one dropdown grouped by country; the transfer search has no dropdowns: position, nationality, transfer status, league and club step with arrows like the club select screen, and typing jumps to a match | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: the club select screen steps through the countries in alphabetical order (Austria to Türkiye); a country's leagues still go top flight first | — |
+| Update | ✅ Done: the Fixtures and Table dropdowns list the countries in alphabetical order too | — |
