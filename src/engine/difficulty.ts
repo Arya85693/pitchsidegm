@@ -16,7 +16,7 @@ export interface DifficultyLevel {
   /** The wage budget. */
   wages: number;
   /**
-   * The board (managers.ts userBoardRisk). Set from 1,802 real in-season sackings: Normal is the
+   * The board (managers.ts boardRisk). Set from 1,802 real in-season sackings: Normal is the
    * typical board, Easy the most patient quarter, Hard the quickest quarter.
    */
   board: {

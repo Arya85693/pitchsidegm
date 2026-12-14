@@ -157,7 +157,9 @@ export const STATUS_LABEL: Record<Player["transferStatus"], string> = {
 /** Small chip for a player's market status; "On loan" wins over everything else. */
 export function StatusTag({ player, withReason = false }: { player: Player; withReason?: boolean }) {
   const onLoan = !!player.loanFrom;
-  const text = onLoan ? "On loan" : STATUS_LABEL[player.transferStatus];
+  // An announced retirement shows when nothing else does (it is for this season: it ends with him).
+  const retiring = !player.retired && !!player.retirePlan?.retire && !!player.clubId;
+  const text = onLoan ? "On loan" : STATUS_LABEL[player.transferStatus] || (retiring ? "Retiring" : "");
   if (!text) return null;
   const tone =
     onLoan ? "border-[#4c8bf0] text-[#8fb4f5]" :

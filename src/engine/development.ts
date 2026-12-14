@@ -20,8 +20,9 @@
 import { focusShape, intensityChange, planOf, type TrainingFocus } from "./training";
 import { generatedName } from "./names";
 import { postNews } from "./news";
+import { postInbox } from "./inbox";
 import { daysInjuredBetween, medicalOf } from "./injuries";
-import { addDays, seasonStartYear } from "./calendar";
+import { addDays, daysBetween, seasonStartYear } from "./calendar";
 import { ageOn, clampRating, overall, overallAt } from "./ratings";
 import { summerPassports } from "./registration";
 import { createRng, hashSeed, int, next, normal, pick, weightedIndex, type Rng } from "./rng";
@@ -112,6 +113,11 @@ export const DEVELOPMENT_TUNING = {
   retireChance: { 32: 0.04, 33: 0.08, 34: 0.15, 35: 0.25, 36: 0.38, 37: 0.55, 38: 0.75 } as Record<number, number>,
   /** From 35, players may also stop with a year still left on their deal, at this share of the chance. */
   retireMidContract: 0.5,
+  /** Veterans announce their retirement in the spring, between these days (month-day), and the
+   *  news covers players from this overall (the user always hears about his own). */
+  announceFrom: "03-01",
+  announceTo: "05-15",
+  announceNewsFrom: 75,
   /** Free agents still unsigned a summer later leave the game (retire or move abroad) at this chance. */
   unsignedLeave: 0.6,
   /** Squads are topped up with youth players to at least this size. */
@@ -672,7 +678,11 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
     const league = p.clubId ? world.clubs[p.clubId]?.leagueId ?? null : null;
     if (!p.medical?.retiring && p.clubId && next(rng) < t.medicalRetireChance) medicalOf(p).retiring = "condition";
     const forced = p.medical?.retiring;
-    const reason = forced ? "retirement" : leaves(p, age, endYear, rng);
+    let reason = forced ? "retirement" : leaves(p, age, endYear, rng);
+    // A veteran's decision was made in the spring: he retires if he announced it, and not otherwise
+    // (he may still move abroad).
+    const plan = p.retirePlan?.season === season ? p.retirePlan : null;
+    if (!forced && plan) reason = plan.retire ? "retirement" : reason === "retirement" ? null : reason;
     if (forced) medicalRetirementNews(world, p, forced, age, date);
     if (reason) {
       p.retired = season;
@@ -912,6 +922,56 @@ function medicalRetirementNews(world: GameWorld, p: Player, why: "injury" | "con
     clubIds: [club.id],
     playerIds: [p.id],
     importance: ours ? 3 : 2,
+  });
+}
+
+/**
+ * Spring: veterans decide whether this season is their last, and those who stop say so, as real
+ * players do (most between March and May). Each player at a club old enough to think about it
+ * decides on his own day in the window, with the same chances the summer uses; the summer then
+ * keeps to it. The user hears about his own players, everyone about the best.
+ */
+export function retirementAnnouncements(world: GameWorld, date: string): void {
+  const t = DEVELOPMENT_TUNING;
+  const season = world.meta.season;
+  const endYear = seasonStartYear(season) + 1;
+  const from = `${endYear}-${t.announceFrom}`;
+  const window = daysBetween(from, `${endYear}-${t.announceTo}`) + 1;
+  const offset = daysBetween(from, date);
+  if (offset < 0 || offset >= window) return;
+  const summer = summerDate(season);
+  for (const p of Object.values(world.players)) {
+    if (p.retired || !p.clubId || p.loanFrom || p.retirePlan?.season === season) continue;
+    const age = ageOn(p.birthDate, summer);
+    if (retireAge(p, age) < 31.5) continue;
+    // His day in the window.
+    if (hashSeed(p.id, season) % window !== offset) continue;
+    const rng = createRng(hashSeed(world.meta.seed, "retire-plan", p.id, season));
+    // Leaving for another league isn't announced in the spring: only stopping is.
+    const retire = leaves(p, age, endYear, rng) === "retirement";
+    p.retirePlan = { season, retire };
+    if (retire) announceRetirement(world, p, age, date);
+  }
+}
+
+function announceRetirement(world: GameWorld, p: Player, age: number, date: string): void {
+  const club = world.clubs[p.clubId!];
+  if (!club) return;
+  const ours = club.id === world.meta.userClubId;
+  const body = `${p.name} (${age}) will retire at the end of the season, his last at ${club.name}.`;
+  if (ours) {
+    postInbox(world, {
+      key: `retiring:${p.id}:${world.meta.season}`, date, kind: "club",
+      title: `${p.name} will retire at the end of the season`,
+      body: `${p.name} has told you this season will be his last: he retires when it ends, so he won't sign a new contract. Plan for next season without him.`,
+      playerIds: [p.id], clubIds: [club.id], link: { to: `/player/${p.id}`, label: "His profile" },
+    });
+  }
+  if (!ours && overall(p) < DEVELOPMENT_TUNING.announceNewsFrom) return;
+  pushNews(world, {
+    date, category: "club",
+    headline: `${p.name} to retire at the end of the season`,
+    body, clubIds: [club.id], playerIds: [p.id], importance: ours ? 3 : 2,
   });
 }
 

@@ -8,7 +8,10 @@ import { growthCap,
   expectedChange,
   plannedChange,
   reestimatePotential,
+  retirementAnnouncements,
 } from "./development";
+import { addDays } from "./calendar";
+import { renewContract } from "./transfers/market";
 import { ageOn, overall } from "./ratings";
 import { createRng } from "./rng";
 import { newGame, playDay, playUntil, seasonComplete } from "./season";
@@ -170,6 +173,32 @@ describe("summer of a whole world", () => {
     };
     expect(run()).toBe(run());
   }, 30_000);
+});
+
+describe("retirement announcements", () => {
+  it("veterans decide in the spring, the user hears about his own, and the summer keeps to it", () => {
+    const w = freshWorld(5);
+    const mine = Object.values(w.players).filter((p) => p.clubId === w.meta.userClubId).slice(0, 6);
+    // Six of the user's players at 37 with their contracts up: most will stop.
+    for (const p of mine) {
+      p.birthDate = "1990-01-01";
+      p.contract.expires = 2027;
+    }
+    const end = Number(w.meta.season.slice(0, 4)) + 1;
+    for (let d = `${end}-02-25`; d <= `${end}-05-20`; d = addDays(d, 1)) retirementAnnouncements(w, d);
+    for (const p of mine) expect(p.retirePlan?.season).toBe(w.meta.season);
+    const going = mine.filter((p) => p.retirePlan!.retire);
+    const staying = mine.filter((p) => !p.retirePlan!.retire);
+    expect(going.length).toBeGreaterThan(0);
+    for (const p of going) {
+      expect(w.inbox!.some((m) => m.playerIds.includes(p.id) && /retire/.test(m.title))).toBe(true);
+      w.clubs[w.meta.userClubId].finances.wageBudget = 1e9;
+      expect(renewContract(w, p.id, p.contract.wage * 3, 1).ok).toBe(false);
+    }
+    developWorld(w, { season: w.meta.season, tables: {}, champions: {}, topScorers: {}, userFinish: null });
+    for (const p of going) expect(p.retired).toBe(w.meta.season);
+    for (const p of staying) expect(p.leftFor === "retirement").toBe(false);
+  });
 });
 
 describe("growth needs a season behind it", () => {

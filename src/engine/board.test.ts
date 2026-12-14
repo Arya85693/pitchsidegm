@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
 import type { Difficulty } from "./difficulty";
-import { BOARD_TUNING, boardStanding, postBoardBriefing, userBoardRisk, userManager } from "./managers";
+import { BOARD_TUNING, boardStanding, postBoardBriefing, boardRisk, userManager } from "./managers";
 import { newGame } from "./season";
 import { syntheticSnapshot } from "./testing/synthetic";
+import { RIVALRIES } from "./transfers/rivals";
+import { overall } from "./ratings";
 import type { GameWorld } from "./world";
 
 function save(difficulty?: Difficulty) {
@@ -31,7 +33,7 @@ function results(w: GameWorld, run: string) {
   return games;
 }
 
-const risk = (w: GameWorld) => userBoardRisk(w, w.clubs.c11, userManager(w)!, w.meta.date);
+const risk = (w: GameWorld) => boardRisk(w, w.clubs.c11, userManager(w)!, w.meta.date);
 
 describe("the user's board", () => {
   it("doesn't act before five league games, or on a bad week", () => {
@@ -113,6 +115,38 @@ describe("the user's board", () => {
     expect(lower.hazard).toBeGreaterThan(none.hazard);
     expect(same.slump.depth).toBeCloseTo(none.slump.depth, 5);
     expect(same.slump.upsets).toEqual([]);
+  });
+
+  it("counts a derby defeat for more than the points", () => {
+    const plain = save();
+    const games = results(plain, "WLLLLL");
+    const rival = games[3].homeId === "c11" ? games[3].awayId : games[3].homeId;
+    const before = risk(plain);
+    RIVALRIES.push({ a: "c11", b: rival, tier: 1, names: "test", evidence: "test" });
+    try {
+      const derby = risk(plain);
+      expect(derby.slump.depth).toBeCloseTo(before.slump.depth + BOARD_TUNING.derbyLoss[1], 5);
+      expect(derby.slump.derbies).toEqual([plain.clubs[rival].name]);
+      expect(derby.hazard).toBeGreaterThan(before.hazard);
+      expect(boardStanding(plain)!.reasons.some((r) => /derby defeat/.test(r))).toBe(true);
+    } finally {
+      RIVALRIES.pop();
+    }
+  });
+
+  it("is quicker with a split dressing room", () => {
+    const w = save();
+    results(w, "WLLLLL");
+    const calm = risk(w).hazard;
+    const best = Object.values(w.players).filter((p) => p.clubId === "c11").sort((a, b) => overall(b) - overall(a));
+    best[0].transferStatus = "requested";
+    best[1].transferStatus = "unsettled";
+    expect(risk(w).room!.label).toBe("unrest");
+    expect(risk(w).hazard).toBeCloseTo(calm * BOARD_TUNING.unrest, 6);
+    best[2].transferStatus = "unsettled";
+    expect(risk(w).room!.label).toBe("split");
+    expect(risk(w).hazard).toBeCloseTo(calm * BOARD_TUNING.split, 6);
+    expect(boardStanding(w)!.reasons.some((r) => /dressing room is split/.test(r))).toBe(true);
   });
 
   it("doesn't sack a user on or above his target in the summer, and a small chance stays small on Hard", () => {

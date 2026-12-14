@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DIFFICULTY, type Difficulty } from "./difficulty";
 import { addDays } from "./calendar";
-import { boardStanding, userBoardRisk, userManager } from "./managers";
+import { boardStanding, boardRisk, userManager } from "./managers";
 import { newGame } from "./season";
 import { syntheticSnapshot } from "./testing/synthetic";
 import { sellerTerms, type MarketContext } from "./transfers/policy";
@@ -49,7 +49,7 @@ describe("difficulty", () => {
       const id = w.meta.userClubId;
       const games = w.fixtures.filter((f) => f.competitionId === w.clubs[id].leagueId && (f.homeId === id || f.awayId === id)).sort((a, b) => a.date.localeCompare(b.date));
       for (const f of games.slice(0, 10)) f.result = f.homeId === id ? { homeGoals: 0, awayGoals: 3 } : { homeGoals: 3, awayGoals: 0 };
-      return userBoardRisk(w, w.clubs[id], m, w.meta.date).hazard;
+      return boardRisk(w, w.clubs[id], m, w.meta.date).hazard;
     };
     expect(risk("normal")).toBeGreaterThan(0);
     expect(risk("easy")).toBeLessThan(risk("normal"));

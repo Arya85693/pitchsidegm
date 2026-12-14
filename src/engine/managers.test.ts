@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  BOARD_TUNING, MANAGER_TUNING, appoint, boardDay, boardStanding, setManagerData, startingJobs, boardConfidence, boardSummer, contractLeft, contractsSummer, jobOffers, managerWage, poachFee, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
+  BOARD_TUNING, MANAGER_TUNING, appoint, boardDay, boardStanding, setManagerData, startingJobs, boardConfidence, boardSummer, contractLeft, contractsSummer, jobOffers, managerWage, poachFee, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, boardRisk, vacancyFill, styleFromTactics, systemFit,
 } from "./managers";
 import { newGame, playUntil } from "./season";
 import { userAbility } from "./careers";
-import { addDays, weekday } from "./calendar";
+import { addDays, daysBetween, weekday } from "./calendar";
+import { createRng } from "./rng";
 import { fakeSimulator, syntheticSnapshot } from "./testing/synthetic";
 
 function setup(seed = 3) {
@@ -57,14 +58,33 @@ describe("managers", () => {
     expect(good).toBeLessThanOrEqual(MANAGER_TUNING.maxBoost);
   });
 
-  it("puts the risk of the sack on clubs far below target", () => {
-    const w = setup();
-    const club = Object.values(w.clubs).find((c) => c.id !== "c11")!;
-    club.board = { expected: 2, patience: 1 };
-    managerOf(w, club.id)!.since = "2025-07-01";
-    const fine = sackRisk(w, club, 2, 8, 9, "2026-11-02");
-    const awful = sackRisk(w, club, 8, 8, 1, "2026-11-02");
-    expect(awful).toBeGreaterThan(fine * 8);
+  it("judges the game's own managers the way it judges the user: a bad run, not a bad place", () => {
+    const run = (r: string) => {
+      const w = setup();
+      const club = Object.values(w.clubs).find((c) => c.id !== "c11")!;
+      club.board = { expected: 2, patience: 1 };
+      managerOf(w, club.id)!.since = "2025-07-01";
+      const games = w.fixtures.filter((f) => f.competitionId === club.leagueId && (f.homeId === club.id || f.awayId === club.id)).sort((a, b) => a.date.localeCompare(b.date));
+      [...r].forEach((x, i) => {
+        const [us, them] = x === "W" ? [3, 0] : [0, 3];
+        games[i].result = games[i].homeId === club.id ? { homeGoals: us, awayGoals: them } : { homeGoals: them, awayGoals: us };
+      });
+      return boardRisk(w, club, managerOf(w, club.id)!, addDays(games[r.length - 1].date, 1)).hazard;
+    };
+    expect(run("WWWWWWWW")).toBe(0);
+    expect(run("LLLLLLLL")).toBeGreaterThan(0.02);
+    // A short dip isn't a bad run yet (Normal's five games).
+    expect(run("WWWWWLLL")).toBe(0);
+  });
+
+  it("fills most vacancies within days, as real clubs do", () => {
+    const days = (summer: boolean) => Array.from({ length: 400 }, (_, i) => daysBetween("2026-10-05", vacancyFill(createRng(i + 1), "2026-10-05", summer))).sort((a, b) => a - b);
+    const inSeason = days(false);
+    const summer = days(true);
+    expect(inSeason[200]).toBeLessThanOrEqual(2);
+    expect(inSeason.filter((d) => d <= 7).length / 400).toBeGreaterThan(0.7);
+    expect(summer[200]).toBeGreaterThan(inSeason[200]);
+    expect(Math.max(...summer)).toBeLessThanOrEqual(60);
   });
 
   it("sacks, puts a caretaker in, then appoints and records it", () => {

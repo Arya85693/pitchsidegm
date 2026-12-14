@@ -27,7 +27,7 @@ import type { GameWorld, MatchSummary, SeasonRecord, UserLineup } from "./world"
 import { ageOn } from "./ratings";
 import { initAcademies } from "./academy";
 import { eligible, recordStartingSquads, settleStartingPassports, updateRegistrations, userListNotices } from "./registration";
-import { developWorld, ratingScale } from "./development";
+import { developWorld, ratingScale, retirementAnnouncements } from "./development";
 import { rankPrestige, updateLegacies } from "./legacy";
 import { playingTimeMorale } from "./morale";
 import { closeSeasonFinances, financeDay, initFinances } from "./finance";
@@ -369,6 +369,7 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   intlDay(world, date);
   trainingInjuries(world, date);
   trainingDay(world, date);
+  retirementAnnouncements(world, date);
   financeDay(world, date, todays);
   const market = marketDay(world, date);
   rumourDay(world, date);

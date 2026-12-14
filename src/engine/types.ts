@@ -236,6 +236,9 @@ export interface Player {
   /** Season the player left the game in (retired or moved abroad). They stay in the world for their records. */
   retired?: string;
   leftFor?: "retirement" | "abroad";
+  /** Decided in the spring (development.ts retirementAnnouncements): whether he retires when the
+   *  season ends. When he does, it has been announced. */
+  retirePlan?: { season: string; retire: boolean };
   /** Where the real numbers came from (for players taken from real data). */
   source?: { fotmobId: number; realRating: number | null; realMinutes: number | null };
 }

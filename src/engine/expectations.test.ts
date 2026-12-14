@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
 import { boardTargets, expectedPpg } from "./expectations";
-import { boardStanding, userLeeway, userManager } from "./managers";
+import { boardStanding, boardLeeway, userManager } from "./managers";
 import { newGame } from "./season";
 import { syntheticSnapshot } from "./testing/synthetic";
 
@@ -44,16 +44,16 @@ describe("the user's leeway", () => {
     const m = userManager(w)!;
     const club = w.clubs.c11;
     m.reputation = club.reputation;
-    const first = userLeeway(w, club, m, w.meta.date);
+    const first = boardLeeway(w, club, m, w.meta.date);
     expect(first.weekly).toBeLessThan(1);
     expect(first.reasons.some((r) => /first season/.test(r))).toBe(true);
     m.since = addDays(w.meta.date, -300);
-    expect(userLeeway(w, club, m, w.meta.date).weekly).toBeCloseTo(1, 5);
+    expect(boardLeeway(w, club, m, w.meta.date).weekly).toBeCloseTo(1, 5);
     m.since = addDays(w.meta.date, -1000);
-    expect(userLeeway(w, club, m, w.meta.date).weekly).toBeLessThan(1); // established
+    expect(boardLeeway(w, club, m, w.meta.date).weekly).toBeLessThan(1); // established
     m.since = w.meta.date;
     w.meta.difficulty = "hard";
-    expect(userLeeway(w, club, m, w.meta.date).weekly).toBeCloseTo(1, 5);
+    expect(boardLeeway(w, club, m, w.meta.date).weekly).toBeCloseTo(1, 5);
   });
 
   it("wears thin with missed targets, grows with targets beaten, and a season on target wipes the slate", () => {
@@ -65,13 +65,13 @@ describe("the user's leeway", () => {
     const year = Number(w.meta.season.slice(0, 4));
     const season = (back: number) => `${year - back}/${year - back + 1}`;
     m.seasons = [{ season: season(1), clubId: club.id, pos: 6, expected: 4, n: 20 }];
-    const oneMiss = userLeeway(w, club, m, w.meta.date);
+    const oneMiss = boardLeeway(w, club, m, w.meta.date);
     m.seasons = [{ season: season(2), clubId: club.id, pos: 6, expected: 4, n: 20 }, { season: season(1), clubId: club.id, pos: 6, expected: 4, n: 20 }];
-    const twoMisses = userLeeway(w, club, m, w.meta.date);
+    const twoMisses = boardLeeway(w, club, m, w.meta.date);
     m.seasons = [{ season: season(1), clubId: club.id, pos: 2, expected: 5, n: 20 }];
-    const beaten = userLeeway(w, club, m, w.meta.date);
+    const beaten = boardLeeway(w, club, m, w.meta.date);
     m.seasons = [{ season: season(2), clubId: club.id, pos: 12, expected: 4, n: 20 }, { season: season(1), clubId: club.id, pos: 4, expected: 4, n: 20 }];
-    const clean = userLeeway(w, club, m, w.meta.date);
+    const clean = boardLeeway(w, club, m, w.meta.date);
     expect(oneMiss.weekly).toBeGreaterThan(1);
     expect(twoMisses.weekly).toBeGreaterThan(oneMiss.weekly);
     expect(twoMisses.weekly).toBeLessThanOrEqual(1.5);
@@ -81,7 +81,7 @@ describe("the user's leeway", () => {
     // Hard counts past success for less.
     w.meta.difficulty = "hard";
     m.seasons = [{ season: season(1), clubId: club.id, pos: 2, expected: 5, n: 20 }];
-    expect(userLeeway(w, club, m, w.meta.date).weekly).toBeGreaterThan(beaten.weekly);
+    expect(boardLeeway(w, club, m, w.meta.date).weekly).toBeGreaterThan(beaten.weekly);
   });
 
   it("counts a trophy, a big name and progress on last season", () => {
@@ -92,12 +92,12 @@ describe("the user's leeway", () => {
     m.reputation = club.reputation;
     const year = Number(w.meta.season.slice(0, 4));
     m.seasons = [{ season: `${year - 1}/${year}`, clubId: club.id, pos: 5, expected: 3, n: 8 }];
-    const base = userLeeway(w, club, m, w.meta.date, { pos: 3, n: 8 });
+    const base = boardLeeway(w, club, m, w.meta.date, { pos: 3, n: 8 });
     expect(base.summer).toBeLessThan(base.weekly); // higher than last season
     w.history.push({ season: `${year - 1}/${year}`, tables: {}, champions: {}, topScorers: {}, userFinish: 5, cups: { "cup-x": club.id } });
-    expect(userLeeway(w, club, m, w.meta.date).weekly).toBeLessThan(base.weekly);
+    expect(boardLeeway(w, club, m, w.meta.date).weekly).toBeLessThan(base.weekly);
     m.reputation = club.reputation + 30;
-    expect(userLeeway(w, club, m, w.meta.date).reasons.some((r) => /bigger than the club/.test(r))).toBe(true);
+    expect(boardLeeway(w, club, m, w.meta.date).reasons.some((r) => /bigger than the club/.test(r))).toBe(true);
   });
 
   it("shows in where the user stands", () => {

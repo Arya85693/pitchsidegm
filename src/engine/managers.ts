@@ -19,7 +19,7 @@
  * user's own tactics.
  */
 import { addDays, daysBetween, formatDay, seasonStartYear, weekday } from "./calendar";
-import { difficultyOf } from "./difficulty";
+import { DIFFICULTY, difficultyOf } from "./difficulty";
 import { EXPECT_TUNING, boardTargets, expectedPpg, lowestTarget, squadStrength } from "./expectations";
 import { postInbox } from "./inbox";
 import { payCompensation } from "./finance";
@@ -30,6 +30,7 @@ import { createRng, hashSeed, int, next, normal, pick, type Rng } from "./rng";
 import type { Club, Fixture, Formation, Player, Tactics } from "./types";
 import type { GameWorld } from "./world";
 import { playedLeagues } from "./world";
+import { rivalryTier } from "./transfers/rivals";
 
 export interface ManagerStyle {
   formation: Formation;
@@ -87,7 +88,7 @@ export interface Manager {
   user?: boolean;
   /** His contract with his club: the last day and the wage (euros a year). */
   contract?: ManagerContract;
-  /** The user's league finishes against his boards' targets, latest last (careers.ts). */
+  /** League finishes against his boards' targets, latest last (the board's credit; the user's track record in careers.ts). */
   seasons?: { season: string; clubId: string; pos: number; expected: number; n: number }[];
 }
 
@@ -139,6 +140,8 @@ export interface ManagerData {
   patience?: Record<string, number>;
   /** League id → in-season sackings per club per season (real, since 2010). */
   leagueRate?: Record<string, number>;
+  /** League id → summer sackings per club per season (real, since 2010). */
+  summerRate?: Record<string, number>;
 }
 
 export const MANAGER_TUNING = {
@@ -164,29 +167,21 @@ export const MANAGER_TUNING = {
   freePool: 25,
   /** Real free agents considered: out of work for at most this many years. */
   freeYears: 4,
-  /** Weekly review: in-season sackings per club per season when nothing is known about the league. */
-  defaultRate: 0.33,
   /** No review before this many league games. */
   minPlayed: 5,
-  /** How much a gap between position and expectation (as a share of the league) multiplies the risk. */
-  gapWeight: 3.5,
-  /** Extra risk in the relegation places, and per point under 7 from the last five games. */
-  dropZone: 0.9,
-  formWeight: 0.1,
-  /** A new manager's grace: the risk is this share for his first days. */
-  graceDays: 90,
-  grace: 0.2,
-  /** Hazard scale: the weekly risk for an average manager at expectation (fitted, see the docs). */
-  weekly: 0.008,
-  /** Risk after two changes in a season. */
+  /** A board that has already sacked two managers this season: its risk is this share (real
+   *  tables: about 25 clubs a season change twice, only about 4 three times). */
   thirdChange: 0.35,
   /** End of season: sacking chance at expectation, per unit of gap, and when relegated. */
   summerBase: 0.12,
   summerGap: 4,
   relegated: 0.55,
-  /** Days a caretaker is in charge before the new man arrives: in season, in summer. */
-  vacancyDays: [4, 16] as const,
-  summerVacancyDays: [5, 30] as const,
+  /** Days from a manager leaving to his successor's appointment, as twentieths of the real ones
+   *  (2,377 in-season and 1,269 summer changes since 2010-11): in season a third the same day,
+   *  half within a day, 79% within a week, a long caretaker spell 1 in 10; in summer half within
+   *  four days, 1 in 10 over a month. */
+  vacancyDays: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 4, 6, 8, 11, 17, 36, 60],
+  summerVacancyDays: [0, 0, 0, 0, 1, 1, 1, 1, 2, 3, 4, 6, 8, 10, 13, 16, 19, 24, 31, 43, 60],
   /** A club looks at managers whose reputation is at least its own minus this; a manager goes
    *  to a club whose reputation is at least his own minus this (more when out of work long). */
   clubReach: 14,
@@ -227,6 +222,15 @@ export const MANAGER_TUNING = {
 };
 
 let DATA: ManagerData | null = null;
+
+/** When a club that has just lost its manager appoints the next one: a day from the real spread
+ *  of gaps (MANAGER_TUNING.vacancyDays). A gap of 0 is filled the next morning. */
+export function vacancyFill(rng: Rng, date: string, summer: boolean): string {
+  const table = summer ? MANAGER_TUNING.summerVacancyDays : MANAGER_TUNING.vacancyDays;
+  const x = next(rng) * (table.length - 1);
+  const i = Math.floor(x);
+  return addDays(date, Math.round(table[i] + (table[i + 1] - table[i]) * (x - i)));
+}
 
 /** Real managers (public/data/managers.json), loaded by the worker before a save starts. */
 export function setManagerData(data: unknown): void {
@@ -575,8 +579,23 @@ export function setExpectations(world: GameWorld, only?: string): void {
   }
 }
 
-function leagueRate(leagueId: string): number {
-  return DATA?.leagueRate?.[leagueId] ?? MANAGER_TUNING.defaultRate;
+/** How quick a league's boards are in the summer against the average league (real summer
+ *  sackings: Serie B's about twice the average, the Eredivisie's a third), held between. */
+function summerSpeed(leagueId: string): number {
+  const rates = Object.values(DATA?.summerRate ?? {});
+  const mine = DATA?.summerRate?.[leagueId];
+  if (!mine || !rates.length) return 1;
+  const average = rates.reduce((a, b) => a + b, 0) / rates.length;
+  return Math.min(BOARD_TUNING.summerSpeedMax, Math.max(BOARD_TUNING.summerSpeedMin, mine / average));
+}
+
+/** A league's real in-season manager changes per club-season against the average league's
+ *  (Turkey 2.1×, the Premier League 0.6×, the Eredivisie 0.4×), for the computer clubs' boards. */
+function leagueChanges(leagueId: string): number {
+  const rates = Object.values(DATA?.leagueRate ?? {});
+  const mine = DATA?.leagueRate?.[leagueId];
+  if (!mine || !rates.length) return 1;
+  return mine / (rates.reduce((a, b) => a + b, 0) / rates.length);
 }
 
 /** Points from the club's last five league games. */
@@ -592,20 +611,6 @@ export function lastFive(world: GameWorld, clubId: string, leagueId: string): nu
     n++;
   }
   return n < 5 ? 7 : pts;
-}
-
-/**
- * The weekly risk of the sack. 1 at expectation for an average board and manager; up with
- * the gap below target, the relegation places and a poor run; down for a new man.
- */
-/** Average reputation of the managers in charge in a league. */
-function leagueReputation(world: GameWorld, leagueId: string): number {
-  const reps: number[] = [];
-  for (const c of Object.values(world.clubs)) {
-    const m = c.leagueId === leagueId ? managerOf(world, c.id) : null;
-    if (m) reps.push(m.reputation);
-  }
-  return reps.length ? reps.reduce((a, b) => a + b, 0) / reps.length : 60;
 }
 
 /**
@@ -626,25 +631,8 @@ export function leagueGamesSince(world: GameWorld, clubId: string, leagueId: str
   return world.fixtures.filter((f) => f.result && f.competitionId === leagueId && f.date >= since && (f.homeId === clubId || f.awayId === clubId)).length;
 }
 
-export function sackRisk(world: GameWorld, club: Club, pos: number, n: number, form: number, date: string, par?: number): number {
-  const t = MANAGER_TUNING;
-  const m = managerOf(world, club.id);
-  if (!m) return 0;
-  const gap = (pos - (par || club.board?.expected || pos)) / n;
-  const drop = pos > n - 3 ? 1 : 0;
-  const grace = m.since && daysBetween(m.since, date) < t.graceDays ? t.grace : 1;
-  // A big name is protected, but only against the other managers in his league: every Premier
-  // League manager is well known, and they are sacked about as often as anyone.
-  const rep = Math.exp(-(m.reputation - leagueReputation(world, club.leagueId)) / 90);
-  // A board that has already changed manager twice this season mostly sticks with the third
-  // (real tables: about 25 clubs a season change twice, only about 4 three times).
-  const changes = (world.managerMoves ?? []).filter((x) => x.clubId === club.id && x.season === world.meta.season && x.how === "sacked").length;
-  return (changes >= 2 ? t.thirdChange : 1) * t.weekly * (leagueRate(club.leagueId) / t.defaultRate) * (club.board?.patience ?? 1) * grace * rep
-    * Math.exp(t.gapWeight * gap + t.dropZone * drop + t.formWeight * (7 - form));
-}
-
 /**
- * How the user's board reads his results. Fitted to 1,802 real in-season sackings in the game's
+ * How every board reads its manager's results. Fitted to 1,802 real in-season sackings in the game's
  * 14 leagues since 2010-11 (docs/How the World Works.md, Managers): boards act on a run of games
  * below what the squad should take, not on a bad week. The typical sacking comes about 8 league
  * games (two months) into such a run, some 5 points short; a run under 3 points short almost
@@ -683,6 +671,28 @@ export const BOARD_TUNING = {
    *  difference, nor did a European exit. The game's cups only have the top two divisions, so the
    *  lower side is never smaller than a second-division club: one point, not a full defeat. */
   cupUpset: 1,
+  /** The computer clubs' boards: the chance per game times this. The real rates already include
+   *  managers in a first season, arriving mid-season, long in the job and so on, and clubs on
+   *  course for their target; the game gives each of those its own credit on top, which on its
+   *  own left computer clubs sacking 0.15 managers a club-season in a two-season simulation of
+   *  all 14 leagues against the real 0.35. This brings them back to the real rate. Their league's
+   *  speed is its real rate of in-season manager changes against the average league (leagueChanges):
+   *  every departure in the game is a sacking, while in Turkey many managers resign or leave by
+   *  consent, so the leagueSpeed of sackings alone would make it too calm. (The user's
+   *  board keeps its credit, the warnings and the difficulty: Normal is the forgiving side of real.) */
+  aiScale: 2.5,
+  /** A league defeat by the club's rivals, on top of the defeat itself: points off the run, by the
+   *  rivalry's tier (transfers/rivals.ts). Real data (643 derby defeats since 2010-11): sacked within
+   *  two weeks 4.7% of the time against 3.4% from the league run alone; 5.8% after the fiercest. */
+  derbyLoss: { 1: 1.5, 2: 0.5, 3: 0.5 } as Record<1 | 2 | 3, number>,
+  /** The dressing room: first-team players (the best 16) unsettled or asking to leave. From this
+   *  many the board hears of unrest, and from `splitFrom` of a split squad: the chance in a bad
+   *  run times these. Set by design (no real record of dressing rooms to fit it to); results
+   *  alone rarely unsettle a player, so it is mostly how he is managed. */
+  unrestFrom: 2,
+  unrest: 1.15,
+  splitFrom: 3,
+  split: 1.3,
   /** Taking over mid-season: the risk is this share for his first league games in charge. */
   rebuildGames: 10,
   rebuild: 0.5,
@@ -705,8 +715,18 @@ export const BOARD_TUNING = {
   /** The club's own record of patience (from its real sackings), held between. */
   patienceMin: 0.7,
   patienceMax: 1.5,
+  /** How quick each league's boards are against the average, in this measure: real in-season
+   *  sackings over what these rules give on the same club-seasons since 2010-11 (Turkish and
+   *  Italian boards a third quicker, Dutch ones half as quick). Other leagues 1. */
+  leagueSpeed: {
+    eng1: 0.85, eng2: 0.87, esp1: 0.94, esp2: 1.14, ger1: 1.14, ger2: 1.12, ita1: 1.25, ita2: 1.24,
+    fra1: 0.72, fra2: 0.8, ned1: 0.53, por1: 0.83, tur1: 1.36, bel1: 1.23,
+  } as Record<string, number>,
   /** End of season: a higher finish than last season. */
   improved: 0.6,
+  /** End of season: the league's summer speed (summerSpeed), held between. */
+  summerSpeedMin: 0.5,
+  summerSpeedMax: 1.8,
   /** End of season: below this chance (before difficulty) the board doesn't act. */
   summerFloor: 0.1,
 };
@@ -732,17 +752,22 @@ export function leagueGamesBetween(world: GameWorld, clubId: string, leagueId: s
   return world.fixtures.filter((f) => f.result && f.competitionId === leagueId && f.date >= from && f.date < to && (f.homeId === clubId || f.awayId === clubId)).length;
 }
 
+/** The board's settings for this manager: the save's difficulty for the user, Normal for everyone else. */
+function boardLevel(world: GameWorld, m: Manager) {
+  return m.user ? difficultyOf(world).board : DIFFICULTY.normal.board;
+}
+
 /**
- * What buys the user time with his board, or uses it up.
+ * What buys a manager time with his board, or uses it up (the reasons speak to the user).
  * - The situation: taking over mid-season (the first games judge the rebuild), and a first
  *   season in charge (not on Hard). A manager who was already there gets neither.
  * - Credit: last season against its target (a season on target wipes the slate), trophies, over
  *   two years in the job, his name against the club's. Hard counts good credit for less.
  * `finish`: where he finished or stands now, for progress on last season.
  */
-export function userLeeway(world: GameWorld, club: Club, m: Manager, date: string, finish?: { pos: number; n: number }): Leeway {
+export function boardLeeway(world: GameWorld, club: Club, m: Manager, date: string, finish?: { pos: number; n: number }): Leeway {
   const t = BOARD_TUNING;
-  const level = difficultyOf(world).board;
+  const level = boardLevel(world, m);
   const reasons: string[] = [];
 
   let grace = 1;
@@ -839,6 +864,8 @@ export interface Slump {
   par: number;
   /** Lower-division sides that knocked the club out of the national cup during the current run. */
   upsets: string[];
+  /** Rivals who beat the club in the league during the current run. */
+  derbies: string[];
 }
 
 /** National cup ties this season the club lost to a side from a lower division: when, and to whom. */
@@ -861,10 +888,10 @@ export function cupUpsets(world: GameWorld, club: Club, from: string): { date: s
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function userSlump(world: GameWorld, club: Club, since: string, ranks?: Map<string, number>): Slump {
+export function clubSlump(world: GameWorld, club: Club, since: string, ranks?: Map<string, number>): Slump {
   const t = BOARD_TUNING;
   const league = world.leagues.find((l) => l.id === club.leagueId);
-  const empty = { games: 0, length: 0, depth: 0, points: 0, par: 0, upsets: [] };
+  const empty = { games: 0, length: 0, depth: 0, points: 0, par: 0, upsets: [], derbies: [] };
   if (!league) return empty;
   const n = league.clubIds.length;
   const rank = ranks ?? squadRanks(world, league);
@@ -875,6 +902,7 @@ export function userSlump(world: GameWorld, club: Club, since: string, ranks?: M
   // Cup upsets count against the run on the day they happen, between league games.
   const upsets = cupUpsets(world, club, from);
   const inRun: { games: number; byId: string }[] = [];
+  const derbies: { games: number; byId: string }[] = [];
   let u = 0;
   const upsetsBefore = (date: string) => {
     for (; u < upsets.length && upsets[u].date < date; u++) {
@@ -897,12 +925,20 @@ export function userSlump(world: GameWorld, club: Club, since: string, ranks?: M
     points += pts;
     par += e;
     run += pts - today;
+    // The fans don't forget a defeat by the rivals.
+    const oppId = home ? f.awayId : f.homeId;
+    const rivals = pts === 0 ? rivalryTier(club.id, oppId) : null;
+    if (rivals) {
+      run -= t.derbyLoss[rivals];
+      derbies.push({ games, byId: oppId });
+    }
     if (run >= best) { best = run; bestAt = games; }
   }
   upsetsBefore(world.meta.date + "~");
   // The run starts after the league game at its best: an upset since then is part of it.
   const names = inRun.filter((x) => x.games >= bestAt).map((x) => world.clubs[x.byId]?.name ?? "a lower-division side");
-  return { games, length: games - bestAt, depth: best - run, points, par, upsets: names };
+  const lostTo = derbies.filter((x) => x.games > bestAt).map((x) => world.clubs[x.byId]?.name ?? "the rivals");
+  return { games, length: games - bestAt, depth: best - run, points, par, upsets: names, derbies: lostTo };
 }
 
 /** Is the club still on course for its target: its points, plus what its squad usually takes
@@ -928,28 +964,67 @@ export interface BoardRisk {
   leeway: Leeway;
   /** He has played enough league games this season for the board to judge him. */
   judged: boolean;
+  room?: DressingRoom;
 }
 
 /**
- * The user's chance of the sack per league game: nothing until a bad run has lasted the
- * difficulty's minimum and is 3 points or more short of par, then more the deeper it goes;
- * times the club's patience, his leeway and the difficulty; less (or nothing) while the club
- * is still on course for its target.
+ * A manager's chance of the sack per league game, the user's and every other club's alike:
+ * nothing until a bad run has lasted the difficulty's minimum (Normal for the game's own
+ * managers) and is 3 points or more short of par, then more the deeper it goes; times the
+ * league's and the club's patience, his leeway and the difficulty; nothing while the club is
+ * still on course for its target.
+ * `ranks`: the league's squad ranks, when the caller has them. `quick`: skip the rest when there
+ * is no bad run (the weekly review of every club); the leeway then has no reasons.
  */
-export function userBoardRisk(world: GameWorld, club: Club, m: Manager, date: string, finish?: { pos: number; n: number }): BoardRisk {
+export function boardRisk(
+  world: GameWorld, club: Club, m: Manager, date: string, finish?: { pos: number; n: number },
+  opts: { ranks?: Map<string, number>; quick?: boolean } = {},
+): BoardRisk {
   const t = BOARD_TUNING;
-  const level = difficultyOf(world).board;
+  const level = boardLevel(world, m);
   const league = world.leagues.find((l) => l.id === club.leagueId);
-  const ranks = league ? squadRanks(world, league) : new Map<string, number>();
-  const slump = userSlump(world, club, m.since ?? seasonFrom(world), ranks);
-  const course = onCourse(world, club, ranks);
-  const leeway = userLeeway(world, club, m, date, finish);
+  const ranks = opts.ranks ?? (league ? squadRanks(world, league) : new Map<string, number>());
+  const slump = clubSlump(world, club, m.since ?? seasonFrom(world), ranks);
   const judged = slump.games >= MANAGER_TUNING.minPlayed;
   let hazard = slump.length >= level.minSlump && slump.depth >= t.mild ? Math.min(t.max, t.base + (slump.depth - t.mild) * t.perPoint) : 0;
+  if (opts.quick && (!judged || hazard === 0)) return { hazard: 0, slump, onCourse: true, leeway: { weekly: 1, summer: 1, reasons: [] }, judged };
+  const course = onCourse(world, club, ranks);
+  const leeway = boardLeeway(world, club, m, date, finish);
   if (slump.length > t.longRun) hazard *= t.longRunFactor;
   const patience = Math.min(t.patienceMax, Math.max(t.patienceMin, club.board?.patience ?? 1));
-  hazard *= level.hazard * patience * leeway.weekly * (course ? level.onCourse : 1);
-  return { hazard: judged ? Math.min(t.cap, hazard) : 0, slump, onCourse: course, leeway, judged };
+  const speed = m.user ? t.leagueSpeed[club.leagueId] ?? 1 : leagueChanges(club.leagueId);
+  const room = dressingRoom(world, club);
+  hazard *= level.hazard * speed * patience * leeway.weekly * room.factor * (course ? level.onCourse : 1) * (m.user ? 1 : t.aiScale);
+  return { hazard: judged ? Math.min(t.cap, hazard) : 0, slump, onCourse: course, leeway, judged, room };
+}
+
+export interface DressingRoom {
+  /** First-team players unsettled or asking to leave. */
+  unhappy: string[];
+  /** The chance of the sack in a bad run, times this. */
+  factor: number;
+  label: "settled" | "unrest" | "split";
+}
+
+/** How the board reads the dressing room: first-team players (the best 16 fit or not) who are
+ *  unsettled or have asked to leave. */
+export function dressingRoom(world: GameWorld, club: Club): DressingRoom {
+  const t = BOARD_TUNING;
+  const squad = Object.values(world.players).filter((p) => p.clubId === club.id && !p.retired && !p.loanFrom)
+    .sort((a, b) => overall(b) - overall(a)).slice(0, 16);
+  const unhappy = squad.filter((p) => p.transferStatus === "unsettled" || p.transferStatus === "requested").map((p) => p.name);
+  const label = unhappy.length >= t.splitFrom ? "split" : unhappy.length >= t.unrestFrom ? "unrest" : "settled";
+  return { unhappy, factor: label === "split" ? t.split : label === "unrest" ? t.unrest : 1, label };
+}
+
+/** Managers a club has sacked this season. */
+function sackedThisSeason(world: GameWorld, clubId: string): number {
+  return (world.managerMoves ?? []).filter((x) => x.clubId === clubId && x.season === world.meta.season && x.how === "sacked").length;
+}
+
+/** Each league's squad ranks, for reviewing every club at once. */
+export function leagueRanks(world: GameWorld, league: { clubIds: string[] }): Map<string, number> {
+  return squadRanks(world, league);
 }
 
 /** The year the season a date falls in started (seasons turn over on 1 July). */
@@ -973,19 +1048,23 @@ export function boardDay(world: GameWorld, date: string): void {
   for (const league of playedLeagues(world)) {
     const table = tableFor(world, league.id);
     const n = table.length;
+    let ranks: Map<string, number> | null = null;
     table.forEach((row, i) => {
       const club = world.clubs[row.clubId];
       if (!club || !club.managerId || row.played < MANAGER_TUNING.minPlayed) return;
       if (row.played >= (n - 1) * 2) return;
       if (club.id === user && (!userSackable(world) || !warned)) return;
-      // The user is judged on his own games: from the fifth after he took over.
-      const you = club.id === user ? userManager(world)! : null;
-      if (you?.since && leagueGamesSince(world, club.id, league.id, you.since) < MANAGER_TUNING.minPlayed) return;
-      // The user: his chance per league game in a bad run, for each league game this week.
-      const mine = you ? userBoardRisk(world, club, you, date) : null;
-      const risk = mine
-        ? 1 - Math.pow(1 - mine.hazard, leagueGamesBetween(world, club.id, league.id, addDays(date, -7), date))
-        : sackRisk(world, club, i + 1, n, lastFive(world, club.id, league.id), date, boardPar(club, row.played, n));
+      const m = managerOf(world, club.id);
+      if (!m) return;
+      // Every board the same way: the chance per league game in a bad run, for each league game
+      // this week (each manager judged from his fifth league game in charge).
+      const games = leagueGamesBetween(world, club.id, league.id, addDays(date, -7), date);
+      if (!games) return;
+      ranks ??= squadRanks(world, league);
+      const br = boardRisk(world, club, m, date, undefined, { ranks, quick: club.id !== user });
+      // A board that has already changed manager twice this season mostly sticks with the third.
+      const third = club.id !== user && sackedThisSeason(world, club.id) >= 2 ? MANAGER_TUNING.thirdChange : 1;
+      const risk = 1 - Math.pow(1 - br.hazard * third, games);
       if (next(createRng(hashSeed(world.meta.seed, "sack", club.id, date))) >= risk) return;
       if (club.id === user) sackUser(world, date, i + 1, false);
       else sack(world, club, date, i + 1, false);
@@ -1011,14 +1090,15 @@ export function boardSummer(world: GameWorld, finalTables: Record<string, { club
       const gap = (i + 1 - (club.board?.expected || i + 1)) / n;
       let p = relegated.has(club.id) ? t.relegated : t.summerBase * Math.exp(t.summerGap * gap);
       if (m.since && daysBetween(m.since, date) < 120) p *= 0.3;
-      p *= club.board?.patience ?? 1;
+      p *= (club.board?.patience ?? 1) * summerSpeed(league.id);
+      if (!mine) p *= boardLeeway(world, club, m, date, { pos: i + 1, n }).summer;
       if (mine) {
         // On or above the target, the user's job is safe.
         if (i + 1 <= (club.board?.expected || n)) {
           keptOn(world, i + 1, n);
           return;
         }
-        p *= userLeeway(world, club, m, date, { pos: i + 1, n }).summer;
+        p *= boardLeeway(world, club, m, date, { pos: i + 1, n }).summer;
         // The user was told how the board saw his season (watchBoard): a small chance is no
         // chance, at any difficulty; above it, the difficulty counts.
         if (p < BOARD_TUNING.summerFloor) {
@@ -1051,8 +1131,7 @@ export function sack(world: GameWorld, club: Club, date: string, position: numbe
   club.managerId = null;
   club.managerName = null;
   const rng = createRng(hashSeed(world.meta.seed, "vacancy", club.id, date));
-  const [a, b] = summer ? MANAGER_TUNING.summerVacancyDays : MANAGER_TUNING.vacancyDays;
-  club.vacancy = { since: date, fillOn: addDays(date, int(rng, a, b)) };
+  club.vacancy = { since: date, fillOn: vacancyFill(rng, date, summer) };
   logMove(world, { date, season: world.meta.season, clubId: club.id, outId: m.id, inId: null, how: "sacked", position });
   const league = world.leagues.find((l) => l.id === club.leagueId);
   const spell = m.career[m.career.length - 1];
@@ -1185,7 +1264,7 @@ export function appoint(world: GameWorld, club: Club, date: string): Manager {
     closeSpell(m, from.id, date, "poached");
     from.managerId = null;
     from.managerName = null;
-    from.vacancy = { since: date, fillOn: addDays(date, int(rng, ...t.vacancyDays)) };
+    from.vacancy = { since: date, fillOn: vacancyFill(rng, date, summer) };
     logMove(world, { date, season: world.meta.season, clubId: from.id, outId: m.id, inId: null, how: "poached" });
   }
   m.clubId = club.id;
@@ -1256,7 +1335,7 @@ export function managersSummer(world: GameWorld, finalTables: Record<string, { c
     if (club) {
       const at = posOf.get(club.id);
       const gap = at && club.board?.expected ? (club.board.expected - at.pos) / at.n : 0;
-      if (m.user && at && club.board?.expected) {
+      if (at && club.board?.expected) {
         (m.seasons ??= []).push({ season: world.meta.season, clubId: club.id, pos: at.pos, expected: club.board.expected, n: at.n });
         if (m.seasons.length > 6) m.seasons.shift();
       }
@@ -1276,7 +1355,7 @@ export function managersSummer(world: GameWorld, finalTables: Record<string, { c
         closeSpell(m, club.id, date, "retired");
         club.managerId = null;
         club.managerName = null;
-        club.vacancy = { since: date, fillOn: addDays(date, int(rng, ...t.summerVacancyDays)) };
+        club.vacancy = { since: date, fillOn: vacancyFill(rng, date, true) };
         logMove(world, { date, season: world.meta.season, clubId: club.id, outId: m.id, inId: null, how: "retired" });
       }
       m.retired = world.meta.season;
@@ -1314,7 +1393,7 @@ export function contractsSummer(world: GameWorld, finalTables: Record<string, { 
     const mine = !!m.user && club.id === world.meta.userClubId;
     const news = (headline: string, body: string) => postNews(world, { date, category: mine ? "board" : "club", headline, body, clubIds: [club.id], playerIds: [], importance: mine ? 3 : newsWeight(world, club) });
     if (m.contract!.until <= addDays(date, 60)) {
-      const line = mine && at ? t.renewBelow / Math.max(0.4, userLeeway(world, club, m, date, at).summer * difficultyOf(world).board.summer) : t.renewBelow;
+      const line = mine && at ? t.renewBelow / Math.max(0.4, boardLeeway(world, club, m, date, at).summer * difficultyOf(world).board.summer) : t.renewBelow;
       if ((mine && !world.meta.sackable) || gap >= -line) {
         extendContract(m, club, 2);
         if (mine) news(`${club.shortName} renew your contract`, `The board has given you a new contract until June ${m.contract!.until.slice(0, 4)}, worth ${eur(m.contract!.wage)} a year.`);
@@ -1328,7 +1407,7 @@ export function contractsSummer(world: GameWorld, finalTables: Record<string, { 
         delete m.contract;
         club.managerId = null;
         club.managerName = null;
-        club.vacancy = { since: date, fillOn: addDays(date, int(rng, ...t.summerVacancyDays)) };
+        club.vacancy = { since: date, fillOn: vacancyFill(rng, date, true) };
         logMove(world, { date, season: world.meta.season, clubId: club.id, outId: m.id, inId: null, how: "contract", position: at?.pos });
         news(`${m.name} leaves ${club.shortName}`, `${club.name} won't renew ${m.name}'s contract after finishing ${ordinal(at?.pos ?? 0)}, below the board's target. He leaves when it runs out this summer.`);
       }
@@ -1462,7 +1541,7 @@ export function boardStanding(world: GameWorld): BoardStanding | null {
     const them = f.homeId === club.id ? f.result.awayGoals : f.result.homeGoals;
     form.push(us > them ? "W" : us === them ? "D" : "L");
   }
-  const br = userBoardRisk(world, club, m, world.meta.date, position ? { pos: position, n } : undefined);
+  const br = boardRisk(world, club, m, world.meta.date, position ? { pos: position, n } : undefined);
   const { judged, slump, leeway } = br;
   const par = boardPar(club, played, n);
   const setting = difficultyOf(world);
@@ -1475,7 +1554,7 @@ export function boardStanding(world: GameWorld): BoardStanding | null {
   const gap = (at - (expected || at)) / n;
   let summer = at > n - 3 && league?.relegation.length ? t.relegated : t.summerBase * Math.exp(t.summerGap * gap);
   if (m.since && daysBetween(m.since, world.meta.date) < 120) summer *= 0.3;
-  summer *= (club.board.patience ?? 1) * leeway.summer;
+  summer *= (club.board.patience ?? 1) * summerSpeed(club.leagueId) * leeway.summer;
   summer = off || (judged && position && expected && position <= expected) ? 0
     : summer < BOARD_TUNING.summerFloor ? summer : Math.min(0.9, summer * setting.board.summer);
 
@@ -1498,10 +1577,18 @@ export function boardStanding(world: GameWorld): BoardStanding | null {
     const badRun = slump.depth >= BOARD_TUNING.mild && slump.length >= 2;
     if (badRun) reasons.push(`A bad run: ${slump.length} league games, ${short} point${short === 1 ? "" : "s"} short of what this squad should take from them.${slump.length < setting.board.minSlump ? " The board won't act on it yet." : ""}`);
     if (slump.upsets.length) reasons.push(`Knocked out of the cup by ${slump.upsets.join(" and ")}, from a lower division: the board counts it as a bad result.`);
+    if (slump.derbies.length) reasons.push(`Beaten by ${[...new Set(slump.derbies)].join(" and ")}: a derby defeat costs more than the points with the fans, and the board feels it.`);
     if (badRun && br.onCourse) reasons.push("Still on course for the target: the board won't act on a bad run while the season adds up.");
     else if (!badRun && slump.points - slump.par >= 2) reasons.push(`Results are ahead of what this squad should take: ${slump.points} points against about ${Math.round(slump.par)}.`);
   }
   reasons.push(...leeway.reasons);
+  const room = br.room ?? dressingRoom(world, club);
+  if (room.label !== "settled") {
+    const who = room.unhappy.length <= 3 ? room.unhappy.join(", ") : `${room.unhappy.slice(0, 3).join(", ")} and ${room.unhappy.length - 3} more`;
+    reasons.push(room.label === "split"
+      ? `The dressing room is split: ${who} are unsettled or want to leave. A bad run will cost you sooner.`
+      : `Unrest in the dressing room: ${who} are unsettled or want to leave. The board has noticed.`);
+  }
   if (setting.label !== "Normal") reasons.push(`${setting.label} difficulty: the board is ${setting.board.hazard < 1 ? "more" : "less"} patient with you.`);
   if ((club.board.patience ?? 1) > 1.2) reasons.push("This board is quicker than most to change manager.");
   else if ((club.board.patience ?? 1) < 0.8) reasons.push("This board is more patient than most.");

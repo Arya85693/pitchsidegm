@@ -458,6 +458,7 @@ export function renewContract(world: GameWorld, playerId: string, wage: number, 
   if (!p || p.clubId !== club.id) return { ok: false, reason: "Not your player." };
   const demand = wageDemand(p, club, world.meta.date, club);
   if (p.transferStatus === "requested") return { ok: false, reason: `${p.name} has asked to leave and won't sign.` };
+  if (p.retirePlan?.retire && p.retirePlan.season === world.meta.season) return { ok: false, reason: `${p.name} retires at the end of the season.` };
   if (p.loanFrom) return { ok: false, reason: `${p.name} is on loan: his contract is with ${world.clubs[p.loanFrom].shortName}.` };
   const bill = weeklyWageBill(world, club.id);
   if (bill - p.contract.wage + wage > club.finances.wageBudget * 1.02) return { ok: false, reason: "That would take the wage bill over budget." };

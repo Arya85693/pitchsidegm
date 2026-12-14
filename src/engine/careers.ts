@@ -20,11 +20,11 @@ import { addDays, daysBetween } from "./calendar";
 import { payCompensation } from "./finance";
 import { postInbox } from "./inbox";
 import {
-  MANAGER_TUNING, candidateBase, closeSpell, lastFive, logMove, managerOf, moveUserTo, poachFee, sackRisk, suits, userManager,
+  MANAGER_TUNING, boardRisk, candidateBase, closeSpell, logMove, managerOf, moveUserTo, poachFee, suits, userManager, vacancyFill,
   type Manager,
 } from "./managers";
 import { tableFor } from "./news";
-import { createRng, hashSeed, int, next } from "./rng";
+import { createRng, hashSeed, next } from "./rng";
 import type { Club } from "./types";
 import type { GameWorld } from "./world";
 import { playedLeagues } from "./world";
@@ -52,7 +52,8 @@ export const CAREER_TUNING = {
   approachStep: 2,
   /** Vacancy notices: only clubs at most this much smaller than the user's club. */
   noticeBelow: 2,
-  /** Jobs that may open soon: weekly sack risk at least this. */
+  /** Jobs that may open soon: the board's chance of the sack per league game at least this
+   *  (about a 1 in 4 chance of going within two months of such games). */
   shakyRisk: 0.04,
 };
 
@@ -197,13 +198,14 @@ export function jobMarket(world: GameWorld): { open: Job[]; shaky: Job[] } {
   const shaky: Job[] = [];
   for (const league of playedLeagues(world)) {
     const table = tableFor(world, league.id);
-    table.forEach((row, i) => {
+    table.forEach((row) => {
       const club = world.clubs[row.clubId];
       if (!club || club.id === world.meta.userClubId) return;
       if (club.vacancy && !club.managerId) {
         open.push({ clubId: club.id, candidacy: candidacy(world, club.id), lead: leadOf(club.id) });
       } else if (club.managerId && row.played >= MANAGER_TUNING.minPlayed && row.played < (table.length - 1) * 2) {
-        const risk = sackRisk(world, club, i + 1, table.length, lastFive(world, club.id, league.id), world.meta.date);
+        const m = managerOf(world, club.id);
+        const risk = m ? boardRisk(world, club, m, world.meta.date, undefined, { quick: true }).hazard : 0;
         if (risk >= CAREER_TUNING.shakyRisk) shaky.push({ clubId: club.id, candidacy: candidacy(world, club.id), lead: null });
       }
     });
@@ -257,7 +259,7 @@ export function answerJob(world: GameWorld, clubId: string, accept: boolean): { 
   old.managerName = null;
   delete old.managerPull;
   const rng = createRng(hashSeed(world.meta.seed, "left", old.id, date));
-  old.vacancy = { since: date, fillOn: addDays(date, int(rng, ...MANAGER_TUNING.vacancyDays)), approached: true };
+  old.vacancy = { since: date, fillOn: vacancyFill(rng, date, false), approached: true };
   logMove(world, { date, season: world.meta.season, clubId: old.id, outId: m.id, inId: null, how: "poached" });
   moveUserTo(world, club, old, date);
   lead.status = "taken";
@@ -323,8 +325,9 @@ export function careersDay(world: GameWorld, date: string): number {
   for (const club of Object.values(world.clubs)) {
     const v = club.vacancy;
     if (!v || club.managerId || club.id === userClub?.id) continue;
-    // New vacancy: a notice when it's a job worth a look.
-    if (daysBetween(v.since, date) <= 1 && club.reputation >= (userClub?.reputation ?? 0) - t.noticeBelow) {
+    // New vacancy: a notice when it's a job worth a look and still open after today (most boards
+    // have their man lined up within a day or two).
+    if (daysBetween(v.since, date) <= 1 && v.fillOn > date && club.reputation >= (userClub?.reputation ?? 0) - t.noticeBelow) {
       const c = candidacy(world, club.id);
       if (c.label === "Strong candidate" || c.label === "In the running") {
         postInbox(world, {

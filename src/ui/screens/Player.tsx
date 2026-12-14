@@ -79,6 +79,9 @@ export function PlayerScreen() {
             </p>
           )}
           {settling && <p className="mt-1 text-sm text-muted">{settling}</p>}
+          {!p.retired && p.retirePlan?.retire && p.retirePlan.season === world.meta.season && (
+            <p className="mt-1 text-sm font-semibold text-warn">Retires at the end of the season</p>
+          )}
           {p.retired && (
             <p className="mt-1 text-sm font-semibold text-neg">
               {p.leftFor === "abroad" ? `Moved abroad in ${p.retired}` : `Retired in ${p.retired}`}

@@ -486,6 +486,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - Other clubs train as before.
 - **Leaving the game:**
   - Players out of contract retire from age 32 (4%), rising to 75% at 38. Keepers retire about three years later, and longevity counts half.
+  - **New: announced in the spring.** Veterans decide between 1 March and 15 May, each on his own day, with the same chances; those who stop announce it and retire when the season ends. The news covers players rated 75 or more; your own players also send an inbox message, show a Retiring tag, and won't sign a new contract.
   - Good players in their early thirties often move abroad instead.
   - **Moves abroad.** Every summer a player at a computer club may move to a league outside the game: 1% a year at 17, 3.5% at 24, 8% at 29, 10% at 31, then less again. A player above his league's median goes less often, one below it more often (a weak player drops to a lower division). Keepers and slow agers count as younger. A player with time left on his deal fetches 50–80% of his value.
   - Clubs keep veterans who are among their best 18 players, and sign free agents up to 36 (keepers and slow agers older).
@@ -632,29 +633,33 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 
 **System fit.** How a player's attributes suit his manager's style: pressing wants stamina, pace and tackling; possession wants passing, vision and composure; direct play wants pace, strength and long passing; keepers are judged on distribution and sweeping only. A small hidden chemistry between each player and each manager is added. Fit runs from Ideal to Bad and moves his match level by up to 1.5% either way (**new**, was 4%: the big clubs' styles suit their technical squads, and their ratings already show how well they play in them, so at 4% they won their leagues by too much). Your club is judged on your own tactics. Fit shows on the player page, the squad list, the scout's targets and search, and in talks, and both the scout and computer clubs pay for it: a perfect fit counts like 1.5 rating points from the first cut of candidates (1.2 for computer clubs), the scout never suggests a Poor or Bad fit, and the scout's fee advice lets you pay up to 6% more for a perfect fit (6% less for the worst) before he calls it poor value. A balanced style favours nobody, so fit only separates players once your tactics lean towards pressing, possession or direct play.
 
-**Boards and sackings.** Each board expects the finish that its squad's strength ranks in the league (the average of its best 14). **New:** a target set once games are played (a save started mid-season, or a new manager arriving) is where the club should finish from where it stands: its points plus what a squad of its rank usually takes from the games left (2.1 points a game for the best squad in a league down to 0.9 for the worst). Manchester United, 19th with 11 points after 14 games but with the 4th-best squad, get 10th rather than the top four. Until the end of that season the board expects a steady climb from where the club stood towards the target, not to be there at once. No board asks for a relegation place: the lowest target is the last place that stays up (17th in a 20-club league with three going down; the bottom three where the game has no relegation), so several strugglers can share it. The target reads as the least the board accepts: "Finish 10th or higher", "Stay up: finish 17th or higher", with its meaning beside it (Win the title, Champions League places, Qualify for Europe, Top half, Mid-table, Avoid relegation) on the club picker and the board panel. After five league games, every Monday, the board weighs:
-- how far the team is from that place, as a share of the league;
-- the relegation places;
-- recent form (points from the last five);
-- how quick that club's board is to sack, from its real record since 2010 (a club with few changes on record counts as average);
-- his reputation against the other managers in his league (a big name is protected, but every Premier League manager is a big name);
-- a new manager's grace: a fifth of the risk for his first 90 days;
+**Boards and sackings.** Each board expects the finish that its squad's strength ranks in the league (the average of its best 14). **New:** a target set once games are played (a save started mid-season, or a new manager arriving) is where the club should finish from where it stands: its points plus what a squad of its rank usually takes from the games left (2.1 points a game for the best squad in a league down to 0.9 for the worst). Manchester United, 19th with 11 points after 14 games but with the 4th-best squad, get 10th rather than the top four. Until the end of that season the board expects a steady climb from where the club stood towards the target, not to be there at once. No board asks for a relegation place: the lowest target is the last place that stays up (17th in a 20-club league with three going down; the bottom three where the game has no relegation), so several strugglers can share it. The target reads as the least the board accepts: "Finish 10th or higher", "Stay up: finish 17th or higher", with its meaning beside it (Win the title, Champions League places, Qualify for Europe, Top half, Mid-table, Avoid relegation) on the club picker and the board panel. **New:** every board, the computer clubs' and yours, reads results the same way (the run model under "Your board" below, fitted to 1,802 real sackings). Every Monday from a manager's fifth league game in charge:
+- a bad run against what the squad should take, not the league place or a bad week; derby defeats and cup exits to lower-division sides count extra;
+- how quick that league's boards are. Yours: real in-season sackings against what the model gives on the same seasons (Turkey 1.36×, Serie A 1.25×, the Premier League 0.85×, Ligue 1 0.72×, the Eredivisie 0.53×). Computer clubs: the league's real rate of all in-season manager changes against the average league (Turkey 2.1×, the Premier League 0.6×, the Eredivisie 0.4×), since every departure in the game is a sacking while many real ones are resignations or by consent;
+- how quick that club's board is, from its real record since 2010 (a club with few changes on record counts as average);
+- his credit: arriving mid-season, a first season, last season against its target, trophies, over two years in the job, his name against the club's;
+- the dressing room: first-team players unsettled or asking to leave;
+- no sacking while the club is on course for its target;
+- computer clubs' boards act as on Normal and need no warning first, at 2.5× the chance: the real rates already include managers in a first season, arriving mid-season or on course for the target, and the game gives each of those its own credit on top, which on its own left computer clubs sacking under half as often as real ones. Your board keeps the credit, the warnings and the difficulty, so Normal is the forgiving side of real;
 - a board that has already changed manager twice this season mostly sticks with the third (a third of the risk).
 
-At the end of the season the board looks again: a team well short of expectation goes more often, and a relegated club changes manager 55% of the time.
+At the end of the season the board looks again: a team well short of expectation goes more often, and a relegated club changes manager 55% of the time. **New:** times the league's summer record (real summer sackings against the average league: Serie B 1.8×, the Eredivisie 0.5×) and, for computer clubs, the same credit as in the season.
 
-Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagues the game had then (two simulated seasons):
+**New:** checked with two simulated seasons of all 14 leagues on two seeds, against the real rates since 2010-11 (manager changes per club-season):
 
 | | Game | Real |
 |---|---|---|
-| Managers leaving during the season | 90–91 | 88 sacked, 117 counting mutual consent and resignations |
-| Premier League | 4–6 | 5 sacked |
-| In June and July | 16–23 | 19 |
-| From the bottom three / the top half | 46–54% / 13–20% | 44% / 15% |
-| Clubs changing twice in a season / three times | 17–19 / 0–2 | 25 / 4 |
-| Share of in-season changes at those clubs | 41–42% | 47% |
+| During the season, all leagues | 0.37 | 0.42 |
+| Premier League / Championship | 0.25 / 0.52 | 0.25 / 0.42 |
+| LaLiga / Bundesliga / Serie A / Ligue 1 | 0.34 / 0.24 / 0.35 / 0.29 | 0.36 / 0.31 / 0.46 / 0.30 |
+| Serie B / Süper Lig / Eredivisie | 0.59 / 0.60 / 0.19 | 0.75 / 0.85 / 0.16 |
+| In the summer | 0.08 | 0.11 |
+| Days to the next appointment, in season: median / 3 in 4 / 9 in 10 | 1 / 5 / 15 | 1 / 6 / 17 |
+| In the summer | 7 / 16 / 40 | 4 / 16 / 31 |
 
-**Appointments.** A caretaker takes over for 4–16 days (up to a month in summer). The club looks at free agents within its reach, then poaches from a club at least 10 reputation points smaller (rarely mid-season), and appoints the best mix of ability and standing it can get. Managers age, improve until about 50, and retire from 67. Your own board doesn't sack you.
+The busiest leagues (Turkey, Serie B) still change less often than real: their boards hit the cap on a run's chance per game.
+
+**Appointments.** **New:** the gap before the next manager follows the real one (2,377 in-season and 1,269 summer changes since 2010-11): in season a third are named the same day, half within a day, 79% within a week, and 1 in 10 has a caretaker for over two weeks; in summer half within four days and 1 in 10 over a month. A job you'd be in the running for is only announced if the club hasn't already lined someone up. The club looks at free agents within its reach, then poaches from a club at least 10 reputation points smaller (rarely mid-season), and appoints the best mix of ability and standing it can get. Managers age, improve until about 50, and retire from 67. Your own board doesn't sack you.
 
 **Contracts.** Every manager, you included, has a contract to the end of a season and a yearly wage.
 - **Wage:** €2.5M at a club with €100M revenue, scaled by revenue to the power 0.85 and by standing (0.6 + 0.8 × standing/100). That comes to about €4M at a mid-table Premier League club, €12–23M at the giants and under €1M in most second divisions. It is part of the club's running costs, shown on its own line, and counts in the squad-cost rule.
@@ -715,6 +720,9 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
     - a cup exit to a side at the club's level or above made none either;
     - knocked out by a lower-division side: sacked within two weeks about a quarter more often than the league run alone predicts;
     - so in the game a national cup defeat by a lower-division side takes 1 point off your run, a little less than a league defeat (the game's cups only have the top two divisions, so the lower side is never smaller than a second-division club), and the board's reasons name it; other cup and European exits don't count; a trophy still earns credit (below).
+  - **The fans: derby defeats** (the game's rivalries list). From 643 real derby defeats since 2010-11, managers were sacked within two weeks 4.7% of the time against 3.4% from the league run alone, and 5.8% after the fiercest derbies. So on top of the defeat itself, a defeat by the rivals takes 1.5 points off your run in the fiercest rivalries and 0.5 in the others, and the board's reasons name it.
+  - **The dressing room:** first-team players (your best 16) unsettled or asking to leave. Two of them is unrest (1.15× the chance in a bad run), three or more a split squad (1.3×), and the board's reasons name them. This is set by design: there is no real record of dressing rooms to fit it to. Results alone rarely unsettle a player, so it mostly reflects how he is managed.
+  - **League speed:** your board is also as quick as its league's (above).
   - **Time depends on how you arrived:**
     - taking over mid-season: your first 10 league games count half (the board is judging the rebuild);
     - your first season in charge: 0.6× (not on Hard);
