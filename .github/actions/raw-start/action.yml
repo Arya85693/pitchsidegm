@@ -1,0 +1,43 @@
+# The start of every download job in the weekly world refresh: Python, the pipeline's packages,
+# the past seasons' stat files from the cache (minus the current season, which downloads fresh),
+# and a time mark, so raw-pack sends on only what this job downloaded.
+name: Start a download job
+description: Python, past seasons' stat files and a time mark
+inputs:
+  leagues-from:
+    description: Also unpack the league pages from these earlier jobs' files (space-separated artifact names)
+    default: ""
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: pip install -r pipeline/requirements.txt
+    - name: Restore past seasons' stat files
+      uses: actions/cache/restore@v4
+      with:
+        path: pipeline/data/raw/stats
+        key: raw-stats-${{ github.run_id }}
+        restore-keys: raw-stats-
+    - name: Drop the current season's stat files, so they download fresh
+      shell: bash
+      run: |
+        current=$(cd pipeline && python -c "from fetch import SEASONS; print(SEASONS[0].replace('/', '-'))")
+        find pipeline/data/raw/stats -mindepth 2 -maxdepth 2 -type d -name "$current" -exec rm -rf {} + 2>/dev/null || true
+    - if: inputs.leagues-from != ''
+      uses: actions/download-artifact@v4
+      with:
+        pattern: raw-*
+        path: ${{ runner.temp }}/earlier
+    - if: inputs.leagues-from != ''
+      name: Unpack the league pages from the earlier jobs
+      shell: bash
+      run: |
+        for name in ${{ inputs.leagues-from }}; do
+          tar -I zstd -xf "$RUNNER_TEMP/earlier/$name/raw.tar.zst" --wildcards 'pipeline/data/raw/leagues/*'
+        done
+        rm -rf "$RUNNER_TEMP/earlier"
+    - shell: bash
+      run: touch "$RUNNER_TEMP/start"

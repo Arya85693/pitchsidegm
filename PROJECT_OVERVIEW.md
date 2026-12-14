@@ -435,3 +435,4 @@ python -m pytest pipeline/tests
 | Update | ✅ Done: the club select screen steps through the countries in alphabetical order (Austria to Türkiye); a country's leagues still go top flight first | — |
 | Update | ✅ Done: the Fixtures and Table dropdowns list the countries in alphabetical order too | — |
 | Update | ✅ Done: League leaders picks its league from the same dropdown, grouped by country in alphabetical order | — |
+| Update | ✅ Done: the weekly refresh's download is split into jobs that run one after another (the top flights and second tiers, the next four top flights, the seven smaller ones, Europe and the guest clubs, then the build), each well inside GitHub's 6-hour limit, so it no longer times out | — |

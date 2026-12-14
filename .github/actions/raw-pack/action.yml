@@ -1,0 +1,23 @@
+# The end of every download job in the weekly world refresh: everything this job downloaded,
+# packed into one file and handed to the jobs after it (kept for a day).
+name: Pack a download job's files
+description: Pack and upload the files downloaded since raw-start
+inputs:
+  name:
+    description: The artifact's name
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        find pipeline/data/raw -type f -newer "$RUNNER_TEMP/start" > "$RUNNER_TEMP/new.txt"
+        echo "$(wc -l < "$RUNNER_TEMP/new.txt") files downloaded"
+        tar -I 'zstd -T0 -3' -cf "$RUNNER_TEMP/raw.tar.zst" -T "$RUNNER_TEMP/new.txt"
+        ls -lh "$RUNNER_TEMP/raw.tar.zst"
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ runner.temp }}/raw.tar.zst
+        compression-level: 0
+        retention-days: 1

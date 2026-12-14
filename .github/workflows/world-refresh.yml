@@ -3,12 +3,19 @@
 # international results. Existing saves are never touched: each save keeps the snapshot it
 # started from.
 #
-# The new world must pass two gates before it replaces the published one:
-#   pipeline/check_world.py  the data (leagues, squad sizes, attributes, fixtures)
-#   scripts/smoke-world.ts   the game (both save modes start and play five weeks)
-# Free on a public repository. The download is about 8,000 FotMob requests at one every two
-# seconds (about 4.5 hours the first time). Past seasons' stat files never change, so they are
-# kept between runs and later runs download about 1,000 fewer.
+# The download is about 11,000 FotMob requests at one every two seconds (about 6 hours), too long
+# for one job (GitHub stops a job after 6 hours). So it is split into jobs that run one after
+# another, each well inside the limit, and each hands what it downloaded to the next:
+#   tests        the pipeline's tests
+#   top          the five top flights and their second tiers   (~2,550 player pages)
+#   other-top    the Netherlands, Portugal, Türkiye, Belgium    (~2,050)
+#   more-top     the seven smaller top flights                  (~2,800)
+#   europe       Europe, the guest clubs, ClubElo, the FIFA codes, injuries, international football
+#   build        builds the world from all of it and publishes it if it passes both gates:
+#                  pipeline/check_world.py  the data (leagues, squad sizes, attributes, fixtures)
+#                  scripts/smoke-world.ts   the game (both save modes start and play five weeks)
+# One job at a time, so FotMob still gets one request every two seconds. Past seasons' stat files
+# never change, so they are kept between runs in the cache. Free on a public repository.
 name: Weekly world refresh
 
 on:
@@ -24,9 +31,85 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  refresh:
+  tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r pipeline/requirements.txt
+      - run: python -m pytest pipeline/tests -q
+
+  top:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/raw-start
+      - name: Download the five top flights and their second tiers
+        run: |
+          python pipeline/fetch.py all
+          python pipeline/fetch.py all --second-tier
+      - uses: ./.github/actions/raw-pack
+        with:
+          name: raw-top
+
+  other-top:
+    needs: top
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/raw-start
+      - name: Download the Netherlands, Portugal, Türkiye and Belgium
+        run: python pipeline/fetch.py all --other-top
+      - uses: ./.github/actions/raw-pack
+        with:
+          name: raw-other-top
+
+  more-top:
+    needs: other-top
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/raw-start
+      - name: Download Scotland, Austria, Switzerland, Greece, Norway, the Czech Republic and Denmark
+        run: python pipeline/fetch.py all --more-top
+      - uses: ./.github/actions/raw-pack
+        with:
+          name: raw-more-top
+
+  europe:
+    needs: more-top
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      # The guest clubs are the European clubs outside every league, so this needs all the league pages.
+      - uses: ./.github/actions/raw-start
+        with:
+          leagues-from: raw-top raw-other-top raw-more-top
+      - name: Download Europe and the guest clubs
+        run: |
+          python pipeline/fetch.py europe
+          python pipeline/fetch.py guests
+      - name: Download ClubElo, the FIFA country codes, the injury table and international football
+        run: |
+          python pipeline/managers.py weekly
+          python pipeline/injury_history.py fetch
+          python pipeline/international.py fetch
+      - uses: ./.github/actions/raw-pack
+        with:
+          name: raw-europe
+
+  build:
+    needs: europe
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,7 +121,6 @@ jobs:
           cache: npm
       - run: pip install -r pipeline/requirements.txt
       - run: npm ci
-      - run: python -m pytest pipeline/tests -q
 
       - name: Restore past seasons' stat files
         uses: actions/cache/restore@v4
@@ -46,29 +128,23 @@ jobs:
           path: pipeline/data/raw/stats
           key: raw-stats-${{ github.run_id }}
           restore-keys: raw-stats-
-
-      - name: Drop the current season's stat files, so they download fresh
+      - name: Drop the current season's stat files (the download jobs fetched them fresh)
         run: |
           current=$(cd pipeline && python -c "from fetch import SEASONS; print(SEASONS[0].replace('/', '-'))")
           find pipeline/data/raw/stats -mindepth 2 -maxdepth 2 -type d -name "$current" -exec rm -rf {} + 2>/dev/null || true
-
-      - name: Download (top flights, second tiers, other top flights, the seven smaller leagues, Europe, guest clubs)
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: raw-*
+          path: ${{ runner.temp }}/raw
+      - name: Unpack what the download jobs fetched
         run: |
-          python pipeline/fetch.py all
-          python pipeline/fetch.py all --second-tier
-          python pipeline/fetch.py all --other-top
-          python pipeline/fetch.py all --more-top
-          python pipeline/fetch.py europe
-          python pipeline/fetch.py guests
-
-      - name: Download ClubElo, the FIFA country codes, the injury table and international football
-        run: |
-          python pipeline/managers.py weekly
-          python pipeline/injury_history.py fetch
-          python pipeline/international.py fetch
+          for f in "$RUNNER_TEMP"/raw/*/raw.tar.zst; do
+            tar -I zstd -xf "$f"
+            rm "$f"
+          done
+          du -sh pipeline/data/raw
 
       - name: Keep past seasons' stat files for next week
-        if: always()
         uses: actions/cache/save@v4
         with:
           path: pipeline/data/raw/stats
