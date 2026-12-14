@@ -401,6 +401,9 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 ## 8. Reputation
 
 - **Reputation (1 to 100) changes once a year.** It moves 20% of the way towards the reputation of the club that "should" finish where this club finished. Champions get +2.
+  - **New:** it moves at least 1 point a season while it is a point or more away, so it no longer stalls just short (it used to round a small step to nothing: a Villa finishing 4th every year stuck 2 points below a 4th-place club).
+  - **New:** a European run raises the level it moves towards: +1 for the last 16, +2 a quarter-final, +3 a semi-final, +4 the final, +5 winning, in the Champions League; 0.4 of that in the Europa League, 0.2 in the Conference League.
+  - **New:** falling, a club whose prestige is above its reputation (its history is bigger than its present) moves 40% slower: legacy is slower to lose than to build.
 - **What it drives:**
   - income: commercial, matchday, TV popularity and Europe;
   - AI tactics;
@@ -410,10 +413,10 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 
 **Prestige and pull.** A club's history counts in the market too. Each club has a legacy with two parts, both fitted on real transfers (see the [Transfer Pull Report](Transfer%20Pull%20Report.md)):
 - **Honours:** league titles (1 point) and European Cups (3) fade very slowly (half-life 60 years). A fallen giant keeps them for decades.
-- **Standing:** each season's top-flight finish, and 1 point for winning the Champions League, fade fast (half-life 3 years). The clubs winning now gain quickly; a giant in a slump loses this part within a few seasons.
+- **Standing:** each season's top-flight finish, and 1 point for winning the Champions League, fade fast (half-life 3 years). The clubs winning now gain quickly; a giant in a slump loses this part within a few seasons. **New:** a European run short of winning adds 0.15 per stage (last 16 = 1 up to the final = 4, weighted like the trophies), so regular Champions League knockouts build pull.
 - **Smaller leagues and trophies:** a title or a finish in the Dutch, Portuguese, Turkish or Belgian league counts 0.3 to 0.4 of one in the big five. Ajax's and Benfica's European Cups count in full. In the game, a Europa League win counts 0.4 of a Champions League win, a Conference League win 0.2.
 - **Prestige** ranks every club's legacy onto the reputation scale. **Pull = 60% reputation + 40% prestige**, so recent success counts most: at the start, Real Madrid, Barcelona, Bayern and PSG pull hardest.
-- **Over time:** a Como that keeps finishing in the top four climbs a few prestige points a season, and much faster if it wins trophies. A relegated Manchester United keeps its prestige but its reputation falls, so its pull drops about 10 points in four years in the second tier. It still pulls more than a second-tier club with no history.
+- **Over time:** a Como that keeps finishing in the top four climbs a few prestige points a season, and much faster if it wins trophies. Measured over eight seasons with no European runs: an Aston Villa finishing 4th every year goes from 76 to 79 reputation and from the 7th to the 5th biggest draw in the Premier League; a Manchester United finishing 12th every year falls from 79 to 76 and from 5th to 6th, its trophies keeping it close. Villa now pull more than United; Champions League runs would widen the gap. Higher reputation also raises commercial income (Villa's from €47M to €55M a year), on top of the Champions League money. A relegated Manchester United keeps its prestige but its reputation falls, so its pull drops about 10 points in four years in the second tier. It still pulls more than a second-tier club with no history.
 
 ## 9. Players
 

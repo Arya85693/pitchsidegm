@@ -15,6 +15,7 @@
  * the Bundesliga and Serie A pay more to big, popular clubs; Ligue 1's deal is far smaller.
  * The numbers are rounded approximations of recent published figures, not exact amounts.
  */
+import { europeanRun } from "./legacy";
 import { postNews } from "./news";
 import { seasonName, seasonStartYear } from "./calendar";
 import type { Club, Fixture, League, Player, TableRow } from "./types";
@@ -95,9 +96,15 @@ export const FINANCE_TUNING = {
   reinvestInDebt: 0.35,
   reinvestCashRich: 0.1,
   cashRichShare: 0.5,
-  /** How far reputation moves towards the level of the finishing position each season. */
+  /** How far reputation moves towards the level of the finishing position each season, and at
+   *  least one point while it is a point or more away (so it doesn't stall short of it). */
   reputationPull: 0.2,
+  /** Falling: a club whose prestige (its history) is above its reputation falls this much slower. */
+  reputationCushion: 0.6,
   championBonus: 2,
+  /** A European run raises the level the club is pulled towards: per stage reached (last 16 = 1,
+   *  quarter-final 2, semi-final 3, final 4, won 5), times the competition's weight (legacy.ts). */
+  europeRep: 1,
 };
 
 /**
@@ -465,8 +472,11 @@ export function closeSeasonFinances(world: GameWorld, record: SeasonRecord): Boa
 
       // Reputation drifts towards the level of where the club finished.
       const before = club.reputation;
-      const target = repByRank[i] ?? before;
-      let rep = before + (target - before) * t.reputationPull + (finish === 1 ? t.championBonus : 0);
+      const target = (repByRank[i] ?? before) + t.europeRep * europeanRun(world, record.season, club.id);
+      const gap = target - before;
+      const cushion = gap < 0 && (club.prestige ?? 0) > before ? t.reputationCushion : 1;
+      const step = gap * t.reputationPull * cushion;
+      let rep = before + (Math.abs(gap) >= 1 && Math.abs(step) < 1 ? Math.sign(gap) : step) + (finish === 1 ? t.championBonus : 0);
       rep = Math.max(1, Math.min(100, Math.round(rep)));
       club.reputation = rep;
       f.commercial = Math.round((f.commercial ?? commercialFromReputation(before, league.id)) * Math.exp(t.commercialPerRep * (rep - before)));

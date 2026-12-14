@@ -36,7 +36,28 @@ export const LEGACY_TUNING = {
   leagueWeight: { NED: 0.4, POR: 0.4, TUR: 0.35, BEL: 0.3 } as Record<string, number>,
   /** Share of a club's transfer pull that comes from its prestige (the rest is reputation). */
   pullWeight: 0.4,
+  /** A European run short of winning, added to standing per stage reached (last 16 = 1,
+   *  quarter-final 2, semi-final 3, final 4), times the competition's weight above. */
+  europeanRunStanding: 0.15,
 };
+
+const STAGES: Record<string, number> = { "Round of 16": 1, "Quarter-finals": 2, "Semi-finals": 3, Final: 4 };
+
+/**
+ * How far a club went in Europe this season: its best stage (0 = out before the last 16, then
+ * last 16, quarter-final, semi-final, final; 5 = won) times the weight of the competition, the
+ * Champions League counting in full.
+ */
+export function europeanRun(world: GameWorld, season: string, clubId: string): number {
+  let best = 0;
+  for (const c of world.competitions ?? []) {
+    if (c.kind !== "europe" || c.season !== season) continue;
+    let stage = c.winnerId === clubId ? 5 : 0;
+    for (const r of c.rounds ?? []) if (r.ties.some((t) => t.aId === clubId || t.bId === clubId)) stage = Math.max(stage, STAGES[r.name] ?? 0);
+    best = Math.max(best, stage * (LEGACY_TUNING.europeanWeight[c.id] ?? 0));
+  }
+  return best;
+}
 
 export function legacyScore(club: Club): number {
   const l = club.legacy;
@@ -89,6 +110,13 @@ export function updateLegacies(world: GameWorld, record: SeasonRecord): void {
       l.standing += weight * finishScore(i + 1, table.length);
       if (i === 0) l.honours += weight * t.leagueTitle;
     });
+  }
+  // A run that fell short of winning still counts a little: the last 16 and beyond.
+  // (A winner is counted below, as a trophy.)
+  const winners = new Set((world.competitions ?? []).filter((c) => c.kind === "europe" && c.season === record.season && c.winnerId).map((c) => c.winnerId));
+  for (const c of clubs) {
+    const run = winners.has(c.id) ? 0 : europeanRun(world, record.season, c.id);
+    if (run > 0) c.legacy!.standing += t.europeanRunStanding * run;
   }
   for (const comp of world.competitions ?? []) {
     if (comp.kind === "europe" && comp.season === record.season && comp.winnerId) {
