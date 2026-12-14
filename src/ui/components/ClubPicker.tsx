@@ -9,17 +9,12 @@ import { useEffect, type CSSProperties, type ReactNode } from "react";
 import type { Club, League, StartMode, TableRow } from "../../engine/types";
 import type { ClubSummary } from "../../engine/world-index";
 import { targetLine, targetWords, type Tone } from "../lib/board";
-import { money, wage } from "../lib/format";
+import { COUNTRY_NAME as COUNTRY, money, wage } from "../lib/format";
 import { inkOn, rgba } from "../lib/theme";
 import { ClubBadge } from "./bits";
 import { Flag } from "./Flag";
 import { LeagueLogo } from "./LeagueLogo";
-
-const COUNTRY: Record<string, string> = {
-  ENG: "England", ESP: "Spain", GER: "Germany", ITA: "Italy", FRA: "France",
-  NED: "Netherlands", POR: "Portugal", TUR: "Türkiye", BEL: "Belgium",
-  SCO: "Scotland", AUT: "Austria", SUI: "Switzerland", GRE: "Greece", NOR: "Norway", CZE: "Czech Republic", DEN: "Denmark",
-};
+import { StepArrow as Arrow } from "./Stepper";
 
 /** Stars from the best eleven's average: 84 and up is five, each three points less half a star. */
 export function clubStars(strength: number): number {
@@ -180,18 +175,6 @@ export function ClubPicker(props: {
         </div>
       </div>
     </div>
-  );
-}
-
-function Arrow({ label, onClick, dir, onColour, disabled }: { label: string; onClick: () => void; dir: 1 | -1; onColour?: string; disabled?: boolean }) {
-  return (
-    <button aria-label={label} onClick={onClick} disabled={disabled}
-      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-black/20 disabled:opacity-25 disabled:hover:bg-transparent`}
-      style={onColour ? { color: onColour } : undefined}>
-      <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden="true">
-        <path d={dir < 0 ? "M13 4 L7 10 L13 16" : "M7 4 L13 10 L7 16"} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
   );
 }
 

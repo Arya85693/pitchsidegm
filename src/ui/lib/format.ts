@@ -56,3 +56,10 @@ export function shortName(name: string): string {
   if (parts.length < 2) return name;
   return `${parts[0][0]}. ${parts.slice(1).join(" ")}`;
 }
+
+/** Country names for the three-letter codes the leagues carry. */
+export const COUNTRY_NAME: Record<string, string> = {
+  ENG: "England", ESP: "Spain", GER: "Germany", ITA: "Italy", FRA: "France",
+  NED: "Netherlands", POR: "Portugal", TUR: "Türkiye", BEL: "Belgium",
+  SCO: "Scotland", AUT: "Austria", SUI: "Switzerland", GRE: "Greece", NOR: "Norway", CZE: "Czech Republic", DEN: "Denmark",
+};

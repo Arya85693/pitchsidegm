@@ -48,7 +48,7 @@ async function main() {
     const back = page.getByRole("button", { name: "‹ Change search" });
     if (await back.isVisible()) await back.click();
     const label: Record<string, string> = { listed: "Transfer listed", loanListed: "Loan listed", wants: "Wants to leave", free: "Free agents", any: "" };
-    const box = page.getByRole("combobox", { name: "Transfer status" });
+    const box = page.getByRole("textbox", { name: "Transfer status", exact: true });
     await box.fill(label[status]);
     await box.press("Enter");
     await page.getByRole("button", { name: "Search", exact: true }).click();
@@ -114,7 +114,7 @@ async function main() {
   await page.screenshot({ path: `${out}/05-inbox.png`, fullPage: true });
 
   await page.getByRole("button", { name: "Done deals" }).click();
-  await page.locator("select").first().selectOption("all");
+  await page.getByRole("button", { name: "All leagues", exact: true }).click();
   await page.waitForTimeout(400);
   const loanRows = await page.locator("tbody tr td:last-child", { hasText: "Loan" }).count();
   console.log(`loans among the latest done deals: ${loanRows}`);

@@ -265,11 +265,12 @@ function Deals() {
     <Panel
       title="Done deals"
       action={
-        <select value={scope} onChange={(e) => setScope(e.target.value as typeof scope)} className="rounded-md bg-raised border border-line-strong px-2 py-1 text-sm">
-          <option value="league">Your league</option>
-          <option value="all">All five leagues</option>
-          <option value="mine">Your club</option>
-        </select>
+        <span className="inline-flex overflow-hidden rounded-md border border-line-strong text-sm" role="group" aria-label="Show deals for">
+          {([["league", "Your league"], ["all", "All leagues"], ["mine", "Your club"]] as const).map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={scope === k} onClick={() => setScope(k)}
+              className={`px-2.5 py-1 ${scope === k ? "bg-accent text-on-accent font-semibold" : "bg-raised hover:bg-card-hover"}`}>{label}</button>
+          ))}
+        </span>
       }
     >
       {deals.length === 0 ? (

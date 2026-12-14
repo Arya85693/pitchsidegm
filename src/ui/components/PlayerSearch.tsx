@@ -1,13 +1,13 @@
 /**
- * Transfers › Search players: eight tiles, one per filter, each one typed into (a list narrows
- * as you type) and a live count of who matches; Search opens the results. The filters stay
+ * Transfers › Search players: eight tiles, one per filter; the lists (position, nationality,
+ * status, league, club) step with arrows like the club picker, and typing jumps to a match. A live
+ * count of who matches; Search opens the results. The filters stay
  * while you look at a player and come back.
  */
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { LeagueLogo } from "./LeagueLogo";
 import { Link } from "react-router-dom";
 import { systemFit } from "../../engine/managers";
-import { normalise } from "../../engine/scouting/query";
 import { negotiationTerms } from "../../engine/transfers/market";
 import { POSITION_GROUP, type Position, type PositionGroup } from "../../engine/types";
 import { playedLeagues } from "../../engine/world";
@@ -19,6 +19,7 @@ import {
 } from "../lib/playerSearch";
 import { ClubBadge, Empty, FitChip, PlayerLink, PosTag, Rating, StatusTag } from "./bits";
 import { Flag } from "./Flag";
+import { Stepper, type StepOption } from "./Stepper";
 
 const KEY = "pitchside.search";
 const PAGE = 50;
@@ -74,13 +75,13 @@ export function PlayerSearch() {
   const club = f.club ? world.clubs[f.club] : null;
   const cap = f.maxValue === -1 ? budget : f.maxValue;
 
-  const positionOptions = useMemo<Option[]>(() => [
+  const positionOptions = useMemo<StepOption[]>(() => [
     ...GROUPS.map(([g, label]) => ({ value: `g:${g}`, label, keys: g })),
-    ...(Object.keys(POSITION_GROUP) as Position[]).map((p) => ({ value: `p:${p}`, label: POSITION_NAME[p], keys: p, tag: p })),
+    ...(Object.keys(POSITION_GROUP) as Position[]).map((p) => ({ value: `p:${p}`, label: `${POSITION_NAME[p]} (${p})`, keys: p })),
   ], []);
-  const nationOptions = useMemo<Option[]>(() => nations.map(([code, name]) => ({ value: code, label: name, keys: code, icon: <Flag code={code} height={11} /> })), [nations]);
+  const nationOptions = useMemo<StepOption[]>(() => nations.map(([code, name]) => ({ value: code, label: name, keys: code, icon: <Flag code={code} height={11} /> })), [nations]);
   const leagueOptions = leagues.map((l) => ({ value: l.id, label: l.name }));
-  const clubOptions = useMemo<Option[]>(() => clubs.map((c) => ({ value: c.id, label: c.name, keys: `${c.shortName} ${c.abbrev}`, icon: <ClubBadge club={c} size={16} /> })), [clubs]);
+  const clubOptions = useMemo<StepOption[]>(() => clubs.map((c) => ({ value: c.id, label: c.name, keys: `${c.shortName} ${c.abbrev}`, icon: <ClubBadge club={c} size={16} /> })), [clubs]);
   const statusOptions = (Object.keys(STATUS_PICKS) as StatusPick[]).filter((s) => s !== "any").map((s) => ({ value: s, label: STATUS_PICKS[s] }));
 
   const crumbs = (
@@ -111,18 +112,18 @@ export function PlayerSearch() {
 
         <Tile title="Position" set={!!f.group || !!f.position} clear={() => set({ group: "", position: "" })}
           art={<MiniPitch group={f.group} position={f.position} pick={(p) => set(p === f.position ? { position: "", group: "" } : { position: p, group: POSITION_GROUP[p] })} />}>
-          <Combo label="Position" options={positionOptions}
+          <Stepper label="Position" options={positionOptions}
             value={f.position ? `p:${f.position}` : f.group ? `g:${f.group}` : ""}
             onPick={(v) => set(v.startsWith("p:") ? { position: v.slice(2) as Position, group: POSITION_GROUP[v.slice(2) as Position] } : { position: "", group: v.slice(2) as PositionGroup | "" })} />
         </Tile>
 
         <Tile title="Nationality" set={!!f.nation} clear={() => set({ nation: "" })}
           art={f.nation ? <Flag code={f.nation} name={nationName} height={60} className="search-flag" /> : <FlagIcon />}>
-          <Combo label="Nationality" options={nationOptions} value={f.nation} onPick={(v) => set({ nation: v })} />
+          <Stepper label="Nationality" options={nationOptions} value={f.nation} onPick={(v) => set({ nation: v })} />
         </Tile>
 
         <Tile title="Transfer status" set={f.status !== "any"} clear={() => set({ status: "any" })} art={<SwapIcon />}>
-          <Combo label="Transfer status" options={statusOptions} value={f.status === "any" ? "" : f.status} onPick={(v) => set({ status: (v || "any") as StatusPick })} />
+          <Stepper label="Transfer status" options={statusOptions} value={f.status === "any" ? "" : f.status} onPick={(v) => set({ status: (v || "any") as StatusPick })} />
         </Tile>
 
         <Tile title="Age" set={f.minAge !== AGE_MIN || f.maxAge !== AGE_MAX} clear={() => set({ minAge: AGE_MIN, maxAge: AGE_MAX })}
@@ -136,12 +137,12 @@ export function PlayerSearch() {
         <Tile title="League" set={!!f.league} clear={() => set({ league: "", club: "" })}
           art={league ? <LeagueLogo id={league.source?.fotmobId} name={league.name} className="search-logo h-20 w-20"
             fallback={<span className="font-display text-3xl font-bold uppercase text-center leading-tight">{league.name}</span>} /> : <CupIcon />}>
-          <Combo label="League" options={leagueOptions} value={f.league} onPick={(v) => set({ league: v, club: "" })} />
+          <Stepper label="League" options={leagueOptions} value={f.league} onPick={(v) => set({ league: v, club: "" })} />
         </Tile>
 
         <Tile title="Club" set={!!f.club} off={!league} clear={() => set({ club: "" })}
           art={club ? <ClubBadge club={club} size={72} /> : <ShieldIcon />}>
-          <Combo label="Club" options={clubOptions} value={f.club} disabled={!league} disabledText="Pick a league first" onPick={(v) => set({ club: v })} />
+          <Stepper label="Club" options={clubOptions} value={f.club} disabled={!league} disabledText="Pick a league first" onPick={(v) => set({ club: v })} />
         </Tile>
 
         <Tile title="Price & level" set={!!f.maxValue || !!f.minRating} clear={() => set({ maxValue: 0, minRating: 0 })}
@@ -188,97 +189,6 @@ function Tile({ title, set, off, clear, art, children }: { title: string; set: b
       <div className="search-art">{art}</div>
       <div className="space-y-1.5">{children}</div>
     </section>
-  );
-}
-
-interface Option { value: string; label: string; keys?: string; tag?: string; icon?: ReactNode }
-
-/** A box you type into: the list below narrows as you type; Enter or a click picks. */
-function Combo({ label, options, value, onPick, disabled, disabledText }: {
-  label: string; options: Option[]; value: string; onPick: (v: string) => void; disabled?: boolean; disabledText?: string;
-}) {
-  const [text, setText] = useState<string | null>(null); // null while not typing
-  const [open, setOpen] = useState(false);
-  const [hi, setHi] = useState(0);
-  const [moved, setMoved] = useState(false);
-  const list = useRef<HTMLUListElement>(null);
-  const id = useId();
-  const current = options.find((o) => o.value === value);
-  const q = text === null ? "" : normalise(text.trim());
-  const shown = useMemo(() => {
-    const any: Option = { value: "", label: "Any" };
-    if (!q) return [any, ...options];
-    const first: Option[] = [];
-    const rest: Option[] = [];
-    for (const o of options) {
-      const words = normalise(`${o.label} ${o.keys ?? ""}`).split(/[\s-]+/);
-      if (words.some((w) => w.startsWith(q)) || normalise(o.label).startsWith(q)) first.push(o);
-      else if (normalise(o.label).includes(q)) rest.push(o);
-    }
-    return [...first, ...rest];
-  }, [q, options]);
-  useEffect(() => { list.current?.children[hi]?.scrollIntoView({ block: "nearest" }); }, [hi, open]);
-
-  const pick = (o: Option | undefined) => {
-    if (o) onPick(o.value);
-    setText(null);
-    setOpen(false);
-  };
-  return (
-    <div className="relative">
-      <input
-        className="search-field"
-        role="combobox"
-        aria-label={label}
-        aria-expanded={open}
-        aria-controls={id}
-        aria-autocomplete="list"
-        autoComplete="off"
-        disabled={disabled}
-        value={text ?? current?.label ?? ""}
-        placeholder={disabled ? disabledText : "Any"}
-        onFocus={(e) => { e.target.select(); setOpen(true); setHi(Math.max(0, shown.findIndex((o) => o.value === value))); setMoved(false); }}
-        onChange={(e) => { setText(e.target.value); setOpen(true); setHi(0); setMoved(true); }}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-            e.preventDefault();
-            setOpen(true);
-            setMoved(true);
-            setHi((h) => Math.max(0, Math.min(shown.length - 1, h + (e.key === "ArrowDown" ? 1 : -1))));
-          } else if (e.key === "Enter" && open && moved) {
-            e.preventDefault();
-            pick(shown[hi]);
-          } else if (e.key === "Escape" && open) {
-            e.preventDefault();
-            setText(null);
-            setOpen(false);
-          }
-        }}
-        onBlur={() => {
-          if (text !== null) {
-            if (!text.trim()) onPick("");
-            else if (shown.length) onPick(shown[0].value);
-          }
-          setText(null);
-          setOpen(false);
-        }}
-      />
-      {open && (
-        <ul ref={list} id={id} role="listbox" aria-label={label} className="search-list">
-          {shown.length === 0 && <li className="px-2.5 py-1.5 text-muted">No match</li>}
-          {shown.map((o, i) => (
-            <li key={o.value || "any"} role="option" aria-selected={o.value === value}
-              className={i === hi ? "is-hi" : ""}
-              onMouseEnter={() => setHi(i)}
-              onMouseDown={(e) => { e.preventDefault(); pick(o); }}>
-              {o.icon}
-              <span className="truncate">{o.label}</span>
-              {o.tag && <span className="ml-auto font-display text-xs text-dim">{o.tag}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
 
@@ -432,9 +342,12 @@ function Results({ found, f, sort, setSort, set, onBack, nationName }: {
         ))}
         <span className="ml-auto flex items-center gap-2 text-sm">
           <span className="text-muted"><span className="num font-semibold text-text">{found.length.toLocaleString()}</span> found · sort by</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="rounded-md border border-line-strong bg-raised px-2 py-1">
-            {SORTS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-          </select>
+          <span className="inline-flex overflow-hidden rounded-md border border-line-strong" role="group" aria-label="Sort by">
+            {SORTS.map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={sort === k} onClick={() => setSort(k)}
+                className={`px-2.5 py-1 ${sort === k ? "bg-accent text-on-accent font-semibold" : "bg-raised hover:bg-card-hover"}`}>{label}</button>
+            ))}
+          </span>
         </span>
       </div>
       {rows.length === 0 ? (

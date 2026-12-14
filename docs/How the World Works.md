@@ -103,7 +103,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
 - **When they start:** the first season uses the real European draw and UEFA's dates.
   - A Start of Season save plays everything from the first matchday.
   - A Live save starts in December. It picks up the real league phase with the real results so far, and joins the cups from the next season.
-- **Finding them:** one Competition dropdown on the Table and Cups pages lists the leagues, this season's cups, the European competitions and play-offs. Competitions not running yet are shown as "From next season".
+- **Finding them:** one Competition dropdown on the Table and Cups pages lists the leagues (grouped by country), this season's cups, the European competitions and play-offs. Competitions not running yet are shown as "From next season".
 
 ## 3. How a match is decided
 
@@ -196,7 +196,8 @@ Weekly news picks out the season's surprises, for example "X's recruitment is pa
 
 **Searching for players (Transfers → Search players).** The first thing on Transfers, unless a bid for one of your players is waiting.
 - Eight tiles, one per filter: player name, position (type it, or click a spot on the little pitch), nationality, transfer status, age, league, club (pick a league first) and price & level (up to a value in millions or within your transfer budget, and a lowest rating).
-- Every filter is typed into: a list narrows as you type ("fra" finds France, "cb" Centre-back); ages, price and rating are numbers. The arrow keys move through a list, Enter picks.
+- No dropdowns: position, nationality, transfer status, league and club step with arrows like the club select screen (or the keyboard's left and right). Typing jumps straight to a match ("fra" finds France, "cb" Centre-back): up and down for the next match, Enter picks. Ages, price and rating are numbers.
+- Sorting (rating, potential, youngest, value) and Done deals (your league, all leagues, your club) are buttons.
 - The tile you are in fills with your club's colour; a tile in use has a square by its title and a Clear link. Below the tiles, a live count of who matches; Search opens the list.
 - Transfer status: transfer listed, loan listed, wants to leave, contract ending this season, or free agents.
 - The search covers every player outside your club except those out on loan. Results come best first (or by potential, youngest or value), 50 at a time, with what his club would ask from you and what he wants to earn.
@@ -800,7 +801,7 @@ The busiest leagues (Turkey, Serie B) still change less often than real: their b
   - **Where to see it** (new):
     - **Board** (Home → Board): the standing, the target, your form; the season's chart of the board's confidence and the fans' mood, logged every Monday, with today's values as the last point (hover for each week, or show it as a table); the board's reasons in four groups (results and the season, credit, the dressing room and the fans, the board itself); the fans' panel. Home keeps the first three reasons.
     - **Club page:** what the board wants, how patient it is, the fans' mood, the club's rivals with this season's derby scores, honours won in this save and its managers.
-    - **Fixtures** marks derbies; the **Table** has a Target column: where each board expects its club to finish, green ahead of it and red more than two places behind (after five games).
+    - **Fixtures** marks derbies (one dropdown picks your club or any league, grouped by country); the **Table** has a Target column: where each board expects its club to finish, green ahead of it and red more than two places behind (after five games).
   - **Time depends on how you arrived:**
     - taking over mid-season: your first 10 league games count half (the board is judging the rebuild);
     - your first season in charge: 0.6× (not on Hard);

@@ -1,5 +1,5 @@
 /**
- * One dropdown for every competition: the leagues, then this season's cups, European
+ * One dropdown for every competition: the leagues grouped by country, then this season's cups, European
  * competitions and play-offs. Competitions that are not running this season (a Live save joins
  * the cups from the next season) are listed but cannot be picked.
  */
@@ -8,6 +8,7 @@ import { CUP_NAMES, type CompWorld } from "../../engine/competitions";
 import { EUROPE_COMPS, SUPER_CUP } from "../../engine/europe";
 import { playedLeagues } from "../../engine/world";
 import { useWorld } from "../../game/GameContext";
+import { COUNTRY_NAME } from "../lib/format";
 
 export function CompetitionPicker({ value }: { value: string }) {
   const world = useWorld() as CompWorld;
@@ -31,11 +32,13 @@ export function CompetitionPicker({ value }: { value: string }) {
         onChange={(e) => navigate(e.target.value)}
         className="rounded-md bg-raised border border-line-strong px-2 py-1.5 min-w-56"
       >
-        <optgroup label="Leagues">
-          {leagues.map((l) => (
-            <option key={l.id} value={`/table/${l.id}`}>{l.name}</option>
-          ))}
-        </optgroup>
+        {countries.map((c) => (
+          <optgroup key={c} label={COUNTRY_NAME[c] ?? c}>
+            {leagues.filter((l) => l.country === c).map((l) => (
+              <option key={l.id} value={`/table/${l.id}`}>{l.name}</option>
+            ))}
+          </optgroup>
+        ))}
         {running.length > 0 && (
           <optgroup label="Cups and Europe">
             {running.map((c) => (

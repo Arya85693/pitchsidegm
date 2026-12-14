@@ -1,5 +1,6 @@
 /**
- * Fixtures and results: the user's season, or any league round by round.
+ * Fixtures and results: the user's season, or any league round by round, picked from one
+ * dropdown with the leagues grouped by country.
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -7,6 +8,7 @@ import { formatDate } from "../../engine/calendar";
 import type { Fixture } from "../../engine/types";
 import { useWorld } from "../../game/GameContext";
 import { ClubBadge, PageTitle } from "../components/bits";
+import { COUNTRY_NAME } from "../lib/format";
 import { fixtureLabel, userClub, userLeague } from "../lib/select";
 import { playedLeagues } from "../../engine/world";
 import { rivalryTier } from "../../engine/transfers/rivals";
@@ -23,18 +25,24 @@ export function FixturesScreen() {
   const rounds = new Map<number, Fixture[]>();
   for (const f of fixtures) (rounds.get(f.round) ?? rounds.set(f.round, []).get(f.round)!).push(f);
   const defaultLeague = userLeague(world).id;
+  const leagues = playedLeagues(world);
+  const countries = [...new Set(leagues.map((l) => l.country))];
 
   return (
     <div>
       <PageTitle kicker={world.meta.season} title="Fixtures & results" />
-      <div className="flex flex-wrap gap-2 mb-5">
-        <button className={`btn text-sm ${view === "mine" ? "btn-primary" : ""}`} onClick={() => setView("mine")}>{club.shortName}</button>
-        {playedLeagues(world).map((l) => (
-          <button key={l.id} className={`btn text-sm ${view === l.id ? "btn-primary" : ""}`} onClick={() => setView(l.id)}>
-            {l.shortName}
-          </button>
-        ))}
-      </div>
+      <label className="inline-flex items-center gap-2 mb-5 text-sm">
+        <span className="label">Fixtures</span>
+        <select value={view} onChange={(e) => setView(e.target.value)}
+          className="rounded-md bg-raised border border-line-strong px-2 py-1.5 min-w-56">
+          <option value="mine">{club.name}</option>
+          {countries.map((c) => (
+            <optgroup key={c} label={COUNTRY_NAME[c] ?? c}>
+              {leagues.filter((l) => l.country === c).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
 
       {leagueId ? (
         <div className="grid gap-4 md:grid-cols-2">
