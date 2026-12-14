@@ -8,14 +8,14 @@ import { CUP_NAMES, type CompWorld } from "../../engine/competitions";
 import { EUROPE_COMPS, SUPER_CUP } from "../../engine/europe";
 import { playedLeagues } from "../../engine/world";
 import { useWorld } from "../../game/GameContext";
-import { COUNTRY_NAME } from "../lib/format";
+import { COUNTRY_NAME, countriesOf } from "../lib/format";
 
 export function CompetitionPicker({ value }: { value: string }) {
   const world = useWorld() as CompWorld;
   const navigate = useNavigate();
   const running = (world.competitions ?? []).filter((c) => c.season === world.meta.season);
   const leagues = playedLeagues(world);
-  const countries = [...new Set(leagues.map((l) => l.country))].sort((a, b) => (COUNTRY_NAME[a] ?? a).localeCompare(COUNTRY_NAME[b] ?? b));
+  const countries = countriesOf(leagues);
   // Cups and Europe the game plays, listed even when they have not started yet.
   const known = [
     ...countries.filter((c) => CUP_NAMES[c]).map((c) => ({ id: `${c.toLowerCase()}-cup`, name: CUP_NAMES[c].name })),

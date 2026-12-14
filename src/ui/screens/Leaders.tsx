@@ -1,11 +1,13 @@
 /**
- * League leaders: goals, assists, average rating, clean sheets.
+ * League leaders: goals, assists, average rating, clean sheets, for the league picked from one
+ * dropdown grouped by country in alphabetical order.
  */
 import { useState } from "react";
 import { useWorld } from "../../game/GameContext";
 import { ClubBadge, Empty, PageTitle, Panel, PlayerLink } from "../components/bits";
 import { seasonTotals, userLeague } from "../lib/select";
 import { playedLeagues } from "../../engine/world";
+import { COUNTRY_NAME, countriesOf } from "../lib/format";
 
 export function LeadersScreen() {
   const world = useWorld();
@@ -27,14 +29,22 @@ export function LeadersScreen() {
     { title: "Clean sheets", rows: top((x) => x.t.cleanSheets, 10, (x) => x.p.positions[0] === "GK"), value: (x: (typeof players)[number]) => x.t.cleanSheets },
   ];
 
+  const leagues = playedLeagues(world);
+
   return (
     <div>
       <PageTitle kicker={world.meta.season} title="League leaders" />
-      <div className="flex flex-wrap gap-2 mb-5">
-        {playedLeagues(world).map((l) => (
-          <button key={l.id} className={`btn text-sm ${l.id === leagueId ? "btn-primary" : ""}`} onClick={() => setLeagueId(l.id)}>{l.shortName}</button>
-        ))}
-      </div>
+      <label className="inline-flex items-center gap-2 mb-5 text-sm">
+        <span className="label">League</span>
+        <select value={leagueId} onChange={(e) => setLeagueId(e.target.value)}
+          className="rounded-md bg-raised border border-line-strong px-2 py-1.5 min-w-56">
+          {countriesOf(leagues).map((c) => (
+            <optgroup key={c} label={COUNTRY_NAME[c] ?? c}>
+              {leagues.filter((l) => l.country === c).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
       {players.length === 0 ? (
         <Empty>No matches played yet this season.</Empty>
       ) : (

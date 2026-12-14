@@ -434,3 +434,4 @@ python -m pytest pipeline/tests
 | Update | ✅ Done: Fixtures and Table pick a league from one dropdown grouped by country; the transfer search has no dropdowns: position, nationality, transfer status, league and club step with arrows like the club select screen, and typing jumps to a match | [How the world works](docs/How%20the%20World%20Works.md) |
 | Update | ✅ Done: the club select screen steps through the countries in alphabetical order (Austria to Türkiye); a country's leagues still go top flight first | — |
 | Update | ✅ Done: the Fixtures and Table dropdowns list the countries in alphabetical order too | — |
+| Update | ✅ Done: League leaders picks its league from the same dropdown, grouped by country in alphabetical order | — |

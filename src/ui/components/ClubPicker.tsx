@@ -9,7 +9,7 @@ import { useEffect, type CSSProperties, type ReactNode } from "react";
 import type { Club, League, StartMode, TableRow } from "../../engine/types";
 import type { ClubSummary } from "../../engine/world-index";
 import { targetLine, targetWords, type Tone } from "../lib/board";
-import { COUNTRY_NAME as COUNTRY, money, wage } from "../lib/format";
+import { COUNTRY_NAME as COUNTRY, countriesOf, money, wage } from "../lib/format";
 import { inkOn, rgba } from "../lib/theme";
 import { ClubBadge } from "./bits";
 import { Flag } from "./Flag";
@@ -48,7 +48,7 @@ export function ClubPicker(props: {
 }) {
   const { leagues, league, clubs, club, summary, table, mode, manager, onLeague, onClub } = props;
   // Countries in alphabetical order; a country's leagues top flight first.
-  const countries = [...new Set(leagues.map((l) => l.country))].sort((a, b) => (COUNTRY[a] ?? a).localeCompare(COUNTRY[b] ?? b));
+  const countries = countriesOf(leagues);
   const ni = Math.max(0, countries.indexOf(league.country));
   const inCountry = leagues.filter((l) => l.country === league.country).sort((a, b) => a.tier - b.tier);
   const li = Math.max(0, inCountry.findIndex((l) => l.id === league.id));

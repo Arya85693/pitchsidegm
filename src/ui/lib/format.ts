@@ -63,3 +63,8 @@ export const COUNTRY_NAME: Record<string, string> = {
   NED: "Netherlands", POR: "Portugal", TUR: "Türkiye", BEL: "Belgium",
   SCO: "Scotland", AUT: "Austria", SUI: "Switzerland", GRE: "Greece", NOR: "Norway", CZE: "Czech Republic", DEN: "Denmark",
 };
+
+/** The countries the leagues are in, once each, in alphabetical order of their names. */
+export function countriesOf(leagues: { country: string }[]): string[] {
+  return [...new Set(leagues.map((l) => l.country))].sort((a, b) => (COUNTRY_NAME[a] ?? a).localeCompare(COUNTRY_NAME[b] ?? b));
+}

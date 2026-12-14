@@ -8,7 +8,7 @@ import { formatDate } from "../../engine/calendar";
 import type { Fixture } from "../../engine/types";
 import { useWorld } from "../../game/GameContext";
 import { ClubBadge, PageTitle } from "../components/bits";
-import { COUNTRY_NAME } from "../lib/format";
+import { COUNTRY_NAME, countriesOf } from "../lib/format";
 import { fixtureLabel, userClub, userLeague } from "../lib/select";
 import { playedLeagues } from "../../engine/world";
 import { rivalryTier } from "../../engine/transfers/rivals";
@@ -26,7 +26,7 @@ export function FixturesScreen() {
   for (const f of fixtures) (rounds.get(f.round) ?? rounds.set(f.round, []).get(f.round)!).push(f);
   const defaultLeague = userLeague(world).id;
   const leagues = playedLeagues(world);
-  const countries = [...new Set(leagues.map((l) => l.country))].sort((a, b) => (COUNTRY_NAME[a] ?? a).localeCompare(COUNTRY_NAME[b] ?? b));
+  const countries = countriesOf(leagues);
 
   return (
     <div>
