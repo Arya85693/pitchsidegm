@@ -8,7 +8,8 @@
     "build": "tsx scripts/make-world-index.ts && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "ratings": "vite --config tools/ratings/vite.config.ts"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",

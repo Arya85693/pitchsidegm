@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ratings explorer</title>
+<link rel="icon" href="data:," />
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10); --wash: rgba(11,11,11,0.04);
+    --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
+      --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root { min-height: 100vh; background: var(--page); color: var(--text-primary); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 20px 24px 40px; }
+  h1 { font-size: 20px; margin: 0 0 2px; font-weight: 600; }
+  .sub { color: var(--text-secondary); margin: 0 0 16px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin-bottom: 14px; }
+  .filters label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
+  .filters input, .filters select, .filters button { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+  .filters input[type=number] { width: 62px; }
+  .filters input[type=search] { width: 190px; }
+  .filters select { max-width: 210px; }
+  .filters .range { flex-direction: row; align-items: center; gap: 4px; }
+  .filters button { cursor: pointer; }
+  .ms { position: relative; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
+  .ms-btn { min-width: 150px; max-width: 220px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 22px !important; position: relative; }
+  .ms-btn::after { content: ""; position: absolute; right: 9px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-70%) rotate(45deg); }
+  .ms-pop { position: absolute; top: 100%; left: 0; margin-top: 4px; z-index: 20; width: 280px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.18); padding: 8px; color: var(--text-primary); font-size: 13px; }
+  .ms-pop input[type=search] { width: 100%; }
+  .ms-actions { display: flex; gap: 6px; margin: 6px 0; }
+  .ms-actions button { font-size: 12px; padding: 3px 8px; }
+  .ms-list { max-height: 320px; overflow-y: auto; }
+  .ms-list label { display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 4px 4px; border-radius: 4px; font-size: 13px; color: var(--text-primary); cursor: pointer; }
+  .ms-list label:hover { background: var(--wash); }
+  .ms-list .ms-n { margin-left: auto; color: var(--text-secondary); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .ms-group { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); padding: 8px 4px 2px; }
+  .filters button:hover { background: var(--wash); }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .stats { font-variant-numeric: tabular-nums; }
+  .stats b { font-weight: 600; }
+  .legend { display: flex; gap: 6px; flex-wrap: wrap; }
+  .legend button { font: inherit; font-size: 13px; color: var(--text-primary); background: none; border: 1px solid transparent; border-radius: 6px; padding: 3px 8px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .legend button:hover { background: var(--wash); }
+  .legend button[aria-pressed=false] { color: var(--text-secondary); text-decoration: line-through; }
+  .legend .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .legend button[aria-pressed=false] .dot { opacity: 0.3; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; }
+  .fit { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-primary); cursor: pointer; }
+  .views { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; }
+  .views button { font: inherit; font-size: 13px; color: var(--text-secondary); background: none; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  .views button:hover { color: var(--text-primary); }
+  .views button[aria-pressed=true] { background: var(--wash); color: var(--text-primary); font-weight: 600; }
+  .plot { position: relative; }
+  .plot canvas { display: block; width: 100%; }
+  .plot canvas.over { position: absolute; inset: 0; cursor: crosshair; }
+  .note { color: var(--text-secondary); font-size: 12px; margin: 6px 0 0; }
+  .tip { position: fixed; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.18); font-size: 13px; max-width: 300px; display: none; z-index: 10; }
+  .tip .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tip .k { display: inline-block; width: 12px; height: 2px; vertical-align: middle; margin-right: 6px; }
+  .tip .m { color: var(--text-secondary); }
+  .table-card { margin-top: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th { color: var(--text-secondary); font-weight: 500; cursor: pointer; user-select: none; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover, tbody tr:focus { background: var(--wash); outline: none; }
+  tbody tr.sel { background: var(--wash); box-shadow: inset 3px 0 0 var(--text-primary); }
+  .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 8px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .pager button, .cell button { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  .cell { margin: 0 0 8px; display: none; gap: 8px; align-items: center; }
+  .loading { color: var(--text-secondary); padding: 40px 0; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <h1>Ratings explorer</h1>
+  <p class="sub">Every player in the game's world file: current rating against potential, or the best players at each age. Filter, hover a player, click one to list the players in that spot.</p>
+  <div class="filters" id="filters"></div>
+  <div class="card">
+    <div class="bar"><div class="views" id="views" role="group" aria-label="Chart"></div><label class="fit"><input type="checkbox" id="fit">Zoom to the players shown</label></div>
+    <div class="head"><div class="stats" id="stats"></div><div class="legend" id="legend"></div></div>
+    <div class="plot" id="plot"><canvas id="base"></canvas><canvas id="over" class="over"></canvas></div>
+    <p class="note" id="note"></p>
+  </div>
+  <div class="card table-card">
+    <div class="cell" id="cell"></div>
+    <table><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+    <div class="pager" id="pager"></div>
+  </div>
+  <div class="tip" id="tip"></div>
+</div>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
