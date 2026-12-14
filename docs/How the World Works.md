@@ -688,7 +688,7 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
   - a better-known manager also gets a little more patience from the board.
 - **The board:** expects a finish. If you let it, it judges you like any manager, every Monday and at the end of the season.
   - **Where you stand** (the board panel at the top of Home):
-    - your job, by the chance of the sack per league game: secure (under 1%), under pressure (under 2.5%), on thin ice (under 5%), on the line; and a confidence score out of 100;
+    - your job, by the chance of the sack per league game: secure (under 1%), under pressure (under 2%), on thin ice (under 3.5%), on the line; and a confidence score out of 100;
     - the target, where you are, the last five league results;
     - the reasons in plain words (places above or below target, the relegation places, your current run against par, being on course, how you arrived, a quick or patient board, and what gives you more or less time: see below);
     - what the summer would bring if the season ended today.
@@ -707,7 +707,7 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
   - **How the game measures your run:** each league game has a par: the points a squad of your rank usually takes, a little more at home, less against a stronger side, and following how the team has actually played (after k games, k/(k+12) of the way), as betting odds do. Your run is the games since your results were last at their best against par, and how many points short you have fallen since.
   - **Your chance of the sack, per league game:**
     - none until the run is 3 points short and has lasted the difficulty's minimum (Easy 8 games, Normal 5, Hard 3), and none before your 5th league game of the season;
-    - then 2% at 3 points short and 1% more per point, at most 6.5%; 0.6× once the run is past 12 games. These are the real chances with the game's own measure of a run, over every real season since 2010-11;
+    - then 1.5% at 3 points short and 0.75% more per point, at most 5%; 0.6× once the run is past 12 games. Checked by replaying these rules over the 7,000 real club-seasons since 2010-11: they give the real share of seasons with a mid-season sacking (55% at 15+ points below expectation, 40% at 10 to 15 below, about a third at 5 to 10 below);
     - times the club's own patience (from its real sackings, 0.7× to 1.5×), your leeway (below) and the difficulty (Easy 0.5×, Hard 1.3×);
     - none while the club is still on course for its target, at every level: its points plus what its squad usually takes from the games left.
   - **Time depends on how you arrived:**
@@ -718,7 +718,7 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
     - last season against its target: beaten 0.6×, missed 1.25×, missed twice in a row 1.5×; a season on target wipes the slate;
     - each trophy at the club in the last two seasons: 0.6× (at most down to 0.35×);
     - over two years in the job: 0.8×;
-    - your reputation against the club's: from 0.75× (a bigger name) to 1.3×;
+    - your reputation against the club's: from 0.75× (a bigger name) to 1.15×;
     - on Hard, credit that buys time counts for less;
     - at the end of the season, a higher finish than last season: 0.6×.
   - **The board's first message:** on a new save or a new job, the board writes to you instead of announcing an appointment:

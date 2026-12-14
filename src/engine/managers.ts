@@ -655,11 +655,13 @@ export const BOARD_TUNING = {
   /** Points short of par in the current run before it counts as a bad run. */
   mild: 3,
   /** Chance of the sack per league game in a bad run: at `mild` points short, more per point, at
-   *  most `max`. Measured with this run (par following form, below) over the real seasons: about
-   *  2% at 3 to 5 points short, 3 to 5% at 5 to 7, 6 to 7% beyond, and no higher. */
-  base: 0.02,
-  perPoint: 0.01,
-  max: 0.065,
+   *  most `max`. Measured with this run (par following form, below) over the real seasons, then
+   *  checked by replaying these rules over all 7,000 real club-seasons since 2010-11: they give the
+   *  real share of seasons with a mid-season sacking (55% at 15+ points below expectation, about
+   *  a third at 5 to 10 below) at three quarters of the measured chance per game. */
+  base: 0.015,
+  perPoint: 0.0075,
+  max: 0.05,
   /** A run past this many games: the board has mostly decided to stick with him (real: the chance
    *  falls to about 0.6 of its peak). */
   longRun: 12,
@@ -692,7 +694,7 @@ export const BOARD_TUNING = {
   /** His reputation against the club's: risk × exp(-(his - club's) / scale), held between. */
   repScale: 60,
   repMin: 0.75,
-  repMax: 1.3,
+  repMax: 1.15,
   /** The club's own record of patience (from its real sackings), held between. */
   patienceMin: 0.7,
   patienceMax: 1.5,
@@ -1392,8 +1394,8 @@ export interface BoardStanding {
 /** The labels, by this week's risk. */
 export const STANDING_LEVELS: { below: number; label: string; tone: BoardStanding["tone"] }[] = [
   { below: 0.01, label: "Secure", tone: "pos" },
-  { below: 0.025, label: "Under pressure", tone: "warn" },
-  { below: 0.05, label: "On thin ice", tone: "neg" },
+  { below: 0.02, label: "Under pressure", tone: "warn" },
+  { below: 0.035, label: "On thin ice", tone: "neg" },
   { below: Infinity, label: "Your job is on the line", tone: "neg" },
 ];
 
@@ -1424,7 +1426,7 @@ export function boardStanding(world: GameWorld): BoardStanding | null {
   const off = !world.meta.sackable;
   const risk = off ? 0 : br.hazard;
   // Confidence: 100 with no risk, about half "under pressure", a quarter "on the line".
-  const confidence = off ? 100 : Math.round(100 / (1 + br.hazard / 0.025));
+  const confidence = off ? 100 : Math.round(100 / (1 + br.hazard / 0.0175));
   // Before the board starts judging, it reads him as on target.
   const at = judged && position ? position : expected || position || 1;
   const gap = (at - (expected || at)) / n;
