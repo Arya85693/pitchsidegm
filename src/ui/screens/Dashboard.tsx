@@ -11,7 +11,6 @@ import { boardStanding, userManager } from "../../engine/managers";
 import { targetWords } from "../lib/board";
 import { Bar, ClubBadge, ClubLink, Empty, FormDots, Panel, PlayerLink, PosTag } from "../components/bits";
 import { clubForm, seasonTotals, squad, table, teamStrength, userClub, userLeague, fixtureLabel } from "../lib/select";
-import { FansPanel } from "../components/Talk";
 
 export function Dashboard() {
   const world = useWorld();
@@ -150,7 +149,6 @@ export function Dashboard() {
 
       <div className="grid gap-5 content-start">
         <BoardPanel />
-        <FansPanel />
         <Panel title={league.name} action={<Link to="/table" className="link-accent text-sm">Full table</Link>}>
           <table className="table-broadcast text-sm">
             <thead>
@@ -313,9 +311,10 @@ function BoardPanel() {
         </dl>
         {st.reasons.length > 0 && (
           <ul className="mt-4 space-y-1 text-sm">
-            {st.reasons.map((r) => <li key={r} className="flex gap-2"><span className="text-accent">•</span><span>{r}</span></li>)}
+            {st.reasons.slice(0, 3).map((r) => <li key={r} className="flex gap-2"><span className="text-accent">•</span><span>{r}</span></li>)}
           </ul>
         )}
+        <p className="mt-2 text-sm"><Link to="/board" className="link-accent">The full picture{st.reasons.length > 3 ? ` (${st.reasons.length - 3} more)` : ""}, the season's chart and the fans</Link></p>
         {summer && (
           <p className="mt-3 text-sm"><span className="label mr-2">If the season ended today</span>{summer}</p>
         )}

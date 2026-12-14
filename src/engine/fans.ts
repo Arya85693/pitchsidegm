@@ -192,7 +192,7 @@ function moodNews(world: GameWorld, club: Club, before: FanLabel, now: FanLabel,
       key: `fans:${club.id}:${date}`, date, kind: "club",
       title: `The fans: ${now.toLowerCase()}`,
       body: body[now] + why,
-      playerIds: [], clubIds: [club.id], link: { to: "/dashboard#fans", label: "The fans" },
+      playerIds: [], clubIds: [club.id], link: { to: "/board#fans", label: "The fans" },
     });
   } else if (now === "Protesting" && worse && club.reputation >= 75) {
     postNews(world, {

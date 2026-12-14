@@ -32,18 +32,26 @@ export function TableScreen() {
     return null;
   };
 
+  // Behind its board's target: muted red once a few games are played; ahead: green.
+  const target = (clubId: string, pos: number) => {
+    const t = world.clubs[clubId].board?.expected;
+    if (!t || (rows[0]?.played ?? 0) < 5) return "text-muted";
+    return pos > t + 2 ? "text-neg" : pos < t ? "text-pos" : "text-muted";
+  };
+
   return (
     <div>
       <PageTitle kicker={world.meta.season} title={league.name} />
       <CompetitionPicker value={`/table/${league.id}`} />
       <div className="card overflow-x-auto">
-        <table className="table-broadcast min-w-[720px]">
+        <table className="table-broadcast min-w-[780px]">
           <thead>
             <tr>
               <th className="w-10">#</th><th>Club</th>
               <th className="text-right">P</th><th className="text-right">W</th><th className="text-right">D</th><th className="text-right">L</th>
               <th className="text-right">GF</th><th className="text-right">GA</th><th className="text-right">GD</th>
               <th className="text-right">Pts</th><th className="pl-6">Form</th>
+              <th className="text-right" title="Where each board expects to finish, at least">Target</th>
             </tr>
           </thead>
           <tbody>
@@ -69,6 +77,7 @@ export function TableScreen() {
                     {adj !== 0 && <span className="text-neg text-xs align-top ml-0.5" title={`Includes a ${adj} point adjustment`}>*</span>}
                   </td>
                   <td className="pl-6"><FormDots results={clubForm(world, r.clubId)} /></td>
+                  <td className={`num text-right text-sm ${target(r.clubId, i + 1)}`} title="The board's target: where it expects to finish, at least">{world.clubs[r.clubId].board?.expected || "–"}</td>
                 </tr>
               );
             })}
@@ -84,6 +93,7 @@ export function TableScreen() {
           <span key={l} className="flex items-center gap-1.5"><span className="h-3 w-1" style={{ background: c }} />{l}</span>
         ))}
         <span>* points adjustment applied</span>
+        <span>Target: where each board expects to finish, at least (green ahead of it, red well behind)</span>
       </div>
     </div>
   );

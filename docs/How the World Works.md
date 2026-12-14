@@ -729,7 +729,7 @@ The busiest leagues (Turkey, Serie B) still change less often than real: their b
     - knocked out by a lower-division side: sacked within two weeks about a quarter more often than the league run alone predicts;
     - so in the game a national cup defeat by a lower-division side takes 1 point off your run, a little less than a league defeat (the game's cups only have the top two divisions, so the lower side is never smaller than a second-division club), and the board's reasons name it; other cup and European exits don't count; a trophy still earns credit (below).
   - **The fans: derby defeats** (the game's rivalries list). From 643 real derby defeats since 2010-11, managers were sacked within two weeks 4.7% of the time against 3.4% from the league run alone, and 5.8% after the fiercest derbies. So on top of the defeat itself, a defeat by the rivals takes 1.5 points off your run in the fiercest rivalries and 0.5 in the others, and the board's reasons name it.
-  - **The fans** (new; the panel on Home, every club in the game): a mood from 0 to 100 (50 content), updated every Monday:
+  - **The fans** (new; the panel on the Board page, every club in the game): a mood from 0 to 100 (50 content), updated every Monday:
     - recent results: league points over the last nine weeks against par, 3 per point, at most ±25;
     - the season: against the board's target, at most ±5;
     - events, fading by half every 8 weeks: derby win +8/+5/+4 and defeat −8/−5/−4 by rivalry tier, knocked out of the cup by a lower-division side −6, a cup +15, the league +20, promotion +15, relegation −15, a favourite sold −8 (one of the best three, the captain, or an academy product of 3+ years; one of the next three −3), another −8 when he goes to the rivals, a signing as good as the best player +8 (the third best +5).
@@ -738,6 +738,10 @@ The busiest leagues (Turkey, Serie B) still change less often than real: their b
     - Your inbox tells you when the mood changes for the worse, or improves to happy; big clubs' protests make the news.
   - **The dressing room:** first-team players (your best 16) unsettled or asking to leave. Two of them is unrest (1.15× the chance in a bad run), three or more a split squad (1.3×), and the board's reasons name them. This is set by design: there is no real record of dressing rooms to fit it to. Results alone rarely unsettle a player, so it mostly reflects how he is managed.
   - **League speed:** your board is also as quick as its league's (above).
+  - **Where to see it** (new):
+    - **Board** (Home → Board): the standing, the target, your form; the season's chart of the board's confidence and the fans' mood, logged every Monday, with today's values as the last point (hover for each week, or show it as a table); the board's reasons in four groups (results and the season, credit, the dressing room and the fans, the board itself); the fans' panel. Home keeps the first three reasons.
+    - **Club page:** what the board wants, how patient it is, the fans' mood, the club's rivals with this season's derby scores, honours won in this save and its managers.
+    - **Fixtures** marks derbies; the **Table** has a Target column: where each board expects its club to finish, green ahead of it and red more than two places behind (after five games).
   - **Time depends on how you arrived:**
     - taking over mid-season: your first 10 league games count half (the board is judging the rebuild);
     - your first season in charge: 0.6× (not on Hard);

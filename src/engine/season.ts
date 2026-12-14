@@ -9,7 +9,7 @@
 import { careersDay } from "./careers";
 import { applyBudgetDifficulty, type Difficulty } from "./difficulty";
 import { injuryFactor, recoveryFactor, trainingDay } from "./training";
-import { applyManagerTactics, boardDay, boardSummer, contractsSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick, createUserManager, postBoardBriefing, type UserManagerInput } from "./managers";
+import { applyManagerTactics, boardDay, logBoard, boardSummer, contractsSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick, createUserManager, postBoardBriefing, type UserManagerInput } from "./managers";
 import { buildReview, inboxDay, postReview, reviewDevelopment } from "./inbox";
 import { estimateOpeningBooks } from "./fairplay-books";
 import { fairPlayReview } from "./fairplay";
@@ -382,6 +382,7 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   // The user's job market first: a club about to appoint may ask him before it does.
   const jobOffers = careersDay(world, date);
   boardDay(world, date);
+  logBoard(world, date);
   inboxDay(world, date);
   recoverOvernight(world, date);
   world.meta.date = addDays(date, 1);

@@ -1508,6 +1508,9 @@ export interface BoardStanding {
   confidence: number;
   /** Why, in plain words. */
   reasons: string[];
+  /** The same reasons by theme: the season (place, run, cups, derbies), your credit, the people
+   *  (fans, dressing room), and the board itself (difficulty, its patience). */
+  groups: { season: string[]; credit: string[]; people: string[]; board: string[] };
   /** If the season ended now: the chance the board lets him go in the summer. */
   summer: number;
   /** The board has started judging (enough league games). */
@@ -1559,48 +1562,61 @@ export function boardStanding(world: GameWorld): BoardStanding | null {
   summer = off || (judged && position && expected && position <= expected) ? 0
     : summer < BOARD_TUNING.summerFloor ? summer : Math.min(0.9, summer * setting.board.summer);
 
-  const reasons: string[] = [];
-  if (off) reasons.push("Sackings are off in this save.");
-  if (!judged) reasons.push(`The board judges you from your ${ordinal(t.minPlayed)} league game in charge this season (${slump.games} so far).`);
+  const groups: BoardStanding["groups"] = { season: [], credit: [], people: [], board: [] };
+  if (off) groups.season.push("Sackings are off in this save.");
+  if (!judged) groups.season.push(`The board judges you from your ${ordinal(t.minPlayed)} league game in charge this season (${slump.games} so far).`);
   const why = club.board.setAt && club.board.squadRank && club.board.squadRank !== expected
     ? `The target is ${ordinal(expected)}: the squad ranks ${ordinal(club.board.squadRank)} in the league, but the club was ${ordinal(club.board.setAt.pos)} after ${club.board.setAt.played} games when it was set.`
     : null;
-  if (why) reasons.push(why);
-  if (!judged && club.board.setAt && expected < club.board.setAt.pos) reasons.push(`You took over with the club ${ordinal(club.board.setAt.pos)}: the board wants a climb towards ${ordinal(expected)} by the end of the season.`);
+  if (why) groups.season.push(why);
+  if (!judged && club.board.setAt && expected < club.board.setAt.pos) groups.season.push(`You took over with the club ${ordinal(club.board.setAt.pos)}: the board wants a climb towards ${ordinal(expected)} by the end of the season.`);
   else if (position && expected) {
     const d = position - expected;
-    if (par && par !== expected && judged) reasons.push(`${ordinal(position)}: the board expects to be around ${ordinal(par)} by now, on the way to ${ordinal(expected)}.`);
-    else reasons.push(d === 0 ? `${ordinal(position)}: on target.` : d > 0 ? `${ordinal(position)}: ${d} place${d > 1 ? "s" : ""} below the target of ${ordinal(expected)}.` : `${ordinal(position)}: ${-d} place${d < -1 ? "s" : ""} above the target of ${ordinal(expected)}.`);
+    if (par && par !== expected && judged) groups.season.push(`${ordinal(position)}: the board expects to be around ${ordinal(par)} by now, on the way to ${ordinal(expected)}.`);
+    else groups.season.push(d === 0 ? `${ordinal(position)}: on target.` : d > 0 ? `${ordinal(position)}: ${d} place${d > 1 ? "s" : ""} below the target of ${ordinal(expected)}.` : `${ordinal(position)}: ${-d} place${d < -1 ? "s" : ""} above the target of ${ordinal(expected)}.`);
   }
-  if (position && league?.relegation.includes(position)) reasons.push("In the relegation places: the board's biggest worry.");
+  if (position && league?.relegation.includes(position)) groups.season.push("In the relegation places: the board's biggest worry.");
   if (judged) {
     const short = Math.round(slump.depth);
     const badRun = slump.depth >= BOARD_TUNING.mild && slump.length >= 2;
-    if (badRun) reasons.push(`A bad run: ${slump.length} league games, ${short} point${short === 1 ? "" : "s"} short of what this squad should take from them.${slump.length < setting.board.minSlump ? " The board won't act on it yet." : ""}`);
-    if (slump.upsets.length) reasons.push(`Knocked out of the cup by ${slump.upsets.join(" and ")}, from a lower division: the board counts it as a bad result.`);
-    if (slump.derbies.length) reasons.push(`Beaten by ${[...new Set(slump.derbies)].join(" and ")}: a derby defeat costs more than the points with the fans, and the board feels it.`);
-    if (badRun && br.onCourse) reasons.push("Still on course for the target: the board won't act on a bad run while the season adds up.");
-    else if (!badRun && slump.points - slump.par >= 2) reasons.push(`Results are ahead of what this squad should take: ${slump.points} points against about ${Math.round(slump.par)}.`);
+    if (badRun) groups.season.push(`A bad run: ${slump.length} league games, ${short} point${short === 1 ? "" : "s"} short of what this squad should take from them.${slump.length < setting.board.minSlump ? " The board won't act on it yet." : ""}`);
+    if (slump.upsets.length) groups.season.push(`Knocked out of the cup by ${slump.upsets.join(" and ")}, from a lower division: the board counts it as a bad result.`);
+    if (slump.derbies.length) groups.season.push(`Beaten by ${[...new Set(slump.derbies)].join(" and ")}: a derby defeat costs more than the points with the fans, and the board feels it.`);
+    if (badRun && br.onCourse) groups.season.push("Still on course for the target: the board won't act on a bad run while the season adds up.");
+    else if (!badRun && slump.points - slump.par >= 2) groups.season.push(`Results are ahead of what this squad should take: ${slump.points} points against about ${Math.round(slump.par)}.`);
   }
-  reasons.push(...leeway.reasons);
+  groups.credit.push(...leeway.reasons);
   const fans = club.fans?.label;
-  if (fans === "Protesting") reasons.push("The fans are protesting: the board is under pressure to act.");
-  else if (fans === "Angry") reasons.push("The fans are angry, and the board is listening.");
-  else if (fans === "Euphoric") reasons.push("The fans are euphoric: the board is enjoying it.");
+  if (fans === "Protesting") groups.people.push("The fans are protesting: the board is under pressure to act.");
+  else if (fans === "Angry") groups.people.push("The fans are angry, and the board is listening.");
+  else if (fans === "Euphoric") groups.people.push("The fans are euphoric: the board is enjoying it.");
   const room = br.room ?? dressingRoom(world, club);
   if (room.label !== "settled") {
     const who = room.unhappy.length <= 3 ? room.unhappy.join(", ") : `${room.unhappy.slice(0, 3).join(", ")} and ${room.unhappy.length - 3} more`;
-    reasons.push(room.label === "split"
+    groups.people.push(room.label === "split"
       ? `The dressing room is split: ${who} are unsettled or want to leave. A bad run will cost you sooner.`
       : `Unrest in the dressing room: ${who} are unsettled or want to leave. The board has noticed.`);
   }
-  if (setting.label !== "Normal") reasons.push(`${setting.label} difficulty: the board is ${setting.board.hazard < 1 ? "more" : "less"} patient with you.`);
-  if ((club.board.patience ?? 1) > 1.2) reasons.push("This board is quicker than most to change manager.");
-  else if ((club.board.patience ?? 1) < 0.8) reasons.push("This board is more patient than most.");
+  if (setting.label !== "Normal") groups.board.push(`${setting.label} difficulty: the board is ${setting.board.hazard < 1 ? "more" : "less"} patient with you.`);
+  if ((club.board.patience ?? 1) > 1.2) groups.board.push("This board is quicker than most to change manager.");
+  else if ((club.board.patience ?? 1) < 0.8) groups.board.push("This board is more patient than most.");
+  const reasons = [...groups.season, ...groups.credit, ...groups.people, ...groups.board];
 
-  if (off) return { label: "Your job is safe (sackings off)", tone: "pos", risk: 0, expected, position, n, played, form, confidence: 100, reasons, summer: 0, judged };
+  if (off) return { label: "Your job is safe (sackings off)", tone: "pos", risk: 0, expected, position, n, played, form, confidence: 100, reasons, groups, summer: 0, judged };
   const level = STANDING_LEVELS.find((x) => risk < x.below)!;
-  return { label: level.label, tone: level.tone, risk, expected, position, n, played, form, confidence, reasons, summer, judged };
+  return { label: level.label, tone: level.tone, risk, expected, position, n, played, form, confidence, reasons, groups, summer, judged };
+}
+
+/** Every Monday: the board's confidence and the fans' mood, for the season's chart (the board page). */
+export function logBoard(world: GameWorld, date: string): void {
+  if (weekday(date) !== 1 || world.meta.sacked) return;
+  const st = boardStanding(world);
+  if (!st) return;
+  const season = world.meta.season;
+  const log = (world.boardLog ??= []).filter((x) => x.season === season);
+  if (log.at(-1)?.date === date) return;
+  log.push({ season, date, confidence: st.confidence, fans: world.clubs[world.meta.userClubId]?.fans?.mood ?? null, clubId: world.meta.userClubId });
+  world.boardLog = log.slice(-60);
 }
 
 /**
@@ -1618,7 +1634,7 @@ export function watchBoard(world: GameWorld, date: string): void {
   const level = st.judged ? STANDING_LEVELS.findIndex((x) => st.risk < x.below) : 0;
   const why = st.reasons.filter((r) => !r.startsWith("The board judges")).join(" ");
   const msg = (key: string, title: string, body: string) => postInbox(world, {
-    key: `${key}:${season}:${date}`, date, kind: "board", title, body, playerIds: [], clubIds: [user], link: { to: "/dashboard#board", label: "The board" },
+    key: `${key}:${season}:${date}`, date, kind: "board", title, body, playerIds: [], clubIds: [user], link: { to: "/board", label: "The board" },
   });
   if (level > before) {
     if (level === 1) msg("board-concern", "The board is concerned", `The board has noticed results falling short. ${why} It expects to see things turn around.`);
@@ -1641,7 +1657,7 @@ export function watchBoard(world: GameWorld, date: string): void {
     postInbox(world, {
       key: `board-verdict:${season}`, date, kind: "board", title: "The board's view of your season",
       body: `${st.position ? `${ordinal(st.position)} with ${left} game${left > 1 ? "s" : ""} left; the target was ${ordinal(st.expected)}. ` : ""}${view}`,
-      playerIds: [], clubIds: [user], link: { to: "/dashboard#board", label: "The board" },
+      playerIds: [], clubIds: [user], link: { to: "/board", label: "The board" },
     });
   }
 }
@@ -1653,7 +1669,7 @@ function keptOn(world: GameWorld, pos: number, n: number): void {
   postInbox(world, {
     key: `board-kept:${world.meta.season}`, date: world.meta.date, kind: "board", title: "The board keeps faith in you",
     body: `${ordinal(pos)} of ${n}, against a target of ${ordinal(target)}. ${pos <= target ? "The board is pleased and looks forward to next season." : "It wasn't the season the board wanted, but you keep your job. It expects better next season."}`,
-    playerIds: [], clubIds: [club.id], link: { to: "/dashboard#board", label: "The board" },
+    playerIds: [], clubIds: [club.id], link: { to: "/board", label: "The board" },
   });
   world.boardWatch = { season: world.meta.season, level: 0 };
 }
@@ -1877,6 +1893,6 @@ export function postBoardBriefing(world: GameWorld, predecessor: string | null):
     body: lines.join(" "),
     playerIds: [],
     clubIds: [club.id],
-    link: { to: "/dashboard#board", label: "The board" },
+    link: { to: "/board", label: "The board" },
   });
 }

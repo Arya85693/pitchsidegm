@@ -9,6 +9,7 @@ import { useWorld } from "../../game/GameContext";
 import { ClubBadge, PageTitle } from "../components/bits";
 import { fixtureLabel, userClub, userLeague } from "../lib/select";
 import { playedLeagues } from "../../engine/world";
+import { rivalryTier } from "../../engine/transfers/rivals";
 
 export function FixturesScreen() {
   const world = useWorld();
@@ -65,6 +66,7 @@ function FixtureRow({ f, showDate, showComp, highlight }: { f: Fixture; showDate
   const home = world.clubs[f.homeId];
   const away = world.clubs[f.awayId];
   const isToday = f.date === world.meta.date && !f.result;
+  const derby = rivalryTier(f.homeId, f.awayId);
   let outcome = "";
   if (f.result && highlight) {
     const us = f.homeId === highlight ? f.result.homeGoals : f.result.awayGoals;
@@ -88,6 +90,7 @@ function FixtureRow({ f, showDate, showComp, highlight }: { f: Fixture; showDate
         <ClubBadge club={away} size={22} />
         <span className="truncate">{away.name}</span>
         {f.real && <span className="label text-[10px]" title="Real-world result">real</span>}
+        {derby && <span className="whitespace-nowrap rounded border border-accent px-1 text-[10px] font-bold uppercase tracking-wide text-accent" title={derby === 1 ? "One of the fiercest derbies: the fans and the board care more" : "A derby: the fans and the board care more"}>Derby</span>}
       </span>
     </div>
   );

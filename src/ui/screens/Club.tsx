@@ -9,6 +9,11 @@ import { age, clubForm, ovr, squad, table, teamStrength } from "../lib/select";
 import { clubBand, clubWash, themeVars } from "../lib/theme";
 import { AcademyPanel } from "./Academy";
 import { ManagerPanel } from "./Managers";
+import { formatDay } from "../../engine/calendar";
+import { RIVALRIES } from "../../engine/transfers/rivals";
+import type { Club } from "../../engine/types";
+import type { GameWorld } from "../../engine/world";
+import { targetLine, targetWords } from "../lib/board";
 
 export function ClubScreen() {
   const world = useWorld();
@@ -69,6 +74,10 @@ export function ClubScreen() {
         </Panel>
         <div className="grid gap-5 content-start">
           {!guest && <ManagerPanel club={club} />}
+          {!guest && <BoardAndFans club={club} />}
+          {!guest && <Rivals club={club} />}
+          {!guest && <Honours club={club} />}
+          {!guest && <ManagerHistory club={club} />}
           <Panel title="Form"><FormDots results={clubForm(world, club.id, 6)} /></Panel>
           <Panel title="Recent results">
             {results.length === 0 ? <Empty>No matches yet.</Empty> : (
@@ -92,6 +101,111 @@ export function ClubScreen() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** The board's target and patience, and the fans' mood. */
+function BoardAndFans({ club }: { club: Club }) {
+  const world = useWorld();
+  const league = world.leagues.find((l) => l.id === club.leagueId);
+  const target = club.board?.expected;
+  const patience = club.board?.patience ?? 1;
+  const fans = club.fans;
+  return (
+    <Panel title="Board and fans">
+      <dl className="grid gap-2 text-sm">
+        {target && league ? (
+          <div><dt className="label">The board wants</dt><dd className="font-semibold">{targetLine(target, league)}</dd><dd className="text-xs text-muted">{targetWords(target, league)[0]}</dd></div>
+        ) : null}
+        <div>
+          <dt className="label">The board's patience</dt>
+          <dd>{patience > 1.2 ? "Quick to change manager" : patience < 0.8 ? "More patient than most" : "About average"}</dd>
+          <dd className="text-xs text-muted">From its real record of managerial changes since 2010.</dd>
+        </div>
+        <div><dt className="label">The fans</dt><dd>{fans ? `${fans.label} (${fans.mood}/100)` : "Content"}</dd>
+          {fans?.events[0] && <dd className="text-xs text-muted">{fans.events[0].text}</dd>}
+        </div>
+      </dl>
+    </Panel>
+  );
+}
+
+const RIVAL_WORDS = { 1: "Fiercest rivals", 2: "Bitter rivals", 3: "Rivals" } as const;
+
+/** Its rivals in the game, and this season's derbies. */
+function Rivals({ club }: { club: Club }) {
+  const world = useWorld();
+  const rivals = RIVALRIES.filter((r) => r.a === club.id || r.b === club.id)
+    .map((r) => ({ id: r.a === club.id ? r.b : r.a, tier: r.tier }))
+    .filter((r) => world.clubs[r.id])
+    .sort((a, b) => a.tier - b.tier);
+  if (!rivals.length) return null;
+  return (
+    <Panel title="Rivals">
+      <ul className="grid gap-2 text-sm">
+        {rivals.map((r) => {
+          const derbies = world.fixtures.filter((f) => f.result && ((f.homeId === club.id && f.awayId === r.id) || (f.awayId === club.id && f.homeId === r.id)));
+          return (
+            <li key={r.id}>
+              <div className="flex items-center justify-between gap-2">
+                <Link to={`/club/${r.id}`} className="flex items-center gap-2 hover:text-accent"><ClubBadge club={world.clubs[r.id]} size={20} />{world.clubs[r.id].name}</Link>
+                <span className="text-xs text-muted">{RIVAL_WORDS[r.tier]}</span>
+              </div>
+              {derbies.length > 0 && (
+                <p className="text-xs text-muted mt-0.5">This season: {derbies.map((f) => `${world.clubs[f.homeId].shortName} ${f.result!.homeGoals}-${f.result!.awayGoals} ${world.clubs[f.awayId].shortName}`).join(" · ")}</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-xs text-muted">Derby results move the fans more than other games, and the board feels a derby defeat.</p>
+    </Panel>
+  );
+}
+
+/** What it has won since the save began (and promotions, relegations). */
+function Honours({ club }: { club: Club }) {
+  const world = useWorld();
+  const items = honours(world, club);
+  return (
+    <Panel title="Honours in this save">
+      {items.length === 0 ? <p className="text-sm text-muted">Nothing yet.</p> : (
+        <ul className="grid gap-1 text-sm">
+          {items.map((h, i) => <li key={i} className="flex justify-between gap-3"><span>{h.what}</span><span className="num text-muted">{h.season}</span></li>)}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+function honours(world: GameWorld, club: Club): { season: string; what: string }[] {
+  const out: { season: string; what: string }[] = [];
+  for (const h of [...world.history].reverse()) {
+    for (const [lid, cid] of Object.entries(h.champions)) if (cid === club.id) out.push({ season: h.season, what: `${world.leagues.find((l) => l.id === lid)?.name ?? "League"} champions` });
+    for (const [compId, cid] of Object.entries(h.cups ?? {})) if (cid === club.id) out.push({ season: h.season, what: `Won the ${world.competitions?.find((c) => c.id === compId)?.name ?? "cup"}` });
+    for (const m of h.moves ?? []) if (m.clubId === club.id) out.push({ season: h.season, what: m.how === "relegated" ? "Relegated" : "Promoted" });
+  }
+  return out;
+}
+
+/** Its managers since the save began: who came, who went and how. */
+function ManagerHistory({ club }: { club: Club }) {
+  const world = useWorld();
+  const moves = (world.managerMoves ?? []).filter((m) => m.clubId === club.id).slice(-6).reverse();
+  if (!moves.length) return null;
+  const name = (id: string | null) => (id && world.managers?.[id]?.name) || "—";
+  const how: Record<string, string> = { sacked: "Sacked", poached: "Left for another club", retired: "Retired", contract: "Contract not renewed", appointed: "Appointed" };
+  return (
+    <Panel title="Managers">
+      <ul className="grid gap-1.5 text-sm">
+        {moves.map((m, i) => (
+          <li key={i} className="flex justify-between gap-3">
+            <span>{m.inId ? <Link to={`/manager/${m.inId}`} className="hover:text-accent">{name(m.inId)}</Link> : m.outId ? <Link to={`/manager/${m.outId}`} className="hover:text-accent">{name(m.outId)}</Link> : "—"} <span className="text-muted">· {how[m.how] ?? m.how}{m.position ? ` (${m.position}${["th", "st", "nd", "rd"][m.position % 10 > 3 || [11, 12, 13].includes(m.position % 100) ? 0 : m.position % 10]})` : ""}</span></span>
+            <span className="num text-xs text-muted">{formatDay(m.date)}</span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
 
