@@ -4,6 +4,7 @@
  * while you look at a player and come back.
  */
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { LeagueLogo } from "./LeagueLogo";
 import { Link } from "react-router-dom";
 import { systemFit } from "../../engine/managers";
 import { normalise } from "../../engine/scouting/query";
@@ -133,7 +134,8 @@ export function PlayerSearch() {
         </Tile>
 
         <Tile title="League" set={!!f.league} clear={() => set({ league: "", club: "" })}
-          art={league ? <LeagueLogo id={league.source?.fotmobId} name={league.name} /> : <CupIcon />}>
+          art={league ? <LeagueLogo id={league.source?.fotmobId} name={league.name} className="search-logo h-20 w-20"
+            fallback={<span className="font-display text-3xl font-bold uppercase text-center leading-tight">{league.name}</span>} /> : <CupIcon />}>
           <Combo label="League" options={leagueOptions} value={f.league} onPick={(v) => set({ league: v, club: "" })} />
         </Tile>
 
@@ -361,14 +363,6 @@ function MiniPitch({ group, position, pick }: { group: PositionGroup | ""; posit
       })}
     </svg>
   );
-}
-
-function LeagueLogo({ id, name }: { id?: number; name: string }) {
-  const [step, setStep] = useState(0);
-  useEffect(() => setStep(0), [id]);
-  const urls = id ? [`https://images.fotmob.com/image_resources/logo/leaguelogo/dark/${id}.png`, `https://images.fotmob.com/image_resources/logo/leaguelogo/${id}.png`] : [];
-  if (step >= urls.length) return <span className="font-display text-3xl font-bold uppercase text-center leading-tight">{name}</span>;
-  return <img src={urls[step]} alt={name} title={name} className="search-logo h-20 w-20 object-contain" onError={() => setStep((s) => s + 1)} />;
 }
 
 const ICON = "search-icon h-20 w-20";

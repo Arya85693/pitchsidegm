@@ -63,10 +63,10 @@ export function NewGame() {
     if (!snap || !league) return [];
     return snap.clubs
       .filter((c) => c.leagueId === league.id)
-      .sort((a, b) => (clubInfo.get(b.id)?.strength ?? 0) - (clubInfo.get(a.id)?.strength ?? 0));
-  }, [snap, league, clubInfo]);
+      .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+  }, [snap, league]);
   const chosen = snap?.clubs.find((c) => c.id === clubId);
-  // A league always has a club showing: its strongest, until you pick another.
+  // A league always has a club showing: the first in alphabetical order, until you pick another.
   useEffect(() => {
     if (clubs.length && !clubs.some((c) => c.id === clubId)) setClubId(clubs[0].id);
   }, [clubs, clubId]);
@@ -229,7 +229,7 @@ const NATIONS: [string, string][] = [
   ["ENG", "England"], ["SCO", "Scotland"], ["WAL", "Wales"], ["NIR", "Northern Ireland"], ["IRL", "Ireland"],
   ["ESP", "Spain"], ["GER", "Germany"], ["ITA", "Italy"], ["FRA", "France"], ["POR", "Portugal"], ["NED", "Netherlands"],
   ["BEL", "Belgium"], ["SUI", "Switzerland"], ["AUT", "Austria"], ["DEN", "Denmark"], ["NOR", "Norway"], ["SWE", "Sweden"],
-  ["POL", "Poland"], ["CRO", "Croatia"], ["SRB", "Serbia"], ["TUR", "Turkey"], ["GRE", "Greece"], ["ARG", "Argentina"],
+  ["POL", "Poland"], ["CZE", "Czech Republic"], ["CRO", "Croatia"], ["SRB", "Serbia"], ["TUR", "Turkey"], ["GRE", "Greece"], ["ARG", "Argentina"],
   ["BRA", "Brazil"], ["URU", "Uruguay"], ["COL", "Colombia"], ["MEX", "Mexico"], ["USA", "United States"], ["CAN", "Canada"],
   ["MAR", "Morocco"], ["SEN", "Senegal"], ["NGA", "Nigeria"], ["GHA", "Ghana"], ["CIV", "Ivory Coast"], ["EGY", "Egypt"],
   ["ALG", "Algeria"], ["JPN", "Japan"], ["KOR", "South Korea"], ["AUS", "Australia"], ["IND", "India"], ["CHN", "China"],

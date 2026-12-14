@@ -1,5 +1,6 @@
 /**
- * New game: picking a club. One bar for the league (arrows step through the leagues), a card
+ * New game: picking a club. The country on top, the country's leagues below the club card (each
+ * bar with its own arrows: the countries, then its top flight and second tier); in between a card
  * for the club in its colours (its arrows or the keyboard's left and right step through its
  * clubs), and beside it the club's file: the board's expectations, money, squad,
  * best players, kits and ground. The page (NewGame) takes the club's colours as you browse.
@@ -11,10 +12,13 @@ import { targetLine, targetWords, type Tone } from "../lib/board";
 import { money, wage } from "../lib/format";
 import { inkOn, rgba } from "../lib/theme";
 import { ClubBadge } from "./bits";
+import { Flag } from "./Flag";
+import { LeagueLogo } from "./LeagueLogo";
 
 const COUNTRY: Record<string, string> = {
   ENG: "England", ESP: "Spain", GER: "Germany", ITA: "Italy", FRA: "France",
   NED: "Netherlands", POR: "Portugal", TUR: "Türkiye", BEL: "Belgium",
+  SCO: "Scotland", AUT: "Austria", SUI: "Switzerland", GRE: "Greece", NOR: "Norway", CZE: "Czech Republic", DEN: "Denmark",
 };
 
 /** Stars from the best eleven's average: 84 and up is five, each three points less half a star. */
@@ -48,9 +52,18 @@ export function ClubPicker(props: {
   onClub: (id: string) => void;
 }) {
   const { leagues, league, clubs, club, summary, table, mode, manager, onLeague, onClub } = props;
-  const li = leagues.findIndex((l) => l.id === league.id);
+  // Countries in the order their leagues come; a country's leagues top flight first.
+  const countries = [...new Set(leagues.map((l) => l.country))];
+  const ni = Math.max(0, countries.indexOf(league.country));
+  const inCountry = leagues.filter((l) => l.country === league.country).sort((a, b) => a.tier - b.tier);
+  const li = Math.max(0, inCountry.findIndex((l) => l.id === league.id));
   const ci = Math.max(0, clubs.findIndex((c) => c.id === club.id));
-  const stepLeague = (d: number) => onLeague(leagues[(li + d + leagues.length) % leagues.length].id);
+  const stepCountry = (d: number) => {
+    const country = countries[(ni + d + countries.length) % countries.length];
+    const top = leagues.filter((l) => l.country === country).sort((a, b) => a.tier - b.tier)[0];
+    if (top) onLeague(top.id);
+  };
+  const stepLeague = (d: number) => onLeague(inCountry[(li + d + inCountry.length) % inCountry.length].id);
   const stepClub = (d: number) => onClub(clubs[(ci + d + clubs.length) % clubs.length].id);
 
   // Left and right step through the clubs, unless you are typing.
@@ -77,14 +90,14 @@ export function ClubPicker(props: {
   return (
     <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
       <div className="flex flex-col gap-3">
-        {/* The league bar */}
+        {/* The country */}
         <div className="card flex items-center justify-between gap-2 px-2 py-2">
-          <Arrow label="Previous league" onClick={() => stepLeague(-1)} dir={-1} />
-          <div className="min-w-0 text-center">
-            <p className="font-display text-xl font-bold uppercase leading-tight truncate">{league.name}</p>
-            <p className="label">{COUNTRY[league.country] ?? league.country} · {league.tier === 1 ? "Top flight" : "Second tier"}</p>
-          </div>
-          <Arrow label="Next league" onClick={() => stepLeague(1)} dir={1} />
+            <Arrow label="Previous country" onClick={() => stepCountry(-1)} dir={-1} />
+            <div className="flex min-w-0 items-center justify-center gap-2.5">
+              <Flag code={league.country} name={COUNTRY[league.country]} height={20} />
+              <p className="font-display text-xl font-bold uppercase leading-tight truncate">{COUNTRY[league.country] ?? league.country}</p>
+            </div>
+            <Arrow label="Next country" onClick={() => stepCountry(1)} dir={1} />
         </div>
 
         {/* The club card, in its colours */}
@@ -105,6 +118,15 @@ export function ClubPicker(props: {
           <p className="mt-1 text-xs opacity-70">{ci + 1} of {clubs.length} · Strength {info?.strength ?? "–"}</p>
         </div>
 
+        {/* The country's leagues */}
+        <div className="card flex items-center justify-between gap-2 px-2 py-2">
+          <Arrow label="Previous league" onClick={() => stepLeague(-1)} dir={-1} disabled={inCountry.length < 2} />
+          <div className="flex min-w-0 items-center justify-center gap-2.5">
+            <LeagueLogo id={league.source?.fotmobId} name={league.name} className="h-7 w-7 shrink-0" />
+            <p className="font-display text-xl font-bold uppercase leading-tight truncate">{league.name}</p>
+          </div>
+          <Arrow label="Next league" onClick={() => stepLeague(1)} dir={1} disabled={inCountry.length < 2} />
+        </div>
       </div>
 
       {/* The club's file */}
@@ -161,10 +183,10 @@ export function ClubPicker(props: {
   );
 }
 
-function Arrow({ label, onClick, dir, onColour }: { label: string; onClick: () => void; dir: 1 | -1; onColour?: string }) {
+function Arrow({ label, onClick, dir, onColour, disabled }: { label: string; onClick: () => void; dir: 1 | -1; onColour?: string; disabled?: boolean }) {
   return (
-    <button aria-label={label} onClick={onClick}
-      className="grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-black/20"
+    <button aria-label={label} onClick={onClick} disabled={disabled}
+      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-black/20 disabled:opacity-25 disabled:hover:bg-transparent`}
       style={onColour ? { color: onColour } : undefined}>
       <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden="true">
         <path d={dir < 0 ? "M13 4 L7 10 L13 16" : "M7 4 L13 10 L7 16"} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
