@@ -1,4 +1,9 @@
-import club_colours as CC
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import club_colours as CC  # noqa: E402
 
 
 def test_family():
