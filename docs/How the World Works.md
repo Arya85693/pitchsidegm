@@ -384,9 +384,8 @@ The selling club's valuation is the market value adjusted for age (above), contr
 - **Europe:** money for the places that qualify.
 - **Parachute payments** after relegation: England pays 3 seasons (about €57M, €47M and €21M), the other leagues fewer. Clubs relegated in the two seasons before the save start part-way through theirs (Burnley, West Ham and Wolves in their first year, Southampton in its second).
 
-**Cash, debt and owners:**
-- **Starting cash** is the club's real cash at its last year end where published (171 clubs), otherwise 15% of revenue.
-- **Bank debt** (loans and bonds from the latest balance sheet, 121 clubs; owner loans are left out, as owners rarely call them in) is repaid like a 25-year mortgage at 4%, monthly, as "Loan repayments": Tottenham owe about €1bn, Manchester United €745M, Atlético €600M, Everton €548M. The Finances screen shows what is left.
+**Cash and owners:**
+- **Starting cash** is 15% of revenue for every club, and no club starts with bank debt: published cash and debt exist for only some clubs (171 and 121 of 364), so one rule for all keeps it fair. The game can carry bank debt, repaid monthly like a 25-year mortgage at 4% as "Loan repayments", if it is ever given.
 - **Owners** are the real ones, with how much they can and will put in (1 to 5): state-backed Manchester City, PSG and Newcastle at 5; Chelsea, Aston Villa, Como, Red Bull's Salzburg at 4; members' clubs at 2, deep in debt ones (Barcelona, Schalke, Porto) at 1. An owner in trouble (unpaid wages, takeover chaos: Sevilla, Valencia, Lyon) puts nothing in. The big leagues' owners were checked less closely than the rest (largely from what is widely known rather than page by page).
 
 **Spending:**

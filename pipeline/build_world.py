@@ -134,7 +134,7 @@ FINANCES_FILE = Path(__file__).resolve().parent / "data" / "club_finances.json"
 PLAYER_SHARE_OF_STAFF = 0.78
 
 
-# Each club's cash, bank debt and owners (club_finances.py balance).
+# Each club's owners (club_finances.py balance; the file also keeps the published cash and debt).
 BALANCE_FILE = Path(__file__).resolve().parent / "data" / "club_balance.json"
 
 
@@ -952,9 +952,9 @@ def main() -> None:
                 **({"attendance": {"average": crowds[tid], "reputation": rep}} if tid in crowds else {}),
                 "reputation": rep,
                 "finances": {
-                    # Real cash at the last year end where it is published, else 15% of revenue.
-                    "balance": int(round(bal["cash"] if bal.get("cash") is not None else revenue * 0.15, -5)),
-                    **({"debt": {"amount": int(round(bal["borrowings"], -5))}} if bal.get("borrowings") else {}),
+                    # The same rule for every club: published cash and debt cover only some clubs
+                    # (club_balance.json keeps them), so every club starts on 15% of revenue, debt-free.
+                    "balance": int(round(revenue * 0.15, -5)),
                     **({"ownerWealth": bal["wealth"]} if bal.get("ownerType") or bal.get("troubled") else {}),
                     **({"owner": bal["owner"]} if bal.get("owner") else {}),
                     "transferBudget": int(round(max(2e6, sv * 0.10), -5)),

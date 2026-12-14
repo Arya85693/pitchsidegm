@@ -34,3 +34,6 @@ pipeline/data/*.log
 
 # Generated from world.json on every build (scripts/make-world-index.ts)
 public/data/world-index.json
+
+# A private map of the agents used while building the game (kept up to date by Claude)
+agents-mindmap.html
