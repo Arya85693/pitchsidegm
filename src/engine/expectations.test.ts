@@ -39,28 +39,29 @@ function save() {
 }
 
 describe("the user's leeway", () => {
-  it("gives a new manager time, and less once he has been there a while", () => {
+  it("gives a first season time, but not a manager who was already there, nor on Hard", () => {
     const w = save();
     const m = userManager(w)!;
     const club = w.clubs.c11;
     m.reputation = club.reputation;
     const first = userLeeway(w, club, m, w.meta.date);
-    m.since = addDays(w.meta.date, -500);
-    const second = userLeeway(w, club, m, w.meta.date);
+    expect(first.weekly).toBeLessThan(1);
+    expect(first.reasons.some((r) => /first season/.test(r))).toBe(true);
+    m.since = addDays(w.meta.date, -300);
+    expect(userLeeway(w, club, m, w.meta.date).weekly).toBeCloseTo(1, 5);
     m.since = addDays(w.meta.date, -1000);
-    const later = userLeeway(w, club, m, w.meta.date);
-    expect(first.weekly).toBeLessThan(second.weekly);
-    expect(second.weekly).toBeLessThan(later.weekly);
-    expect(later.weekly).toBeCloseTo(1, 5);
-    expect(first.reasons.some((r) => /first year/.test(r))).toBe(true);
+    expect(userLeeway(w, club, m, w.meta.date).weekly).toBeLessThan(1); // established
+    m.since = w.meta.date;
+    w.meta.difficulty = "hard";
+    expect(userLeeway(w, club, m, w.meta.date).weekly).toBeCloseTo(1, 5);
   });
 
-  it("wears thin with each missed target, and grows with targets beaten", () => {
+  it("wears thin with missed targets, grows with targets beaten, and a season on target wipes the slate", () => {
     const w = save();
     const m = userManager(w)!;
     const club = w.clubs.c11;
     m.reputation = club.reputation;
-    m.since = addDays(w.meta.date, -1500);
+    m.since = addDays(w.meta.date, -600);
     const year = Number(w.meta.season.slice(0, 4));
     const season = (back: number) => `${year - back}/${year - back + 1}`;
     m.seasons = [{ season: season(1), clubId: club.id, pos: 6, expected: 4, n: 20 }];
@@ -69,10 +70,18 @@ describe("the user's leeway", () => {
     const twoMisses = userLeeway(w, club, m, w.meta.date);
     m.seasons = [{ season: season(1), clubId: club.id, pos: 2, expected: 5, n: 20 }];
     const beaten = userLeeway(w, club, m, w.meta.date);
+    m.seasons = [{ season: season(2), clubId: club.id, pos: 12, expected: 4, n: 20 }, { season: season(1), clubId: club.id, pos: 4, expected: 4, n: 20 }];
+    const clean = userLeeway(w, club, m, w.meta.date);
     expect(oneMiss.weekly).toBeGreaterThan(1);
     expect(twoMisses.weekly).toBeGreaterThan(oneMiss.weekly);
+    expect(twoMisses.weekly).toBeLessThanOrEqual(1.5);
     expect(twoMisses.reasons.some((r) => /2 seasons in a row/.test(r))).toBe(true);
     expect(beaten.weekly).toBeLessThan(1);
+    expect(clean.weekly).toBeCloseTo(1, 5);
+    // Hard counts past success for less.
+    w.meta.difficulty = "hard";
+    m.seasons = [{ season: season(1), clubId: club.id, pos: 2, expected: 5, n: 20 }];
+    expect(userLeeway(w, club, m, w.meta.date).weekly).toBeGreaterThan(beaten.weekly);
   });
 
   it("counts a trophy, a big name and progress on last season", () => {
@@ -94,6 +103,6 @@ describe("the user's leeway", () => {
   it("shows in where the user stands", () => {
     const w = save();
     const st = boardStanding(w)!;
-    expect(st.reasons.some((r) => /first year/.test(r))).toBe(true);
+    expect(st.reasons.some((r) => /first season/.test(r))).toBe(true);
   });
 });

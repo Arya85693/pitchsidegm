@@ -464,6 +464,8 @@ export interface NewsItem {
   sourceUrl?: string;
   sourceName?: string;
   importance: 1 | 2 | 3; // 3 = lead story
+  /** False: a board or club story the inbox doesn't repeat (it has its own message). */
+  inbox?: boolean;
 }
 
 export type StartMode = "season-start" | "live";

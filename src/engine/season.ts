@@ -9,7 +9,7 @@
 import { careersDay } from "./careers";
 import { applyBudgetDifficulty, type Difficulty } from "./difficulty";
 import { injuryFactor, recoveryFactor, trainingDay } from "./training";
-import { applyManagerTactics, boardDay, boardSummer, contractsSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick, createUserManager, type UserManagerInput } from "./managers";
+import { applyManagerTactics, boardDay, boardSummer, contractsSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick, createUserManager, postBoardBriefing, type UserManagerInput } from "./managers";
 import { buildReview, inboxDay, postReview, reviewDevelopment } from "./inbox";
 import { estimateOpeningBooks } from "./fairplay-books";
 import { fairPlayReview } from "./fairplay";
@@ -199,7 +199,8 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
     appliedEvents: [],
   };
 
-  addNews(world, {
+  // With a manager, the board writes to him instead (postBoardBriefing, below).
+  if (!opts.manager) addNews(world, {
     date: startDate,
     category: "board",
     headline: `${clubs[opts.userClubId]?.name ?? "The club"} appoint new manager`,
@@ -212,6 +213,9 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
     importance: 3,
   });
   setLeagueTactics(world, null);
+  // The man in charge in real life, whom a manager of the user's own replaces (read before
+  // initManagers puts the user's name in his place).
+  const predecessor = clubs[opts.userClubId]?.managerName ?? null;
   initManagers(world);
   if (opts.manager) createUserManager(world, opts.manager);
   // Each top flight's European places, so the boards' plans count on the right competition.
@@ -238,6 +242,7 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   for (const p of Object.values(world.players)) {
     if (p.clubId && p.joined >= `${startYear}-06-01` && p.joined <= `${startYear + 1}-05-31`) settleSigning(world, p, world.clubs[p.clubId], `${startYear + 1}-06-30`);
   }
+  if (opts.manager) postBoardBriefing(world, predecessor);
   return world;
 }
 

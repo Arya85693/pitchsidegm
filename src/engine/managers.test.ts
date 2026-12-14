@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  MANAGER_TUNING, appoint, boardDay, boardStanding, setManagerData, startingJobs, boardConfidence, boardSummer, contractLeft, contractsSummer, jobOffers, managerWage, poachFee, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
+  BOARD_TUNING, MANAGER_TUNING, appoint, boardDay, boardStanding, setManagerData, startingJobs, boardConfidence, boardSummer, contractLeft, contractsSummer, jobOffers, managerWage, poachFee, sackUser, takeJob, userManager, freeAgents, managerBoost, managerOf, sack, sackRisk, styleFromTactics, systemFit,
 } from "./managers";
 import { newGame, playUntil } from "./season";
 import { userAbility } from "./careers";
@@ -300,19 +300,23 @@ describe("managers", () => {
     const played = () => w.fixtures.filter((f) => f.result && f.competitionId === league && (f.homeId === "c11" || f.awayId === "c11")).length;
     expect(boardStanding(w)!.judged).toBe(false);
     playUntil(w, fakeSimulator, () => played() >= 6, 200);
+    // Six straight defeats, against a board that wants the title.
+    const mineGames = () => w.fixtures.filter((f) => f.competitionId === league && (f.homeId === "c11" || f.awayId === "c11")).sort((a, b) => a.date.localeCompare(b.date));
+    const lose = (f: (typeof w.fixtures)[number]) => { f.result = f.homeId === "c11" ? { homeGoals: 0, awayGoals: 3 } : { homeGoals: 3, awayGoals: 0 }; };
+    mineGames().filter((f) => f.result).forEach(lose);
     const board = w.clubs.c11.board!;
     board.expected = 1;
-    board.patience = 200;
-    // Past his first two years, with a name like the club's: no extra time.
+    board.patience = 1;
+    // Past his first season, with a name like the club's: no extra time.
     const you = userManager(w)!;
-    you.since = addDays(w.meta.date, -800);
+    you.since = addDays(w.meta.date, -400);
     you.reputation = w.clubs.c11.reputation;
     const st = boardStanding(w)!;
     expect(st.judged).toBe(true);
     expect(st.label).toBe("Your job is on the line");
-    expect(st.confidence).toBeLessThan(20);
+    expect(st.confidence).toBeLessThan(30);
     expect(st.form.length).toBe(5);
-    expect(st.reasons.some((r) => /quicker than most/.test(r))).toBe(true);
+    expect(st.reasons.some((r) => /A bad run: 6 league games/.test(r))).toBe(true);
     let monday = w.meta.date;
     while (weekday(monday) !== 1) monday = addDays(monday, 1);
     w.boardWatch = undefined;
@@ -320,8 +324,18 @@ describe("managers", () => {
     boardDay(w, monday);
     expect(w.meta.sacked ?? null).toBeNull();
     expect(w.inbox!.some((m) => m.title === "Last warning from the board")).toBe(true);
-    // ...the next one can.
-    boardDay(w, addDays(monday, 7));
+    // ...after another defeat, the next one can (made certain here).
+    const nextGame = mineGames().find((f) => !f.result)!;
+    lose(nextGame);
+    let after = addDays(nextGame.date, 1);
+    while (weekday(after) !== 1) after = addDays(after, 1);
+    const keep = { ...BOARD_TUNING };
+    Object.assign(BOARD_TUNING, { base: 1, max: 1, cap: 1 });
+    try {
+      boardDay(w, after);
+    } finally {
+      Object.assign(BOARD_TUNING, keep);
+    }
     expect(w.meta.sacked?.clubId).toBe("c11");
   });
 

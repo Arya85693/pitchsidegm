@@ -297,7 +297,7 @@ export function inboxDay(world: GameWorld, date: string): void {
   // The board and the club's own stories (budgets, promises, academy intake, fair play).
   for (const n of world.news) {
     if (n.date < from) break;
-    if ((n.category !== "board" && n.category !== "club") || !n.clubIds.includes(user)) continue;
+    if ((n.category !== "board" && n.category !== "club") || !n.clubIds.includes(user) || n.inbox === false) continue;
     post({
       key: `news:${n.id}`,
       date: n.date,

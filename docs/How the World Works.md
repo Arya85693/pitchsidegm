@@ -674,7 +674,11 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
   |---|---|---|---|
   | Transfer budget (at the start and every summer) | +35%, put in by the owners as cash | real | −25% |
   | Wage budget | +10% | real | −5% |
-  | Board's sack risk (weekly and end of season) | ×0.6 | – | ×1.5 |
+  | A bad run costs the job after about | three months | two months | six weeks |
+  | Board in a bad run (per game) | ×0.5, from 8 games | from 5 games | ×1.3, from 3 games |
+  | First season in charge | more time | more time | no grace |
+  | Credit for past success | full | full | less |
+  | End-of-season verdict (once a real chance) | ×0.6 | – | ×1.25 |
   | What selling clubs ask you | −10% | – | +10% |
 
   - Saves from before difficulty levels are Normal.
@@ -684,9 +688,9 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
   - a better-known manager also gets a little more patience from the board.
 - **The board:** expects a finish. If you let it, it judges you like any manager, every Monday and at the end of the season.
   - **Where you stand** (the board panel at the top of Home):
-    - your job (secure, under pressure, on thin ice, on the line) and a confidence score out of 100 (about 75 on target);
+    - your job, by the chance of the sack per league game: secure (under 1%), under pressure (under 2.5%), on thin ice (under 5%), on the line; and a confidence score out of 100;
     - the target, where you are, the last five league results;
-    - the reasons in plain words (places above or below target, the relegation places, a good or poor run, a new manager's grace, a quick or patient board, and what gives you more or less time: see below);
+    - the reasons in plain words (places above or below target, the relegation places, your current run against par, being on course, how you arrived, a quick or patient board, and what gives you more or less time: see below);
     - what the summer would bring if the season ended today.
   - The header shows your job and the transfer budget left on every page.
   - **Warnings in the inbox,** every Monday once you're judged:
@@ -694,17 +698,35 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
     - an ultimatum at on thin ice;
     - a last warning when your job is on the line;
     - "The board is reassured" when you recover from thin ice.
-  - **New: time to build.** Your board weighs more than this season. Each multiplies your weekly risk and your summer chance:
-    - your first year in charge halves them, your second takes a quarter off;
-    - your record at the club: each past season's places above or below target (as a share of the league; the season before last counts 60%, the one before 36%). Missing by two places in a 20-team league adds about half; missing twice in a row nearly doubles it; beating the target cuts it (from 0.4× to 2.5×);
-    - each trophy won at the club in the last two seasons: 0.6× (at most down to 0.35×);
-    - your reputation against the club's: a bigger name than the club gets up to a third off, a much smaller one up to half again;
+  - **What the board reacts to: a bad run, not a bad week.** From 1,802 real in-season sackings in the game's 14 leagues since 2010-11, matched to every league result and its closing odds:
+    - the typical sacking comes about 8 league games (two months) into a run below what the squad should take, some 5 points short; a quarter come within 5 games, a quarter after 13;
+    - a run under 3 points short almost never costs a job;
+    - only about 1 in 9 sackings comes in a season going better than expected;
+    - established managers last about twice as long in a bad run;
+    - 85% of clubs name the new manager within a week.
+  - **How the game measures your run:** each league game has a par: the points a squad of your rank usually takes, a little more at home, less against a stronger side, and following how the team has actually played (after k games, k/(k+12) of the way), as betting odds do. Your run is the games since your results were last at their best against par, and how many points short you have fallen since.
+  - **Your chance of the sack, per league game:**
+    - none until the run is 3 points short and has lasted the difficulty's minimum (Easy 8 games, Normal 5, Hard 3), and none before your 5th league game of the season;
+    - then 2% at 3 points short and 1% more per point, at most 6.5%; 0.6× once the run is past 12 games. These are the real chances with the game's own measure of a run, over every real season since 2010-11;
+    - times the club's own patience (from its real sackings, 0.7× to 1.5×), your leeway (below) and the difficulty (Easy 0.5×, Hard 1.3×);
+    - none while the club is still on course for its target, at every level: its points plus what its squad usually takes from the games left.
+  - **Time depends on how you arrived:**
+    - taking over mid-season: your first 10 league games count half (the board is judging the rebuild);
+    - your first season in charge: 0.6× (not on Hard);
+    - the real manager carrying on in a save as him gets neither: his real time in the job counts.
+  - **Credit:**
+    - last season against its target: beaten 0.6×, missed 1.25×, missed twice in a row 1.5×; a season on target wipes the slate;
+    - each trophy at the club in the last two seasons: 0.6× (at most down to 0.35×);
+    - over two years in the job: 0.8×;
+    - your reputation against the club's: from 0.75× (a bigger name) to 1.3×;
+    - on Hard, credit that buys time counts for less;
     - at the end of the season, a higher finish than last season: 0.6×.
-    - So a title favourite that finishes second isn't sacked for it: the first miss costs a little security, the next ones more. A manager building a side who climbs each year (8th, 8th, 5th, 2nd) is usually kept.
-  - **You are judged on your own games.** Taking over mid-season, the board starts judging you from your fifth league game in charge, not the club's.
+  - **The board's first message:** on a new save or a new job, the board writes to you instead of announcing an appointment:
+    - a new manager: what it thinks of the appointment, whom you replace, where the club stands, what it expects and how long it will give you;
+    - the real manager carrying on: how long he's been in charge, how the season is going and where he stands now, with no new-manager grace.
   - **Contract renewals** carry the same leeway: the line for renewing moves from a tenth of the league below target up to a quarter with credit, or down with misses.
   - **You are never sacked out of the blue.** In the season the board only acts after one of those warnings, sent in an earlier week.
-  - **The end of the season:** with three league games left, a message gives the board's view of your season and what it means for the summer. A summer sacking needs at least a 10% chance (under that, you are kept). If you're kept, a message says so.
+  - **The end of the season:** with three league games left, a message gives the board's view of your season and what it means for the summer. Finishing on or above the target, you are kept. Otherwise a summer sacking needs at least a 10% chance before the difficulty counts (under that, you are kept at any level); above it, Easy 0.6×, Hard 1.25×. If you're kept, a message says so.
 - **If you're sacked:** the game stops and three or four clubs offer you a job. They are vacancies first, then boards ready for a change, from 30 below your reputation to 6 above it, or the closest clubs if none. Taking one moves you there; the man in charge makes way, and your old club appoints its own manager two days later.
 - **Moving clubs (the Jobs screen):** while in work you can apply for any job a caretaker is holding, in any of the game's leagues.
   - **Your chances:** a club picks its manager the way it always does: ability, name, knowing the country, then the luck of the interviews. Your "ability" is where you started (65 for a manager you made, the real man's own if you play as him) moved by your track record: your last two league finishes against your boards' targets (4th and 3rd at a club expected to finish 8th counts like one of the best coaches in the game), the season in progress, and up to 8 points for trophies. You're compared with the best free agent or manager of a smaller club it could get instead, and a club well above your name won't look at you. Each job shows Strong candidate, In the running, Outside chance or No chance, with the reason. **New:** the Jobs page shows the two things boards weigh, your ability (where you started, plus your track record) and your reputation, and each job shows your reputation against the least the club will look at and your ability against the best manager it could get instead. A board looks only at managers whose name is close to its club's, then rates them 70% on ability and 30% on name.

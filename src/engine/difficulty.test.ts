@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DIFFICULTY, type Difficulty } from "./difficulty";
-import { boardStanding } from "./managers";
+import { addDays } from "./calendar";
+import { boardStanding, userBoardRisk, userManager } from "./managers";
 import { newGame } from "./season";
 import { syntheticSnapshot } from "./testing/synthetic";
 import { sellerTerms, type MarketContext } from "./transfers/policy";
@@ -41,11 +42,16 @@ describe("difficulty", () => {
   it("makes the board more patient on easy and less on hard", () => {
     const risk = (d: Difficulty) => {
       const w = save(d);
-      // A long-serving manager with a club in trouble, so the board is weighing the sack.
-      const club = w.clubs[w.meta.userClubId];
-      club.board!.expected = 1;
-      return boardStanding(w)!.summer;
+      const m = userManager(w)!;
+      m.since = addDays(w.meta.date, -400);
+      m.reputation = w.clubs[w.meta.userClubId].reputation;
+      // Ten straight defeats.
+      const id = w.meta.userClubId;
+      const games = w.fixtures.filter((f) => f.competitionId === w.clubs[id].leagueId && (f.homeId === id || f.awayId === id)).sort((a, b) => a.date.localeCompare(b.date));
+      for (const f of games.slice(0, 10)) f.result = f.homeId === id ? { homeGoals: 0, awayGoals: 3 } : { homeGoals: 3, awayGoals: 0 };
+      return userBoardRisk(w, w.clubs[id], m, w.meta.date).hazard;
     };
+    expect(risk("normal")).toBeGreaterThan(0);
     expect(risk("easy")).toBeLessThan(risk("normal"));
     expect(risk("hard")).toBeGreaterThan(risk("normal"));
     expect(boardStanding(save("hard"))!.reasons.some((r) => /Hard difficulty/.test(r))).toBe(true);
