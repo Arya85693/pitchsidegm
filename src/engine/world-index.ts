@@ -3,7 +3,7 @@
  * each club's strength, without the 5,000+ players. Built at build time by
  * scripts/make-world-index.ts, or from the full snapshot if the index is missing.
  */
-import { boardTargets, squadStrength } from "./expectations";
+import { boardTargets, lowestTarget, squadStrength } from "./expectations";
 import { overall } from "./ratings";
 import type { Club, League, TableRow, WorldSnapshot } from "./types";
 
@@ -49,7 +49,7 @@ export function buildWorldIndex(snap: WorldSnapshot): WorldIndex {
   }
   for (const league of snap.leagues) {
     if (league.external) continue;
-    const targets = boardTargets(league.clubIds, (id) => boardStrength.get(id) ?? 0, snap.tables[league.id] ?? [], (league.clubIds.length - 1) * 2);
+    const targets = boardTargets(league.clubIds, (id) => boardStrength.get(id) ?? 0, snap.tables[league.id] ?? [], (league.clubIds.length - 1) * 2, lowestTarget(league));
     for (const id of league.clubIds) if (summary[id]) summary[id].target = targets.get(id)?.target;
   }
   return {

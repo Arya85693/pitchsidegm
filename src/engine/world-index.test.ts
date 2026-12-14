@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { lowestTarget } from "./expectations";
 import { describe, expect, it } from "vitest";
 import { newGame } from "./season";
 import type { WorldSnapshot } from "./types";
@@ -17,7 +18,8 @@ describe("new-game index", () => {
     const start = newGame(structuredClone(snap), { userClubId: played[3].clubIds[2], startMode: "season-start", seed: 11 });
     for (const league of played) {
       const places = league.clubIds.map((id) => index.summary[id].target!).sort((a, b) => a - b);
-      expect(places).toEqual(league.clubIds.map((_, i) => i + 1));
+      // Every place once, except that no board asks for a relegation place: those share the last safe one.
+      expect(places).toEqual(league.clubIds.map((_, i) => Math.min(i + 1, lowestTarget(league))));
       for (const id of league.clubIds) {
         expect(index.summary[id].target).toBe(live.clubs[id].board?.expected);
         expect(index.summary[id].targetStart).toBe(start.clubs[id].board?.expected);

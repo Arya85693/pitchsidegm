@@ -8,6 +8,7 @@ import { nextUserFixture } from "../../engine/season";
 import { useWorld } from "../../game/GameContext";
 import { KIND_LABEL } from "../lib/inbox";
 import { boardStanding, userManager } from "../../engine/managers";
+import { targetWords } from "../lib/board";
 import { Bar, ClubBadge, ClubLink, Empty, FormDots, Panel, PlayerLink, PosTag } from "../components/bits";
 import { clubForm, seasonTotals, squad, table, teamStrength, userClub, userLeague, fixtureLabel } from "../lib/select";
 
@@ -283,6 +284,7 @@ function BoardPanel() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { if (hash === "#board") ref.current?.scrollIntoView({ block: "start" }); }, [hash]);
   if (!st || !me) return null;
+  const league = world.leagues.find((l) => l.id === world.clubs[world.meta.userClubId].leagueId);
   const tone = st.tone === "pos" ? "text-pos" : st.tone === "warn" ? "text-warn" : "text-neg";
   const bar = st.tone === "pos" ? "pos" : st.tone === "warn" ? "accent" : "neg";
   const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : n % 10 === 1 ? "st" : n % 10 === 2 ? "nd" : n % 10 === 3 ? "rd" : "th"}`;
@@ -299,7 +301,11 @@ function BoardPanel() {
         </div>
         <div className="mt-2"><Bar value={st.confidence} tone={bar} /></div>
         <dl className="grid grid-cols-3 gap-3 text-sm mt-4">
-          <div><dt className="label">Target</dt><dd className="num font-semibold">{st.expected ? nth(st.expected) : "–"}</dd></div>
+          <div>
+            <dt className="label">Target</dt>
+            <dd className="num font-semibold">{st.expected ? `${nth(st.expected)}${st.expected > 1 ? " or higher" : ""}` : "–"}</dd>
+            {st.expected && league ? <dd className="text-xs text-muted">{targetWords(st.expected, league)[0]}</dd> : null}
+          </div>
           <div><dt className="label">Now</dt><dd className="num font-semibold">{st.position ? `${nth(st.position)} of ${st.n}` : "–"}</dd></div>
           <div><dt className="label">Form</dt><dd>{st.form.length ? <FormDots results={st.form} /> : <span className="text-muted">–</span>}</dd></div>
         </dl>

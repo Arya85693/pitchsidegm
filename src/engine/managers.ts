@@ -19,7 +19,7 @@
  * user's own tactics.
  */
 import { addDays, daysBetween, formatDay, seasonStartYear, weekday } from "./calendar";
-import { boardTargets, squadStrength } from "./expectations";
+import { boardTargets, lowestTarget, squadStrength } from "./expectations";
 import { postInbox } from "./inbox";
 import { payCompensation } from "./finance";
 import { generatedName } from "./names";
@@ -561,7 +561,7 @@ export function setExpectations(world: GameWorld, only?: string): void {
   for (const league of playedLeagues(world)) {
     if (only && !league.clubIds.includes(only)) continue;
     const table = tableFor(world, league.id);
-    const targets = boardTargets(league.clubIds, (id) => squadStrength(ratings.get(id) ?? []), table, (league.clubIds.length - 1) * 2);
+    const targets = boardTargets(league.clubIds, (id) => squadStrength(ratings.get(id) ?? []), table, (league.clubIds.length - 1) * 2, lowestTarget(league));
     for (const id of league.clubIds) {
       if (only && id !== only) continue;
       const club = world.clubs[id];

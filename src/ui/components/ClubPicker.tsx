@@ -7,6 +7,7 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import type { Club, League, StartMode, TableRow } from "../../engine/types";
 import type { ClubSummary } from "../../engine/world-index";
+import { targetLine, targetWords, type Tone } from "../lib/board";
 import { money, wage } from "../lib/format";
 import { inkOn, rgba } from "../lib/theme";
 import { ClubBadge } from "./bits";
@@ -19,26 +20,6 @@ const COUNTRY: Record<string, string> = {
 /** Stars from the best eleven's average: 84 and up is five, each three points less half a star. */
 export function clubStars(strength: number): number {
   return Math.max(1, Math.min(5, 1 + Math.floor((strength - 60) / 3) / 2));
-}
-
-type Tone = "high" | "mid" | "low";
-
-/** The board's league target in words, and how demanding it is. */
-export function targetWords(target: number, league: League): [string, Tone] {
-  const n = league.clubIds.length;
-  if (league.tier > 1) {
-    if (target <= 2) return ["Win promotion", "high"];
-    if (target <= 6) return ["Reach the play-offs", "high"];
-    if (target >= n - 3) return ["Avoid relegation", "low"];
-    return ["Mid-table", "mid"];
-  }
-  const europe = [...league.europe.ucl, ...league.europe.uel, ...league.europe.uecl];
-  const firstDown = league.relegation[0] ?? n - 1;
-  if (target === 1) return ["Win the title", "high"];
-  if (league.europe.ucl.includes(target)) return ["Champions League places", "high"];
-  if (target <= Math.max(0, ...europe)) return ["Qualify for Europe", "mid"];
-  if (target >= firstDown - 2) return ["Avoid relegation", "low"];
-  return ["Mid-table", "mid"];
 }
 
 function moneyWords(club: Club): [string, Tone] {
@@ -132,7 +113,7 @@ export function ClubPicker(props: {
           <section className="bg-card p-5">
             <h3 className="font-display text-2xl font-bold uppercase text-accent leading-none">Board expectations</h3>
             <dl className="mt-4 grid gap-4">
-              {target && <Expect label="League" value={`Finish ${ordinal(place!)}`} words={target} />}
+              {target && <Expect label="League" value={targetLine(place!, league)} words={target} />}
               <Expect label="Finances" value={`${money(club.finances.balance)} in the bank`} words={moneyWords(club)} />
               {academy && <Expect label="Youth development" value={`Academy rated ${club.academy!.rating}`} words={academy} />}
               {league.europe.ucl.length > 0 && target && (
