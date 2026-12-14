@@ -1,13 +1,15 @@
 /**
- * Transfer and contract talks on a player page (engine: transfers/negotiation.ts).
+ * Transfer, loan and contract talks (engine: transfers/negotiation.ts): the pieces of the Buy and
+ * Loan screens (screens/Deal.tsx), and the contract talks on your own players' pages.
  *
  * Fee stage: the club's current price, how tense talks are, the scout's estimate of what it would
  * take, a bid form (fee, instalments, add-on, sell-on, a player in part-exchange) with the
  * deal's grade at that fee, and the talks so far. Terms stage: the agent's demand and a
  * contract form (wage, years, signing-on fee, release clause, a promise of playing time).
  *
- * Loan talks (LoanTalks): the lending club's wanted share of the wage, the same tension, and an
- * offer form: the share, and for a loan-listed player an option or obligation to buy and its fee.
+ * Loan talks (LoanOpening, LoanStage): the lending club's wanted share of the wage, the same
+ * tension, and an offer form: the share, and for a loan-listed player an option or obligation to
+ * buy and its fee.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -39,7 +41,7 @@ export function GradeChip({ grade }: { grade: string }) {
 }
 
 /** How tense the talks are: a bar from calm to breaking point, with what it means. */
-function TensionMeter({ x }: { x: Tension }) {
+export function TensionMeter({ x }: { x: Tension }) {
   const tone = x.level >= 80 ? "bg-neg" : x.level >= 50 ? "bg-warn" : x.level >= 20 ? "bg-accent" : "bg-pos";
   return (
     <div className="mb-3">
@@ -55,14 +57,23 @@ function TensionMeter({ x }: { x: Tension }) {
   );
 }
 
-function Log({ neg }: { neg: Negotiation }) {
-  const lines = neg.log.slice(-8);
-  const who = { you: "You", club: "Club", player: "Agent", news: "News" } as const;
+/** The talks as a conversation: your offers on the right, the club's and the agent's answers on the left. */
+export function Timeline({ neg, limit = 12 }: { neg: Negotiation; limit?: number }) {
+  const lines = neg.log.slice(-limit);
+  const who = { you: "You", club: "Club", player: "His agent", news: "News" } as const;
+  if (!lines.length) return null;
   return (
-    <ol className="mt-4 space-y-1 border-t border-line pt-3 text-xs">
+    <ol className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
       {lines.map((l, i) => (
-        <li key={i} className={l.who === "you" ? "text-muted" : ""}>
-          <span className="font-semibold">{who[l.who]}:</span> {l.text}
+        <li key={i} className={`flex ${l.who === "you" ? "justify-end" : l.who === "news" ? "justify-center" : "justify-start"}`}>
+          {l.who === "news" ? (
+            <span className="text-xs text-muted">{l.text}</span>
+          ) : (
+            <span className={`max-w-[85%] rounded-lg px-3 py-2 ${l.who === "you" ? "rounded-br-sm bg-accent-soft" : "rounded-bl-sm bg-raised"}`}>
+              <span className="label block">{who[l.who]}</span>
+              {l.text}
+            </span>
+          )}
         </li>
       ))}
     </ol>
@@ -86,7 +97,7 @@ export function Talks({ player, title, className = "", notice = true }: { player
         <TensionMeter x={tension(neg)} />
         {neg.stage === "fee" ? <FeeStage player={player} neg={neg} /> : <TermsStage neg={neg} />}
         <button className="btn mt-2 w-full text-xs" disabled={busy} onClick={() => run({ type: "walkAway", negId: neg.id })}>Walk away</button>
-        <Log neg={neg} />
+        <Timeline neg={neg} />
         {notice && <Notice playerId={player.id} />}
       </Panel>
     );
@@ -94,14 +105,14 @@ export function Talks({ player, title, className = "", notice = true }: { player
   return (
     <Panel title={title} className={className}>
       <Opening player={player} />
-      {last && last.stage !== "done" && <Log neg={last} />}
+      {last && last.stage !== "done" && <Timeline neg={last} />}
       {notice && <Notice playerId={player.id} />}
     </Panel>
   );
 }
 
 /** The answer to the last action on this player: transfer talks' or, with `loan`, loan talks'. */
-function Notice({ playerId, loan = false }: { playerId: string; loan?: boolean }) {
+export function Notice({ playerId, loan = false }: { playerId: string; loan?: boolean }) {
   const world = useWorld();
   const n = world.notice;
   if (!n || n.playerId !== playerId || !!n.loan !== loan) return null;
@@ -109,7 +120,7 @@ function Notice({ playerId, loan = false }: { playerId: string; loan?: boolean }
 }
 
 /** Before talks: the asking price, what he wants to earn, and a button to start. */
-function Opening({ player }: { player: Player }) {
+export function Opening({ player }: { player: Player }) {
   const world = useWorld();
   const { run, busy } = useGame();
   const me = world.clubs[world.meta.userClubId];
@@ -117,7 +128,8 @@ function Opening({ player }: { player: Player }) {
   const terms = negotiationTerms(world, player.id, me.id);
   const window = windowStatus(world.meta.date, world.clubs[world.meta.userClubId]?.country);
   const free = !player.clubId;
-  const canTalk = own || free || window.open;
+  // A player who won't join can't be talked round: no button, just his reason.
+  const canTalk = (own || free || window.open) && (own || !terms.refuses);
   return (
     <>
       <dl className="grid grid-cols-2 gap-y-2 text-sm">
@@ -147,7 +159,7 @@ const VERDICT_TONE: Record<string, string> = {
 };
 
 /** The scout's advice before talks: the fee range to pay for another club's player, or the wage to offer one of yours. */
-function Advice({ player }: { player: Player }) {
+export function Advice({ player }: { player: Player }) {
   const world = useWorld();
   const me = world.meta.userClubId;
   const fee = useMemo(() => (player.clubId && player.clubId !== me ? feeAdvice(world, player) : null), [world, player, me]);
@@ -194,7 +206,7 @@ function Advice({ player }: { player: Player }) {
   return null;
 }
 
-function FeeStage({ player, neg }: { player: Player; neg: Negotiation }) {
+export function FeeStage({ player, neg }: { player: Player; neg: Negotiation }) {
   const world = useWorld();
   const { run, busy } = useGame();
   const me = world.clubs[world.meta.userClubId];
@@ -270,7 +282,7 @@ function FeeStage({ player, neg }: { player: Player; neg: Negotiation }) {
   );
 }
 
-function TermsStage({ neg }: { neg: Negotiation }) {
+export function TermsStage({ neg }: { neg: Negotiation }) {
   const world = useWorld();
   const { run, busy } = useGame();
   const me = world.clubs[world.meta.userClubId];
@@ -369,50 +381,31 @@ export function CounterForm({ offerId }: { offerId: string }) {
 
 const pct = (share: number) => `${Math.round(share * 100)}%`;
 
-/** Loan talks with the player's club: the share of his wage it wants paid, the tension, and an offer form. */
-export function LoanTalks({ player, className = "" }: { player: Player; className?: string }) {
+/** Before loan talks: his wage, whether he is on the loan list, and a button to start. */
+export function LoanOpening({ player }: { player: Player }) {
   const world = useWorld();
   const { run, busy } = useGame();
-  const me = world.meta.userClubId;
-  const neg = activeTalks(world, player.id, true);
-  if (neg) {
-    return (
-      <Panel title="Loan talks" className={className}>
-        <TensionMeter x={tension(neg)} />
-        <LoanStage player={player} neg={neg} />
-        <button className="btn mt-2 w-full text-xs" disabled={busy} onClick={() => run({ type: "walkAway", negId: neg.id })}>Walk away</button>
-        <Log neg={neg} />
-        <Notice playerId={player.id} loan />
-      </Panel>
-    );
-  }
-  const terms = loanTerms(world, player.id, me);
+  const terms = loanTerms(world, player.id, world.meta.userClubId);
   const window = windowStatus(world.meta.date, world.clubs[world.meta.userClubId]?.country);
   const listed = player.transferStatus === "loanListed";
-  const last = lastTalks(world, player.id, true);
+  if (terms.blocked) return <p className="text-sm text-muted">{terms.blocked}</p>;
   return (
-    <Panel title="Loan" className={className}>
-      {terms.blocked ? <p className="text-sm text-muted">{terms.blocked}</p> : (
-        <>
-          <dl className="grid grid-cols-2 gap-y-2 text-sm">
-            <dt className="text-muted">His wage</dt><dd className="num text-right">{wage(player.contract.wage)}</dd>
-            <dt className="text-muted">On the loan list</dt><dd className="text-right">{listed ? "Yes" : "No"}</dd>
-            <dt className="text-muted">Buy at the end</dt><dd className="text-right text-xs">{listed ? "Option or obligation possible" : "Only for loan-listed players"}</dd>
-            <dt className="text-muted">Window</dt><dd className={`text-right text-xs ${window.open ? "text-pos" : "text-muted"}`}>{window.label}</dd>
-          </dl>
-          {terms.refuses && <p className="mt-3 text-sm text-muted">{terms.refuses}</p>}
-          {window.open && !terms.refuses && (
-            <button className="btn btn-primary mt-4 w-full text-sm" disabled={busy} onClick={() => run({ type: "openLoanTalks", playerId: player.id })}>Open loan talks</button>
-          )}
-        </>
+    <>
+      <dl className="grid grid-cols-2 gap-y-2 text-sm">
+        <dt className="text-muted">His wage</dt><dd className="num text-right">{wage(player.contract.wage)}</dd>
+        <dt className="text-muted">On the loan list</dt><dd className="text-right">{listed ? "Yes" : "No"}</dd>
+        <dt className="text-muted">Buy at the end</dt><dd className="text-right text-xs">{listed ? "Option or obligation possible" : "Only for loan-listed players"}</dd>
+        <dt className="text-muted">Window</dt><dd className={`text-right text-xs ${window.open ? "text-pos" : "text-muted"}`}>{window.label}</dd>
+      </dl>
+      {terms.refuses && <p className="mt-3 text-sm text-muted">{terms.refuses}</p>}
+      {window.open && !terms.refuses && (
+        <button className="btn btn-primary mt-4 w-full text-sm" disabled={busy} onClick={() => run({ type: "openLoanTalks", playerId: player.id })}>Open loan talks</button>
       )}
-      {last && last.stage === "off" && <Log neg={last} />}
-      <Notice playerId={player.id} loan />
-    </Panel>
+    </>
   );
 }
 
-function LoanStage({ player, neg }: { player: Player; neg: Negotiation }) {
+export function LoanStage({ player, neg }: { player: Player; neg: Negotiation }) {
   const world = useWorld();
   const { run, busy } = useGame();
   const me = world.clubs[world.meta.userClubId];
@@ -490,7 +483,7 @@ export function TalksList() {
   const world = useWorld();
   const me = world.meta.userClubId;
   const list = [...(world.negotiations ?? [])].filter((n) => n.buyerId === me).reverse().slice(0, 12);
-  if (!list.length) return <p className="text-sm text-muted">Open a player's page and start talks.</p>;
+  if (!list.length) return <p className="text-sm text-muted">No talks yet. Shortlist a player, then Buy or Loan.</p>;
   return (
     <table className="table-broadcast text-sm">
       <thead><tr><th>Player</th><th>Stage</th><th className="text-right">Latest</th></tr></thead>
@@ -500,7 +493,7 @@ export function TalksList() {
           const last = n.log[n.log.length - 1];
           return (
             <tr key={n.id}>
-              <td><Link to={`/player/${p.id}`} className="hover:text-accent">{p.name}</Link>{n.kind === "renewal" && <span className="ml-1 text-xs text-muted">(contract)</span>}{n.kind === "loan" && <span className="ml-1 text-xs text-muted">(loan)</span>}</td>
+              <td><Link to={n.kind === "renewal" ? `/player/${p.id}` : `/transfers/${n.kind === "loan" ? "loan" : "buy"}/${p.id}`} className="hover:text-accent">{p.name}</Link>{n.kind === "renewal" && <span className="ml-1 text-xs text-muted">(contract)</span>}{n.kind === "loan" && <span className="ml-1 text-xs text-muted">(loan)</span>}</td>
               <td className="text-xs">
                 <span className={n.stage === "done" ? "text-pos" : n.stage === "off" ? "text-muted" : "text-warn"}>{(n.kind === "loan" ? LOAN_STAGE_TEXT : STAGE_TEXT)[n.stage]}</span>
                 {n.grade && <span className="ml-2"><GradeChip grade={n.grade} /></span>}

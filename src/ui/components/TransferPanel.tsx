@@ -1,15 +1,18 @@
 /**
  * Transfer actions on a player page.
  *
- * Another club's player (or a free agent): the asking price, what the player wants to
- * earn, a form to make an offer, and loan talks. One of your players: renew the
+ * Another club's player (or a free agent): the asking price, what he wants to earn, where any
+ * talks stand, and Buy and Loan, which open their own screens (screens/Deal.tsx). One of your players: renew the
  * contract, put them on the transfer or loan list, or release them. Loanees show where
  * they belong and when they go back.
  */
 import { useEffect, useState } from "react";
 import { formatDay } from "../../engine/calendar";
 import { severance } from "../../engine/transfers/market";
-import { BidTalks, CounterForm, LoanTalks, Talks } from "./Talks";
+import { BidTalks, CounterForm, Talks } from "./Talks";
+import { DealButtons } from "./QuickView";
+import { negotiationTerms, windowStatus } from "../../engine/transfers/market";
+import { activeTalks } from "../../engine/transfers/negotiation";
 import type { Player } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { money, wage } from "../lib/format";
@@ -26,10 +29,33 @@ export function TransferPanel({ player }: { player: Player }) {
       <Talks player={player} title="New contract" className="mt-5" notice={false} />
     </>
   ) : (
-    <>
-      <Talks player={player} title={player.clubId ? "Transfer talks" : "Sign free agent"} />
-      {player.clubId && <LoanTalks player={player} className="mt-5" />}
-    </>
+    <Market player={player} />
+  );
+}
+
+/** Another club's player or a free agent: what he would cost and the way into the Buy and Loan screens. */
+function Market({ player }: { player: Player }) {
+  const world = useWorld();
+  const me = world.meta.userClubId;
+  const terms = negotiationTerms(world, player.id, me);
+  const win = windowStatus(world.meta.date, world.clubs[me]?.country);
+  const buying = activeTalks(world, player.id);
+  const lending = activeTalks(world, player.id, true);
+  const free = !player.clubId;
+  return (
+    <Panel title={free ? "Free agent" : "Transfer"}>
+      <dl className="grid grid-cols-2 gap-y-2 text-sm">
+        {!free && (<><dt className="text-muted">Asking price</dt><dd className="num text-right font-semibold">{terms.blocked ? "Not for sale" : money(terms.asking)}</dd></>)}
+        <dt className="text-muted">Wants to earn</dt><dd className="num text-right">{wage(terms.wage)}</dd>
+        {player.contract.releaseClause && (<><dt className="text-muted">Release clause</dt><dd className="num text-right">{money(player.contract.releaseClause)}</dd></>)}
+        {!free && (<><dt className="text-muted">Window</dt><dd className={`text-right text-xs ${win.open ? "text-pos" : "text-muted"}`}>{win.label}</dd></>)}
+        {(buying || lending) && (<><dt className="text-muted">Your talks</dt><dd className="text-right text-xs text-warn">{buying ? (buying.stage === "fee" ? "Agreeing a fee" : "Agreeing terms") : "Agreeing a loan"}</dd></>)}
+      </dl>
+      {terms.refuses && <p className="mt-3 text-sm text-muted">{terms.refuses}</p>}
+      {terms.blocked && <p className="mt-3 text-sm text-muted">{terms.blocked}</p>}
+      <div className="mt-4"><DealButtons player={player} /></div>
+      <Notice playerId={player.id} />
+    </Panel>
   );
 }
 

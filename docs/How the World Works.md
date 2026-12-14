@@ -198,6 +198,11 @@ Weekly news picks out the season's surprises, for example "X's recruitment is pa
 - Eight tiles, one per filter: player name, position (type it, or click a spot on the little pitch), nationality, transfer status, age, league, club (pick a league first) and price & level (up to a value in millions or within your transfer budget, and a lowest rating).
 - No dropdowns: position, nationality, transfer status, league and club step with arrows like the club select screen (or the keyboard's left and right). Typing jumps straight to a match ("fra" finds France, "cb" Centre-back): up and down for the next match, Enter picks. Ages, price and rating are numbers.
 - Sorting (rating, potential, youngest, value) and Done deals (your league, all leagues, your club) are buttons.
+- A player's name opens a **quick view** from the side: his card in his club's colours (rating, potential, positions, six headline numbers), value, asking price, wage demand, the scout's price, and Buy, Loan, Shortlist and Full profile. The ☆ shortlists without opening anything.
+
+**Transfers tabs:** Search players · Shortlist · Recommended · Negotiations (bids for your players, your talks, your loan requests, loans) · Done deals. The tab is in the address, so Back returns to it.
+- **Shortlist:** your targets with value, asking price, contract end and where your talks stand, each with **Buy** and **Loan**. Loan is greyed out, with the reason, when his club won't lend him.
+- **Buy and Loan screens** (one per player): his card on the left; the talks in the middle, step by step (fee, then personal terms, then signed; a free agent only has the terms; a loan has its terms, then agreed), with the offers and answers as a conversation; on the right your transfer budget and wage room before and after, and your players at his position with him slotted in. A player's page has a short Transfer box with the same Buy and Loan.
 - The tile you are in fills with your club's colour; a tile in use has a square by its title and a Clear link. Below the tiles, a live count of who matches; Search opens the list.
 - Transfer status: transfer listed, loan listed, wants to leave, contract ending this season, or free agents.
 - The search covers every player outside your club except those out on loan. Results come best first (or by potential, youngest or value), 50 at a time, with what his club would ask from you and what he wants to earn.
@@ -283,7 +288,7 @@ Moves like Figo's are once in a generation.
 
 The selling club's valuation is the market value adjusted for age (above), contract (three quarters with a year left, under half in the final year), importance (1.25 for its best three players, 1.12 for a starter, 0.95 outside the best 16), its stance (listed 0.8, asked to leave 0.82, unsettled 0.92) and a rich owner (1.05). A buyer not quite big enough pays the premium in "Who sells".
 
-**Negotiating (a player's page → Transfer talks).**
+**Negotiating (the Buy screen).**
 - The club opens 8–25% above its valuation and has a walk-away price around 90% of it (±7%), lower when it wants him gone or is short of money. Both are fixed for a window.
 - You never see the walk-away price. The scout gives a range: ±5% for a club in your league, ±9% in your country, ±14% elsewhere, 2 points narrower for a shortlisted player.
 - A bid at the asking price is accepted. One above the walk-away price gets a counter 35–60% of the way down to it, or a yes when it is close or the club is near breaking point (anger 75 or more).
@@ -309,7 +314,7 @@ The selling club's valuation is the market value adjusted for age (above), contr
 
 **Personal terms.** His agent opens 4–14% above what the player expects and he'd sign for 90–98% of it, and gets angry the same way (an offer under 85% of what he'd sign for is insulting; each fair counter adds 15 and from 75 he takes any offer he'd sign for). A signing-on fee counts as wages spread over the contract. A promise of a starting place is worth up to 10% of his wage to him (regular football up to 4.5%), more to an ambitious player. A release clause he could leave for (2.5× value or less) is worth 4%. Players 30 or over value extra years. A broken promise (fewer than half of the league matches he was fit for started, or under a third played, judged after eight) costs 20 morale and unsettles him. Contract renewals use the same talks.
 
-**The scout's advice on what to pay** (a player's page, and the Pay column in Recommended), before talks open:
+**The scout's advice on what to pay** (the Buy screen, the quick view, and the Pay column in Recommended), before talks open:
 - **Pay:** where the fee is likely to settle. From the bottom of the scout's range for the walk-away price up to the price the club would take at once (a quarter of the way down from its ask to the top of that range). The range matches the scout's estimate once talks open.
 - **Open at:** 92% of the bottom of the range, safely above an insult.
 - **Similar players cost:** the middle half of fees for similar players (as in deal grades), and **poor value above:** the fee at which the deal grades worse than C+ (1.5× the usual cost, less any wage over the market rate).

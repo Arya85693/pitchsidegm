@@ -74,7 +74,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
     (command: Command) => {
       const worker = getWorker();
       const requestId = nextId.current++;
-      setBusy(true);
+      // Shortlisting shows at once and doesn't bring up the simulation bar: the save catches up behind it.
+      if (command.type === "toggleShortlist") {
+        const id = command.playerId;
+        setWorld((w) => {
+          if (!w) return w;
+          const list = w.shortlist ?? [];
+          return { ...w, shortlist: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] };
+        });
+      } else {
+        setBusy(true);
+      }
       return new Promise<GameWorld | null>((resolve, reject) => {
         pending.current.set(requestId, { resolve, reject });
         const envelope: Envelope = { requestId, command };

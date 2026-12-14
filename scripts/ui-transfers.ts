@@ -1,5 +1,5 @@
 /**
- * UI check for Phase 9: start a save, bid for a player, look at Transfers.
+ * UI check for Phase 9: start a save, bid for a player on his Buy screen, look at Transfers.
  *
  *   npx tsx scripts/ui-transfers.ts [baseUrl] [outDir] [targetPlayerId]
  */
@@ -26,9 +26,10 @@ async function main() {
   await page.getByRole("button", { name: "Take charge" }).click();
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
 
-  // Bid for a player at another club.
-  await page.goto(`${base}/player/${target}`);
-  await page.getByText(/Make an offer|Sign free agent/).first().waitFor();
+  // Bid for a player at another club, on his Buy screen.
+  await page.goto(`${base}/transfers/buy/${target}`);
+  await page.getByRole("button", { name: /Open talks|Talk to his agent/ }).click();
+  await page.getByRole("button", { name: /Submit offer|Offer contract/ }).waitFor();
   await shot("01-player-offer-form");
   await page.getByRole("button", { name: /Submit offer|Offer contract/ }).click();
   await page.waitForTimeout(1200);
@@ -36,7 +37,7 @@ async function main() {
 
   await openTab(page, "Transfers");
   await shot("03-transfers-available");
-  await page.getByRole("button", { name: /Offers/ }).click();
+  await page.getByRole("tab", { name: /Negotiations/ }).click();
   await shot("04-transfers-offers");
 
   // Own player: contract panel.
@@ -49,7 +50,7 @@ async function main() {
   await page.getByText(/week/i).first().click();
   await page.waitForTimeout(3000);
   await openTab(page, "Transfers");
-  await page.getByRole("button", { name: "Done deals" }).click();
+  await page.getByRole("tab", { name: "Done deals" }).click();
   await shot("06-done-deals");
 
   console.log(errors.length ? `ERRORS:\n${errors.join("\n")}` : "no page errors");

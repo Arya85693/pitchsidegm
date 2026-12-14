@@ -17,9 +17,10 @@ import {
   activeFilters, AGE_MAX, AGE_MIN, candidates, NO_FILTERS, searchPlayers, STATUS_PICKS,
   type SearchFilters, type SortKey, type StatusPick,
 } from "../lib/playerSearch";
-import { ClubBadge, Empty, FitChip, PlayerLink, PosTag, Rating, StatusTag } from "./bits";
+import { ClubBadge, Empty, FitChip, PosTag, Rating, StatusTag } from "./bits";
 import { Flag } from "./Flag";
 import { Stepper, type StepOption } from "./Stepper";
+import { PeekName } from "./QuickView";
 
 const KEY = "pitchside.search";
 const PAGE = 50;
@@ -36,7 +37,7 @@ function load(): Saved {
   return { f: NO_FILTERS, view: "tiles", sort: "ovr" };
 }
 
-export function PlayerSearch() {
+export function PlayerSearch({ onPeek }: { onPeek: (id: string) => void }) {
   const world = useWorld();
   const me = world.meta.userClubId;
   const [saved] = useState(load);
@@ -97,7 +98,7 @@ export function PlayerSearch() {
     return (
       <div>
         {crumbs}
-        <Results found={found} f={f} sort={sort} setSort={setSort} set={set} onBack={() => setView("tiles")} nationName={nationName} />
+        <Results found={found} f={f} sort={sort} setSort={setSort} set={set} onBack={() => setView("tiles")} nationName={nationName} onPeek={onPeek} />
       </div>
     );
   }
@@ -320,9 +321,9 @@ function ShieldIcon() {
 
 const SORTS: [SortKey, string][] = [["ovr", "Rating"], ["pot", "Potential"], ["age", "Youngest"], ["value", "Value"]];
 
-function Results({ found, f, sort, setSort, set, onBack, nationName }: {
+function Results({ found, f, sort, setSort, set, onBack, nationName, onPeek }: {
   found: ReturnType<typeof searchPlayers>; f: SearchFilters; sort: SortKey; setSort: (s: SortKey) => void;
-  set: (patch: Partial<SearchFilters>) => void; onBack: () => void; nationName?: string;
+  set: (patch: Partial<SearchFilters>) => void; onBack: () => void; nationName?: string; onPeek: (id: string) => void;
 }) {
   const world = useWorld();
   const { run } = useGame();
@@ -374,7 +375,7 @@ function Results({ found, f, sort, setSort, set, onBack, nationName }: {
                         {starred ? "★" : "☆"}
                       </button>
                     </td>
-                    <td><span className="flex items-center gap-2 whitespace-nowrap"><Flag code={p.nationality} name={p.nationalityName} height={12} /><PlayerLink player={p} /></span></td>
+                    <td><span className="flex items-center gap-2 whitespace-nowrap"><Flag code={p.nationality} name={p.nationalityName} height={12} /><PeekName player={p} onPeek={onPeek} /></span></td>
                     <td><PosTag pos={p.positions[0]} /></td>
                     <td className="num text-right">{age}</td>
                     <td className="text-right"><Rating value={ovr} size="sm" /></td>

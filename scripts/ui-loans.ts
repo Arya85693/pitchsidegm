@@ -1,8 +1,8 @@
 /**
  * Transfer statuses and loans in the browser: starts a Manchester United save, plays a
  * week of the summer window so clubs review their squads, then checks the "Loan listed"
- * filter, asks to borrow a player, loan-lists one of your own, and looks for loans in
- * the done deals.
+ * filter, shortlists loan-listed players and borrows one from the shortlist's Loan screen,
+ * loan-lists one of your own, and looks for loans in the done deals.
  *
  *   npx tsx scripts/ui-loans.ts [baseUrl] [outDir]
  */
@@ -43,7 +43,7 @@ async function main() {
 
   await openTab(page, "Transfers");
   // Transfers › Search players: pick a transfer status on its tile, then Search.
-  await page.getByRole("button", { name: "Search players", exact: true }).first().click();
+  await page.getByRole("tab", { name: "Search players", exact: true }).click();
   const search = async (status: string) => {
     const back = page.getByRole("button", { name: "‹ Change search" });
     if (await back.isVisible()) await back.click();
@@ -65,30 +65,42 @@ async function main() {
   check("every row in the loan filter says Loan listed", tags.every((t) => /loan listed/i.test(t)));
   await page.screenshot({ path: `${out}/01-loan-listed.png`, fullPage: true });
 
-  // Ask about a loan for the first few loan-listed players until one says yes.
-  const links = await page.locator("tbody tr td:nth-child(2) a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!).slice(0, 8));
+  // Shortlist the first few loan-listed players, then ask each about a loan from the shortlist until one says yes.
+  const rows = Math.min(8, await page.locator("tbody tr").count());
+  for (let i = 0; i < rows; i++) await page.locator("tbody tr").nth(i).locator("td").first().getByRole("button").click();
+  await page.getByRole("tab", { name: /Shortlist/ }).click();
+  await page.waitForTimeout(600);
+  const names = await page.locator("tbody tr").evaluateAll((trs) => trs.filter((tr) => [...tr.querySelectorAll("a")].some((a) => a.textContent === "Loan")).map((tr) => tr.querySelectorAll("td")[1].querySelector("button")!.textContent!));
+  await page.screenshot({ path: `${out}/01b-shortlist.png`, fullPage: true });
   let borrowed = false;
-  for (const href of links) {
-    await page.goto(`${base}${href}`);
-    await page.getByRole("heading", { name: /^(Loan|On loan)$/ }).first().waitFor();
-    const ask = page.getByRole("button", { name: "Ask about a loan" });
-    if (!(await ask.isVisible())) continue;
-    await page.locator("section", { has: page.getByRole("heading", { name: "Loan", exact: true }) }).locator("select").selectOption("1");
-    await ask.click();
+  for (const name of names) {
+    await page.getByRole("tab", { name: /Shortlist/ }).click().catch(() => {});
+    await page.locator("tr", { hasText: name }).getByRole("link", { name: "Loan", exact: true }).click();
+    await page.waitForURL("**/transfers/loan/**");
+    await page.getByRole("heading", { name: `Loan ${name}` }).waitFor();
+    const open = page.getByRole("button", { name: "Open loan talks" });
+    if (!(await open.isVisible())) { console.log(`${name}: ${(await page.locator("main section").nth(0).innerText()).split("\n").slice(-1)[0]}`); await page.goBack(); continue; }
+    await open.click();
     await idle(page);
-    const reply = await page.locator("section", { has: page.getByRole("heading", { name: /^(Loan|On loan)$/ }) }).first().innerText();
-    console.log(`${href}: ${reply.split("\n").pop()}`);
-    if (/joins on loan/.test(reply) && /On loan from/.test(reply)) {
+    const pay = page.getByLabel("You pay");
+    if (!(await pay.isVisible())) { console.log(`${name}: talks did not open`); await page.goBack(); continue; }
+    await pay.selectOption("1");
+    await page.getByRole("button", { name: "Submit offer" }).click();
+    await idle(page);
+    const done = (await page.getByText("joins you on loan").count()) > 0;
+    console.log(`${name}: ${done ? "agreed" : "no"}`);
+    if (done) {
       borrowed = true;
       await page.screenshot({ path: `${out}/02-loan-agreed.png`, fullPage: true });
       break;
     }
+    await page.goBack();
   }
   check("a loan request can be agreed", borrowed);
   if (borrowed) {
-    const panel = await page.locator("section", { has: page.getByRole("heading", { name: "On loan" }) }).count();
-    const tag = await page.getByText("On loan", { exact: true }).count();
-    check("the loanee's page shows he is on loan", panel > 0 && tag > 0);
+    await page.getByRole("link", { name: "His page" }).click();
+    await page.getByRole("heading", { name: "On loan" }).first().waitFor();
+    check("the loanee's page shows he is on loan", (await page.getByText("On loan", { exact: true }).count()) > 0);
   }
 
   // Loan-list one of your own young players.
@@ -108,12 +120,12 @@ async function main() {
   await page.screenshot({ path: `${out}/04-squad.png`, fullPage: true });
 
   await openTab(page, "Transfers");
-  await page.getByRole("button", { name: /Offers/ }).click();
+  await page.getByRole("tab", { name: /Negotiations/ }).click();
   await page.waitForTimeout(400);
   if (borrowed) check("the loans panel lists your loanee", (await page.getByText("On loan with you").count()) > 0);
   await page.screenshot({ path: `${out}/05-inbox.png`, fullPage: true });
 
-  await page.getByRole("button", { name: "Done deals" }).click();
+  await page.getByRole("tab", { name: "Done deals" }).click();
   await page.getByRole("button", { name: "All leagues", exact: true }).click();
   await page.waitForTimeout(400);
   const loanRows = await page.locator("tbody tr td:last-child", { hasText: "Loan" }).count();

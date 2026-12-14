@@ -1,8 +1,9 @@
 /**
- * Scouting: plain-English search, quick filters, similar players and the shortlist.
+ * Scouting: plain-English search, quick filters and similar players. The shortlist lives in
+ * Transfers › Shortlist.
  */
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { seasonStartYear } from "../../engine/calendar";
 import type { ScoutFilters } from "../../engine/scouting/filters";
 import { parseQuery, searchByName } from "../../engine/scouting/query";
@@ -29,7 +30,7 @@ export function ScoutScreen() {
   const { run } = useGame();
   const [params, setParams] = useSearchParams();
   const [input, setInput] = useState(params.get("q") ?? "");
-  const [tab, setTab] = useState<"search" | "shortlist">(params.get("tab") === "shortlist" ? "shortlist" : "search");
+  const [tab, setTab] = useState<"search">("search");
   const [group, setGroup] = useState<PositionGroup | "">("");
   const [maxAge, setMaxAge] = useState("");
   const [maxValue, setMaxValue] = useState("");
@@ -108,7 +109,7 @@ export function ScoutScreen() {
       <div className="flex flex-wrap items-end gap-3 mb-4">
         <div className="flex gap-1">
           <button className={`btn text-sm ${tab === "search" ? "btn-primary" : ""}`} onClick={() => setTab("search")}>Results</button>
-          <button className={`btn text-sm ${tab === "shortlist" ? "btn-primary" : ""}`} onClick={() => setTab("shortlist")}>Shortlist ({shortlist.length})</button>
+          <Link to="/transfers?tab=shortlist" className="btn text-sm">Shortlist ({shortlist.length}) ›</Link>
         </div>
         {tab === "search" && (
           <>
@@ -131,28 +132,7 @@ export function ScoutScreen() {
         <NameMatches players={nameHits} query={query} />
       )}
 
-      {tab === "search" && onlyName ? null : tab === "shortlist" ? (
-        shortlist.length === 0 ? <Empty>Your shortlist is empty. Use ☆ on a search result to add players.</Empty> : (
-          <div className="card overflow-x-auto">
-            <table className="table-broadcast text-sm">
-              <thead><tr><th></th><th>Pos</th><th>Player</th><th>Club</th><th className="text-right">Ovr</th><th className="text-right">Pot</th><th className="text-right">Value</th></tr></thead>
-              <tbody>
-                {shortlist.map((p) => (
-                  <tr key={p.id}>
-                    <td><button className="text-accent" onClick={() => run({ type: "toggleShortlist", playerId: p.id })} title="Remove">★</button></td>
-                    <td><PosTag pos={p.positions[0]} /></td>
-                    <td><PlayerLink player={p} /></td>
-                    <td>{p.clubId && <span className="flex items-center gap-2"><ClubBadge club={world.clubs[p.clubId]} size={18} />{world.clubs[p.clubId].shortName}</span>}</td>
-                    <td className="text-right"><Rating value={ratingOf(p)} size="sm" /></td>
-                    <td className="num text-right text-muted">{p.potential}</td>
-                    <td className="num text-right">{money(p.value)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
-      ) : rows.length === 0 ? (
+      {tab === "search" && onlyName ? null : rows.length === 0 ? (
         <Empty>No players match. Loosen a filter or raise the budget.</Empty>
       ) : (
         <div className="card overflow-x-auto">
