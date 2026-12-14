@@ -47,8 +47,8 @@ export function ClubPicker(props: {
   onClub: (id: string) => void;
 }) {
   const { leagues, league, clubs, club, summary, table, mode, manager, onLeague, onClub } = props;
-  // Countries in the order their leagues come; a country's leagues top flight first.
-  const countries = [...new Set(leagues.map((l) => l.country))];
+  // Countries in alphabetical order; a country's leagues top flight first.
+  const countries = [...new Set(leagues.map((l) => l.country))].sort((a, b) => (COUNTRY[a] ?? a).localeCompare(COUNTRY[b] ?? b));
   const ni = Math.max(0, countries.indexOf(league.country));
   const inCountry = leagues.filter((l) => l.country === league.country).sort((a, b) => a.tier - b.tier);
   const li = Math.max(0, inCountry.findIndex((l) => l.id === league.id));
