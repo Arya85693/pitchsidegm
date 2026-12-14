@@ -676,6 +676,13 @@ export const BOARD_TUNING = {
    *  after k games, this share k / (k + adapt) of the gap between its points per game and the
    *  squad's par. So a run is a dip against the team's real level, not a gap that grows all season. */
   adapt: 12,
+  /** A national cup defeat by a lower-division side: this many points off the run, a little less
+   *  than a league defeat. Real data (England and Germany, 2018-19 on): a top-two-division club
+   *  knocked out by a lower-division side was sacked within two weeks about a quarter more often
+   *  than its league run alone predicts; a defeat by a side at its level or above made no
+   *  difference, nor did a European exit. The game's cups only have the top two divisions, so the
+   *  lower side is never smaller than a second-division club: one point, not a full defeat. */
+  cupUpset: 1,
   /** Taking over mid-season: the risk is this share for his first league games in charge. */
   rebuildGames: 10,
   rebuild: 0.5,
@@ -830,12 +837,34 @@ export interface Slump {
   points: number;
   /** The points a squad of its rank takes from these games (before following form). */
   par: number;
+  /** Lower-division sides that knocked the club out of the national cup during the current run. */
+  upsets: string[];
+}
+
+/** National cup ties this season the club lost to a side from a lower division: when, and to whom. */
+export function cupUpsets(world: GameWorld, club: Club, from: string): { date: string; byId: string }[] {
+  const tier = (id: string) => world.leagues.find((l) => l.id === world.clubs[id]?.leagueId)?.tier ?? 99;
+  const ours = tier(club.id);
+  const out: { date: string; byId: string }[] = [];
+  for (const comp of world.competitions ?? []) {
+    if (comp.kind !== "cup" || comp.season !== world.meta.season) continue;
+    for (const round of comp.rounds) {
+      for (const tie of round.ties) {
+        if (!tie.winnerId || tie.winnerId === club.id || (tie.aId !== club.id && tie.bId !== club.id)) continue;
+        if (tier(tie.winnerId) <= ours) continue;
+        const legs = world.fixtures.filter((f) => tie.legs.includes(f.id));
+        const date = legs.reduce((d, f) => (f.date > d ? f.date : d), round.dates[round.dates.length - 1] ?? "");
+        if (date >= from) out.push({ date, byId: tie.winnerId });
+      }
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function userSlump(world: GameWorld, club: Club, since: string, ranks?: Map<string, number>): Slump {
   const t = BOARD_TUNING;
   const league = world.leagues.find((l) => l.id === club.leagueId);
-  const empty = { games: 0, length: 0, depth: 0, points: 0, par: 0 };
+  const empty = { games: 0, length: 0, depth: 0, points: 0, par: 0, upsets: [] };
   if (!league) return empty;
   const n = league.clubIds.length;
   const rank = ranks ?? squadRanks(world, league);
@@ -843,8 +872,19 @@ export function userSlump(world: GameWorld, club: Club, since: string, ranks?: M
   const from = since > seasonFrom(world) ? since : seasonFrom(world);
   const ours = expectedPpg(rank.get(club.id) ?? n / 2, n);
   let games = 0, points = 0, par = 0, run = 0, best = 0, bestAt = 0;
+  // Cup upsets count against the run on the day they happen, between league games.
+  const upsets = cupUpsets(world, club, from);
+  const inRun: { games: number; byId: string }[] = [];
+  let u = 0;
+  const upsetsBefore = (date: string) => {
+    for (; u < upsets.length && upsets[u].date < date; u++) {
+      run -= t.cupUpset;
+      inRun.push({ games, byId: upsets[u].byId });
+    }
+  };
   for (const f of world.fixtures) {
     if (!f.result || f.competitionId !== club.leagueId || f.date < from || (f.homeId !== club.id && f.awayId !== club.id)) continue;
+    upsetsBefore(f.date);
     const home = f.homeId === club.id;
     const us = home ? f.result.homeGoals : f.result.awayGoals;
     const them = home ? f.result.awayGoals : f.result.homeGoals;
@@ -859,7 +899,10 @@ export function userSlump(world: GameWorld, club: Club, since: string, ranks?: M
     run += pts - today;
     if (run >= best) { best = run; bestAt = games; }
   }
-  return { games, length: games - bestAt, depth: best - run, points, par };
+  upsetsBefore(world.meta.date + "~");
+  // The run starts after the league game at its best: an upset since then is part of it.
+  const names = inRun.filter((x) => x.games >= bestAt).map((x) => world.clubs[x.byId]?.name ?? "a lower-division side");
+  return { games, length: games - bestAt, depth: best - run, points, par, upsets: names };
 }
 
 /** Is the club still on course for its target: its points, plus what its squad usually takes
@@ -1452,12 +1495,11 @@ export function boardStanding(world: GameWorld): BoardStanding | null {
   if (position && league?.relegation.includes(position)) reasons.push("In the relegation places: the board's biggest worry.");
   if (judged) {
     const short = Math.round(slump.depth);
-    if (slump.depth >= BOARD_TUNING.mild && slump.length >= 2) {
-      reasons.push(`A bad run: ${slump.length} league games, ${short} point${short === 1 ? "" : "s"} short of what this squad should take from them.${slump.length < setting.board.minSlump ? " The board won't act on it yet." : ""}`);
-      if (br.onCourse) reasons.push("Still on course for the target: the board won't act on a bad run while the season adds up.");
-    } else if (slump.points - slump.par >= 2) {
-      reasons.push(`Results are ahead of what this squad should take: ${slump.points} points against about ${Math.round(slump.par)}.`);
-    }
+    const badRun = slump.depth >= BOARD_TUNING.mild && slump.length >= 2;
+    if (badRun) reasons.push(`A bad run: ${slump.length} league games, ${short} point${short === 1 ? "" : "s"} short of what this squad should take from them.${slump.length < setting.board.minSlump ? " The board won't act on it yet." : ""}`);
+    if (slump.upsets.length) reasons.push(`Knocked out of the cup by ${slump.upsets.join(" and ")}, from a lower division: the board counts it as a bad result.`);
+    if (badRun && br.onCourse) reasons.push("Still on course for the target: the board won't act on a bad run while the season adds up.");
+    else if (!badRun && slump.points - slump.par >= 2) reasons.push(`Results are ahead of what this squad should take: ${slump.points} points against about ${Math.round(slump.par)}.`);
   }
   reasons.push(...leeway.reasons);
   if (setting.label !== "Normal") reasons.push(`${setting.label} difficulty: the board is ${setting.board.hazard < 1 ? "more" : "less"} patient with you.`);

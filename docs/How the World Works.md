@@ -710,6 +710,11 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
     - then 1.5% at 3 points short and 0.75% more per point, at most 5%; 0.6× once the run is past 12 games. Checked by replaying these rules over the 7,000 real club-seasons since 2010-11: they give the real share of seasons with a mid-season sacking (55% at 15+ points below expectation, 40% at 10 to 15 below, about a third at 5 to 10 below);
     - times the club's own patience (from its real sackings, 0.7× to 1.5×), your leeway (below) and the difficulty (Easy 0.5×, Hard 1.3×);
     - none while the club is still on course for its target, at every level: its points plus what its squad usually takes from the games left.
+  - **Cups and Europe:** checked against the real Champions League (2011-12 to 2025-26) and the English and German cups (2018-19 on):
+    - a European exit, even a giant going out early, made no measurable difference to in-season or summer sackings: the league run decides;
+    - a cup exit to a side at the club's level or above made none either;
+    - knocked out by a lower-division side: sacked within two weeks about a quarter more often than the league run alone predicts;
+    - so in the game a national cup defeat by a lower-division side takes 1 point off your run, a little less than a league defeat (the game's cups only have the top two divisions, so the lower side is never smaller than a second-division club), and the board's reasons name it; other cup and European exits don't count; a trophy still earns credit (below).
   - **Time depends on how you arrived:**
     - taking over mid-season: your first 10 league games count half (the board is judging the rebuild);
     - your first season in charge: 0.6× (not on Hard);

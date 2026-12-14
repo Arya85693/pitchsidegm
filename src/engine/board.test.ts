@@ -86,6 +86,35 @@ describe("the user's board", () => {
     expect(after.hazard).toBeLessThan(before);
   });
 
+  it("counts a cup defeat by a lower-division side as a bad result, and no other cup defeat", () => {
+    const knockedOut = (byId: string) => {
+      const w = save();
+      const games = results(w, "WLLLLL");
+      // The other league is the second division here.
+      w.leagues.find((l) => l.id === "L2")!.tier = 2;
+      const date = addDays(games[3].date, 3);
+      w.meta.date = addDays(games[5].date, 1);
+      const home = { id: "cup-1", competitionId: "eng-cup", season: w.meta.season, round: 1, date, homeId: "c11", awayId: byId, result: { homeGoals: 0, awayGoals: 1 }, real: false };
+      w.fixtures.push(home);
+      w.fixtures.sort((a, b) => a.date.localeCompare(b.date));
+      w.competitions = [...(w.competitions ?? []).filter((c) => c.kind !== "cup"), {
+        id: "eng-cup", name: "FA Cup", shortName: "FA Cup", kind: "cup", country: "ENG", season: w.meta.season, clubIds: ["c11", byId],
+        plan: [], rounds: [{ name: "Third round", dates: [date], ties: [{ id: "t1", aId: "c11", bId: byId, legs: ["cup-1"], winnerId: byId }] }], winnerId: null,
+      }];
+      return risk(w);
+    };
+    const base = save();
+    results(base, "WLLLLL");
+    const none = risk(base);
+    const lower = knockedOut("c21");
+    const same = knockedOut("c12");
+    expect(lower.slump.depth).toBeCloseTo(none.slump.depth + BOARD_TUNING.cupUpset, 5);
+    expect(lower.slump.upsets).toEqual(["Club 2-1"]);
+    expect(lower.hazard).toBeGreaterThan(none.hazard);
+    expect(same.slump.depth).toBeCloseTo(none.slump.depth, 5);
+    expect(same.slump.upsets).toEqual([]);
+  });
+
   it("doesn't sack a user on or above his target in the summer, and a small chance stays small on Hard", () => {
     const summerAt = (d: Difficulty) => {
       const w = save(d);
