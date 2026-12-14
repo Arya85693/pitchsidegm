@@ -22,6 +22,7 @@ import { seasonName, seasonStartYear } from "./calendar";
 import type { Club, Fixture, League, Player, TableRow } from "./types";
 import type { GameWorld, SeasonRecord } from "./world";
 import { playedLeagues } from "./world";
+import { attendanceFactor } from "./fans";
 
 const M = 1_000_000;
 
@@ -206,7 +207,8 @@ export function meritPayment(position: number, league: League): number {
 export function matchdayPerGame(club: Club, league: League): number {
   const e = LEAGUE_ECONOMY[league.id] ?? { ticket: 20 };
   const capacity = club.capacity ?? 20_000;
-  const occupancy = Math.min(0.98, 0.7 + club.reputation / 300);
+  // The fans' mood fills or empties seats (fans.ts).
+  const occupancy = Math.min(0.99, (0.7 + club.reputation / 300) * attendanceFactor(club));
   const price = e.ticket * Math.max(0.5, 0.6 + 0.8 * ((club.reputation - 50) / 45));
   return capacity * occupancy * price;
 }

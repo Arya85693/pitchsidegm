@@ -14,6 +14,7 @@
  * - Personality traits run from 1 to 20.
  */
 import type { Ledger, RevenuePlan } from "./finance";
+import type { FanState } from "./fans";
 
 /** A detailed playing position. Players can have several, best first. */
 export type Position =
@@ -226,6 +227,9 @@ export interface Player {
   settle?: { clubId: string; fit: number; until: string } | null;
   /** Why he is listed or wants out, in plain words ("Surplus at centre-back"). */
   statusReason?: string;
+  /** The user's players: his last five match ratings, and when the manager last talked to him (conversations.ts). */
+  lastRatings?: number[];
+  talkedOn?: string;
   stats: SeasonStats[];
   /** League matches still to sit out for cards. Filled in by the season loop. */
   suspendedMatches?: number;
@@ -320,6 +324,8 @@ export interface Club {
   /** The board: its league target, how patient it is, and (when the target was set with games
    *  played) the squad's own rank and the club's place then (expectations.ts). */
   board?: { expected: number; patience: number; squadRank?: number; setAt?: { pos: number; played: number } };
+  /** The fans' mood (fans.ts). */
+  fans?: FanState;
   /** No manager: a caretaker until the new one arrives. */
   /** A caretaker is in charge until `fillOn`. `approached`: the club has already asked the user. */
   vacancy?: { since: string; fillOn: string; approached?: boolean };

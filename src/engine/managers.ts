@@ -31,6 +31,7 @@ import type { Club, Fixture, Formation, Player, Tactics } from "./types";
 import type { GameWorld } from "./world";
 import { playedLeagues } from "./world";
 import { rivalryTier } from "./transfers/rivals";
+import { fanBoardFactor } from "./fans";
 
 export interface ManagerStyle {
   formation: Formation;
@@ -994,7 +995,7 @@ export function boardRisk(
   const patience = Math.min(t.patienceMax, Math.max(t.patienceMin, club.board?.patience ?? 1));
   const speed = m.user ? t.leagueSpeed[club.leagueId] ?? 1 : leagueChanges(club.leagueId);
   const room = dressingRoom(world, club);
-  hazard *= level.hazard * speed * patience * leeway.weekly * room.factor * (course ? level.onCourse : 1) * (m.user ? 1 : t.aiScale);
+  hazard *= level.hazard * speed * patience * leeway.weekly * room.factor * fanBoardFactor(club) * (course ? level.onCourse : 1) * (m.user ? 1 : t.aiScale);
   return { hazard: judged ? Math.min(t.cap, hazard) : 0, slump, onCourse: course, leeway, judged, room };
 }
 
@@ -1090,7 +1091,7 @@ export function boardSummer(world: GameWorld, finalTables: Record<string, { club
       const gap = (i + 1 - (club.board?.expected || i + 1)) / n;
       let p = relegated.has(club.id) ? t.relegated : t.summerBase * Math.exp(t.summerGap * gap);
       if (m.since && daysBetween(m.since, date) < 120) p *= 0.3;
-      p *= (club.board?.patience ?? 1) * summerSpeed(league.id);
+      p *= (club.board?.patience ?? 1) * summerSpeed(league.id) * fanBoardFactor(club);
       if (!mine) p *= boardLeeway(world, club, m, date, { pos: i + 1, n }).summer;
       if (mine) {
         // On or above the target, the user's job is safe.
@@ -1554,7 +1555,7 @@ export function boardStanding(world: GameWorld): BoardStanding | null {
   const gap = (at - (expected || at)) / n;
   let summer = at > n - 3 && league?.relegation.length ? t.relegated : t.summerBase * Math.exp(t.summerGap * gap);
   if (m.since && daysBetween(m.since, world.meta.date) < 120) summer *= 0.3;
-  summer *= (club.board.patience ?? 1) * summerSpeed(club.leagueId) * leeway.summer;
+  summer *= (club.board.patience ?? 1) * summerSpeed(club.leagueId) * fanBoardFactor(club) * leeway.summer;
   summer = off || (judged && position && expected && position <= expected) ? 0
     : summer < BOARD_TUNING.summerFloor ? summer : Math.min(0.9, summer * setting.board.summer);
 
@@ -1582,6 +1583,10 @@ export function boardStanding(world: GameWorld): BoardStanding | null {
     else if (!badRun && slump.points - slump.par >= 2) reasons.push(`Results are ahead of what this squad should take: ${slump.points} points against about ${Math.round(slump.par)}.`);
   }
   reasons.push(...leeway.reasons);
+  const fans = club.fans?.label;
+  if (fans === "Protesting") reasons.push("The fans are protesting: the board is under pressure to act.");
+  else if (fans === "Angry") reasons.push("The fans are angry, and the board is listening.");
+  else if (fans === "Euphoric") reasons.push("The fans are euphoric: the board is enjoying it.");
   const room = br.room ?? dressingRoom(world, club);
   if (room.label !== "settled") {
     const who = room.unhappy.length <= 3 ? room.unhappy.join(", ") : `${room.unhappy.slice(0, 3).join(", ")} and ${room.unhappy.length - 3} more`;

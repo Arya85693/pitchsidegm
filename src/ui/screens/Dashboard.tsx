@@ -11,6 +11,7 @@ import { boardStanding, userManager } from "../../engine/managers";
 import { targetWords } from "../lib/board";
 import { Bar, ClubBadge, ClubLink, Empty, FormDots, Panel, PlayerLink, PosTag } from "../components/bits";
 import { clubForm, seasonTotals, squad, table, teamStrength, userClub, userLeague, fixtureLabel } from "../lib/select";
+import { FansPanel } from "../components/Talk";
 
 export function Dashboard() {
   const world = useWorld();
@@ -149,6 +150,7 @@ export function Dashboard() {
 
       <div className="grid gap-5 content-start">
         <BoardPanel />
+        <FansPanel />
         <Panel title={league.name} action={<Link to="/table" className="link-accent text-sm">Full table</Link>}>
           <table className="table-broadcast text-sm">
             <thead>

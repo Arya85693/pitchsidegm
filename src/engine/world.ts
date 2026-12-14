@@ -16,6 +16,7 @@ import type { Negotiation, Payment } from "./transfers/negotiation";
 import type { InboxMessage, SeasonReview } from "./inbox";
 import type { Manager, ManagerMove } from "./managers";
 import type { Rumour } from "./rumours";
+import type { TalkRecord } from "./conversations";
 
 /** What we keep about a finished match. Full detail is kept only for the user's matches. */
 export interface MatchSummary {
@@ -103,6 +104,9 @@ export interface GameWorld {
   training?: import("./training").TrainingState;
   /** The manager's inbox, newest first (inbox.ts). */
   inbox?: InboxMessage[];
+  /** The user's talks with his players and squad meetings, latest first, and the last meeting (conversations.ts). */
+  talks?: TalkRecord[];
+  teamTalkOn?: string;
   /** The user's club, one review per finished season (inbox.ts). */
   reviews?: SeasonReview[];
   /** Outcome of the user's last market action (bid, renewal, release), for the screen to show. */

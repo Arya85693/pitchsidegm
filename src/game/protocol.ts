@@ -7,6 +7,7 @@
 import type { NewGameOptions, SimulatedMatch } from "../engine/season";
 import type { Position, Tactics } from "../engine/types";
 import type { TrainingFocus, TrainingIntensity } from "../engine/training";
+import type { PlayerTalk, TeamTalk } from "../engine/conversations";
 import type { GameWorld, UserLineup } from "../engine/world";
 import type { BidInput } from "../engine/transfers/market";
 import type { DealPackage, LoanOffer, PersonalTerms } from "../engine/transfers/negotiation";
@@ -58,6 +59,8 @@ export type Command =
   | { type: "moveBudget"; weekly: number }
   | { type: "trainingIntensity"; intensity: TrainingIntensity }
   | { type: "trainingPlan"; playerId: string; focus: TrainingFocus; learn: Position | null }
+  | { type: "talkPlayer"; playerId: string; talk: PlayerTalk }
+  | { type: "teamTalk"; talk: TeamTalk }
   | { type: "askBoard"; kind: "transfer" | "wage"; amount: number }
   /** Negotiations (negotiation.ts): open talks, bid a fee package, offer terms, walk away. */
   | { type: "openTalks"; playerId: string }

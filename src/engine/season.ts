@@ -37,6 +37,8 @@ import { rumourDay } from "./rumours";
 import { endLoans, expireContracts, windowOpen } from "./transfers/market";
 import { talksDay } from "./transfers/negotiation";
 import { checkPromises } from "./transfers/promises";
+import { noteRating } from "./conversations";
+import { fansSeasonEnd, fansWeek } from "./fans";
 import { injuryNews, injuryStory, leagueMatchStory, postNews, tableFor, userMatchReport, weeklyRoundups } from "./news";
 import { advanceCompetitions, competitionsComplete, createSeasonCompetitions } from "./competitions";
 import { benchSize } from "./matchday";
@@ -375,6 +377,8 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   rumourDay(world, date);
   talksDay(world, date);
   if (weekday(date) === 1) checkPromises(world, date);
+  // The fans' mood before the board's Monday review.
+  fansWeek(world, date);
   // The user's job market first: a club about to appoint may ask him before it does.
   const jobOffers = careersDay(world, date);
   boardDay(world, date);
@@ -516,6 +520,7 @@ function applyMatch(world: GameWorld, fixture: Fixture, sim: SimulatedMatch, byC
       const us = line.side === "home" ? result.homeGoals : result.awayGoals;
       const delta = us > conceded ? t.moraleWin : us === conceded ? t.moraleDraw : t.moraleLoss;
       p.morale = clamp(p.morale + delta + (line.rating >= 8 ? 2 : 0), 0, 100);
+      if (p.clubId === world.meta.userClubId) noteRating(p, line.rating);
     }
     if (line.yellow > 0 && line.red === 0) {
       s.yellow += line.yellow;
@@ -713,6 +718,7 @@ export function endSeason(world: GameWorld): SeasonRecord {
   managersSummer(world, tables);
   contractsSummer(world, tables);
   record.moves = promoteAndRelegate(world, record);
+  fansSeasonEnd(world, record);
   const move = record.moves.find((m) => m.clubId === world.meta.userClubId);
   if (move) {
     const tier = (id: string) => world.leagues.find((l) => l.id === id)?.tier ?? 0;

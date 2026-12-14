@@ -16,19 +16,21 @@ import { money, shortName, wage } from "../lib/format";
 import { autoLineup, lineupProblems, moveInLineup, spotOf, type Spot } from "../lib/lineup";
 import { benchSize } from "../../engine/matchday";
 import { age, available, outReason, ovr, squad, userClub } from "../lib/select";
+import { DressingRoomView } from "../components/Talk";
 
-type Tab = "sheet" | "stats" | "list";
+type Tab = "sheet" | "room" | "stats" | "list";
 
 export function SquadScreen() {
   const [tab, setTab] = useState<Tab>("sheet");
   return (
     <div>
       <div className="mb-4 flex flex-wrap gap-2">
-        {([["sheet", "Team sheet"], ["stats", "Squad stats"], ["list", "Squad list"]] as const).map(([id, label]) => (
+        {([["sheet", "Team sheet"], ["room", "Dressing room"], ["stats", "Squad stats"], ["list", "Squad list"]] as const).map(([id, label]) => (
           <button key={id} className={`btn text-sm ${tab === id ? "btn-primary" : ""}`} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
       {tab === "sheet" && <TeamSheet />}
+      {tab === "room" && <DressingRoomView />}
       {tab === "stats" && <SquadStats />}
       {tab === "list" && <SquadList />}
     </div>

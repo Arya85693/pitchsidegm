@@ -13,6 +13,7 @@ import { ATTRIBUTE_KEYS, type Attributes, type Player } from "../../engine/types
 import { useGame, useWorld } from "../../game/GameContext";
 import { Bar, ClubBadge, Empty, Panel, PosTag, Rating, StatusTag } from "../components/bits";
 import { TransferPanel } from "../components/TransferPanel";
+import { TalkPanel } from "../components/Talk";
 import { money, wage } from "../lib/format";
 import { clubBand, clubWash, themeVars } from "../lib/theme";
 import { age, ovr, seasonTotals } from "../lib/select";
@@ -132,6 +133,7 @@ export function PlayerScreen() {
         </Panel>
 
         <div className="grid gap-5 content-start">
+          {club?.id === world.meta.userClubId && !p.loanFrom && !p.retired && !prospect && <TalkPanel player={p} />}
           <Panel title="Contract & value">
             {prospect ? (
               <p className="text-sm text-muted">Academy player: no professional contract yet. He can be promoted to the first team from the Academy screen.</p>

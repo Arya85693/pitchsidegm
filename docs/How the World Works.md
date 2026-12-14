@@ -555,6 +555,14 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - A win adds 3, a loss takes 3, and a match rating of 8 or more adds 2.
   - Being left out costs more for ambitious players.
   - An ambitious player at 25 or below becomes unsettled.
+- **New: talking to your players** (each player's page, and the Dressing room on Squad). One chat per player a fortnight, one squad meeting a week. A player reacts to what is true:
+  - **Praise his form:** +6 if he's averaging 7.0 or more over his last three games, +3 from 6.5, +1 otherwise.
+  - **Demand more:** a professional (13+) takes it (+2), anyone else sulks (−6); in good form he thinks it unfair (−10), and an ambitious one may become unsettled.
+  - **Promise a starting place or regular football:** +10 for a player who has been left out while fit (his club has played in the last two weeks and he hasn't) or is unsettled, +4 otherwise; it settles an unsettled player and is judged like a transfer promise (above). The squad believes at most 11 starting-place promises at once.
+  - **Reassure him / talk him out of leaving:** 55% for an unsettled player, 30% for one who has asked to leave, plus 3% per point of loyalty above 10 and minus 3% per point of ambition, half a point per point of club reputation from 70, and a quarter less after a broken promise. It works: he settles (+8); it fails: −3.
+  - **Squad meetings** reach the best 18: rallying after two defeats in three, or praising after two wins, +4; the wrong one does nothing or −1; demanding more after good results −4, otherwise +2 for professionals and −3 for the rest.
+  - Morale moves match performance by up to ±3% (section 3).
+  - **The dressing room view** lists every player by morale with what's on his mind (a promise and how it's going, left out, retiring, contract ending), the meeting, and recent talks.
 - **Value** follows a formula fitted to 5,059 real market values: overall, age, potential and league, capped near €250M.
   - Each league has its own price level: Premier League ×2.43, Serie A ×1.56, Ligue 1 ×1.38, Bundesliga ×1.37, LaLiga ×1.12, second tiers ×0.5–1.17.
   - A move between leagues re-prices the player.
@@ -721,6 +729,13 @@ The busiest leagues (Turkey, Serie B) still change less often than real: their b
     - knocked out by a lower-division side: sacked within two weeks about a quarter more often than the league run alone predicts;
     - so in the game a national cup defeat by a lower-division side takes 1 point off your run, a little less than a league defeat (the game's cups only have the top two divisions, so the lower side is never smaller than a second-division club), and the board's reasons name it; other cup and European exits don't count; a trophy still earns credit (below).
   - **The fans: derby defeats** (the game's rivalries list). From 643 real derby defeats since 2010-11, managers were sacked within two weeks 4.7% of the time against 3.4% from the league run alone, and 5.8% after the fiercest derbies. So on top of the defeat itself, a defeat by the rivals takes 1.5 points off your run in the fiercest rivalries and 0.5 in the others, and the board's reasons name it.
+  - **The fans** (new; the panel on Home, every club in the game): a mood from 0 to 100 (50 content), updated every Monday:
+    - recent results: league points over the last nine weeks against par, 3 per point, at most ±25;
+    - the season: against the board's target, at most ±5;
+    - events, fading by half every 8 weeks: derby win +8/+5/+4 and defeat −8/−5/−4 by rivalry tier, knocked out of the cup by a lower-division side −6, a cup +15, the league +20, promotion +15, relegation −15, a favourite sold −8 (one of the best three, the captain, or an academy product of 3+ years; one of the next three −3), another −8 when he goes to the rivals, a signing as good as the best player +8 (the third best +5).
+    - Euphoric from 85, Happy 65, Content 45, Restless 30, Unhappy 20, Angry 10, then Protesting. Results alone can't make fans angrier than unhappy: it takes a derby defeat or a favourite sold on top, so the board (which already judges results) only hears from angry fans (1.1×), protests (1.25×) or euphoria (0.9×), in the season and in the summer.
+    - Attendances move with the mood, up to 10% of the usual share of seats either way, and with them matchday income.
+    - Your inbox tells you when the mood changes for the worse, or improves to happy; big clubs' protests make the news.
   - **The dressing room:** first-team players (your best 16) unsettled or asking to leave. Two of them is unrest (1.15× the chance in a bad run), three or more a split squad (1.3×), and the board's reasons name them. This is set by design: there is no real record of dressing rooms to fit it to. Results alone rarely unsettle a player, so it mostly reflects how he is managed.
   - **League speed:** your board is also as quick as its league's (above).
   - **Time depends on how you arrived:**
