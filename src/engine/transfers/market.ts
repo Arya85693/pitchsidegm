@@ -23,6 +23,7 @@ import { askingPrice, contractYears, refusesToJoin, roundWage, wageDemand } from
 import { gradeDeal } from "./grade";
 import { isLastCover } from "../depth";
 import { fansTransfer } from "../fans";
+import { pressTransfer } from "../press";
 
 export interface TransferOffer {
   id: string;
@@ -152,6 +153,7 @@ export function completeTransfer(
     p.value = roundMoney((p.value * leaguePrice(buyer.leagueId)) / leaguePrice(fromLeague));
   }
   fansTransfer(world, p, from, buyer);
+  pressTransfer(world, p, from);
   p.clubId = buyer.id;
   p.joined = world.meta.date;
   // A new club: he has to fit its registration lists like any newcomer.

@@ -39,6 +39,7 @@ import { talksDay } from "./transfers/negotiation";
 import { checkPromises } from "./transfers/promises";
 import { noteRating } from "./conversations";
 import { fansSeasonEnd, fansWeek } from "./fans";
+import { pressAfterMatch, pressMorning, pressSeasonEnd } from "./press";
 import { injuryNews, injuryStory, leagueMatchStory, postNews, tableFor, userMatchReport, weeklyRoundups } from "./news";
 import { advanceCompetitions, competitionsComplete, createSeasonCompetitions } from "./competitions";
 import { benchSize } from "./matchday";
@@ -361,7 +362,10 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
       injuryNews(world, fixture, sim.result);
     }
     // The user's report comes last, so the league position it quotes counts every game of the day.
-    if (userMatch) userMatchReport(world, userMatch.fixture, userMatch.result);
+    if (userMatch) {
+      userMatchReport(world, userMatch.fixture, userMatch.result);
+      pressAfterMatch(world, userMatch.fixture);
+    }
     // Cups and Europe: settle ties, draw the next rounds; start play-offs when divisions finish.
     advanceCompetitions(world);
     startPlayoffs(world, (id) => leagueTable(world, id));
@@ -386,6 +390,8 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   inboxDay(world, date);
   recoverOvernight(world, date);
   world.meta.date = addDays(date, 1);
+  // A big game today: the press are waiting.
+  pressMorning(world);
   return { date, played: todays.map((f) => f.id), userFixtureId, seasonEnded: false, offersToUser: market.offersToUser, jobOffers };
 }
 
@@ -720,6 +726,7 @@ export function endSeason(world: GameWorld): SeasonRecord {
   contractsSummer(world, tables);
   record.moves = promoteAndRelegate(world, record);
   fansSeasonEnd(world, record);
+  pressSeasonEnd(world);
   const move = record.moves.find((m) => m.clubId === world.meta.userClubId);
   if (move) {
     const tier = (id: string) => world.leagues.find((l) => l.id === id)?.tier ?? 0;

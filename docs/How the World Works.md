@@ -738,6 +738,12 @@ The busiest leagues (Turkey, Serie B) still change less often than real: their b
     - Your inbox tells you when the mood changes for the worse, or improves to happy; big clubs' protests make the news.
   - **The dressing room:** first-team players (your best 16) unsettled or asking to leave. Two of them is unrest (1.15× the chance in a bad run), three or more a split squad (1.3×), and the board's reasons name them. This is set by design: there is no real record of dressing rooms to fit it to. Results alone rarely unsettle a player, so it mostly reflects how he is managed.
   - **League speed:** your board is also as quick as its league's (above).
+  - **Press conferences** (new; Home, and a Press button in the top bar while one is open):
+    - before a big game, on the morning of it: a derby, a league game against a side in the top four (after four games) or a cup or European knockout tie; after one of those, and after any defeat by three goals or more;
+    - two questions at most: the game or the result first, then one player (one out of form, then one who wants to leave, then one in great form) or, when the board's confidence has fallen below 50, your job;
+    - each answer moves the first team's morale (by up to 4), sometimes one player's (up to 6), and the fans' mood (by up to 3), which the board listens to;
+    - bold claims are judged by the result: "we're going to win the derby" is +4 with the fans if you do and −6 if you don't; "we fear nobody" before a top side, and "we want to win this competition", are judged on not losing; "he's going nowhere" costs 6 with the fans if you sell him this season;
+    - optional: one before a game lapses at kick-off, one after it in three days. Set by design: there is no real record of press conferences to fit. The Board page keeps what the papers have and the claims they'll hold you to.
   - **Where to see it** (new):
     - **Board** (Home → Board): the standing, the target, your form; the season's chart of the board's confidence and the fans' mood, logged every Monday, with today's values as the last point (hover for each week, or show it as a table); the board's reasons in four groups (results and the season, credit, the dressing room and the fans, the board itself); the fans' panel. Home keeps the first three reasons.
     - **Club page:** what the board wants, how patient it is, the fans' mood, the club's rivals with this season's derby scores, honours won in this save and its managers.

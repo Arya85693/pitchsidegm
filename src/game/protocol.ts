@@ -61,6 +61,7 @@ export type Command =
   | { type: "trainingPlan"; playerId: string; focus: TrainingFocus; learn: Position | null }
   | { type: "talkPlayer"; playerId: string; talk: PlayerTalk }
   | { type: "teamTalk"; talk: TeamTalk }
+  | { type: "answerPress"; question: number; answer: number }
   | { type: "askBoard"; kind: "transfer" | "wage"; amount: number }
   /** Negotiations (negotiation.ts): open talks, bid a fee package, offer terms, walk away. */
   | { type: "openTalks"; playerId: string }

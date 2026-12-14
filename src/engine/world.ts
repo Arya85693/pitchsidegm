@@ -107,6 +107,8 @@ export interface GameWorld {
   /** The user's talks with his players and squad meetings, latest first, and the last meeting (conversations.ts). */
   talks?: TalkRecord[];
   /** This season's Mondays: the board's confidence and the fans' mood at the user's club (managers.ts logBoard). */
+  /** Press conferences (press.ts). */
+  press?: import("./press").PressState;
   boardLog?: { season: string; date: string; confidence: number; fans: number | null; clubId: string }[];
   teamTalkOn?: string;
   /** The user's club, one review per finished season (inbox.ts). */

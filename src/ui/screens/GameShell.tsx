@@ -16,6 +16,7 @@ import { clubBand, clubWash, surfaceVars, themeVars } from "../lib/theme";
 import { setSoundOn, soundOn } from "../lib/sound";
 import { trophiesWon, type Trophy } from "../../engine/celebrations";
 import { boardStanding } from "../../engine/managers";
+import { pressOpen } from "../../engine/press";
 import { money } from "../lib/format";
 import { Celebration, celebrated, markCelebrated } from "../components/Celebration";
 import { managerUnveil, markSigningUnveiled, primeUnveilings, recentSignings, setUnveiledClub, signingUnveiled, unveiledClub, Unveiling, type Unveil } from "../components/Unveiling";
@@ -189,6 +190,9 @@ export function GameShell() {
               </Link>
             )}
 
+            {!watching && pressOpen(world) && (
+              <Link to="/dashboard#press" className="btn" title="The press are waiting: answer before it lapses">Press</Link>
+            )}
             {watching ? (
               <span className="flex items-center gap-2 label"><span className="h-2 w-2 rounded-full bg-accent animate-pulse" />Live match</span>
             ) : overflow ? (

@@ -19,6 +19,7 @@ import { exerciseOption } from "../engine/transfers/loans";
 import { askBoard, moveBudget } from "../engine/budgets";
 import { setIntensity, setPlan } from "../engine/training";
 import { talkToPlayer, teamTalk } from "../engine/conversations";
+import { answerPress } from "../engine/press";
 import { bidFee, counterOffer, loanOffer, offerTerms, openLoanTalks, openTalks, walkAway } from "../engine/transfers/negotiation";
 import { releasePlayer, renewContract, respondToOffer, setListed, userBid } from "../engine/transfers/market";
 import { applyRealEvents, type EventFeed } from "../engine/realworld";
@@ -343,6 +344,12 @@ async function handle({ requestId, command }: Envelope): Promise<void> {
         const w = need();
         const r = talkToPlayer(w, command.playerId, command.talk);
         w.notice = { ok: r.ok, text: r.text, playerId: command.playerId };
+        break;
+      }
+      case "answerPress": {
+        const w = need();
+        const r = answerPress(w, command.question, command.answer);
+        w.notice = { ok: r.ok, text: r.text };
         break;
       }
       case "teamTalk": {

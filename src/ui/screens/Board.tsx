@@ -9,6 +9,7 @@ import { boardStanding, userManager } from "../../engine/managers";
 import { useWorld } from "../../game/GameContext";
 import { Bar, Empty, FormDots, Panel } from "../components/bits";
 import { FansPanel } from "../components/Talk";
+import { PressLog } from "../components/Press";
 import { targetWords } from "../lib/board";
 
 /** Series colours, validated for colour-blind separation on the dark card (dataviz validator). */
@@ -77,7 +78,10 @@ export function BoardScreen() {
         <Reasons title="The board itself" items={st.groups.board} empty="An ordinary board: neither quick nor slow to change manager." />
       </div>
 
-      <FansPanel />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <FansPanel />
+        <PressLog />
+      </div>
     </div>
   );
 }

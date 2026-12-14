@@ -9,6 +9,7 @@ import { useWorld } from "../../game/GameContext";
 import { KIND_LABEL } from "../lib/inbox";
 import { boardStanding, userManager } from "../../engine/managers";
 import { targetWords } from "../lib/board";
+import { PressPanel } from "../components/Press";
 import { Bar, ClubBadge, ClubLink, Empty, FormDots, Panel, PlayerLink, PosTag } from "../components/bits";
 import { clubForm, seasonTotals, squad, table, teamStrength, userClub, userLeague, fixtureLabel } from "../lib/select";
 
@@ -39,6 +40,7 @@ export function Dashboard() {
     <div className="grid gap-5 lg:grid-cols-3">
       <div className="lg:col-span-2 grid gap-5">
         <GettingStarted />
+        <PressPanel />
         {next ? (
           <NextMatch fixtureId={next.id} />
         ) : (

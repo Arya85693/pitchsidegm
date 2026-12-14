@@ -101,6 +101,17 @@ function addEvent(club: Club, date: string, text: string, delta: number): void {
   if (s.events.length > FAN_TUNING.keep) s.events.length = FAN_TUNING.keep;
 }
 
+/** Something the fans hear about between Mondays (a press conference): the mood moves at once. */
+export function fanReact(world: GameWorld, club: Club, text: string, delta: number): void {
+  if (!delta) return;
+  const date = world.meta.date;
+  addEvent(club, date, text, delta);
+  // Only this moves now; results since Monday wait for the weekly update, as before.
+  const s = state(club, date);
+  s.mood = Math.max(0, Math.min(100, s.mood + delta));
+  s.label = fanLabel(s.mood);
+}
+
 /** What the events add up to on a day, after fading. */
 export function eventsPart(club: Club, date: string): number {
   const t = FAN_TUNING;
