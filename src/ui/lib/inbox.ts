@@ -15,4 +15,5 @@ export const KIND_LABEL: Record<InboxKind, { text: string; tone: string }> = {
   board: { text: "Board", tone: "bg-[#4c8bf0]/20 text-[#8fb4f5]" },
   season: { text: "Season review", tone: "bg-accent text-bg" },
   international: { text: "International", tone: "bg-pos/15 text-pos" },
+  training: { text: "Training", tone: "bg-pos/15 text-pos" },
 };

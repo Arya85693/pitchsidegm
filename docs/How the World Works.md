@@ -466,6 +466,24 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
     A full-back with 32 ordinary games goes from 78 to 80 at most; a teenager who is already one of the best players in the world (Yamal) can climb from the 70s to 90 in two or three seasons. Academy prospects rated 62 or more rise at most 5 a year until they play first-team football. The yearly correction that keeps ratings on today's scale (below) isn't counted as growth. Luck adds a spread of 1.2 points a year for young players.
   - Growth slows near the player's potential. Dribbling and pace fade first, then stamina; passing, vision and positioning barely fade.
   - **Ratings stay on today's scale.** A rating says how good a player is compared with today's game, and the real spread hardly changes from year to year. Each summer the game compares the 10th, 25th, 50th … 4,000th best player with where they stood when the save began. If the scale has drifted, every player at that level moves back by the same amount (at most 2 points a year), on every attribute. Who is better than whom never changes.
+- **Training (your club only; Squad → Training):**
+  - **Intensity**, for the whole squad:
+
+    | | Light | Normal | Hard |
+    |---|---|---|---|
+    | Training injuries | −25% | – | +30% |
+    | Recovery between games | +10% | – | −10% |
+    | Summer growth, 23 and under | −12% | – | up to +15% (the more professional, the more) |
+    | Summer decline, 30 and over | −10% | – | +12% |
+
+  - **Focus**, per player: Attacking (finishing, long shots, dribbling), Creative (passing, vision, crossing), Defending (tackling, positioning, aerial), Physical (pace, strength, stamina), Goalkeeping (keepers only) or Balanced.
+    - It changes where the summer's change goes, not how big it is: focused attributes take 1.8 times their share of growth (the rest 0.8), and fall half as fast in decline (the rest 15% faster).
+  - **New position**, per outfielder:
+    - About 120 training days within the same line (centre-back to full-back), 1.6 times that to the next line, 2.5 times defence to attack. Keepers can't learn outfield positions, and outfielders can't learn to play in goal.
+    - Quicker at 21 and under (×0.8), slower from 30 (×1.4); hard training ×0.85, light ×1.2.
+    - Days injured and the June break don't count.
+    - Once learned, the position is added to his list and he plays there at full strength; an inbox message says so.
+  - Other clubs train as before.
 - **Leaving the game:**
   - Players out of contract retire from age 32 (4%), rising to 75% at 38. Keepers retire about three years later, and longevity counts half.
   - Good players in their early thirties often move abroad instead.
@@ -650,6 +668,16 @@ Matched to the real managerial-changes tables, 2015/16 to 2025/26, the ten leagu
 - **Your own:** name, nationality, age, a background and how you like to play. The real manager is out of work and other clubs can hire him.
 - **Background sets your starting reputation:** former international 70, former pro 56, coaching badges 42, complete unknown 28.
 - **How you like to play:** formation, press and tempo set your first tactics. Your philosophy is always your current tactics.
+- **Difficulty**, chosen on the new-game screen and shown in Save settings. It changes only what your club gets; matches, other clubs and players are the same.
+
+  | | Easy | Normal | Hard |
+  |---|---|---|---|
+  | Transfer budget (at the start and every summer) | +35%, put in by the owners as cash | real | −25% |
+  | Wage budget | +10% | real | −5% |
+  | Board's sack risk (weekly and end of season) | ×0.6 | – | ×1.5 |
+  | What selling clubs ask you | −10% | – | +10% |
+
+  - Saves from before difficulty levels are Normal.
 - **Reputation:**
   - it moves each summer with your finish against the board's target;
   - players weigh it against your club's standing: up to 3 points of pull either way, 1 for every 6 points of difference, so an unknown at a big club draws fewer stars;

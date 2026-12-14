@@ -86,7 +86,7 @@ export function Home() {
                 <div className="min-w-0">
                   <p className="font-display text-xl font-semibold truncate">{s.clubName}</p>
                   <p className="text-sm text-muted">
-                    {s.season} · {formatDate(s.date)} · {s.startMode === "live" ? "Live start" : "Start of season"}
+                    {s.season} · {formatDate(s.date)} · {s.startMode === "live" ? "Live start" : "Start of season"}{s.difficulty && s.difficulty !== "normal" ? ` · ${s.difficulty === "easy" ? "Easy" : "Hard"}` : ""}
                   </p>
                 </div>
                 <div className="flex gap-2 shrink-0">

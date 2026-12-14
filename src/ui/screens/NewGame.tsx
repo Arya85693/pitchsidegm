@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { formatDate } from "../../engine/calendar";
+import { DIFFICULTY, type Difficulty } from "../../engine/difficulty";
 import { managerTactics, startingJobs, type Background, type ManagerData, type UserManagerInput } from "../../engine/managers";
 import type { Club, Formation, StartMode, Tactics, WorldSnapshot } from "../../engine/types";
 import { buildWorldIndex, type WorldIndex } from "../../engine/world-index";
@@ -24,6 +25,7 @@ export function NewGame() {
   const [snap, setSnap] = useState<WorldIndex | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mode, setMode] = useState<StartMode>("season-start");
+  const [difficulty, setDifficulty] = useState<Difficulty>("normal");
   const [leagueId, setLeagueId] = useState<string | null>(null);
   const [clubId, setClubId] = useState<string | null>(null);
   const [me, setMe] = useState<UserManagerInput>({
@@ -96,7 +98,7 @@ export function NewGame() {
     const w = await run({
       type: "new",
       snapshotUrl: SNAPSHOT_URL,
-      options: { userClubId: clubId, startMode: mode, seed: Math.floor(Math.random() * 2 ** 31), manager: { ...me, realId: playReal ? real!.id : null } },
+      options: { userClubId: clubId, startMode: mode, difficulty, seed: Math.floor(Math.random() * 2 ** 31), manager: { ...me, realId: playReal ? real!.id : null } },
     }).catch(() => null);
     if (!w) {
       setUnveiling(false);
@@ -150,6 +152,23 @@ export function NewGame() {
               live
             />
           </div>
+          <div className="mt-5">
+            <span className="label">Difficulty</span>
+            <div className="mt-2 grid gap-3 md:grid-cols-3" role="radiogroup" aria-label="Difficulty">
+              {(Object.keys(DIFFICULTY) as Difficulty[]).map((d) => (
+                <button
+                  key={d}
+                  role="radio"
+                  aria-checked={difficulty === d}
+                  onClick={() => setDifficulty(d)}
+                  className={`card text-left p-4 transition-colors hover:bg-card-hover ${difficulty === d ? "border-accent ring-1 ring-accent" : ""}`}
+                >
+                  <span className="block font-display text-xl font-bold uppercase">{DIFFICULTY[d].label}</span>
+                  <span className="block mt-1 text-sm text-muted">{DIFFICULTY[d].blurb}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </Step>
 
         <Step n={2} title="Pick your club">
@@ -190,7 +209,8 @@ export function NewGame() {
             {chosen ? (
               <>
                 {myName} will manage <span className="text-text font-semibold">{chosen.name}</span>
-                {mode === "live" ? " from today." : " from the start of the season."}
+                {mode === "live" ? " from today" : " from the start of the season"}
+                {difficulty !== "normal" ? `, on ${DIFFICULTY[difficulty].label.toLowerCase()}.` : "."}
               </>
             ) : (
               "Choose a club to continue."

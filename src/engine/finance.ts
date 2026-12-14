@@ -15,6 +15,7 @@
  * the Bundesliga and Serie A pay more to big, popular clubs; Ligue 1's deal is far smaller.
  * The numbers are rounded approximations of recent published figures, not exact amounts.
  */
+import { applyBudgetDifficulty } from "./difficulty";
 import { europeanRun } from "./legacy";
 import { postNews } from "./news";
 import { seasonName, seasonStartYear } from "./calendar";
@@ -532,7 +533,14 @@ export function closeSeasonFinances(world: GameWorld, record: SeasonRecord): Boa
   }
 
   const mine = reports.find((r) => r.clubId === world.meta.userClubId);
-  if (mine) boardNews(world, mine, next);
+  if (mine) {
+    // The user's budgets at the save's difficulty (difficulty.ts).
+    applyBudgetDifficulty(world);
+    const f = world.clubs[mine.clubId].finances;
+    mine.transferBudget = f.transferBudget;
+    mine.wageBudget = f.wageBudget;
+    boardNews(world, mine, next);
+  }
   return reports;
 }
 

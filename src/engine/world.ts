@@ -99,6 +99,8 @@ export interface GameWorld {
   managers?: Record<string, Manager>;
   /** Sackings and appointments, oldest first. */
   managerMoves?: ManagerMove[];
+  /** The user's training: intensity and each player's plan (training.ts). */
+  training?: import("./training").TrainingState;
   /** The manager's inbox, newest first (inbox.ts). */
   inbox?: InboxMessage[];
   /** The user's club, one review per finished season (inbox.ts). */

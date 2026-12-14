@@ -7,6 +7,8 @@
  * simulator; the game passes the real engine (see engineSimulator in sim-adapter.ts).
  */
 import { careersDay } from "./careers";
+import { applyBudgetDifficulty, type Difficulty } from "./difficulty";
+import { injuryFactor, recoveryFactor, trainingDay } from "./training";
 import { applyManagerTactics, boardDay, boardSummer, contractsSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick, createUserManager, type UserManagerInput } from "./managers";
 import { buildReview, inboxDay, postReview, reviewDevelopment } from "./inbox";
 import { estimateOpeningBooks } from "./fairplay-books";
@@ -113,6 +115,8 @@ export interface NewGameOptions {
   name?: string;
   /** The user's own manager; without one he is just "You". */
   manager?: UserManagerInput;
+  /** Easy, normal (the default) or hard (difficulty.ts). */
+  difficulty?: Difficulty;
   /** Real-world timestamp; passed in so tests are deterministic. */
   now?: string;
 }
@@ -178,6 +182,7 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
     createdAt: opts.now ?? new Date(0).toISOString(),
     worldVersion: clone.version,
     seed: opts.seed,
+    difficulty: opts.difficulty ?? "normal",
   };
 
   const world: GameWorld = {
@@ -212,6 +217,7 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   // Each top flight's European places, so the boards' plans count on the right competition.
   setEuropePlaces(world);
   initFinances(world);
+  applyBudgetDifficulty(world);
   // Clubs from outside the game's leagues that this season's European draw needs (europe.ts).
   addGuestClubs(world, clone.europe, generatePlayer, guestPlayers);
   // National teams first: the cups and Europe keep clear of their windows.
@@ -357,6 +363,7 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   // National teams: call-ups, their matches, players coming home.
   intlDay(world, date);
   trainingInjuries(world, date);
+  trainingDay(world, date);
   financeDay(world, date, todays);
   const market = marketDay(world, date);
   rumourDay(world, date);
@@ -582,7 +589,8 @@ export function trainingInjuries(world: GameWorld, date: string): void {
       continue;
     }
     const risk = injuryRisk(p, date);
-    if (!chance(rng, base * (risk.muscle * (1 - INJURY_TUNING.trainingContact) + risk.contact * INJURY_TUNING.trainingContact))) continue;
+    const load = base * injuryFactor(world, p);
+    if (!chance(rng, load * (risk.muscle * (1 - INJURY_TUNING.trainingContact) + risk.contact * INJURY_TUNING.trainingContact))) continue;
     const inj = rollInjury(rng, "training", risk);
     if (playsThrough(rng, inj)) continue;
     recordInjury(p, inj, date, rng);
@@ -599,7 +607,7 @@ function recoverOvernight(world: GameWorld, date: string): void {
     if (p.condition < 100) {
       const age = ageOn(p.birthDate, date);
       const ageSlow = age > 30 ? (age - 30) * 0.4 : 0;
-      const gain = Math.max(4, t.recoveryPerDay + (p.attrs.stamina - 50) / 20 - ageSlow);
+      const gain = Math.max(4, t.recoveryPerDay + (p.attrs.stamina - 50) / 20 - ageSlow) * recoveryFactor(world, p);
       p.condition = Math.min(100, Math.round(p.condition + gain));
     }
   }

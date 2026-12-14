@@ -17,6 +17,7 @@ import {
 } from "../engine/season";
 import { exerciseOption } from "../engine/transfers/loans";
 import { askBoard, moveBudget } from "../engine/budgets";
+import { setIntensity, setPlan } from "../engine/training";
 import { bidFee, counterOffer, loanOffer, offerTerms, openLoanTalks, openTalks, walkAway } from "../engine/transfers/negotiation";
 import { releasePlayer, renewContract, respondToOffer, setListed, userBid } from "../engine/transfers/market";
 import { applyRealEvents, type EventFeed } from "../engine/realworld";
@@ -332,6 +333,15 @@ async function handle({ requestId, command }: Envelope): Promise<void> {
         const r = loanOffer(w, command.negId, command.offer);
         const neg = w.negotiations?.find((n) => n.id === command.negId);
         w.notice = { ok: r.ok, text: r.text, playerId: neg?.playerId, loan: true };
+        break;
+      }
+      case "trainingIntensity":
+        setIntensity(need(), command.intensity);
+        break;
+      case "trainingPlan": {
+        const w = need();
+        const why = setPlan(w, command.playerId, command.focus, command.learn);
+        if (why) w.notice = { ok: false, text: why, playerId: command.playerId };
         break;
       }
       case "moveBudget": {

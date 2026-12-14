@@ -483,6 +483,8 @@ export interface SaveMeta {
   userManagerId?: string;
   /** The user's board can sack him. */
   sackable?: boolean;
+  /** Chosen when the save starts (difficulty.ts); older saves are normal. */
+  difficulty?: "easy" | "normal" | "hard";
   /** Sacked and choosing a new job: the club he left and the clubs offering him one. */
   sacked?: { date: string; clubId: string; offers: string[] } | null;
 }

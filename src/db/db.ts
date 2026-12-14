@@ -19,6 +19,8 @@ export interface SaveIndexRow {
   season: string;
   date: string;
   startMode: string;
+  /** Easy, normal or hard; older saves have none (normal). */
+  difficulty?: string;
   updatedAt: string;
 }
 

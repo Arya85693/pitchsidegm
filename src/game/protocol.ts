@@ -5,7 +5,8 @@
  * worker replies with the updated world, which React then displays.
  */
 import type { NewGameOptions, SimulatedMatch } from "../engine/season";
-import type { Tactics } from "../engine/types";
+import type { Position, Tactics } from "../engine/types";
+import type { TrainingFocus, TrainingIntensity } from "../engine/training";
 import type { GameWorld, UserLineup } from "../engine/world";
 import type { BidInput } from "../engine/transfers/market";
 import type { DealPackage, LoanOffer, PersonalTerms } from "../engine/transfers/negotiation";
@@ -55,6 +56,8 @@ export type Command =
   | { type: "exerciseOption"; playerId: string }
   /** Budgets (budgets.ts): move money between them (euros a week into wages), or ask the board for more. */
   | { type: "moveBudget"; weekly: number }
+  | { type: "trainingIntensity"; intensity: TrainingIntensity }
+  | { type: "trainingPlan"; playerId: string; focus: TrainingFocus; learn: Position | null }
   | { type: "askBoard"; kind: "transfer" | "wage"; amount: number }
   /** Negotiations (negotiation.ts): open talks, bid a fee package, offer terms, walk away. */
   | { type: "openTalks"; playerId: string }

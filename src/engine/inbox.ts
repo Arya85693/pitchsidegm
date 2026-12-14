@@ -19,7 +19,7 @@ import { newId } from "./world";
 
 export type InboxKind =
   | "injury" | "fit" | "request" | "unhappy" | "offer" | "loan-offer"
-  | "arrival" | "departure" | "contracts" | "club" | "board" | "season" | "international";
+  | "arrival" | "departure" | "contracts" | "club" | "board" | "season" | "international" | "training";
 
 export interface InboxMessage {
   id: string;

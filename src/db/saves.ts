@@ -27,6 +27,7 @@ export async function writeWorld(world: GameWorld): Promise<void> {
       season: world.meta.season,
       date: world.meta.date,
       startMode: world.meta.startMode,
+      difficulty: world.meta.difficulty,
       updatedAt: new Date().toISOString(),
     });
   });

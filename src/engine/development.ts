@@ -17,6 +17,7 @@
  * Everything draws from a random generator seeded by the save seed and the season, so
  * the same save always develops the same way.
  */
+import { focusShape, intensityChange, planOf, type TrainingFocus } from "./training";
 import { generatedName } from "./names";
 import { postNews } from "./news";
 import { daysInjuredBetween, medicalOf } from "./injuries";
@@ -391,13 +392,13 @@ export function seasonPerformance(world: GameWorld, season: string): Map<string,
  * The shape decides which attributes move most (pace goes first with age, vision last);
  * a final nudge brings the overall onto the target.
  */
-export function applyChange(p: Player, change: number, rng: Rng): void {
+export function applyChange(p: Player, change: number, rng: Rng, focus?: TrainingFocus): void {
   const isGk = p.positions[0] === "GK";
   const target = overall(p) + change;
   const attrs = { ...p.attrs };
   const keys = ATTRIBUTE_KEYS.filter((k) => isGk || k !== "goalkeeping"); // outfielders never improve in goal
   for (const key of keys) {
-    const shape = change >= 0 ? ATTR_SHAPE[key].grow : ATTR_SHAPE[key].decline;
+    const shape = (change >= 0 ? ATTR_SHAPE[key].grow : ATTR_SHAPE[key].decline) * focusShape(focus, key, change >= 0);
     attrs[key] = clampRating(Math.round(attrs[key] + change * shape + normal(rng, 0, 0.9)));
   }
   const nudge = Math.round(target - overallAt(attrs, p.positions[0]));
@@ -692,13 +693,15 @@ export function developWorld(world: GameWorld, record: SeasonRecord): SummerRepo
     const perf = performance.get(p.id);
     const planned = plannedChange(p, curveAge(p, age), minutesShare(world, p, season), perf?.form ?? null, injuredShare, perf?.apps ?? 0) + settledFit(p, endYear);
     const noise = normal(rng, 0, age <= 23 ? t.noiseYoung : t.noiseOld);
-    applyChange(p, planned + noise, rng);
+    // At the user's club, his training: how hard the squad works, and what he works on (training.ts).
+    const focus = planOf(world, p)?.focus;
+    applyChange(p, intensityChange(world, p, age, planned) + noise, rng, focus);
     // No big jump without the season to back it up.
     const apps = p.stats.filter((s) => s.season === season).reduce((n, s) => n + s.apps, 0);
     const cap = growthCap(age, apps, averageRating(p, season), p.dual);
     // The scale correction isn't growth: the cap counts from after it.
     const rise = overall(p) - onScale;
-    if (rise > cap) applyChange(p, cap - rise, rng);
+    if (rise > cap) applyChange(p, cap - rise, rng, focus);
     // "Never the same" after a long injury: a few points gone, and the decline comes sooner.
     const setback = p.medical?.setback ?? 0;
     if (setback > 0) {

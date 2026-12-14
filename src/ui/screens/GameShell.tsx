@@ -23,7 +23,7 @@ import { managerUnveil, markSigningUnveiled, primeUnveilings, recentSignings, se
 /** The navigation: sections across the top, each section's pages in the row below. */
 export const SECTIONS: { label: string; pages: { to: string; label: string }[]; also?: string[] }[] = [
   { label: "Home", pages: [{ to: "/dashboard", label: "Home" }, { to: "/inbox", label: "Inbox" }, { to: "/news", label: "News" }], also: ["/review"] },
-  { label: "Squad", pages: [{ to: "/squad", label: "Squad" }, { to: "/academy", label: "Academy" }], also: ["/injuries"] },
+  { label: "Squad", pages: [{ to: "/squad", label: "Squad" }, { to: "/training", label: "Training" }, { to: "/academy", label: "Academy" }], also: ["/injuries"] },
   {
     label: "Season",
     pages: [

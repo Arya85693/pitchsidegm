@@ -8,6 +8,7 @@ import { formatDate } from "../../engine/calendar";
 import { LAST_SAVE_KEY, useGame, useWorld } from "../../game/GameContext";
 import { PageTitle, Panel } from "../components/bits";
 import type { CloudSaveRow } from "../../cloud/backend";
+import { difficultyOf } from "../../engine/difficulty";
 import { autoSyncKey, COMPARISON_TEXT, compareCopies, uploadWorld } from "../../cloud/sync";
 import { useCloud } from "../../cloud/useCloud";
 import type { GameWorld } from "../../engine/world";
@@ -54,6 +55,7 @@ export function SaveScreen() {
         <Panel title="Details">
           <dl className="grid grid-cols-2 gap-y-2 text-sm">
             <dt className="text-muted">Started</dt><dd>{world.meta.startMode === "live" ? "Live (point in time)" : "Start of season"}</dd>
+            <dt className="text-muted">Difficulty</dt><dd>{difficultyOf(world).label}</dd>
             <dt className="text-muted">World snapshot</dt><dd className="num">{formatDate(world.meta.worldVersion)}</dd>
             <dt className="text-muted">Current date</dt><dd className="num">{formatDate(world.meta.date)}</dd>
             <dt className="text-muted">Seasons completed</dt><dd className="num">{world.history.length}</dd>

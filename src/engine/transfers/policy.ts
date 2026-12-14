@@ -32,6 +32,7 @@
  * `MarketContext` is worked out once per market day, so the rules can ask "is this club
  * in the European places?" cheaply for thousands of candidates.
  */
+import { difficultyOf } from "../difficulty";
 import { pull } from "../legacy";
 import { ageOn, overall } from "../ratings";
 import { createRng, hashSeed, next } from "../rng";
@@ -292,9 +293,12 @@ export function sellerTerms(world: GameWorld, p: Player, squad: Player[], seller
     recent = t.userRecentPremium;
   }
   // Ordinary players outside the first team can go anywhere: the club is happy to move them on.
-  if (!notable) return OPEN;
+  // What clubs ask the user depends on the save's difficulty (difficulty.ts).
+  const level = user ? difficultyOf(world).prices : 1;
+  if (!notable) return level === 1 ? OPEN : { block: null, premium: level };
   const terms = rules();
-  return terms.block || recent === 1 ? terms : { block: null, premium: Math.max(terms.premium, recent) };
+  const out = terms.block || recent === 1 ? terms : { block: null, premium: Math.max(terms.premium, recent) };
+  return out.block || level === 1 ? out : { ...out, premium: out.premium * level };
 
   function rules(): SellerTerms {
     if (isAthletic(seller)) {
