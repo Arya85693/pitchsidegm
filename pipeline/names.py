@@ -33,6 +33,7 @@ COVERAGE = {
     "ENG": (0.75, 0.30), "WAL": (0.75, 0.60), "SCO": (0.75, 0.35), "IRL": (0.80, 0.40), "NIR": (0.80, 0.30),
     "FRA": (0.65, 0.10), "BEL": (0.65, 0.15), "ESP": (0.85, 0.55), "POR": (0.85, 0.75), "ITA": (0.85, 0.12),
     "GER": (0.75, 0.20), "NED": (0.70, 0.25), "AUT": (0.75, 0.15), "SUI": (0.70, 0.15),
+    "DEN": (0.75, 0.50), "NOR": (0.75, 0.35), "CZE": (0.75, 0.20), "GRE": (0.80, 0.10),
 }
 DEFAULT_COVERAGE = (0.75, 0.25)
 # At most this share of names comes from real players: more would make made-up players look like

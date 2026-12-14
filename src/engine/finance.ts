@@ -37,29 +37,81 @@ export interface LeagueEconomy {
   ticket: number;
 }
 
+/**
+ * Fitted to the clubs' published accounts and each league's published total (Deloitte, UEFA's club
+ * finance report, the leagues' own reports) by scripts/fit-finances.ts. The ticket is matchday income
+ * per seat the formula expects filled, so it carries hospitality and empty seats as well as prices.
+ * Clubs with their own accounts are fitted to them one by one when a save starts (calibrateToReal).
+ * Second divisions use only the ticket: their TV is SECOND_TIER_TV.
+ */
 export const LEAGUE_ECONOMY: Record<string, LeagueEconomy> = {
-  eng1: { tvBase: 120 * M, tvPerPlace: 3.5 * M, tvPopularity: 0, ticket: 75 },
-  esp1: { tvBase: 45 * M, tvPerPlace: 2.0 * M, tvPopularity: 70 * M, ticket: 60 },
-  ger1: { tvBase: 28 * M, tvPerPlace: 2.2 * M, tvPopularity: 30 * M, ticket: 40 },
-  ita1: { tvBase: 25 * M, tvPerPlace: 1.5 * M, tvPopularity: 30 * M, ticket: 45 },
-  fra1: { tvBase: 12 * M, tvPerPlace: 1.0 * M, tvPopularity: 15 * M, ticket: 30 },
-  // ESPN ≈ €140m a season; each Portuguese club sells its own rights (≈ €180m, most to the big
-  // three); Süper Lig ≈ €150m reaching clubs, a fixed share plus money per win; DAZN ≈ €90m.
-  ned1: { tvBase: 4.5 * M, tvPerPlace: 0.3 * M, tvPopularity: 6 * M, ticket: 30 },
-  por1: { tvBase: 2.5 * M, tvPerPlace: 0.15 * M, tvPopularity: 35 * M, ticket: 20 },
-  tur1: { tvBase: 4 * M, tvPerPlace: 0.25 * M, tvPopularity: 6 * M, ticket: 20 },
-  bel1: { tvBase: 3.5 * M, tvPerPlace: 0.15 * M, tvPopularity: 3 * M, ticket: 25 },
+  eng1: { tvBase: 135.4 * M, tvPerPlace: 3.95 * M, tvPopularity: 0, ticket: 54 },
+  esp1: { tvBase: 35.4 * M, tvPerPlace: 1.55 * M, tvPopularity: 55 * M, ticket: 26 },
+  ger1: { tvBase: 42.8 * M, tvPerPlace: 3.35 * M, tvPopularity: 46 * M, ticket: 50 },
+  ita1: { tvBase: 28.7 * M, tvPerPlace: 1.70 * M, tvPopularity: 34.5 * M, ticket: 25 },
+  fra1: { tvBase: 8.2 * M, tvPerPlace: 0.70 * M, tvPopularity: 10.5 * M, ticket: 25 },
+  eng2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 29 },
+  esp2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 17 },
+  ger2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 67 },
+  ita2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 25 },
+  fra2: { tvBase: 0, tvPerPlace: 0, tvPopularity: 0, ticket: 5 },
+  ned1: { tvBase: 3.7 * M, tvPerPlace: 0.25 * M, tvPopularity: 5 * M, ticket: 28 },
+  por1: { tvBase: 2.6 * M, tvPerPlace: 0.15 * M, tvPopularity: 36.5 * M, ticket: 21 },
+  tur1: { tvBase: 0.8 * M, tvPerPlace: 0.05 * M, tvPopularity: 1 * M, ticket: 13 },
+  bel1: { tvBase: 2.6 * M, tvPerPlace: 0.10 * M, tvPopularity: 2 * M, ticket: 39 },
+  sco1: { tvBase: 2.3 * M, tvPerPlace: 0.45 * M, tvPopularity: 3 * M, ticket: 75 },
+  aut1: { tvBase: 4.4 * M, tvPerPlace: 0.45 * M, tvPopularity: 9.5 * M, ticket: 57 },
+  sui1: { tvBase: 1.1 * M, tvPerPlace: 0.10 * M, tvPopularity: 1.5 * M, ticket: 103 },
+  gre1: { tvBase: 2.8 * M, tvPerPlace: 0.20 * M, tvPopularity: 55 * M, ticket: 28 },
+  nor1: { tvBase: 2.0 * M, tvPerPlace: 0.10 * M, tvPopularity: 0, ticket: 20 },
+  cze1: { tvBase: 1.5 * M, tvPerPlace: 0.10 * M, tvPopularity: 4 * M, ticket: 12 },
+  den1: { tvBase: 1.9 * M, tvPerPlace: 0.15 * M, tvPopularity: 4 * M, ticket: 14 },
 };
 
+/**
+ * Austria's Österreicher-Topf: 10% of the Bundesliga's media money (about EUR 3.4m from 2026-27)
+ * goes to the clubs that take part, by the league minutes their Austrian players play. In 2026-27
+ * an under-22's minutes count four times; from 2027-28 only under-26s count (under-22s three
+ * times, under-24s twice). Salzburg, Sturm, Rapid and LASK stay out (as of October 2025).
+ */
+export const AUSTRIAN_POT = {
+  pot: 3.4 * M,
+  optOut: new Set(["c10013", "c10014", "c10015", "c9977"]),
+};
+
+/** Each taking part club's share of the pot for a finished season. */
+export function austrianPot(world: GameWorld, league: League, season: string): Map<string, number> {
+  const out = new Map<string, number>();
+  if (league.id !== "aut1") return out;
+  const year = seasonStartYear(season);
+  const weight = (age: number) => (year <= 2026 ? (age < 22 ? 4 : 1) : age < 22 ? 3 : age < 24 ? 2 : age < 26 ? 1 : 0);
+  const clubs = new Set(league.clubIds.filter((id) => !AUSTRIAN_POT.optOut.has(id)));
+  let total = 0;
+  for (const p of Object.values(world.players)) {
+    if (p.nationality !== "AUT" && !(p.passports ?? []).includes("AUT")) continue;
+    const age = year - Number(p.birthDate.slice(0, 4)) - (p.birthDate.slice(5) > "07-01" ? 1 : 0);
+    const w = weight(age);
+    if (!w) continue;
+    for (const s of p.stats) {
+      if (s.season !== season || s.competitionId !== league.id || !clubs.has(s.clubId)) continue;
+      out.set(s.clubId, (out.get(s.clubId) ?? 0) + s.minutes * w);
+      total += s.minutes * w;
+    }
+  }
+  for (const [id, m] of out) out.set(id, total ? Math.round((AUSTRIAN_POT.pot * m) / total) : 0);
+  return out;
+}
+
 /** Second divisions (used once Phase 12 adds them). */
-export const SECOND_TIER_TV: Record<string, number> = { ENG: 9 * M, ESP: 6 * M, GER: 10 * M, ITA: 6 * M, FRA: 4 * M };
+export const SECOND_TIER_TV: Record<string, number> = { ENG: 26 * M, ESP: 4.5 * M, GER: 17 * M, ITA: 2.5 * M, FRA: 2.5 * M };
 
 /** Parachute payments after relegation, as shares of the top division's base TV money, per season down. */
-export const PARACHUTE: Record<string, number[]> = { ENG: [0.55, 0.45, 0.2], ESP: [0.4, 0.2], GER: [0.3], ITA: [0.4, 0.2], FRA: [0.4] };
+// England: GBP 49m, 40m and 18m (about EUR 57m, 47m, 21m) against a tvBase of EUR 135m.
+export const PARACHUTE: Record<string, number[]> = { ENG: [0.42, 0.35, 0.15], ESP: [0.4, 0.2], GER: [0.3], ITA: [0.4, 0.2], FRA: [0.4] };
 
 export const FINANCE_TUNING = {
   /** Commercial income for a reputation-75 club in each league; ×1.65 for every 10 reputation points. */
-  commercialAt75: { eng1: 45 * M, esp1: 25 * M, ger1: 40 * M, ita1: 22 * M, fra1: 15 * M, ned1: 10 * M, por1: 12 * M, tur1: 14 * M, bel1: 6 * M } as Record<string, number>,
+  commercialAt75: { eng1: 53 * M, esp1: 27.5 * M, ger1: 135.5 * M, ita1: 35 * M, fra1: 60 * M, eng2: 39 * M, esp2: 30 * M, ger2: 100 * M, ita2: 80.5 * M, fra2: 20.5 * M, ned1: 44.5 * M, por1: 12.5 * M, tur1: 45 * M, bel1: 57.5 * M, sco1: 45.5 * M, aut1: 58 * M, sui1: 80 * M, gre1: 39 * M, nor1: 31.5 * M, cze1: 15.5 * M, den1: 26 * M } as Record<string, number>,
   commercialPerRep: 0.05,
   /** Expected European income next season by competition: base plus an amount per reputation point over 70. */
   europe: { ucl: { base: 45 * M, perRep: 1.5 * M }, uel: { base: 15 * M, perRep: 0.4 * M }, uecl: { base: 8 * M, perRep: 0.2 * M } },
@@ -113,7 +165,7 @@ export const FINANCE_TUNING = {
  * Famous clubs whose commercial income is far bigger than their squad value suggests
  * (euros per year at the start of a save, rounded from published club accounts).
  */
-const BRAND_COMMERCIAL: Record<string, number> = {
+export const BRAND_COMMERCIAL: Record<string, number> = {
   c8633: 480 * M, // Real Madrid
   c9823: 400 * M, // Bayern München
   c9847: 400 * M, // Paris Saint-Germain
@@ -191,6 +243,13 @@ function popularity(rep: number): number {
 
 /** Equal share plus popularity share of league TV money (merit is paid separately at season end). */
 export function tvShare(club: Club, league: League): number {
+  const base = formulaTv(club, league);
+  // The club's own deals and real merit, measured in this league; they don't follow it elsewhere.
+  const extra = club.finances.tvExtra?.leagueId === league.id ? club.finances.tvExtra.amount : 0;
+  return Math.max(0.3 * base, base + extra);
+}
+
+function formulaTv(club: Club, league: League): number {
   const e = LEAGUE_ECONOMY[league.id];
   if (!e || league.tier > 1) return SECOND_TIER_TV[league.country] ?? 5 * M;
   return e.tvBase + e.tvPopularity * popularity(club.reputation);
@@ -210,7 +269,46 @@ export function matchdayPerGame(club: Club, league: League): number {
   // The fans' mood fills or empties seats (fans.ts).
   const occupancy = Math.min(0.99, (0.7 + club.reputation / 300) * attendanceFactor(club));
   const price = e.ticket * Math.max(0.5, 0.6 + 0.8 * ((club.reputation - 50) / 45));
-  return capacity * occupancy * price;
+  return capacity * occupancy * price * (club.finances.matchdayFactor ?? 1);
+}
+
+/**
+ * Fit a club's three income streams to its published accounts, once, when the save starts.
+ * With the split published: commercial is the real figure, the matchday formula is scaled to the
+ * real matchday income, and domestic TV (broadcast less UEFA prize money, parachute and the merit
+ * it would earn from where it is expected to finish) tops up or trims the league formula. With
+ * only the total: matchday and commercial are scaled together to what is left after TV and Europe.
+ */
+export function calibrateToReal(club: Club, league: League, rank: number): void {
+  const f = club.finances;
+  const r = f.real;
+  if (!r?.revenue) return;
+  const uefa = r.uefa ?? europeIncome(r.europe ?? null, club.reputation);
+  const parachute = r.parachute ?? 0;
+  const tv0 = formulaTv(club, league);
+  const merit = meritPayment(rank, league);
+  const md0 = matchdayPerGame({ ...club, finances: { ...f, matchdayFactor: 1 } }, league) * (league.clubIds.length - 1);
+  const com0 = f.commercial ?? commercialFromReputation(club.reputation, league.id);
+  let tvExtra = 0;
+  let factor = 1;
+  let commercial = com0;
+  if (r.matchday != null && r.broadcast != null && r.commercial != null) {
+    tvExtra = r.broadcast - uefa - parachute - merit - tv0;
+    factor = r.matchday / Math.max(1, md0);
+    commercial = r.commercial;
+  } else {
+    const rest = r.revenue - uefa - parachute - merit - tv0;
+    factor = rest / Math.max(1, md0 + com0);
+    // Not enough left for a stadium and sponsors: the league formula overpays this club's TV.
+    if (factor < 0.3) {
+      tvExtra = rest - 0.3 * (md0 + com0);
+      factor = 0.3;
+    }
+    commercial = com0 * factor;
+  }
+  f.tvExtra = { leagueId: league.id, amount: Math.round(Math.max(tvExtra, -0.7 * tv0)) };
+  f.matchdayFactor = Math.round(Math.min(6, Math.max(0.15, factor)) * 1000) / 1000;
+  f.commercial = Math.round(Math.max(0.2 * M, commercial));
 }
 
 export function commercialFromReputation(rep: number, leagueId: string): number {
@@ -294,9 +392,14 @@ export function initFinances(world: GameWorld): void {
     f.commercial ??= BRAND_COMMERCIAL[club.id] ?? commercialFromReputation(club.reputation, club.leagueId);
     f.tier ??= league?.tier ?? 1;
     f.ledger ??= emptyLedger(world.meta.season, f.balance);
+    if (!f.plan && league && f.relegatedSeasonsAgo && !f.parachute) {
+      const top = world.leagues.find((l) => l.country === league.country && l.tier === 1);
+      if (top) resumeParachute(club, top, f.relegatedSeasonsAgo);
+    }
     if (!f.plan && league) {
       // Europe this season: assume the best-known clubs in the league are the ones in it.
       const rank = [...league.clubIds].sort((a, b) => world.clubs[b].reputation - world.clubs[a].reputation).indexOf(club.id) + 1;
+      if (f.real && !f.tvExtra) calibrateToReal(club, league, rank);
       f.plan = revenuePlan(club, league, europeFor(rank, league));
       // Each club's cost structure, worked out so the first season roughly balances.
       const revenue = planTotal(f.plan, meritPayment(rank, league));
@@ -458,6 +561,7 @@ export function closeSeasonFinances(world: GameWorld, record: SeasonRecord): Boa
     // Reputation each finishing position "deserves": the reputations of the clubs that
     // played in this league this season, in order (promotion may already have moved some).
     const repByRank = table.map((r) => world.clubs[r.clubId]?.reputation ?? 50).sort((a, b) => b - a);
+    const pot = austrianPot(world, league, record.season);
 
     table.forEach((row, i) => {
       const club = world.clubs[row.clubId];
@@ -466,7 +570,7 @@ export function closeSeasonFinances(world: GameWorld, record: SeasonRecord): Boa
       const finish = i + 1;
 
       // Merit money closes the season's books.
-      const merit = meritPayment(finish, league);
+      const merit = meritPayment(finish, league) + (pot.get(club.id) ?? 0);
       if (f.ledger) {
         f.ledger.income.merit += merit;
         f.balance += merit;
@@ -552,6 +656,15 @@ export function startParachute(club: Club, fromLeague: League): void {
   const base = LEAGUE_ECONOMY[fromLeague.id]?.tvBase ?? 0;
   if (!shares.length || !base) return;
   club.finances.parachute = { seasonsLeft: shares.length, amount: Math.round(base * shares[0]), schedule: shares.map((s) => Math.round(base * s)), fresh: true };
+}
+
+/** A club already relegated `seasonsAgo` seasons before the save starts: the payments it is due from now on. */
+export function resumeParachute(club: Club, fromLeague: League, seasonsAgo: number): void {
+  startParachute(club, fromLeague);
+  const p = club.finances.parachute;
+  if (!p) return;
+  const left = p.schedule.length - (seasonsAgo - 1);
+  club.finances.parachute = left > 0 ? { seasonsLeft: left, amount: p.schedule[seasonsAgo - 1], schedule: p.schedule } : undefined;
 }
 
 /** A one-off payment for a manager's contract: paid by `from` (to the manager, or to `to`, his

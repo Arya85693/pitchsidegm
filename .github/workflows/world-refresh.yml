@@ -52,11 +52,12 @@ jobs:
           current=$(cd pipeline && python -c "from fetch import SEASONS; print(SEASONS[0].replace('/', '-'))")
           find pipeline/data/raw/stats -mindepth 2 -maxdepth 2 -type d -name "$current" -exec rm -rf {} + 2>/dev/null || true
 
-      - name: Download (top flights, second tiers, other top flights, Europe, guest clubs)
+      - name: Download (top flights, second tiers, other top flights, the seven smaller leagues, Europe, guest clubs)
         run: |
           python pipeline/fetch.py all
           python pipeline/fetch.py all --second-tier
           python pipeline/fetch.py all --other-top
+          python pipeline/fetch.py all --more-top
           python pipeline/fetch.py europe
           python pipeline/fetch.py guests
 

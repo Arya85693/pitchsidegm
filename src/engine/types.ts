@@ -277,6 +277,31 @@ export interface ClubFinances {
   ledger?: Ledger;        // this season's income and spending so far
   /** `fresh`: started this summer, so the season-end step must not use up a year of it. */
   parachute?: { seasonsLeft: number; amount: number; schedule: number[]; fresh?: boolean };
+  /** From the snapshot: a second-division club that was in its country's top flight this many
+   *  seasons ago (1 or 2), so its parachute payments are already running when the save starts. */
+  relegatedSeasonsAgo?: number;
+  /** The club's real figures from its latest published accounts (pipeline/data/club_finances.json). */
+  real?: RealFinances;
+  /** Set from `real` when the save starts: domestic TV money beyond the league's formula (its own
+   *  deals, the merit it really earns), for the league it was measured in. */
+  tvExtra?: { leagueId: string; amount: number };
+  /** Set from `real`: the club's matchday income against the formula's (its prices, hospitality). */
+  matchdayFactor?: number;
+}
+
+/** A club's published accounts, euros a year. Revenue leaves out player sales; broadcast
+ *  includes UEFA prize money (`uefa` where it is known) and any parachute payment. */
+export interface RealFinances {
+  season: string;
+  revenue: number;
+  matchday?: number | null;
+  broadcast?: number | null;
+  commercial?: number | null;
+  uefa?: number | null;
+  parachute?: number | null;
+  europe?: "ucl" | "uel" | "uecl" | null;
+  /** All staff costs, as reported. */
+  wages?: number | null;
 }
 
 export interface Club {
@@ -358,6 +383,11 @@ export interface League {
   source?: { fotmobId: number };
   /** Not played in the game: the clubs from countries outside it that only play in Europe (europe.ts). */
   external?: boolean;
+  /** A league that splits late in the season (formats.ts): its groups, top to bottom, once it has. */
+  split?: { season: string; groups: string[][] };
+  /** A calendar-year league (Norway): the final table of its last finished season, which the
+   *  game's season record and the next summer's European places use (formats.ts). */
+  final?: { season: string; date: string; table: TableRow[] };
 }
 
 /** One team's side of a finished match. */

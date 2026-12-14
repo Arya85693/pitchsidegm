@@ -28,6 +28,7 @@ import { createRng, hashSeed, next } from "./rng";
 import type { Club } from "./types";
 import type { GameWorld } from "./world";
 import { playedLeagues } from "./world";
+import { gamesIn } from "./formats";
 
 export const CAREER_TUNING = {
   /** Track record: ability points per unit of finish above target (places / league size): 4th and
@@ -121,7 +122,7 @@ export function trackRecord(world: GameWorld): { points: number; line: string | 
   if (club?.board?.expected) {
     const table = tableFor(world, club.leagueId);
     const i = table.findIndex((r) => r.clubId === club.id);
-    const games = (table.length - 1) * 2;
+    const games = gamesIn(world, club.leagueId, table.length);
     if (i >= 0 && table[i].played >= t.partialFrom && games > 0) {
       parts.push({ gap: (club.board.expected - (i + 1)) / table.length, w: t.currentSeason * Math.min(1, table[i].played / games) });
     }
@@ -203,7 +204,7 @@ export function jobMarket(world: GameWorld): { open: Job[]; shaky: Job[] } {
       if (!club || club.id === world.meta.userClubId) return;
       if (club.vacancy && !club.managerId) {
         open.push({ clubId: club.id, candidacy: candidacy(world, club.id), lead: leadOf(club.id) });
-      } else if (club.managerId && row.played >= MANAGER_TUNING.minPlayed && row.played < (table.length - 1) * 2) {
+      } else if (club.managerId && row.played >= MANAGER_TUNING.minPlayed && row.played < gamesIn(world, league.id, table.length)) {
         const m = managerOf(world, club.id);
         const risk = m ? boardRisk(world, club, m, world.meta.date, undefined, { quick: true }).hazard : 0;
         if (risk >= CAREER_TUNING.shakyRisk) shaky.push({ clubId: club.id, candidacy: candidacy(world, club.id), lead: null });

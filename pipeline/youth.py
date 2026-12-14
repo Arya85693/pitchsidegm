@@ -37,7 +37,8 @@ NEWS = Path(__file__).resolve().parent / "data" / "youth_news.json"
 LEVELS = {"wonderkid": 3, "highly_rated": 2, "prospect": 1}
 MIN_AGE, MAX_AGE = 15, 19
 LATE_LEAGUES = {"esp1"}      # B teams: a year longer in the academy
-ASSOCIATION = {"ENG": "ENG", "WAL": "ENG", "ESP": "ESP", "GER": "GER", "ITA": "ITA", "FRA": "FRA"}
+ASSOCIATION = {"ENG": "ENG", "WAL": "ENG", "ESP": "ESP", "GER": "GER", "ITA": "ITA", "FRA": "FRA",
+               "SCO": "SCO", "AUT": "AUT", "SUI": "SUI", "GRE": "GRE", "NOR": "NOR", "CZE": "CZE", "DEN": "DEN"}
 
 # Youth and reserve sides, by the end of the name.
 YOUTH_SIDE = re.compile(

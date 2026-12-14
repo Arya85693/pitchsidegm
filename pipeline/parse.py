@@ -41,6 +41,15 @@ LEAGUE_META = {
     61: {"id": "por1", "short": "Liga Portugal", "country": "POR", "tier": 1, "closed": True},
     71: {"id": "tur1", "short": "Süper Lig", "country": "TUR", "tier": 1, "closed": True},
     40: {"id": "bel1", "short": "Pro League", "name": "Pro League", "country": "BEL", "tier": 1, "closed": True},
+    # Seven more top flights, closed the same way. Names that would clash (Austria's "Bundesliga",
+    # Switzerland's and Greece's "Super League") are given in full.
+    64: {"id": "sco1", "short": "Premiership", "name": "Scottish Premiership", "country": "SCO", "tier": 1, "closed": True},
+    38: {"id": "aut1", "short": "Austrian BL", "name": "Austrian Bundesliga", "country": "AUT", "tier": 1, "closed": True},
+    69: {"id": "sui1", "short": "Super League", "name": "Swiss Super League", "country": "SUI", "tier": 1, "closed": True},
+    135: {"id": "gre1", "short": "Super League 1", "name": "Greek Super League", "country": "GRE", "tier": 1, "closed": True},
+    59: {"id": "nor1", "short": "Eliteserien", "name": "Eliteserien", "country": "NOR", "tier": 1, "closed": True},
+    122: {"id": "cze1", "short": "Chance Liga", "name": "Czech First League", "country": "CZE", "tier": 1, "closed": True},
+    46: {"id": "den1", "short": "Superliga", "name": "Danish Superliga", "country": "DEN", "tier": 1, "closed": True},
 }
 
 

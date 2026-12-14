@@ -148,6 +148,8 @@ def test_weights_sum_to_one():
 def test_potential_never_below_overall_and_higher_for_youth():
     assert R.potential(70, 31, 70, "a") >= 70
     assert R.potential(70, 18, 75, "a") > R.potential(70, 27, 75, "a")
+    # The game shows 66.5 as 67 (halves round up); potential must not come out at 66.
+    assert all(R.potential(66.5, 31, 60, k) >= 67 for k in "abcdefgh")
 
 
 def test_personality_ranges_and_loyalty_drivers():
@@ -221,6 +223,20 @@ def test_second_tier_metadata_is_complete():
         assert meta["id"] in R.WAGE_AT_72 and meta["id"] in R.WAGE_FLOOR
     assert set(fetch.SECOND_TIER).isdisjoint(fetch.LEAGUES)
     assert {parse.LEAGUE_META[l]["tier"] for l in fetch.LEAGUES} == {1}
+
+
+def test_more_top_leagues_are_complete():
+    """The seven smaller leagues: closed top flights, each with the money constants the build
+    indexes directly, and placed on the ClubElo line instead of a fitted rating bonus."""
+    import build_world as B
+    import legacy as L
+    for lid in fetch.MORE_TOP:
+        meta = parse.LEAGUE_META[lid]
+        assert meta["tier"] == 1 and meta.get("closed")
+        assert meta["id"] in B.LEAGUE_TV and meta["id"] in B.TICKET
+        assert meta["id"] in R.WAGE_AT_72 and meta["id"] in R.WAGE_FLOOR and meta["id"] in R.LEAGUE_PERF_TRUST
+        assert meta["country"] in L.LEAGUE_WEIGHT
+    assert set(fetch.MORE_TOP).isdisjoint(fetch.OTHER_TOP) and set(fetch.MORE_TOP).isdisjoint(fetch.LEAGUES)
 
 
 def test_second_tier_league_has_no_europe_or_relegation():
@@ -418,3 +434,49 @@ def test_academy_rating_grows_with_graduates():
     assert out["a"]["graduates"] == ["p1", "p2", "p3"]
     assert out["a2"] == out["a"]  # a reserve side shares its parent's academy
     assert 30 <= out["b"]["rating"] <= 40
+
+
+def test_wages_fit_published_staff_costs_and_league_median_fills_gaps():
+    import build_world as B
+    players = [{"clubId": c, "contract": {"wage": 10_000}} for c in ("a", "a", "b", "b", "c", "c", "d", "d")]
+    league = {"a": "x", "b": "x", "c": "x", "d": "x"}
+    # Two players on 10k a week = 1.04m a year; staff costs of 2m, 4m and 4m.
+    real = {"a": {"wages": 2_000_000}, "b": {"wages": 4_000_000}, "c": {"wages": 4_000_000}}
+    f = B.fit_wages_to_accounts(players, league, real)
+    bill = lambda c: sum(p["contract"]["wage"] for p in players if p["clubId"] == c) * 52
+    assert abs(bill("b") - 4_000_000 * B.PLAYER_SHARE_OF_STAFF) < 60_000
+    assert f["d"] == sorted([f["a"], f["b"], f["c"]])[1]  # no accounts: the league's median
+
+
+def test_clubs_without_accounts_share_the_rest_of_their_league_total():
+    import build_world as B
+    players = [{"clubId": c, "contract": {"wage": 10_000}} for c in ("a", "b", "c", "d", "e")]
+    league = {c: "x" for c in "abcde"}
+    # Each bill is 520k; a, b and c publish first-team wages of 1m, so their factor is about 1.92.
+    real = {c: {"playerWages": 1_000_000} for c in "abc"}
+    # Staff costs of 6.5m across the league: d and e share 6.5m x 0.78 - 3m = about 2.07m.
+    f = B.fit_wages_to_accounts(players, league, real, {"x": {"wages": 6_500_000}})
+    assert abs(f["a"] - 1_000_000 / 520_000) < 1e-9
+    assert abs(f["d"] - (6_500_000 * B.PLAYER_SHARE_OF_STAFF - 3_000_000) / 1_040_000) < 1e-9
+    # Small clubs can pay far less than the published giants.
+    g = B.fit_wages_to_accounts([{"clubId": c, "contract": {"wage": 10_000}} for c in "abcde"], league, real,
+                                {"x": {"wages": 4_000_000}})
+    assert g["d"] == 0.25  # 0.12m left over for 1.04m of modelled wages, raised to the floor
+    # A total smaller than the published clubs' own (an older season): the median instead.
+    h = B.fit_wages_to_accounts([{"clubId": c, "contract": {"wage": 10_000}} for c in "abcde"], league, real,
+                                {"x": {"wages": 3_000_000}})
+    assert h["d"] == h["a"]
+    # With only one club in five unpublished, the total is not used.
+    real4 = {c: {"playerWages": 1_000_000} for c in "abcd"}
+    k = B.fit_wages_to_accounts([{"clubId": c, "contract": {"wage": 10_000}} for c in "abcde"], league, real4,
+                                {"x": {"wages": 50_000_000}})
+    assert k["e"] == k["a"]
+
+
+def test_accounts_from_another_division_are_set_aside(tmp_path, monkeypatch):
+    import json
+    import build_world as B
+    p = tmp_path / "f.json"
+    p.write_text(json.dumps({"clubs": [{"id": "a", "revenue": 1e8}, {"id": "b", "revenue": 3e7, "setAside": "other division"}]}))
+    monkeypatch.setattr(B, "FINANCES_FILE", p)
+    assert set(B.load_real_finances()) == {"a"}

@@ -88,7 +88,7 @@ export function CalendarScreen() {
             const outside = monthOf(d) !== month;
             const past = d < today;
             const isToday = d === today;
-            const window = windowOpen(d);
+            const window = windowOpen(d, club?.country);
             return (
               <button
                 key={d}

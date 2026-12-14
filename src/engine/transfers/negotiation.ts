@@ -540,7 +540,7 @@ export function openTalks(world: GameWorld, playerId: string): { neg?: Negotiati
     startTerms(world, neg);
     return { neg: keep(world, neg) };
   }
-  if (!windowOpen(world.meta.date)) return { error: "The transfer window is closed. Free agents can still be signed." };
+  if (!windowOpen(world.meta.date, world.clubs[world.meta.userClubId]?.country)) return { error: "The transfer window is closed. Free agents can still be signed." };
   const squad = Object.values(world.players).filter((q) => q.clubId === p.clubId && !q.retired);
   const pos = sellerPosition(world, p, buyer, squad);
   const clause = releaseClauseOf(world, p);
@@ -603,7 +603,7 @@ export function bidFee(world: GameWorld, negId: string, input: DealPackage): Bid
   const buyer = world.clubs[neg.buyerId];
   const seller = world.clubs[neg.sellerId!];
   if (p.clubId !== neg.sellerId) return end(world, neg, `${p.name} is no longer at ${seller.shortName}.`);
-  if (!windowOpen(world.meta.date)) return end(world, neg, "The window has closed.");
+  if (!windowOpen(world.meta.date, buyer.country)) return end(world, neg, "The window has closed.");
   const pkg: DealPackage = {
     fee: roundMoney(Math.max(0, input.fee)),
     instalments: Math.max(1, Math.min(t.maxInstalments, Math.round(input.instalments || 1))),
@@ -777,7 +777,7 @@ export function offerTerms(world: GameWorld, negId: string, input: PersonalTerms
   if (bill + terms.wage > buyer.finances.wageBudget * 1.02) return { ok: false, text: "The board won't let the wage bill go over budget.", neg };
   const cant = neg.agreed ? affordable(world, buyer, neg.agreed, terms.signingFee) : terms.signingFee > buyer.finances.transferBudget ? "The signing-on fee is above your transfer budget." : null;
   if (cant) return { ok: false, text: cant, neg };
-  if (neg.kind !== "renewal" && neg.sellerId && !windowOpen(world.meta.date)) return endTerms(world, neg, "The window has closed.");
+  if (neg.kind !== "renewal" && neg.sellerId && !windowOpen(world.meta.date, buyer.country)) return endTerms(world, neg, "The window has closed.");
   if (neg.kind === "transfer" && p.clubId !== neg.sellerId) return endTerms(world, neg, `${p.name} has moved on.`);
 
   line(world, neg, "you", `You offer ${fmtWage(terms.wage)} for ${terms.years} year${terms.years > 1 ? "s" : ""}${terms.signingFee ? `, ${fmt(terms.signingFee)} to sign` : ""}${terms.releaseClause ? `, a ${fmt(terms.releaseClause)} release clause` : ""}${terms.promise !== "none" ? `, promising ${terms.promise === "starter" ? "a starting place" : "regular football"}` : ""}.`);
@@ -1031,13 +1031,13 @@ export function talksDay(world: GameWorld, date = world.meta.date): void {
       continue;
     }
     if (neg.kind === "loan") {
-      if (!windowOpen(date) || p.clubId !== neg.sellerId) {
+      if (!windowOpen(date, world.clubs[neg.buyerId]?.country) || p.clubId !== neg.sellerId) {
         neg.stage = "off";
         line(world, neg, "news", p.clubId !== neg.sellerId ? `${p.name} has moved on.` : "The window has closed.");
       }
       continue;
     }
-    if (neg.kind === "transfer" && (!windowOpen(date) || p.clubId !== neg.sellerId)) {
+    if (neg.kind === "transfer" && (!windowOpen(date, world.clubs[neg.buyerId]?.country) || p.clubId !== neg.sellerId)) {
       neg.stage = "off";
       line(world, neg, "news", p.clubId !== neg.sellerId ? `${p.name} has moved on.` : "The window has closed.");
       continue;
@@ -1110,7 +1110,7 @@ function hijack(world: GameWorld, neg: Negotiation): void {
   const p = world.players[neg.playerId];
   const rival = world.clubs[neg.rival!.clubId];
   neg.stage = "off";
-  if (neg.kind === "transfer" && !windowOpen(world.meta.date)) return;
+  if (neg.kind === "transfer" && !windowOpen(world.meta.date, rival.country)) return;
   const fee = neg.kind === "free" ? 0 : Math.max(neg.floor, neg.valuation);
   if (fee > rival.finances.transferBudget) {
     line(world, neg, "news", `${rival.shortName} pull out. Talks can start again.`);
@@ -1149,7 +1149,7 @@ export function openLoanTalks(world: GameWorld, playerId: string): { neg?: Negot
   if (open) return { neg: open };
   const last = lastTalks(world, playerId, true);
   if (last?.coolUntil && last.coolUntil > world.meta.date) return { error: `${world.clubs[last.sellerId!].shortName} won't talk about a loan again until ${last.coolUntil}.` };
-  if (!windowOpen(world.meta.date)) return { error: "Loans can only be agreed while a transfer window is open." };
+  if (!windowOpen(world.meta.date, world.clubs[world.meta.userClubId]?.country)) return { error: "Loans can only be agreed while a transfer window is open." };
   if (buyer.transferBanUntil && buyer.transferBanUntil > world.meta.date) return { error: `You are under a transfer ban until ${buyer.transferBanUntil}.` };
   const terms = loanTerms(world, p.id, user);
   if (terms.blocked) return { error: terms.blocked };
@@ -1214,7 +1214,7 @@ export function loanOffer(world: GameWorld, negId: string, input: LoanOffer): Bi
   const buyer = world.clubs[neg.buyerId];
   const owner = world.clubs[neg.sellerId!];
   if (p.clubId !== neg.sellerId) return end(world, neg, `${p.name} is no longer at ${owner.shortName}.`);
-  if (!windowOpen(world.meta.date)) return end(world, neg, "The window has closed.");
+  if (!windowOpen(world.meta.date, buyer.country)) return end(world, neg, "The window has closed.");
   const share = step(input.share);
   const buy = input.buy && input.buy.fee > 0 ? { fee: roundMoney(input.buy.fee), obligation: input.buy.obligation } : null;
   if (buy && neg.loan.buyBlocked) return { ok: false, text: neg.loan.buyBlocked, neg };

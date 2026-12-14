@@ -16,6 +16,12 @@ export interface TableOptions {
    * (head-to-head between the tied clubs first, then goal difference).
    */
   tiebreak?: "gd" | "h2h";
+  /**
+   * A league after its split (formats.ts): rounds up to `regular` are the regular phase, the
+   * groups rank top to bottom, and `halve` (per group) halves the regular phase's points,
+   * rounded down or up.
+   */
+  split?: { regular: number; groups: string[][]; halve?: ("down" | "up" | undefined)[] };
 }
 
 export function emptyRow(clubId: string): TableRow {
@@ -35,7 +41,40 @@ export function buildTable(clubIds: string[], fixtures: Fixture[], options: Tabl
   }
   const adj = options.adjustments ?? {};
   for (const row of rows.values()) row.points += adj[row.clubId] ?? 0;
+  if (options.split) return splitTable(rows, fixtures, options.split, options.tiebreak ?? "gd");
   return sortTable([...rows.values()], fixtures, options.tiebreak ?? "gd");
+}
+
+/** After a split: each group ranked on its own, the top group first. */
+function splitTable(rows: Map<string, TableRow>, fixtures: Fixture[], split: NonNullable<TableOptions["split"]>, tiebreak: "gd" | "h2h"): TableRow[] {
+  const roundedDown = new Set<string>();
+  if (split.halve?.some(Boolean)) {
+    // The regular phase's points alone, halved; the groups' points are added in full.
+    const regular = new Map(buildTable([...rows.keys()], fixtures.filter((f) => f.round <= split.regular)).map((r) => [r.clubId, r.points]));
+    split.groups.forEach((group, gi) => {
+      const mode = split.halve?.[gi];
+      if (!mode) return;
+      for (const id of group) {
+        const row = rows.get(id);
+        const points = regular.get(id) ?? 0;
+        if (!row) continue;
+        const half = mode === "up" ? Math.ceil(points / 2) : Math.floor(points / 2);
+        if (mode === "down" && points % 2 === 1) roundedDown.add(id);
+        row.points -= points - half;
+      }
+    });
+  }
+  const out: TableRow[] = [];
+  const placed = new Set<string>();
+  for (const group of split.groups) {
+    const ranked = sortTable(group.map((id) => rows.get(id)!).filter(Boolean), fixtures, tiebreak);
+    // Rounded down: level on points, the club whose half point was rounded away goes ahead.
+    if (roundedDown.size) ranked.sort((a, b) => b.points - a.points || Number(roundedDown.has(b.clubId)) - Number(roundedDown.has(a.clubId)));
+    for (const r of ranked) { out.push(r); placed.add(r.clubId); }
+  }
+  // Anyone not in a group (a club that joined mid-season) goes last.
+  out.push(...sortTable([...rows.values()].filter((r) => !placed.has(r.clubId)), fixtures, tiebreak));
+  return out;
 }
 
 function addResult(row: TableRow, scored: number, conceded: number): void {

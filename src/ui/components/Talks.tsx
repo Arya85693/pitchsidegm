@@ -115,7 +115,7 @@ function Opening({ player }: { player: Player }) {
   const me = world.clubs[world.meta.userClubId];
   const own = player.clubId === me.id;
   const terms = negotiationTerms(world, player.id, me.id);
-  const window = windowStatus(world.meta.date);
+  const window = windowStatus(world.meta.date, world.clubs[world.meta.userClubId]?.country);
   const free = !player.clubId;
   const canTalk = own || free || window.open;
   return (
@@ -387,7 +387,7 @@ export function LoanTalks({ player, className = "" }: { player: Player; classNam
     );
   }
   const terms = loanTerms(world, player.id, me);
-  const window = windowStatus(world.meta.date);
+  const window = windowStatus(world.meta.date, world.clubs[world.meta.userClubId]?.country);
   const listed = player.transferStatus === "loanListed";
   const last = lastTalks(world, player.id, true);
   return (

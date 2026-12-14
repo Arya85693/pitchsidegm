@@ -86,9 +86,18 @@ LEAGUE_TITLES = {
     "por1": ["{s} Primeira Liga"],
     "tur1": ["{s} Süper Lig"],
     "bel1": ["{s} Belgian Pro League", "{s} Belgian First Division A"],
+    "sco1": ["{s} Scottish Premiership"],
+    "aut1": ["{s} Austrian Football Bundesliga"],
+    "sui1": ["{s} Swiss Super League"],
+    "gre1": ["{s} Super League Greece"],
+    # Norway's seasons are calendar years ({y} = 2019 for the game's 2019-20).
+    "nor1": ["{y} Eliteserien"],
+    "cze1": ["{s} Czech First League"],
+    "den1": ["{s} Danish Superliga"],
 }
 LEAGUE_COUNTRY = {"eng": "ENG", "esp": "ESP", "ger": "GER", "ita": "ITA", "fra": "FRA",
-                  "ned": "NED", "por": "POR", "tur": "TUR", "bel": "BEL"}
+                  "ned": "NED", "por": "POR", "tur": "TUR", "bel": "BEL", "sco": "SCO", "aut": "AUT",
+                  "sui": "SUI", "gre": "GRE", "nor": "NOR", "cze": "CZE", "den": "DEN"}
 TOP5 = {"ENG", "ESP", "GER", "ITA", "FRA"}
 
 
@@ -724,7 +733,7 @@ def season_tables(text: str) -> tuple[list[dict], list[dict], dict[str, str]]:
 
 def season_title(league: str, y: int) -> str | None:
     for t in LEAGUE_TITLES[league]:
-        title = t.format(s=season_label(y))
+        title = t.format(s=season_label(y), y=y)
         if PAGES.get(title):
             return title
     return None
@@ -1490,10 +1499,10 @@ def fetch() -> None:
     fetch_clubelo_home()
     fetch_footballdata()
     print("season articles")
-    titles = [t.format(s=season_label(y)) for y in range(FIRST_SEASON, LAST_SEASON + 1)
+    titles = [t.format(s=season_label(y), y=y) for y in range(FIRST_SEASON, LAST_SEASON + 1)
               for ts in LEAGUE_TITLES.values() for t in ts[:1]]
     PAGES.fetch(titles, batch=10)
-    PAGES.fetch([t.format(s=season_label(y)) for y in range(FIRST_SEASON, LAST_SEASON + 1)
+    PAGES.fetch([t.format(s=season_label(y), y=y) for y in range(FIRST_SEASON, LAST_SEASON + 1)
                  for lg, ts in LEAGUE_TITLES.items() for t in ts[1:] if not season_title(lg, y)], batch=10)
     fetch_fifa_list()
     changes, personnel = all_season_rows()

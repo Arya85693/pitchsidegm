@@ -33,6 +33,7 @@ import { bookTransfer } from "./finance";
 import { modelValue, revalue, roundMoney } from "./value";
 import type { GameWorld, SeasonRecord } from "./world";
 import { newId } from "./world";
+import { seasonGames } from "./formats";
 
 export const DEVELOPMENT_TUNING = {
   /** Expected change in overall over one year, by age on 1 July. */
@@ -278,7 +279,7 @@ export function retireAge(p: Player, age: number): number {
 /** Share of the league minutes a player played this season (0 to 1). */
 function minutesShare(world: GameWorld, p: Player, season: string): number {
   const league = world.leagues.find((l) => l.clubIds.includes(p.clubId ?? ""));
-  const rounds = league ? (league.clubIds.length - 1) * 2 : 38;
+  const rounds = league ? seasonGames(league) : 38;
   const minutes = p.stats.filter((s) => s.season === season).reduce((n, s) => n + s.minutes, 0);
   // A dual-registered teenager plays youth football when he isn't picked: he counts as playing regularly.
   return Math.min(1, Math.max(p.dual ? 0.5 : 0, minutes / (rounds * 90)));

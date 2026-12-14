@@ -22,7 +22,7 @@ import injury_history as IH  # noqa: E402
 import legacy as LG  # noqa: E402
 import rotation as RT  # noqa: E402
 import ratings as R  # noqa: E402
-from fetch import (EUROPE, HISTORY_SEASON, LEAGUES, OTHER_TOP, SECOND_TIER, SEASONS, europe_seasons,  # noqa: E402
+from fetch import (EUROPE, HISTORY_SEASON, LEAGUES, MORE_TOP, OTHER_TOP, SECOND_TIER, SEASONS, europe_seasons,  # noqa: E402
                    europe_squad, guest_team_ids, team_path)
 import club_colours as CC  # noqa: E402
 import europe as EU  # noqa: E402
@@ -115,12 +115,100 @@ LEAGUE_TV = {"eng1": 80e6, "esp1": 35e6, "ger1": 30e6, "ita1": 27.5e6, "fra1": 1
              # Second tiers (Phase 12): central TV and solidarity money is a fraction of the top flight's.
              "eng2": 25e6, "esp2": 18e6, "ger2": 14e6, "ita2": 16e6, "fra2": 16e6,
              # The four other leagues: TV deals of about EUR 90-180m a season (see the engine's LEAGUE_ECONOMY).
-             "ned1": 10e6, "por1": 12e6, "tur1": 10e6, "bel1": 6e6}
+             "ned1": 10e6, "por1": 12e6, "tur1": 10e6, "bel1": 6e6,
+             # The seven added last, from their TV deals (UEFA's February 2026 club finance report and
+             # the deals' press figures): Scotland ~EUR 42m, Austria 34m, Switzerland ~34m, Greece 33m
+             # (sold club by club), Norway ~41m, Czechia 17m plus a 10m title sponsor, Denmark ~60m.
+             "sco1": 3.0e6, "aut1": 2.4e6, "sui1": 2.4e6, "gre1": 2.4e6, "nor1": 2.5e6, "cze1": 1.6e6, "den1": 3.6e6}
 # Second-tier sponsorship deals are smaller than the top-flight formula would give.
 COMMERCIAL_FACTOR = {"eng2": 0.5, "esp2": 0.5, "ger2": 0.5, "ita2": 0.5, "fra2": 0.5}
 TICKET = {"eng1": 60, "esp1": 40, "ger1": 40, "ita1": 40, "fra1": 40,
           "eng2": 30, "esp2": 15, "ger2": 20, "ita2": 15, "fra2": 12,
-          "ned1": 30, "por1": 20, "tur1": 20, "bel1": 25}
+          "ned1": 30, "por1": 20, "tur1": 20, "bel1": 25,
+          "sco1": 30, "aut1": 20, "sui1": 30, "gre1": 18, "nor1": 25, "cze1": 10, "den1": 22}
+# Real club accounts (revenue without player sales, its split, staff costs), euros a year: see
+# club_finances.json's own notes for sources. The engine fits each club's income to them when a
+# save starts (finance.ts calibrateToReal); here they set the players' wages.
+FINANCES_FILE = Path(__file__).resolve().parent / "data" / "club_finances.json"
+# First-team players' share of a club's staff costs (the rest: coaches, staff, academy, reserves).
+PLAYER_SHARE_OF_STAFF = 0.78
+
+
+# Each league's total club revenue and staff costs (Deloitte, UEFA, the leagues' reports).
+LEAGUE_FINANCES_FILE = Path(__file__).resolve().parent / "data" / "league_finances.json"
+
+
+def load_real_finances() -> dict[str, dict]:
+    """Club accounts by club id. Accounts from a season the club spent in another division are
+    left out: they describe a different club's income."""
+    if not FINANCES_FILE.exists():
+        return {}
+    data = json.loads(FINANCES_FILE.read_text(encoding="utf-8"))
+    return {c["id"]: c for c in data["clubs"]
+            if not c.get("setAside") and (c.get("revenue") or c.get("wages") or c.get("playerWages"))}
+
+
+def load_league_finances() -> dict[str, dict]:
+    if not LEAGUE_FINANCES_FILE.exists():
+        return {}
+    return {l["league"]: l for l in json.loads(LEAGUE_FINANCES_FILE.read_text(encoding="utf-8"))["leagues"]}
+
+
+def first_team_bill(acc: dict | None) -> float | None:
+    """A club's first-team wage bill from its accounts: the published players' wages where
+    there are some, otherwise its staff costs times PLAYER_SHARE_OF_STAFF."""
+    if not acc:
+        return None
+    if acc.get("playerWages"):
+        return acc["playerWages"]
+    return acc["wages"] * PLAYER_SHARE_OF_STAFF if acc.get("wages") else None
+
+
+def fit_wages_to_accounts(players: list[dict], club_league: dict[str, str], real: dict[str, dict],
+                          league_totals: dict[str, dict] | None = None) -> dict[str, float]:
+    """Scale each club's modelled wages so its first-team bill matches its accounts. Where more
+    than a third of a league's clubs publish nothing, they share what is left of the league's
+    published staff costs, in proportion to their modelled bills: in Turkey or Greece the giants
+    publish and the small clubs pay far less. Otherwise (or where nothing is left: the league's
+    total is from an older season than the clubs' accounts) they take the published clubs' median
+    factor, or none where fewer than three clubs publish. Returns the factor per club."""
+    bills: dict[str, float] = defaultdict(float)
+    for p in players:
+        bills[p["clubId"]] += p["contract"]["wage"] * 52
+    factor: dict[str, float] = {}
+    by_league: dict[str, list[float]] = defaultdict(list)
+    for cid, bill in bills.items():
+        target = first_team_bill(real.get(cid))
+        if target and bill > 0:
+            factor[cid] = min(5.0, max(0.25, target / bill))
+            by_league[club_league.get(cid, "")].append(factor[cid])
+    unknown: dict[str, list[str]] = defaultdict(list)
+    for cid in bills:
+        if cid not in factor:
+            unknown[club_league.get(cid, "")].append(cid)
+    for lg, cids in unknown.items():
+        fs = sorted(by_league.get(lg, []))
+        median = fs[len(fs) // 2] if len(fs) >= 3 else None
+        f = median if median is not None else 1.0
+        total = (league_totals or {}).get(lg, {}).get("wages")
+        in_league = [c for c in bills if club_league.get(c) == lg]
+        if total and len(cids) > len(in_league) / 3:
+            known = sum(bills[c] * factor[c] for c in in_league if c in factor)
+            rest = sum(bills[c] for c in cids)
+            g = (total * PLAYER_SHARE_OF_STAFF - known) / rest if rest > 0 else 0
+            if g > 0:
+                f = min(5.0, max(0.25, g))
+        for cid in cids:
+            factor[cid] = f
+    for p in players:
+        f = factor.get(p["clubId"], 1.0)
+        if f != 1.0:
+            p["contract"]["wage"] = int(round(min(R.WAGE_CAP, max(500, p["contract"]["wage"] * f)) / 500) * 500)
+    return factor
+
+
+# Leagues whose season is the calendar year (the engine's formats.ts).
+CALENDAR_YEAR = {"nor1"}
 PARACHUTE = 45e6  # yearly Premier League parachute payment to a recently relegated Championship club
 
 
@@ -254,7 +342,9 @@ def place_guests(teams_raw: dict[int, dict], team_league: dict[int, int], squads
     """Put each country's guest clubs on the line from ClubElo strength to squad level that the
     game's top flights follow: their players' ratings say who is better than whom inside a club,
     the line says how good the club is. One shift per country (its clubs keep their differences),
-    the same for both rating sets."""
+    the same for both rating sets. The seven leagues added last (MORE_TOP: Scotland to Denmark)
+    are placed the same way, one shift per league: they were guests until they were added, and
+    their performance ratings, like the guests', come from leagues the fit never saw."""
     elo_clubs, _ = MG.clubelo_current()
     elo: dict[int, float] = {}
     for tid, t in teams_raw.items():
@@ -265,6 +355,8 @@ def place_guests(teams_raw: dict[int, dict], team_league: dict[int, int], squads
                 t["eloCountry"] = hit["country"]
         elif LEAGUE_META[team_league[tid]]["tier"] == 1:
             e = EU.club_elo(t["name"], t["country"], elo_clubs)
+            if team_league[tid] in MORE_TOP:
+                t["eloCountry"] = "league " + LEAGUE_META[team_league[tid]]["id"]
             if e is not None:
                 elo[tid] = e
 
@@ -272,12 +364,13 @@ def place_guests(teams_raw: dict[int, dict], team_league: dict[int, int], squads
         o = sorted((live[pid]["ovr"] for pid in squads[tid]), reverse=True)[:14]
         return sum(o) / max(1, len(o))
 
-    base = [(elo[t], level(t)) for t in elo if team_league[t] != GUEST]
+    placed = lambda t: team_league[t] == GUEST or team_league[t] in MORE_TOP
+    base = [(elo[t], level(t)) for t in elo if not placed(t)]
     n = len(base)
     mx, my = sum(x for x, _ in base) / n, sum(y for _, y in base) / n
     b = sum((x - mx) * (y - my) for x, y in base) / sum((x - mx) ** 2 for x, _ in base)
     a = my - b * mx
-    guests = [t for t in teams_raw if team_league[t] == GUEST and squads[t]]
+    guests = [t for t in teams_raw if placed(t) and squads[t]]
     country = {t: teams_raw[t].get("eloCountry") or teams_raw[t].get("country") or "?" for t in guests}
     shift: dict[str, float] = defaultdict(float)
 
@@ -310,7 +403,7 @@ def main() -> None:
     print(f"snapshot day {today}")
 
     # ---------------- leagues, clubs, squads
-    league_set = list(LEAGUES) + (list(SECOND_TIER) if WITH_SECOND_TIER else []) + list(OTHER_TOP)
+    league_set = list(LEAGUES) + (list(SECOND_TIER) if WITH_SECOND_TIER else []) + list(OTHER_TOP) + list(MORE_TOP)
     team_ids = all_team_ids(league_set)
     leagues_raw = {lid: parse_league(lid) for lid in league_set}
     teams_raw: dict[int, dict] = {}
@@ -356,7 +449,7 @@ def main() -> None:
     # (a big-five league if he played as much there).
     other_rows: dict[int, dict[str, dict[str, dict]]] = defaultdict(lambda: defaultdict(dict))
     other_league: dict[tuple[int, str], int] = {}
-    for lid in OTHER_TOP:
+    for lid in [*OTHER_TOP, *MORE_TOP]:
         for season in SEASONS + [HISTORY_SEASON]:
             for stat, rows in load_stat_files(lid, season).items():
                 if stat.endswith("_team"):
@@ -754,10 +847,37 @@ def main() -> None:
     guest_players = [p for p in players if team_league[int(p["clubId"][1:])] == GUEST]
     players = [p for p in players if team_league[int(p["clubId"][1:])] != GUEST]
 
+    # ---------------- wages from the clubs' published accounts
+    real_fin = load_real_finances()
+    club_league = {f"c{tid}": LEAGUE_META[team_league[tid]]["id"] for tid in team_league if team_league[tid] != GUEST}
+    wage_factor = fit_wages_to_accounts(players, club_league, real_fin, load_league_finances())
+    if real_fin:
+        lf: dict[str, list[float]] = defaultdict(list)
+        for cid, fac in wage_factor.items():
+            lf[club_league.get(cid, "?")].append(fac)
+        print("wage factors from accounts (median by league): " + ", ".join(
+            f"{lg} {sorted(v)[len(v) // 2]:.2f}" for lg, v in sorted(lf.items())))
+
     # ---------------- clubs and leagues
     # Championship clubs that were in the Premier League last season receive parachute payments.
     parachute_clubs = {tid for tid in season_team_ids(47, PREVIOUS)
                        if tid in team_league and LEAGUE_META[team_league[tid]]["id"] == "eng2"}
+    # Second-division clubs that were in their country's top flight one or two seasons ago: the
+    # game starts their parachute payments at the right step (finance.ts initFinances).
+    relegated_ago: dict[int, int] = {}
+    for tid, lid in team_league.items():
+        meta = LEAGUE_META[lid]
+        if meta["tier"] != 2:
+            continue
+        top = next((k for k, m in LEAGUE_META.items() if m["country"] == meta["country"] and m["tier"] == 1), None)
+        if top is None:
+            continue
+        for ago, season in ((1, PREVIOUS), (2, HISTORY_SEASON)):
+            if tid in season_team_ids(top, season):
+                relegated_ago[tid] = ago
+                break
+    print("relegated in the last two seasons: " + ", ".join(
+        f"{teams_raw[t]['shortName']} ({a})" for t, a in sorted(relegated_ago.items(), key=lambda x: x[1]) if t in teams_raw))
     clubs = []
     leagues = []
     adjustments: dict[str, int] = {}
@@ -781,6 +901,9 @@ def main() -> None:
             # No club starts the save spending more than 85% of its income on wages.
             revenue = max(club_revenue(meta["id"], rep, t["capacity"], parachute=tid in parachute_clubs),
                           wage_bill * 52 / 0.85)
+            acc = real_fin.get(cid)
+            if acc and acc.get("revenue"):
+                revenue = acc["revenue"]
             clubs.append({
                 "id": cid,
                 "name": t["name"],
@@ -798,6 +921,10 @@ def main() -> None:
                     "transferBudget": int(round(max(2e6, sv * 0.10), -5)),
                     "wageBudget": int(round(wage_bill * 1.05, -3)),
                     "revenueBase": int(round(revenue, -5)),
+                    **({"relegatedSeasonsAgo": relegated_ago[tid]} if tid in relegated_ago else {}),
+                    **({"real": {k: acc.get(k) for k in ("season", "revenue", "matchday", "broadcast", "commercial",
+                                                         "uefa", "parachute", "europe", "wages") if acc.get(k) is not None}}
+                       if acc and acc.get("revenue") else {}),
                 },
                 "tactics": default_tactics(t["formation"], rep),
                 "managerName": t["coach"],
@@ -830,6 +957,9 @@ def main() -> None:
                 "result": f["result"], "real": f["result"] is not None,
             })
     fixtures.sort(key=lambda f: (f["date"], f["competitionId"], f["id"]))
+    # The game's season: Norway's runs on the calendar year (March to December) and doesn't count.
+    seasonal = [f for f in fixtures if f["competitionId"] not in CALENDAR_YEAR]
+    season_start, season_end = seasonal[0]["date"], seasonal[-1]["date"]
 
     # ---------------- academies: which clubs produced today's top-flight players (pipeline/academy.py)
     fotmob_to_club = {int(c["id"][1:]): c["id"] for c in clubs}
@@ -897,7 +1027,7 @@ def main() -> None:
     # ---------------- injury records: fragility, recent injuries and the record (injury_history.py)
     club_names = {c["id"]: c["name"] for c in clubs}
     tier_of = {c["id"]: next(lg["tier"] for lg in leagues if lg["id"] == c["leagueId"]) for c in clubs}
-    medical = IH.medical_for(players, club_names, today, date.fromisoformat(fixtures[0]["date"]), tier_of)
+    medical = IH.medical_for(players, club_names, today, date.fromisoformat(season_start), tier_of)
     for p in players:
         if p["id"] in medical:
             p["medical"] = medical[p["id"]]
@@ -950,8 +1080,8 @@ def main() -> None:
         "version": today.isoformat(),
         "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "season": CURRENT,
-        "seasonStart": fixtures[0]["date"],
-        "seasonEnd": fixtures[-1]["date"],
+        "seasonStart": season_start,
+        "seasonEnd": season_end,
         "leagues": leagues,
         "clubs": clubs,
         "players": players,

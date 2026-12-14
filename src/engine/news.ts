@@ -11,6 +11,7 @@
 import { addDays, weekday } from "./calendar";
 import { overall } from "./ratings";
 import { buildTable } from "./table";
+import { splitOption, tiebreakOf } from "./formats";
 import type { Fixture, MatchEvent, MatchResult, NewsItem, Player, TableRow } from "./types";
 import type { GameWorld } from "./world";
 import { newId } from "./world";
@@ -77,8 +78,7 @@ export function tableFor(world: GameWorld, leagueId: string, beforeDate?: string
   const fixtures = world.fixtures.filter(
     (f) => f.competitionId === leagueId && (!beforeDate || f.date < beforeDate),
   );
-  const tiebreak = league.country === "ESP" || league.country === "ITA" ? "h2h" : "gd";
-  return buildTable(league.clubIds, fixtures, { adjustments, tiebreak });
+  return buildTable(league.clubIds, fixtures, { adjustments, tiebreak: tiebreakOf(league), split: splitOption(league, world.meta.season) });
 }
 
 /** What made a match notable, worked out from its events. */
@@ -371,7 +371,7 @@ function leagueRoundup(world: GameWorld, date: string, leagueId: string, from: s
   let headline: string;
   if (oldLeader && oldLeader !== leader.id) headline = `${leader.name} go top of the ${league?.name ?? "league"}`;
   else if (gap >= 5) headline = `${leader.name} stretch lead to ${gap} points`;
-  else if (gap === 0) headline = `Nothing between them: ${leader.shortName} top only on ${league?.country === "ESP" || league?.country === "ITA" ? "head-to-head" : "goal difference"}`;
+  else if (gap === 0) headline = `Nothing between them: ${leader.shortName} top only on ${league && tiebreakOf(league) === "h2h" ? "head-to-head" : "goal difference"}`;
   else headline = `${leader.name} stay top as the ${league?.name ?? "league"} race goes on`;
 
   const name = (id: string) => world.clubs[id]?.shortName ?? id;

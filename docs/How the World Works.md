@@ -17,6 +17,8 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - About 40% of each round is played on the Sunday.
   - Four Saturdays have no league games, for international breaks: the 1st in September, the 2nd in October, the 3rd in November and the 4th in March. No cup or European night falls in those windows (in 2026/27, the real windows).
   - Leagues with more rounds than free weekends add Tuesday rounds. The Premier League has 3; the Championship has 11.
+  - The six leagues that split (section 2) start on their real dates (Denmark and Switzerland 24 July, Czechia 25 July, Austria 31 July, Scotland 1 August, Greece 22 August) and keep their winter breaks (Denmark mid-December to mid-February, Austria to early February, Switzerland and Czechia to late January, Greece over New Year; Scotland has none). Their midweek games move out of European weeks.
+  - **Norway plays the calendar year**, as it really does: 30 rounds from early April to early December, off for the international weekends and two summer weeks (the first save plays the real 2026 fixtures, 14 March to December). The season closes on its own in late autumn: the title, the board's verdicts, managers and contracts (which end on 31 December). On 1 January the next season's fixtures are made. A Norwegian season is filed under the game season it ends in.
 - **The season ends** once every league, cup and play-off is finished. Then, in order:
   1. Loans end.
   2. Recruitment quality drifts.
@@ -27,13 +29,17 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   7. The financial rules are checked.
   8. Next season's fixtures are drawn.
 - **Transfer windows:** the summer window runs 1 June to 31 August, the winter window 1 to 31 January.
+  - Norway has its own: a pre-season window from early January to 31 March and a summer one from 14 July to 2 September (2026's dates; the January opening is an estimate).
+  - The buying club's window is what counts: anyone can sell, so a Norwegian club can buy from an English one in March. Clubs whose window is shut can still make emergency signings.
 - **Continue menu:** besides a day, a week, the next match and the end of the season, it can jump to the next window opening (1 June or 1 January) or to deadline day (31 August or 31 January).
 
 ## 2. Leagues, cups and Europe
 
-- **Fourteen leagues:**
+- **Twenty-one leagues:**
   - two per country in England, Spain, Germany, Italy and France (tier 2 has no relegation);
-  - the top flights of the Netherlands, Portugal, Turkey and Belgium, 18 clubs each. Nobody goes up or down in these four.
+  - the top flights of the Netherlands, Portugal, Turkey and Belgium, 18 clubs each;
+  - the top flights of Scotland, Austria, Switzerland (12 clubs each), Greece (14), Norway, Czechia (16 each) and Denmark (12).
+  - Nobody goes up or down in the eleven single top flights.
 
   | Country | Automatic promotion | Play-off |
   |---|---|---|
@@ -41,8 +47,20 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   | Germany, France | Top 2 | Tier 1's 16th v tier 2's 3rd, over two legs |
 
   Reserve sides (Real Sociedad B and the like) can never go up.
+- **Leagues that split** (each league's 2026-27 rules): after the regular phase the table is cut into groups, each plays its own round robin, and nobody finishes above a club in a higher group, whatever the points. The groups' fixtures are made the day the regular phase ends.
+
+  | League | Regular phase | After the split |
+  |---|---|---|
+  | Scotland, Switzerland | 33 rounds (three times round) | top six and bottom six, once each (38 games) |
+  | Austria, Denmark | 22 rounds | two groups of six, home and away (32 games) |
+  | Greece | 26 rounds | 1st–4th and 5th–8th home and away (32 games), 9th–14th home and away (36) |
+  | Czechia | 30 rounds | 1st–6th and 11th–16th once each (35 games); 7th–10th keep their places |
+
+  - Points carry over in full, except Greece's 5th–8th, who start with half, rounded up. Austria halved everyone's points from 2018-19 to 2025-26; its clubs voted to stop from 2026-27.
+  - Single-leg games are at home to the club with fewer home games so far, the higher-placed on a tie.
+  - Not in the game: the play-offs for a Conference League place (Austria's 4th v 7th, then 3rd; Denmark's 4th v 7th) and Czechia's 7th–10th knockout, which is for prize money. The places go to the finishing positions.
 - **Table tie-breaks:**
-  - Spain and Italy: head-to-head first.
+  - Spain, Italy, Greece and Czechia: head-to-head first.
   - Everyone else: goal difference, then goals scored.
   - Points deductions from the financial rules or real-world news are applied to the table.
 - **Cups:** each country's cup includes every club in its leagues (the KNVB Cup, Taça de Portugal, Turkish Cup and Belgian Cup too).
@@ -53,7 +71,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - **League phase:** 8 games each (6 in the Conference League), half at home, against clubs drawn from pots by standing. A club never meets one from its own country, nor more than two from any one country.
   - **Knockouts:** the top 8 go into the round of 16. 9th to 24th play two-legged play-offs (9th v 24th, 10th v 23rd...), the lower-placed club at home first. The bracket is fixed from then on: 1st meets the winner of 16th v 17th, and 1st and 2nd can only meet in the final. Ties are two legs up to the semi-finals; the final is one match.
   - **Days:** the Champions League on Tuesday and Wednesday, the other two on Thursday. The finals come after the leagues end: the Europa League's, then the Conference League's a week later, then the Champions League's on a Saturday.
-  - **Who qualifies** (no qualifying rounds in the game):
+  - **Who qualifies:**
 
     | Country | Champions League | Europa League | Conference League |
     |---|---|---|---|
@@ -63,7 +81,20 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
     | Belgium, Turkey | 1st | 2nd | 3rd |
 
     Each cup winner also gets a Europa League place (if he's already in, it goes down the table). The Champions League and Europa League winners play next season's Champions League, and the Conference League winners the Europa League.
-  - **Clubs from other countries:** the other places go to real clubs from outside the game's leagues (Celtic, Salzburg, Olympiacos, Slavia...), the ones in this season's real draw.
+  - **Qualifying** (the seven smaller countries, from the 2026 association ranking and UEFA's 2024-27 access list): most of their places are in qualifying, which the game settles by strength rather than playing it.
+
+    | Country | Champions League | Europa League | Conference League |
+    |---|---|---|---|
+    | Czechia | 1st (league phase); 2nd qualifying | 3rd; cup winner (play-off round) | 4th |
+    | Greece | 1st (play-off round), 2nd | 3rd; cup winner (play-off round) | 4th |
+    | Denmark, Norway | 1st (play-off round), 2nd | cup winner (3rd qualifying round) | 3rd, 4th |
+    | Switzerland, Austria, Scotland | 1st | cup winner (1st qualifying round) | 2nd, 3rd |
+
+    - The qualifiers join the clubs from outside the game in one race for the places left, by standing plus a season's form, with a head start for entering late: +4 for the play-off round, +2 for the third qualifying round, −2 for the first.
+    - A club that falls short drops to the next competition down, as the losers of real qualifying rounds do.
+    - At most two clubs from one country, as for the clubs from outside the game.
+    - Norway's places come from the season that ended in December, and its cup (autumn to spring since 2025-26) from the final in May.
+  - **Clubs from other countries:** the other places go to real clubs from outside the game's leagues (Crvena zvezda, Ferencváros, Dinamo Zagreb...), the ones in this season's real draw.
     - They have their real squads (about 1,500 players), rated like everyone else's: market value, FotMob's ratings in their own league, and European nights. Each country's clubs are then set at the strength ClubElo gives them (the same line from ClubElo to squad level that the game's top flights follow). Shakhtar and Sabah, whose squad pages list nobody, are made from their players in this season's European stats.
     - Their players can be signed. A squad that drops below 22 players is filled up at its level in the summer.
     - At most two from one country enter a competition.
@@ -104,7 +135,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
 
     | Competition | Substitutes |
     |---|---|
-    | Premier League, Championship, Bundesliga, 2. Bundesliga, Ligue 1, Pro League | 9 |
+    | Premier League, Championship, Bundesliga, 2. Bundesliga, Ligue 1, Pro League, and the seven smaller leagues | 9 |
     | Süper Lig | 10 |
     | LaLiga, LaLiga2 (Spanish federation rules), Serie B, Eredivisie, Liga Portugal (from 2026/27), European competitions | 12 |
     | Serie A | 15 |
@@ -209,6 +240,8 @@ Players can also be:
 | Fiercest | Real Madrid–Barcelona, United–Liverpool, Roma–Lazio | 3% |
 | Rare and controversial | United–City, Real–Atlético | 12% |
 | Local | Other local rivalries | 35% |
+
+The seven smaller leagues have their fiercest pairs too (the Old Firm, the Vienna derby, the Prague derby, Olympiacos–Panathinaikos, Copenhagen–Brøndby, Rosenborg–Molde...), 11 to 13 a league; they count as derbies for the fans, the board and the press.
 
 Moves like Figo's are once in a generation.
 
@@ -316,8 +349,14 @@ The selling club's valuation is the market value adjusted for age (above), contr
 - European competitions: List A of 25 with 8 places for locally trained players; List B for under-21s at the club two years.
 - Süper Lig: at most 14 foreign players on the list, and from 2026/27 at most 10 of them born before 2004 (the other 4 places are for younger players). Turkish players and those from Azerbaijan, Kazakhstan, Kyrgyzstan, Uzbekistan and Turkmenistan need no place. A foreigner left off can't play in the league.
 - Pro League: 6 players trained in Belgium on each team sheet.
+- Eliteserien: a list of 25, 16 places for players developed in Norway, at least 2 of them at the club, so at most 9 others (a club with no players of its own can list 23).
+- Superliga: a list of 25 with at least 8 home-grown players, 4 from the club and 4 from Denmark.
+- Greek Super League: at most 7 non-EU players over 23 on the list; younger and EU players are free.
+- **Foreigners on the pitch:** Switzerland and Greece allow at most 5 foreign (Swiss rules: not EU, EFTA or UK, and not trained in Switzerland) or non-EU players on the pitch at once. Czechia allows at most 5 players from outside the EU, the EEA and the EU candidates (Ukraine, Serbia, Turkey...) to play in a match at all. A starting eleven with too many loses its weakest ones for the best players the rule doesn't count, in the same positions, yours too; substitutions keep to the limit (yours are refused with the reason).
+- Austria: no limit. Instead the Österreicher-Topf: 10% of the league's media money (about €3.4m) goes, with the prize money, to the clubs that take part, by the league minutes their Austrian players play (an under-22's count four times in 2026-27; from 2027-28 only under-26s count). Salzburg, Sturm, Rapid and LASK stay out.
+- Scotland: no list, no quota (SPFL rule C44). The work permit needed for non-UK players since 2021 isn't in the game, as England's isn't.
 - Team-sheet minimums (Pro League, Championship): the weakest outsiders on the bench make way for the best trained players left out, for your team too; the starting eleven is never changed, and a substitute keeper stays. A national of the country whose training club isn't known counts as trained there. The squad screen shows how many you have.
-- The Netherlands and Portugal: no list.
+- The Netherlands, Portugal and Scotland: no list.
 - Players from Samoa Agreement countries (and Algeria, Morocco and Tunisia in France) don't count as non-EU; a second EU passport frees a place. A Latin American player in Spain may become Spanish after two years.
 - Italy limits non-EU signings from abroad (2 or 3 a season); Serie B may make none.
 - FIFA: no move to another country under 18, except an EU national within the EU from 16 (not to England since 2021).
@@ -334,12 +373,16 @@ The selling club's valuation is the market value adjusted for age (above), contr
 ## 6. Money
 
 **Income:**
-- **TV:** a league base, plus more for popular clubs. The Premier League pays €120M a club; LaLiga depends far more on popularity.
+- **Real accounts:** 210 of the 364 clubs start a save on their latest published accounts (2024/25 mostly; revenue without player sales). Each stream is fitted to the club's own figure: matchday, commercial, and domestic TV (broadcast less UEFA prize money and parachute). Where only the total is published, matchday and commercial are scaled together to make it up.
+  - Accounts from a season the club spent in another division are set aside (69 clubs, the promoted and relegated ones), as are undated estimates. 236 clubs have real staff costs.
+  - Sources: the clubs' own reports and filings, Deloitte, Swiss Ramble, UEFA's club finance report, the leagues' own reports, the DFL and Austrian Bundesliga club figures.
+- **Every other club** follows its league's formula, fitted to the published clubs (the median of real over formula for each stream) and to the league's published total (Deloitte, UEFA). In leagues where under three-quarters of clubs publish, the formula is scaled so the league adds up to its total. Greece's total is from an older season than its big four's accounts, so there the median of the published clubs is used instead.
+- **TV:** a league base, plus more for popular clubs. The Premier League pays €135M a club; LaLiga depends far more on popularity.
 - **Prize money** by finishing place.
-- **Matchday:** stadium size × occupancy × ticket price, all rising with reputation.
+- **Matchday:** stadium size × occupancy × an effective ticket price (it carries hospitality and empty seats), all rising with reputation.
 - **Commercial:** rises with reputation; the 15 biggest brands have their own figures (Real Madrid €480M).
 - **Europe:** money for the places that qualify.
-- **Parachute payments** after relegation: England pays 3 seasons, the other leagues fewer.
+- **Parachute payments** after relegation: England pays 3 seasons (about €57M, €47M and €21M), the other leagues fewer. Clubs relegated in the two seasons before the save start part-way through theirs (Burnley, West Ham and Wolves in their first year, Southampton in its second).
 
 **Spending:**
 - Wages and running costs are paid on the 1st of each month.
@@ -414,7 +457,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 **Prestige and pull.** A club's history counts in the market too. Each club has a legacy with two parts, both fitted on real transfers (see the [Transfer Pull Report](Transfer%20Pull%20Report.md)):
 - **Honours:** league titles (1 point) and European Cups (3) fade very slowly (half-life 60 years). A fallen giant keeps them for decades.
 - **Standing:** each season's top-flight finish, and 1 point for winning the Champions League, fade fast (half-life 3 years). The clubs winning now gain quickly; a giant in a slump loses this part within a few seasons. **New:** a European run short of winning adds 0.15 per stage (last 16 = 1 up to the final = 4, weighted like the trophies), so regular Champions League knockouts build pull.
-- **Smaller leagues and trophies:** a title or a finish in the Dutch, Portuguese, Turkish or Belgian league counts 0.3 to 0.4 of one in the big five. Ajax's and Benfica's European Cups count in full. In the game, a Europa League win counts 0.4 of a Champions League win, a Conference League win 0.2.
+- **Smaller leagues and trophies:** a title or a finish in the Dutch, Portuguese, Turkish or Belgian league counts 0.3 to 0.4 of one in the big five; in the seven smaller leagues 0.12 (Scotland) to 0.22 (Denmark), on the curve those four follow against ClubElo's league averages. Ajax's and Benfica's European Cups count in full. In the game, a Europa League win counts 0.4 of a Champions League win, a Conference League win 0.2.
 - **Prestige** ranks every club's legacy onto the reputation scale. **Pull = 60% reputation + 40% prestige**, so recent success counts most: at the start, Real Madrid, Barcelona, Bayern and PSG pull hardest.
 - **Over time:** a Como that keeps finishing in the top four climbs a few prestige points a season, and much faster if it wins trophies. Measured over eight seasons with no European runs: an Aston Villa finishing 4th every year goes from 76 to 79 reputation and from the 7th to the 5th biggest draw in the Premier League; a Manchester United finishing 12th every year falls from 79 to 76 and from 5th to 6th, its trophies keeping it close. Villa now pull more than United; Champions League runs would widen the gap. Higher reputation also raises commercial income (Villa's from €47M to €55M a year), on top of the Champions League money. A relegated Manchester United keeps its prestige but its reputation falls, so its pull drops about 10 points in four years in the second tier. It still pulls more than a second-tier club with no history.
 
@@ -565,6 +608,11 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - **The dressing room view** lists every player by morale with what's on his mind (a promise and how it's going, left out, retiring, contract ending), the meeting, and recent talks.
 - **Value** follows a formula fitted to 5,059 real market values: overall, age, potential and league, capped near €250M.
   - Each league has its own price level: Premier League ×2.43, Serie A ×1.56, Ligue 1 ×1.38, Bundesliga ×1.37, LaLiga ×1.12, second tiers ×0.5–1.17.
+  - The other top flights, from the median real value over the model's: Scotland ×1.28 (a British premium), Türkiye ×1.24, Netherlands and Portugal ×1.11, Belgium ×0.9, Greece ×0.89, Norway ×0.78, Switzerland ×0.73, Denmark ×0.69, Austria ×0.62, Czechia ×0.57.
+  - Wages: each league pays a fixed share of the Premier League's rate for the same player at a club of the same standing, fitted to the world's wages: from Switzerland's and Germany's 94–98% down to Türkiye's 29% and Czechia's 25%.
+- **The world's wages** come from the clubs' published staff costs: each club's modelled wages are scaled so its first team costs 78% of its staff costs (the rest is coaches, staff and academy), or its published player wages where there are some (Serie B).
+  - Clubs without accounts: where more than a third of the league publishes nothing (Türkiye, Greece, Portugal, Czechia, the 2. Bundesliga), they share what is left of the league's published staff costs; the small Turkish and Greek clubs pay far less than the giants. Elsewhere they take the median of the clubs that publish.
+  - Real wages run well above the old model: about 1.5× in England, 3.7× at the Turkish giants.
   - A move between leagues re-prices the player.
   - Real players keep part of their real-world premium, which fades each year.
 
@@ -643,7 +691,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 
 **Boards and sackings.** Each board expects the finish that its squad's strength ranks in the league (the average of its best 14). **New:** a target set once games are played (a save started mid-season, or a new manager arriving) is where the club should finish from where it stands: its points plus what a squad of its rank usually takes from the games left (2.1 points a game for the best squad in a league down to 0.9 for the worst). Manchester United, 19th with 11 points after 14 games but with the 4th-best squad, get 10th rather than the top four. Until the end of that season the board expects a steady climb from where the club stood towards the target, not to be there at once. No board asks for a relegation place: the lowest target is the last place that stays up (17th in a 20-club league with three going down; the bottom three where the game has no relegation), so several strugglers can share it. The target reads as the least the board accepts: "Finish 10th or higher", "Stay up: finish 17th or higher", with its meaning beside it (Win the title, Champions League places, Qualify for Europe, Top half, Mid-table, Avoid relegation) on the club picker and the board panel. **New:** every board, the computer clubs' and yours, reads results the same way (the run model under "Your board" below, fitted to 1,802 real sackings). Every Monday from a manager's fifth league game in charge:
 - a bad run against what the squad should take, not the league place or a bad week; derby defeats and cup exits to lower-division sides count extra;
-- how quick that league's boards are. Yours: real in-season sackings against what the model gives on the same seasons (Turkey 1.36×, Serie A 1.25×, the Premier League 0.85×, Ligue 1 0.72×, the Eredivisie 0.53×). Computer clubs: the league's real rate of all in-season manager changes against the average league (Turkey 2.1×, the Premier League 0.6×, the Eredivisie 0.4×), since every departure in the game is a sacking while many real ones are resignations or by consent;
+- how quick that league's boards are. Yours: real in-season sackings against what the model gives on the same seasons (Turkey 1.36×, Serie A 1.25×, the Premier League 0.85×, Ligue 1 0.72×, the Eredivisie 0.53×; the seven smaller leagues on the curve those follow, from Greece 1.51× to Norway 0.71×). Computer clubs: the league's real rate of all in-season manager changes against the average of the fourteen leagues it was fitted on (Turkey 2.1×, the Premier League 0.6×, the Eredivisie 0.4×), since every departure in the game is a sacking while many real ones are resignations or by consent. The seven smaller leagues take theirs from the same research as yours (Greece 2.3×, Switzerland 1.4×, Norway 0.5×): Wikipedia's season tables miss many of their changes;
 - how quick that club's board is, from its real record since 2010 (a club with few changes on record counts as average);
 - his credit: arriving mid-season, a first season, last season against its target, trophies, over two years in the job, his name against the club's;
 - the dressing room: first-team players unsettled or asking to leave;
@@ -651,7 +699,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 - computer clubs' boards act as on Normal and need no warning first, at 2.5× the chance: the real rates already include managers in a first season, arriving mid-season or on course for the target, and the game gives each of those its own credit on top, which on its own left computer clubs sacking under half as often as real ones. Your board keeps the credit, the warnings and the difficulty, so Normal is the forgiving side of real;
 - a board that has already changed manager twice this season mostly sticks with the third (a third of the risk).
 
-At the end of the season the board looks again: a team well short of expectation goes more often, and a relegated club changes manager 55% of the time. **New:** times the league's summer record (real summer sackings against the average league: Serie B 1.8×, the Eredivisie 0.5×) and, for computer clubs, the same credit as in the season.
+At the end of the season the board looks again: a team well short of expectation goes more often, and a relegated club changes manager 55% of the time. **New:** times the league's summer record (real summer sackings against the average of the fourteen: Serie B 1.8×, the Eredivisie 0.5×; the seven smaller leagues' scaled up by as much as their in-season record is) and, for computer clubs, the same credit as in the season.
 
 **New:** checked with two simulated seasons of all 14 leagues on two seeds, against the real rates since 2010-11 (manager changes per club-season):
 

@@ -3775,7 +3775,7 @@
   },
   {
    "season": "2019-20",
-   "winner": "Competition abandoned due to the COVID-19 pandemic [ 3 ] [ 4 ]"
+   "winner": "Competition abandoned due to the COVID-19 pandemic"
   },
   {
    "season": "2020-21",
@@ -3850,6 +3850,10 @@
   {
    "season": "1945-46",
    "winner": "Belenenses"
+  },
+  {
+   "season": "1946",
+   "winner": "1937, 1945, 1955, 1973"
   },
   {
    "season": "1946-47",
@@ -4066,6 +4070,10 @@
   {
    "season": "2000-01",
    "winner": "Boavista"
+  },
+  {
+   "season": "2001",
+   "winner": "1976, 1999, 2002"
   },
   {
    "season": "2001-02",
@@ -4416,6 +4424,10 @@
   {
    "season": "2019-20",
    "winner": "İstanbul Başakşehir"
+  },
+  {
+   "season": "2020",
+   "winner": "2017, 2019"
   },
   {
    "season": "2020-21",
@@ -4942,6 +4954,3036 @@
   {
    "season": "2025-26",
    "winner": "Club Brugge KV"
+  }
+ ],
+ "scotland_league": [
+  {
+   "season": "1890-91",
+   "winner": "Dumbarton (1) and Rangers"
+  },
+  {
+   "season": "1891-92",
+   "winner": "Dumbarton"
+  },
+  {
+   "season": "1892-93",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1893-94",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1894-95",
+   "winner": "Heart of Midlothian"
+  },
+  {
+   "season": "1895-96",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1896-97",
+   "winner": "Heart of Midlothian"
+  },
+  {
+   "season": "1897-98",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1898-99",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1899-00",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1900-01",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1901-02",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1902-03",
+   "winner": "Hibernian"
+  },
+  {
+   "season": "1903-04",
+   "winner": "Third Lanark"
+  },
+  {
+   "season": "1904-05",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1905-06",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1906-07",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1907-08",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1908-09",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1909-10",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1910-11",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1911-12",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1912-13",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1913-14",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1914-15",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1915-16",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1916-17",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1917-18",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1918-19",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1919-20",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1920-21",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1921-22",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1922-23",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1923-24",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1924-25",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1925-26",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1926-27",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1927-28",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1928-29",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1929-30",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1930-31",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1931-32",
+   "winner": "Motherwell"
+  },
+  {
+   "season": "1932-33",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1933-34",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1934-35",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1935-36",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1936-37",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1937-38",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1938-39",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1939-40",
+   "winner": "Suspended due to World War II . Unofficial leagues ( Emergency League and regional North Eastern League and Southern League ) held."
+  },
+  {
+   "season": "1946-47",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1947-48",
+   "winner": "Hibernian"
+  },
+  {
+   "season": "1948-49",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1949-50",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1950-51",
+   "winner": "Hibernian"
+  },
+  {
+   "season": "1951-52",
+   "winner": "Hibernian"
+  },
+  {
+   "season": "1952-53",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1953-54",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1954-55",
+   "winner": "Aberdeen"
+  },
+  {
+   "season": "1955-56",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1956-57",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1957-58",
+   "winner": "Heart of Midlothian"
+  },
+  {
+   "season": "1958-59",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Heart of Midlothian"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Dundee"
+  },
+  {
+   "season": "1962-63",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1963-64",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Kilmarnock"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1977-78",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Aberdeen"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Dundee United"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Aberdeen"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Aberdeen"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1987-88",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Celtic"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Rangers"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Rangers"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Rangers"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Rangers"
+  },
+  {
+   "season": "2005-06",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2006-07",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2008-09",
+   "winner": "Rangers"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Rangers"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Rangers"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Rangers"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Celtic"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Celtic"
+  }
+ ],
+ "austria_league": [
+  {
+   "season": "1911-12",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1912-13",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1913-14",
+   "winner": "Wiener AF"
+  },
+  {
+   "season": "1914-15",
+   "winner": "Wiener AC"
+  },
+  {
+   "season": "1915-16",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1916-17",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1917-18",
+   "winner": "Floridsdorfer AC"
+  },
+  {
+   "season": "1918-19",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1919-20",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1920-21",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1921-22",
+   "winner": "Wiener Sport-Club"
+  },
+  {
+   "season": "1922-23",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1923-24",
+   "winner": "SV Amateure"
+  },
+  {
+   "season": "1924-25",
+   "winner": "Hakoah Vienna"
+  },
+  {
+   "season": "1925-26",
+   "winner": "SV Amateure"
+  },
+  {
+   "season": "1926-27",
+   "winner": "SK Admira Wien"
+  },
+  {
+   "season": "1927-28",
+   "winner": "SK Admira Wien"
+  },
+  {
+   "season": "1928-29",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1929-30",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1930-31",
+   "winner": "First Vienna FC"
+  },
+  {
+   "season": "1931-32",
+   "winner": "SK Admira Wien"
+  },
+  {
+   "season": "1932-33",
+   "winner": "First Vienna FC"
+  },
+  {
+   "season": "1933-34",
+   "winner": "SK Admira Wien"
+  },
+  {
+   "season": "1934-35",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1935-36",
+   "winner": "SK Admira Wien"
+  },
+  {
+   "season": "1936-37",
+   "winner": "SK Admira Wien"
+  },
+  {
+   "season": "1937-38",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1938-39",
+   "winner": "SK Admira Wien"
+  },
+  {
+   "season": "1939-40",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1940-41",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1941-42",
+   "winner": "First Vienna FC"
+  },
+  {
+   "season": "1942-43",
+   "winner": "First Vienna FC"
+  },
+  {
+   "season": "1943-44",
+   "winner": "First Vienna FC"
+  },
+  {
+   "season": "1945-46",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1946-47",
+   "winner": "SC Wacker Wien"
+  },
+  {
+   "season": "1947-48",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1948-49",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1949-50",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1950-51",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1951-52",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1952-53",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1953-54",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1954-55",
+   "winner": "First Vienna FC"
+  },
+  {
+   "season": "1955-56",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1956-57",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1957-58",
+   "winner": "Wiener Sport-Club"
+  },
+  {
+   "season": "1958-59",
+   "winner": "Wiener Sport-Club"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1962-63",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1963-64",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1964-65",
+   "winner": "LASK"
+  },
+  {
+   "season": "1965-66",
+   "winner": "SK Admira Wien"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Wacker Innsbruck"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Wacker Innsbruck"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Wacker Innsbruck"
+  },
+  {
+   "season": "1973-74",
+   "winner": "VÖEST Linz"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Wacker Innsbruck"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Austria WAC Wien"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Wacker Innsbruck"
+  },
+  {
+   "season": "1977-78",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1987-88",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Swarovski Tirol"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Swarovski Tirol"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "1993-94",
+   "winner": "SV Austria Salzburg"
+  },
+  {
+   "season": "1994-95",
+   "winner": "SV Austria Salzburg"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "1996-97",
+   "winner": "SV Austria Salzburg"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Sturm Graz"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Sturm Graz"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Tirol Innsbruck"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Tirol Innsbruck"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Tirol Innsbruck"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Grazer AK"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "2005-06",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "2006-07",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Rapid Wien"
+  },
+  {
+   "season": "2008-09",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Sturm Graz"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Austria Wien"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2019-20",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Red Bull Salzburg"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Sturm Graz"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Sturm Graz"
+  },
+  {
+   "season": "2025-26",
+   "winner": "LASK"
+  }
+ ],
+ "switzerland_league": [
+  {
+   "season": "1897-98",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1898-99",
+   "winner": "Anglo-American Club"
+  },
+  {
+   "season": "1899-00",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1900-01",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1901-02",
+   "winner": "Zürich"
+  },
+  {
+   "season": "1902-03",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "1903-04",
+   "winner": "St. Gallen"
+  },
+  {
+   "season": "1904-05",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1905-06",
+   "winner": "Winterthur"
+  },
+  {
+   "season": "1906-07",
+   "winner": "Servette"
+  },
+  {
+   "season": "1907-08",
+   "winner": "Winterthur"
+  },
+  {
+   "season": "1908-09",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "1909-10",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "1910-11",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "1911-12",
+   "winner": "Aarau"
+  },
+  {
+   "season": "1912-13",
+   "winner": "Montriond Lausanne"
+  },
+  {
+   "season": "1913-14",
+   "winner": "Aarau"
+  },
+  {
+   "season": "1914-15",
+   "winner": "Brühl"
+  },
+  {
+   "season": "1915-16",
+   "winner": "Xamax"
+  },
+  {
+   "season": "1916-17",
+   "winner": "Winterthur"
+  },
+  {
+   "season": "1917-18",
+   "winner": "Servette"
+  },
+  {
+   "season": "1918-19",
+   "winner": "Étoile La Chaux-de-Fonds"
+  },
+  {
+   "season": "1919-20",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "1920-21",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1921-22",
+   "winner": "Servette"
+  },
+  {
+   "season": "1922-23",
+   "winner": "FC Bern"
+  },
+  {
+   "season": "1923-24",
+   "winner": "Zürich"
+  },
+  {
+   "season": "1924-25",
+   "winner": "Servette"
+  },
+  {
+   "season": "1925-26",
+   "winner": "Servette"
+  },
+  {
+   "season": "1926-27",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1927-28",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1928-29",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "1929-30",
+   "winner": "Servette"
+  },
+  {
+   "season": "1930-31",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1931-32",
+   "winner": "Lausanne-Sport"
+  },
+  {
+   "season": "1932-33",
+   "winner": "Servette"
+  },
+  {
+   "season": "1933-34",
+   "winner": "Servette"
+  },
+  {
+   "season": "1934-35",
+   "winner": "Lausanne-Sport"
+  },
+  {
+   "season": "1935-36",
+   "winner": "Lausanne-Sport"
+  },
+  {
+   "season": "1936-37",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1937-38",
+   "winner": "Lugano"
+  },
+  {
+   "season": "1938-39",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1939-40",
+   "winner": "Servette"
+  },
+  {
+   "season": "1940-41",
+   "winner": "Lugano"
+  },
+  {
+   "season": "1941-42",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1942-43",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1943-44",
+   "winner": "Lausanne-Sport"
+  },
+  {
+   "season": "1944-45",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1945-46",
+   "winner": "Servette"
+  },
+  {
+   "season": "1946-47",
+   "winner": "Biel-Bienne"
+  },
+  {
+   "season": "1947-48",
+   "winner": "Bellinzona"
+  },
+  {
+   "season": "1948-49",
+   "winner": "Lugano"
+  },
+  {
+   "season": "1949-50",
+   "winner": "Servette"
+  },
+  {
+   "season": "1950-51",
+   "winner": "Lausanne-Sport"
+  },
+  {
+   "season": "1951-52",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1952-53",
+   "winner": "Basel"
+  },
+  {
+   "season": "1953-54",
+   "winner": "La Chaux-de-Fonds"
+  },
+  {
+   "season": "1954-55",
+   "winner": "La Chaux-de-Fonds"
+  },
+  {
+   "season": "1955-56",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1956-57",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "1957-58",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "1958-59",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Servette"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Servette"
+  },
+  {
+   "season": "1962-63",
+   "winner": "Zürich"
+  },
+  {
+   "season": "1963-64",
+   "winner": "La Chaux-de-Fonds"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Lausanne-Sport"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Zürich"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Basel"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Zürich"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Basel"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Basel"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Basel"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Basel"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Zürich"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Zürich"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Zürich"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Basel"
+  },
+  {
+   "season": "1977-78",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Servette"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Basel"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Zürich"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Servette"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Neuchâtel Xamax"
+  },
+  {
+   "season": "1987-88",
+   "winner": "Neuchâtel Xamax"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Luzern"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Sion"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Aarau"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Servette"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Sion"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Servette"
+  },
+  {
+   "season": "1999-00",
+   "winner": "St. Gallen"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Basel"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Grasshopper"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Basel"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Basel"
+  },
+  {
+   "season": "2005-06",
+   "winner": "Zürich"
+  },
+  {
+   "season": "2006-07",
+   "winner": "Zürich"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Basel"
+  },
+  {
+   "season": "2008-09",
+   "winner": "Zürich"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Basel"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Basel"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Basel"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Basel"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Basel"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Basel"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Basel"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Basel"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "2019-20",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Zürich"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Young Boys"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Basel"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Thun"
+  }
+ ],
+ "greece_league": [
+  {
+   "season": "1927-28",
+   "winner": "Aris"
+  },
+  {
+   "season": "1929-30",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1930-31",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1931-32",
+   "winner": "Aris"
+  },
+  {
+   "season": "1932-33",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1933-34",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1935-36",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1936-37",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1937-38",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1938-39",
+   "winner": "AEK Athens"
+  },
+  {
+   "season": "1939-40",
+   "winner": "AEK Athens"
+  },
+  {
+   "season": "1945-46",
+   "winner": "Aris"
+  },
+  {
+   "season": "1946-47",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1947-48",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1948-49",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1950-51",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1952-53",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1953-54",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1954-55",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1955-56",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1956-57",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1957-58",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1958-59",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1962-63",
+   "winner": "AEK Athens"
+  },
+  {
+   "season": "1963-64",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1967-68",
+   "winner": "AEK Athens"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1970-71",
+   "winner": "AEK Athens"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1975-76",
+   "winner": "PAOK"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1977-78",
+   "winner": "AEK Athens"
+  },
+  {
+   "season": "1978-79",
+   "winner": "AEK Athens"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1984-85",
+   "winner": "PAOK"
+  },
+  {
+   "season": "1985-86",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1987-88",
+   "winner": "AEL"
+  },
+  {
+   "season": "1988-89",
+   "winner": "AEK Athens"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1991-92",
+   "winner": "AEK Athens"
+  },
+  {
+   "season": "1992-93",
+   "winner": "AEK Athens"
+  },
+  {
+   "season": "1993-94",
+   "winner": "AEK Athens"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2005-06",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2006-07",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2008-09",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Panathinaikos"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2017-18",
+   "winner": "AEK Athens"
+  },
+  {
+   "season": "2018-19",
+   "winner": "PAOK"
+  },
+  {
+   "season": "2019-20",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2022-23",
+   "winner": "AEK Athens"
+  },
+  {
+   "season": "2023-24",
+   "winner": "PAOK"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Olympiacos"
+  },
+  {
+   "season": "2025-26",
+   "winner": "AEK Athens"
+  }
+ ],
+ "norway_league": [
+  {
+   "season": "1937-38",
+   "winner": "Fredrikstad"
+  },
+  {
+   "season": "1938-39",
+   "winner": "Fredrikstad"
+  },
+  {
+   "season": "1947-48",
+   "winner": "Freidig"
+  },
+  {
+   "season": "1948-49",
+   "winner": "Fredrikstad"
+  },
+  {
+   "season": "1949-50",
+   "winner": "Fram Larvik"
+  },
+  {
+   "season": "1950-51",
+   "winner": "Fredrikstad"
+  },
+  {
+   "season": "1951-52",
+   "winner": "Fredrikstad"
+  },
+  {
+   "season": "1952-53",
+   "winner": "Larvik Turn"
+  },
+  {
+   "season": "1953-54",
+   "winner": "Fredrikstad"
+  },
+  {
+   "season": "1954-55",
+   "winner": "Larvik Turn"
+  },
+  {
+   "season": "1955-56",
+   "winner": "Larvik Turn"
+  },
+  {
+   "season": "1956-57",
+   "winner": "Fredrikstad"
+  },
+  {
+   "season": "1957-58",
+   "winner": "Viking"
+  },
+  {
+   "season": "1958-59",
+   "winner": "Lillestrøm"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Fredrikstad"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Fredrikstad"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Brann"
+  },
+  {
+   "season": "1963",
+   "winner": "Brann"
+  },
+  {
+   "season": "1964",
+   "winner": "Lyn"
+  },
+  {
+   "season": "1965",
+   "winner": "Vålerenga"
+  },
+  {
+   "season": "1966",
+   "winner": "Skeid"
+  },
+  {
+   "season": "1967",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "1968",
+   "winner": "Lyn"
+  },
+  {
+   "season": "1969",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "1970",
+   "winner": "Strømsgodset"
+  },
+  {
+   "season": "1971",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "1972",
+   "winner": "Viking"
+  },
+  {
+   "season": "1973",
+   "winner": "Viking"
+  },
+  {
+   "season": "1974",
+   "winner": "Viking"
+  },
+  {
+   "season": "1975",
+   "winner": "Viking"
+  },
+  {
+   "season": "1976",
+   "winner": "Lillestrøm"
+  },
+  {
+   "season": "1977",
+   "winner": "Lillestrøm"
+  },
+  {
+   "season": "1978",
+   "winner": "Start"
+  },
+  {
+   "season": "1979",
+   "winner": "Viking"
+  },
+  {
+   "season": "1980",
+   "winner": "Start"
+  },
+  {
+   "season": "1981",
+   "winner": "Vålerenga"
+  },
+  {
+   "season": "1982",
+   "winner": "Viking"
+  },
+  {
+   "season": "1983",
+   "winner": "Vålerenga"
+  },
+  {
+   "season": "1984",
+   "winner": "Vålerenga"
+  },
+  {
+   "season": "1985",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "1986",
+   "winner": "Lillestrøm"
+  },
+  {
+   "season": "1987",
+   "winner": "Moss"
+  },
+  {
+   "season": "1988",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "1989",
+   "winner": "Lillestrøm"
+  },
+  {
+   "season": "1990",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "1991",
+   "winner": "Viking"
+  },
+  {
+   "season": "1992",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "1993",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "1994",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "1995",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "1996",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "1997",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "1998",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "1999",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "2000",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "2001",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "2002",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "2003",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "2004",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "2005",
+   "winner": "Vålerenga"
+  },
+  {
+   "season": "2006",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "2007",
+   "winner": "Brann"
+  },
+  {
+   "season": "2008",
+   "winner": "Stabæk"
+  },
+  {
+   "season": "2009",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "2010",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "2011",
+   "winner": "Molde"
+  },
+  {
+   "season": "2012",
+   "winner": "Molde"
+  },
+  {
+   "season": "2013",
+   "winner": "Strømsgodset"
+  },
+  {
+   "season": "2014",
+   "winner": "Molde"
+  },
+  {
+   "season": "2015",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "2016",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "2017",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "2018",
+   "winner": "Rosenborg"
+  },
+  {
+   "season": "2019",
+   "winner": "Molde"
+  },
+  {
+   "season": "2020",
+   "winner": "Bodø/Glimt"
+  },
+  {
+   "season": "2021",
+   "winner": "Bodø/Glimt"
+  },
+  {
+   "season": "2022",
+   "winner": "Molde"
+  },
+  {
+   "season": "2023",
+   "winner": "Bodø/Glimt"
+  },
+  {
+   "season": "2024",
+   "winner": "Bodø/Glimt"
+  },
+  {
+   "season": "2025",
+   "winner": "Viking"
+  }
+ ],
+ "czech_league": [
+  {
+   "season": "1925",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1925-26",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1927",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1927-28",
+   "winner": "Viktoria Žižkov"
+  },
+  {
+   "season": "1928-29",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1929-30",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1930-31",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1931-32",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1932-33",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1933-34",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1934-35",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1935-36",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1936-37",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1937-38",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1938-39",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1939-40",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1940-41",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1941-42",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1942-43",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1943-44",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1945-46",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1946-47",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1947-48",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1949",
+   "winner": "NV Bratislava"
+  },
+  {
+   "season": "1950",
+   "winner": "NV Bratislava"
+  },
+  {
+   "season": "1951",
+   "winner": "NV Bratislava"
+  },
+  {
+   "season": "1952",
+   "winner": "Sparta CKD Sokolovo"
+  },
+  {
+   "season": "1953",
+   "winner": "ÚDA Prague"
+  },
+  {
+   "season": "1954",
+   "winner": "Spartak Praga Sokolovo"
+  },
+  {
+   "season": "1955",
+   "winner": "Slovan Bratislava"
+  },
+  {
+   "season": "1956",
+   "winner": "Dukla Prague"
+  },
+  {
+   "season": "1957-58",
+   "winner": "Dukla Prague"
+  },
+  {
+   "season": "1958-59",
+   "winner": "ČH Bratislava"
+  },
+  {
+   "season": "1959-60",
+   "winner": "Spartak Hradec Kralové"
+  },
+  {
+   "season": "1960-61",
+   "winner": "Dukla Prague"
+  },
+  {
+   "season": "1961-62",
+   "winner": "Dukla Prague"
+  },
+  {
+   "season": "1962-63",
+   "winner": "Dukla Prague"
+  },
+  {
+   "season": "1963-64",
+   "winner": "Dukla Prague"
+  },
+  {
+   "season": "1964-65",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1965-66",
+   "winner": "Dukla Prague"
+  },
+  {
+   "season": "1966-67",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1967-68",
+   "winner": "Spartak Trnava"
+  },
+  {
+   "season": "1968-69",
+   "winner": "Spartak Trnava"
+  },
+  {
+   "season": "1969-70",
+   "winner": "Slovan Bratislava"
+  },
+  {
+   "season": "1970-71",
+   "winner": "Spartak Trnava"
+  },
+  {
+   "season": "1971-72",
+   "winner": "Spartak Trnava"
+  },
+  {
+   "season": "1972-73",
+   "winner": "Spartak Trnava"
+  },
+  {
+   "season": "1973-74",
+   "winner": "Slovan Bratislava"
+  },
+  {
+   "season": "1974-75",
+   "winner": "Slovan Bratislava"
+  },
+  {
+   "season": "1975-76",
+   "winner": "Baník Ostrava"
+  },
+  {
+   "season": "1976-77",
+   "winner": "Dukla Prague"
+  },
+  {
+   "season": "1977-78",
+   "winner": "Zbrojovka Brno"
+  },
+  {
+   "season": "1978-79",
+   "winner": "Dukla Prague"
+  },
+  {
+   "season": "1979-80",
+   "winner": "Baník Ostrava"
+  },
+  {
+   "season": "1980-81",
+   "winner": "Baník Ostrava"
+  },
+  {
+   "season": "1981-82",
+   "winner": "Dukla Prague"
+  },
+  {
+   "season": "1982-83",
+   "winner": "Bohemians Prague"
+  },
+  {
+   "season": "1983-84",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1984-85",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1985-86",
+   "winner": "TJ Vítkovice"
+  },
+  {
+   "season": "1986-87",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1987-88",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1988-89",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1989-90",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1990-91",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Slovan Bratislava"
+  },
+  {
+   "season": "1992-93",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1994-95",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1998-99",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "2000-01",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Slovan Liberec"
+  },
+  {
+   "season": "2002-03",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "2003-04",
+   "winner": "Baník Ostrava"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "2005-06",
+   "winner": "Slovan Liberec"
+  },
+  {
+   "season": "2006-07",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "2007-08",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "2008-09",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "2009-10",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "2010-11",
+   "winner": "Viktoria Plzeň"
+  },
+  {
+   "season": "2011-12",
+   "winner": "Slovan Liberec"
+  },
+  {
+   "season": "2012-13",
+   "winner": "Viktoria Plzeň"
+  },
+  {
+   "season": "2013-14",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "2014-15",
+   "winner": "Viktoria Plzeň"
+  },
+  {
+   "season": "2015-16",
+   "winner": "Viktoria Plzeň"
+  },
+  {
+   "season": "2016-17",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "2017-18",
+   "winner": "Viktoria Plzeň"
+  },
+  {
+   "season": "2018-19",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "2019-20",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "2021-22",
+   "winner": "Viktoria Plzeň"
+  },
+  {
+   "season": "2022-23",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "2023-24",
+   "winner": "Sparta Prague"
+  },
+  {
+   "season": "2024-25",
+   "winner": "Slavia Prague"
+  },
+  {
+   "season": "2025-26",
+   "winner": "Slavia Prague"
+  }
+ ],
+ "denmark_league": [
+  {
+   "season": "1912-13",
+   "winner": "KB"
+  },
+  {
+   "season": "1913-14",
+   "winner": "KB"
+  },
+  {
+   "season": "1915-16",
+   "winner": "B 93"
+  },
+  {
+   "season": "1916-17",
+   "winner": "KB"
+  },
+  {
+   "season": "1917-18",
+   "winner": "KB"
+  },
+  {
+   "season": "1918-19",
+   "winner": "AB"
+  },
+  {
+   "season": "1919-20",
+   "winner": "B 1903"
+  },
+  {
+   "season": "1920-21",
+   "winner": "AB"
+  },
+  {
+   "season": "1921-22",
+   "winner": "KB"
+  },
+  {
+   "season": "1922-23",
+   "winner": "Frem"
+  },
+  {
+   "season": "1923-24",
+   "winner": "B 1903"
+  },
+  {
+   "season": "1924-25",
+   "winner": "KB"
+  },
+  {
+   "season": "1925-26",
+   "winner": "B 1903"
+  },
+  {
+   "season": "1926-27",
+   "winner": "B 93"
+  },
+  {
+   "season": "1928-29",
+   "winner": "B 93"
+  },
+  {
+   "season": "1929-30",
+   "winner": "B 93"
+  },
+  {
+   "season": "1930-31",
+   "winner": "Frem"
+  },
+  {
+   "season": "1931-32",
+   "winner": "KB"
+  },
+  {
+   "season": "1932-33",
+   "winner": "Frem"
+  },
+  {
+   "season": "1933-34",
+   "winner": "B 93"
+  },
+  {
+   "season": "1934-35",
+   "winner": "B 93"
+  },
+  {
+   "season": "1935-36",
+   "winner": "Frem"
+  },
+  {
+   "season": "1936-37",
+   "winner": "AB"
+  },
+  {
+   "season": "1937-38",
+   "winner": "B 1903"
+  },
+  {
+   "season": "1938-39",
+   "winner": "B 93"
+  },
+  {
+   "season": "1939-40",
+   "winner": "KB"
+  },
+  {
+   "season": "1940-41",
+   "winner": "Frem"
+  },
+  {
+   "season": "1941-42",
+   "winner": "B 93"
+  },
+  {
+   "season": "1942-43",
+   "winner": "AB"
+  },
+  {
+   "season": "1943-44",
+   "winner": "Frem"
+  },
+  {
+   "season": "1944-45",
+   "winner": "AB"
+  },
+  {
+   "season": "1945-46",
+   "winner": "B 93"
+  },
+  {
+   "season": "1946-47",
+   "winner": "AB"
+  },
+  {
+   "season": "1947-48",
+   "winner": "KB"
+  },
+  {
+   "season": "1948-49",
+   "winner": "KB"
+  },
+  {
+   "season": "1949-50",
+   "winner": "KB"
+  },
+  {
+   "season": "1950-51",
+   "winner": "AB"
+  },
+  {
+   "season": "1951-52",
+   "winner": "AB"
+  },
+  {
+   "season": "1952-53",
+   "winner": "KB"
+  },
+  {
+   "season": "1953-54",
+   "winner": "Køge"
+  },
+  {
+   "season": "1954-55",
+   "winner": "AGF"
+  },
+  {
+   "season": "1955-56",
+   "winner": "AGF"
+  },
+  {
+   "season": "1956-57",
+   "winner": "AGF"
+  },
+  {
+   "season": "1958",
+   "winner": "Vejle"
+  },
+  {
+   "season": "1959",
+   "winner": "B 1909"
+  },
+  {
+   "season": "1960",
+   "winner": "AGF"
+  },
+  {
+   "season": "1961",
+   "winner": "Esbjerg"
+  },
+  {
+   "season": "1962",
+   "winner": "Esbjerg"
+  },
+  {
+   "season": "1963",
+   "winner": "Esbjerg"
+  },
+  {
+   "season": "1964",
+   "winner": "B 1909"
+  },
+  {
+   "season": "1965",
+   "winner": "Esbjerg"
+  },
+  {
+   "season": "1966",
+   "winner": "Hvidovre"
+  },
+  {
+   "season": "1967",
+   "winner": "AB"
+  },
+  {
+   "season": "1968",
+   "winner": "KB"
+  },
+  {
+   "season": "1969",
+   "winner": "B 1903"
+  },
+  {
+   "season": "1970",
+   "winner": "B 1903"
+  },
+  {
+   "season": "1971",
+   "winner": "Vejle"
+  },
+  {
+   "season": "1972",
+   "winner": "Vejle"
+  },
+  {
+   "season": "1973",
+   "winner": "Hvidovre"
+  },
+  {
+   "season": "1974",
+   "winner": "KB"
+  },
+  {
+   "season": "1975",
+   "winner": "Køge"
+  },
+  {
+   "season": "1976",
+   "winner": "B 1903"
+  },
+  {
+   "season": "1977",
+   "winner": "OB"
+  },
+  {
+   "season": "1978",
+   "winner": "Vejle"
+  },
+  {
+   "season": "1979",
+   "winner": "Esbjerg"
+  },
+  {
+   "season": "1980",
+   "winner": "KB"
+  },
+  {
+   "season": "1981",
+   "winner": "Hvidovre"
+  },
+  {
+   "season": "1982",
+   "winner": "OB"
+  },
+  {
+   "season": "1983",
+   "winner": "Lyngby"
+  },
+  {
+   "season": "1984",
+   "winner": "Vejle"
+  },
+  {
+   "season": "1985",
+   "winner": "Brøndby"
+  },
+  {
+   "season": "1986",
+   "winner": "AGF"
+  },
+  {
+   "season": "1987",
+   "winner": "Brøndby"
+  },
+  {
+   "season": "1988",
+   "winner": "Brøndby"
+  },
+  {
+   "season": "1989",
+   "winner": "OB"
+  },
+  {
+   "season": "1990",
+   "winner": "Brøndby"
+  },
+  {
+   "season": "1991",
+   "winner": "Brøndby"
+  },
+  {
+   "season": "1991-92",
+   "winner": "Lyngby"
+  },
+  {
+   "season": "1992-93",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "1993-94",
+   "winner": "Silkeborg"
+  },
+  {
+   "season": "1994-95",
+   "winner": "AaB"
+  },
+  {
+   "season": "1995-96",
+   "winner": "Brøndby"
+  },
+  {
+   "season": "1996-97",
+   "winner": "Brøndby"
+  },
+  {
+   "season": "1997-98",
+   "winner": "Brøndby"
+  },
+  {
+   "season": "1998-99",
+   "winner": "AaB"
+  },
+  {
+   "season": "1999-00",
+   "winner": "Herfølge"
+  },
+  {
+   "season": "2000-01",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2001-02",
+   "winner": "Brøndby"
+  },
+  {
+   "season": "2002-03",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2003-04",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2004-05",
+   "winner": "Brøndby"
+  },
+  {
+   "season": "2005-06",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2006-07",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2007-08",
+   "winner": "AaB"
+  },
+  {
+   "season": "2008-09",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2009-10",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2010-11",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2011-12",
+   "winner": "FC Nordsjælland"
+  },
+  {
+   "season": "2012-13",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2013-14",
+   "winner": "AaB"
+  },
+  {
+   "season": "2014-15",
+   "winner": "FC Midtjylland"
+  },
+  {
+   "season": "2015-16",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2016-17",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2017-18",
+   "winner": "FC Midtjylland"
+  },
+  {
+   "season": "2018-19",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2019-20",
+   "winner": "FC Midtjylland"
+  },
+  {
+   "season": "2020-21",
+   "winner": "Brøndby"
+  },
+  {
+   "season": "2021-22",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2022-23",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2023-24",
+   "winner": "FC Midtjylland"
+  },
+  {
+   "season": "2024-25",
+   "winner": "F.C. Copenhagen"
+  },
+  {
+   "season": "2025-26",
+   "winner": "AGF"
   }
  ]
 }

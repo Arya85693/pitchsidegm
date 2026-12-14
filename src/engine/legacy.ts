@@ -33,7 +33,7 @@ export const LEGACY_TUNING = {
   /** Share of a Champions League win's legacy that the other European trophies bring. */
   europeanWeight: { ucl: 1, uel: 0.4, uecl: 0.2 } as Record<string, number>,
   /** A title and a finish in these leagues count for less than in the big five (pipeline/legacy.py). */
-  leagueWeight: { NED: 0.4, POR: 0.4, TUR: 0.35, BEL: 0.3 } as Record<string, number>,
+  leagueWeight: { NED: 0.4, POR: 0.4, TUR: 0.35, BEL: 0.3, SCO: 0.12, AUT: 0.18, SUI: 0.18, GRE: 0.2, NOR: 0.2, CZE: 0.2, DEN: 0.22 } as Record<string, number>,
   /** Share of a club's transfer pull that comes from its prestige (the rest is reputation). */
   pullWeight: 0.4,
   /** A European run short of winning, added to standing per stage reached (last 16 = 1,

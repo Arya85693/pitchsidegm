@@ -26,9 +26,18 @@ import { freeShirtNumber } from "./development";
 import type { Club, Fixture, League, Player, Position, SnapshotEurope } from "./types";
 import { modelValue, roundMoney } from "./value";
 import { windowDays } from "./international";
+import { formatOf, isYearLeague } from "./formats";
 import { playedLeagues, isExternalClub as isGuest, type GameWorld, type SeasonRecord } from "./world";
 
 export type EuropeId = "ucl" | "uel" | "uecl";
+export type QualRound = "po" | "q3" | "q2" | "q1";
+export interface Allocation {
+  ucl: number;
+  uel: number;
+  uecl: number;
+  qual?: [EuropeId, QualRound][];
+  cup?: [EuropeId, QualRound];
+}
 
 export const EUROPE_COMPS: { id: EuropeId; name: string; short: string; matchdays: number; pots: number; day: number }[] = [
   { id: "ucl", name: "Champions League", short: "UCL", matchdays: 8, pots: 4, day: 3 },
@@ -42,12 +51,26 @@ export const EUROPE_TUNING = {
   /** League-phase places straight into the round of 16, and the last place in the knockout play-offs. */
   direct: 8,
   playoffTo: 24,
-  /** Places for each country's top flight, by league position (the domestic cup winner adds a Europa League place). */
+  /**
+   * Places for each country's top flight, by league position (the domestic cup winner adds a
+   * Europa League place). The seven smaller countries (2026 association ranking, the 2024-27
+   * access list) mostly enter qualifying: `qual` gives the places after the direct ones, each a
+   * competition and the round it enters at, and `cup` the cup winner's.
+   */
   allocation: {
     ENG: { ucl: 4, uel: 1, uecl: 1 }, ESP: { ucl: 4, uel: 1, uecl: 1 }, ITA: { ucl: 4, uel: 1, uecl: 1 },
     GER: { ucl: 4, uel: 1, uecl: 1 }, FRA: { ucl: 3, uel: 1, uecl: 1 }, NED: { ucl: 2, uel: 1, uecl: 1 },
     POR: { ucl: 2, uel: 1, uecl: 1 }, BEL: { ucl: 1, uel: 1, uecl: 1 }, TUR: { ucl: 1, uel: 1, uecl: 1 },
-  } as Record<string, { ucl: number; uel: number; uecl: number }>,
+    CZE: { ucl: 1, uel: 0, uecl: 0, qual: [["ucl", "q2"], ["uel", "q2"], ["uecl", "q2"]], cup: ["uel", "po"] },
+    GRE: { ucl: 0, uel: 0, uecl: 0, qual: [["ucl", "po"], ["ucl", "q2"], ["uel", "q2"], ["uecl", "q2"]], cup: ["uel", "po"] },
+    DEN: { ucl: 0, uel: 0, uecl: 0, qual: [["ucl", "po"], ["ucl", "q2"], ["uecl", "q2"], ["uecl", "q2"]], cup: ["uel", "q3"] },
+    NOR: { ucl: 0, uel: 0, uecl: 0, qual: [["ucl", "po"], ["ucl", "q2"], ["uecl", "q2"], ["uecl", "q2"]], cup: ["uel", "q3"] },
+    SUI: { ucl: 0, uel: 0, uecl: 0, qual: [["ucl", "q2"], ["uecl", "q2"], ["uecl", "q2"]], cup: ["uel", "q1"] },
+    AUT: { ucl: 0, uel: 0, uecl: 0, qual: [["ucl", "q2"], ["uecl", "q2"], ["uecl", "q2"]], cup: ["uel", "q1"] },
+    SCO: { ucl: 0, uel: 0, uecl: 0, qual: [["ucl", "q2"], ["uecl", "q2"], ["uecl", "q2"]], cup: ["uel", "q1"] },
+  } as Record<string, Allocation>,
+  /** Qualifying: a club entering later has fewer ties to win (standing points added to its chance). */
+  roundHead: { po: 4, q3: 2, q2: 0, q1: -2 } as Record<QualRound, number>,
   /** Clubs from outside the game: the season's form on top of their standing, and at most this many per country in one competition. */
   guestForm: 3,
   guestPerCountry: 2,
@@ -237,6 +260,9 @@ export function setEuropePlaces(world: GameWorld): void {
     if (!a) continue;
     const range = (from: number, n: number) => Array.from({ length: n }, (_, i) => from + i);
     l.europe = { ucl: range(1, a.ucl), uel: range(a.ucl + 1, a.uel), uecl: range(a.ucl + a.uel + 1, a.uecl) };
+    // Qualifying places show as the competition they lead to.
+    const at = a.ucl + a.uel + a.uecl;
+    (a.qual ?? []).forEach(([comp], i) => l.europe[comp].push(at + i + 1));
   }
 }
 
@@ -260,6 +286,9 @@ export function europeEntrants(world: GameWorld, record: SeasonRecord | null): E
   put("ucl", winner("uel"));
   put("uel", winner("uecl"));
 
+  /** Clubs entering qualifying: the competition, and the head start of the round they enter at. */
+  const qualifying: { id: string; comp: EuropeId; head: number }[] = [];
+  const queued = (id: string) => qualifying.some((q) => q.id === id);
   for (const league of playedLeagues(world).filter((l) => l.tier === 1)) {
     const a = EUROPE_TUNING.allocation[league.country];
     if (!a) continue;
@@ -272,6 +301,23 @@ export function europeEntrants(world: GameWorld, record: SeasonRecord | null): E
     };
     for (let k = 0; k < a.ucl; k++) put("ucl", nextUp());
     const cup = finished ? (world.competitions ?? []).find((c) => c.kind === "cup" && c.country === league.country && c.season === finished)?.winnerId : null;
+    if (a.qual) {
+      const head = EUROPE_TUNING.roundHead;
+      const nextFree = () => {
+        while (i < order.length && (taken.has(order[i]) || queued(order[i]))) i++;
+        return order[i++];
+      };
+      for (const [comp, round] of a.qual) {
+        const id = nextFree();
+        if (id) qualifying.push({ id, comp, head: head[round] });
+      }
+      // The cup winner's place; if he's already in, it goes down the table.
+      if (a.cup) {
+        const id = cup && !taken.has(cup) && !queued(cup) ? cup : nextFree();
+        if (id) qualifying.push({ id, comp: a.cup[0], head: head[a.cup[1]] });
+      }
+      continue;
+    }
     // The cup winner takes a Europa League place; if he's already in, it goes down the table.
     if (!put("uel", cup)) put("uel", nextUp());
     for (let k = 0; k < a.uel; k++) put("uel", nextUp());
@@ -282,8 +328,17 @@ export function europeEntrants(world: GameWorld, record: SeasonRecord | null): E
   // the next clubs in the game's leagues.
   const guests = world.leagues.find((l) => l.id === GUEST_LEAGUE.id)?.clubIds ?? [];
   const rng = createRng(hashSeed(world.meta.seed, "entrants", world.meta.season));
-  const ranked = guests.map((id) => ({ id, s: pull(world.clubs[id]) + normal(rng, 0, EUROPE_TUNING.guestForm) })).sort((a, b) => b.s - a.s);
-  for (const comp of ["ucl", "uel", "uecl"] as EuropeId[]) {
+  // Qualifying is played by the same measure: a club that falls short in one competition drops to
+  // the next one down, as the losers of real qualifying rounds do.
+  const form = new Map([...guests, ...qualifying.map((q) => q.id)].map((id) => [id, normal(rng, 0, EUROPE_TUNING.guestForm)]));
+  const order = ["ucl", "uel", "uecl"] as EuropeId[];
+  for (const comp of order) {
+    const level = order.indexOf(comp);
+    const ranked = [
+      ...guests.map((id) => ({ id, s: pull(world.clubs[id]) + form.get(id)! })),
+      ...qualifying.filter((q) => order.indexOf(q.comp) <= level)
+        .map((q) => ({ id: q.id, s: pull(world.clubs[q.id]) + form.get(q.id)! + (q.comp === comp ? q.head : 0) })),
+    ].sort((a, b) => b.s - a.s);
     const perCountry = new Map<string, number>();
     for (const id of out[comp]) perCountry.set(world.clubs[id].country, (perCountry.get(world.clubs[id].country) ?? 0) + 1);
     for (const { id } of ranked) {
@@ -341,7 +396,8 @@ export function matchDay(comp: EuropeId, wednesday: string, half = 1): string {
  * Conference League's three days before the Champions League's, a week after the league season ends.
  */
 export function europeCalendar(world: GameWorld, startYear: number, realEnd?: string): EuropeCalendar | null {
-  const tops = new Set(playedLeagues(world).filter((l) => l.tier === 1).map((l) => l.id));
+  // The big leagues' midweek rounds are fixed; the smaller ones (with a format) fit around Europe (moveAroundEurope).
+  const tops = new Set(playedLeagues(world).filter((l) => l.tier === 1 && !formatOf(l)).map((l) => l.id));
   const busy = new Set(world.fixtures.filter((f) => tops.has(f.competitionId)).map((f) => f.date));
   // No European nights in international windows (international.ts).
   for (const day of windowDays(world, startYear)) busy.add(day);
@@ -365,7 +421,9 @@ export function europeCalendar(world: GameWorld, startYear: number, realEnd?: st
   const qf = r16 && between(r16[1], `${startYear + 1}-04-24`, 2);
   const sf = qf && between(qf[1], `${startYear + 1}-05-14`, 2);
   if (!po || !r16 || !qf || !sf) return null;
-  const lastLeague = world.fixtures.filter((f) => tops.has(f.competitionId)).reduce((m, f) => (f.date > m ? f.date : m), `${startYear + 1}-05-20`);
+  // The finals come after every league's season but Norway's, which runs to December.
+  const ends = new Set(playedLeagues(world).filter((l) => l.tier === 1 && !isYearLeague(l)).map((l) => l.id));
+  const lastLeague = world.fixtures.filter((f) => ends.has(f.competitionId)).reduce((m, f) => (f.date > m ? f.date : m), `${startYear + 1}-05-20`);
   let sat = addDays([lastLeague, sf[1]].sort().pop()!, 7);
   while (weekday(sat) !== 6) sat = addDays(sat, 1);
   let sc = `${startYear}-08-08`;

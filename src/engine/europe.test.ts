@@ -128,4 +128,29 @@ describe("European competitions", () => {
     expect(next.ucl).toContain(ucl);
     expect(next.ucl).toContain(uel);
   });
+
+  it("a smaller country's clubs qualify on strength: a strong champion gets in, a weak one drops out", () => {
+    const snap = syntheticSnapshot(3, 12, 4);
+    snap.leagues[2].country = "SCO";
+    for (const c of snap.clubs) if (c.leagueId === snap.leagues[2].id) c.country = "SCO";
+    const others: SnapshotEurope["others"] = Array.from({ length: 120 }, (_, i) => ({
+      id: `g${i}`, fotmobId: 9000 + i, name: `Guest ${i}`, shortName: `Guest ${i}`, badgeUrl: "",
+      country: COUNTRIES[(i % (COUNTRIES.length - 1)) + 1], elo: 1450 + ((i * 37) % 300), entered: "ucl",
+    }));
+    snap.europe = { season: "2025/2026", competitions: {}, others };
+    const v = newGame(snap, { userClubId: snap.leagues[0].clubIds[0], startMode: "season-start", seed: 4 });
+    const sco = v.leagues.find((l) => l.country === "SCO")!;
+    const order = [...sco.clubIds];
+    const record = { season: v.meta.season, tables: { [sco.id]: order.map((clubId) => ({ clubId, played: 38, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0 })) }, champions: {}, topScorers: {}, userFinish: null };
+    const champion = v.clubs[order[0]];
+    const all = (e: ReturnType<typeof europeEntrants>) => [...e.ucl, ...e.uel, ...e.uecl];
+    champion.reputation = 95;
+    champion.prestige = 95;
+    expect(europeEntrants(v, record).ucl).toContain(champion.id);
+    // The 5th and below have no place: three league places, and the cup's, which goes down the table without a winner.
+    expect(all(europeEntrants(v, record))).not.toContain(order[4]);
+    champion.reputation = 5;
+    champion.prestige = 5;
+    expect(europeEntrants(v, record).ucl).not.toContain(champion.id);
+  });
 });

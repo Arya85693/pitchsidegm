@@ -18,6 +18,7 @@ import { addDays, daysBetween, seasonName, seasonStartYear, weekday } from "./ca
 import { chance, createRng, hashSeed } from "./rng";
 import { addMatchLoad, fadeRecent, INJURY_TUNING, injuryRisk, recordIllness, recordInjury, returnFromInjury, rollIllness, playsThrough, regainSharpness, rollInjury } from "./injuries";
 import { generateLeagueFixtures, standardCalendar } from "./schedule";
+import { completeRegular, formatFixtures, formatOf, isYearLeague, splitDay, splitOption, tiebreakOf, yearFixtures } from "./formats";
 import { buildTable } from "./table";
 import type {
   Club, Fixture, League, MatchResult, NewsItem, Player, SaveMeta, SeasonStats, StartMode, TableRow,
@@ -34,7 +35,7 @@ import { closeSeasonFinances, financeDay, initFinances } from "./finance";
 import { generatePlayer, marketDay } from "./transfers/ai";
 import { addGuestClubs, europeEntrants, refreshGuests, setEuropePlaces } from "./europe";
 import { rumourDay } from "./rumours";
-import { endLoans, expireContracts, windowOpen } from "./transfers/market";
+import { anyWindowOpen, endLoans, expireContracts, windowOpen } from "./transfers/market";
 import { talksDay } from "./transfers/negotiation";
 import { checkPromises } from "./transfers/promises";
 import { noteRating } from "./conversations";
@@ -160,8 +161,13 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   }
 
   let fixtures: Fixture[];
+  // A calendar-year league (Norway) is part-way through its season when the game's starts:
+  // what was played before the save's first day stays played.
+  const yearLeagues = new Set(clone.leagues.filter(isYearLeague).map((l) => l.id));
   if (opts.startMode === "season-start") {
-    fixtures = clone.fixtures.map((f) => ({ ...f, result: null, real: false }));
+    fixtures = clone.fixtures.map((f) => (yearLeagues.has(f.competitionId) && f.result && f.date < startDate
+      ? { ...f, season: clone.season, real: true }
+      : { ...f, ...(yearLeagues.has(f.competitionId) ? { season: clone.season } : {}), result: null, real: false }));
   } else {
     // Live: keep real results. A match whose date has passed without a result
     // (postponed in real life) is moved to the next free Wednesday.
@@ -173,6 +179,8 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
       return { ...f, real: false };
     });
   }
+  // Its fixtures carry the game's season, so the stats of a Norwegian game land in the right one.
+  if (yearLeagues.size) fixtures = fixtures.map((f) => (yearLeagues.has(f.competitionId) && f.season !== clone.season ? { ...f, season: clone.season } : f));
   fixtures.sort(byDate);
 
   const meta: SaveMeta = {
@@ -216,6 +224,8 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
     importance: 3,
   });
   setLeagueTactics(world, null);
+  // Leagues that play a third round or split later in the season (formats.ts).
+  completeRegular(world);
   // The man in charge in real life, whom a manager of the user's own replaces (read before
   // initManagers puts the user's name in his place).
   const predecessor = clubs[opts.userClubId]?.managerName ?? null;
@@ -341,8 +351,8 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   weeklyRoundups(world, date);
   surpriseStories(world, date);
 
-  if (todays.length > 0 || windowOpen(date)) {
-    updateRegistrations(world, windowOpen(date));
+  if (todays.length > 0 || anyWindowOpen(date)) {
+    updateRegistrations(world, (club) => windowOpen(date, club.country));
     userListNotices(world);
   }
   if (todays.length > 0) {
@@ -369,8 +379,12 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
     // Cups and Europe: settle ties, draw the next rounds; start play-offs when divisions finish.
     advanceCompetitions(world);
     startPlayoffs(world, (id) => leagueTable(world, id));
+    // A league whose regular phase ended today splits into its groups.
+    for (const id of splitDay(world, date, (leagueId) => leagueTable(world, leagueId))) splitNews(world, id, date);
   }
 
+  // Norway's season ends in December, and its next one is drawn in January.
+  yearLeagueDay(world, date);
   // National teams: call-ups, their matches, players coming home.
   intlDay(world, date);
   trainingInjuries(world, date);
@@ -397,7 +411,10 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
 
 /** Every fixture of the current season has been played. */
 export function seasonComplete(world: GameWorld): boolean {
-  return world.fixtures.length > 0 && world.fixtures.every((f) => f.result) && competitionsComplete(world);
+  // A calendar-year league's season runs across the game's: it doesn't hold the game's up.
+  const year = new Set(world.leagues.filter(isYearLeague).map((l) => l.id));
+  const own = world.fixtures.filter((f) => !year.has(f.competitionId));
+  return own.length > 0 && own.every((f) => f.result) && competitionsComplete(world);
 }
 
 /**
@@ -635,9 +652,9 @@ function recoverOvernight(world: GameWorld, date: string): void {
 // Tables
 // ---------------------------------------------------------------------------
 
-/** La Liga and Serie A separate clubs level on points by head-to-head record. */
+/** La Liga, Serie A and the leagues that say so separate clubs level on points by head-to-head record. */
 export function tiebreakFor(league: League): "gd" | "h2h" {
-  return league.country === "ESP" || league.country === "ITA" ? "h2h" : "gd";
+  return tiebreakOf(league);
 }
 
 export function leagueTable(world: GameWorld, leagueId: string): TableRow[] {
@@ -648,7 +665,7 @@ export function leagueTable(world: GameWorld, leagueId: string): TableRow[] {
   return buildTable(
     league.clubIds,
     world.fixtures.filter((f) => f.competitionId === leagueId),
-    { adjustments, tiebreak: tiebreakFor(league) },
+    { adjustments, tiebreak: tiebreakFor(league), split: splitOption(league, world.meta.season) },
   );
 }
 
@@ -670,7 +687,8 @@ export function endSeason(world: GameWorld): SeasonRecord {
   const champions: Record<string, string> = {};
   const topScorers: SeasonRecord["topScorers"] = {};
   for (const league of playedLeagues(world)) {
-    const table = leagueTable(world, league.id);
+    // A calendar-year league's season record is the one it finished in December (yearLeagueDay).
+    const table = isYearLeague(league) ? league.final?.table ?? leagueTable(world, league.id) : leagueTable(world, league.id);
     tables[league.id] = table;
     champions[league.id] = table[0]?.clubId;
     topScorers[league.id] = Object.values(world.players)
@@ -697,7 +715,8 @@ export function endSeason(world: GameWorld): SeasonRecord {
 
   for (const league of playedLeagues(world)) {
     const champ = world.clubs[champions[league.id]];
-    if (!champ) continue;
+    // Calendar-year champions were crowned when their season ended.
+    if (!champ || isYearLeague(league)) continue;
     addNews(world, {
       date: world.meta.date,
       category: "results",
@@ -717,15 +736,19 @@ export function endSeason(world: GameWorld): SeasonRecord {
   reviewDevelopment(world, review);
   // Contracts ending this summer: computer clubs renew who they want, the rest leave (Phase 9).
   const endYear = seasonStartYear(season) + 1;
-  expireContracts(world, endYear);
+  // Clubs in a calendar-year league (Norway) do all this when their season ends, in December.
+  const yearClubs = new Set(playedLeagues(world).filter(isYearLeague).flatMap((l) => l.clubIds));
+  const inSeason = (clubId: string) => !yearClubs.has(clubId);
+  const domestic: Record<string, TableRow[]> = Object.fromEntries(Object.entries(tables).filter(([id]) => !world.leagues.find((l) => l.id === id && isYearLeague(l))));
+  expireContracts(world, endYear, inSeason);
   // Promotion and relegation (Phase 12), before the budgets so they use the new division.
   // Boards give their verdict on the season, before the divisions change.
   const relegated = new Set(playedLeagues(world).flatMap((l) => (l.relegation ?? []).map((pos) => tables[l.id]?.[pos - 1]?.clubId).filter((x): x is string => !!x)));
-  boardSummer(world, tables, relegated);
-  managersSummer(world, tables);
-  contractsSummer(world, tables);
+  boardSummer(world, domestic, relegated);
+  managersSummer(world, domestic, inSeason);
+  contractsSummer(world, domestic, inSeason);
   record.moves = promoteAndRelegate(world, record);
-  fansSeasonEnd(world, record);
+  fansSeasonEnd(world, { ...record, champions: Object.fromEntries(Object.entries(champions).filter(([id]) => id in domestic)) });
   pressSeasonEnd(world);
   const move = record.moves.find((m) => m.clubId === world.meta.userClubId);
   if (move) {
@@ -756,6 +779,15 @@ function startNextSeason(world: GameWorld): void {
   const season = seasonName(nextYear);
   const fixtures: Fixture[] = [];
   for (const league of playedLeagues(world)) {
+    // A calendar-year league carries on: its season is part-way through.
+    if (isYearLeague(league)) {
+      fixtures.push(...world.fixtures.filter((f) => f.competitionId === league.id));
+      continue;
+    }
+    if (formatOf(league)) {
+      fixtures.push(...formatFixtures(league, season, world.meta.seed));
+      continue;
+    }
     const rounds = (league.clubIds.length - 1) * 2;
     const cal = standardCalendar(nextYear, rounds);
     fixtures.push(
@@ -782,7 +814,8 @@ function startNextSeason(world: GameWorld): void {
   setLeagueTactics(world, world.meta.userClubId);
   refreshGuests(world, generatePlayer);
   createSeasonCompetitions(world, europeEntrants(world, last));
-  setExpectations(world);
+  // A calendar-year league's targets are set when its own season starts.
+  setExpectations(world, undefined, (l) => !isYearLeague(l));
   // The calendar carries on through the summer: the transfer window is open, wages are
   // paid, and the first match of the new season is in August.
   // Pre-season gets everyone fit and sharp again.
@@ -795,6 +828,69 @@ function startNextSeason(world: GameWorld): void {
 
 export function addNews(world: GameWorld, item: Omit<NewsItem, "id">): NewsItem {
   return postNews(world, item);
+}
+
+/**
+ * A calendar-year league (Norway). Its season ends with its last round, in December: the final
+ * table is kept for the game's season record and next summer's European places, the champions
+ * are crowned, and the board, the managers' market, contracts (which run to the end of the
+ * season there) and the fans have their end of season, for its clubs only. In January the next
+ * season's fixtures are made, March to December.
+ */
+export function yearLeagueDay(world: GameWorld, date: string): void {
+  for (const league of playedLeagues(world)) {
+    if (!isYearLeague(league)) continue;
+    const own = world.fixtures.filter((f) => f.competitionId === league.id);
+    const done = own.every((f) => f.result);
+    const label = String(own.length ? Math.max(...own.map((f) => Number(f.date.slice(0, 4)))) : Number(date.slice(0, 4)) - 1);
+    if (own.length && done && league.final?.season !== label) closeYearSeason(world, league, label, date);
+    const year = Number(date.slice(0, 4));
+    if (done && (!own.length || Number(label) < year)) {
+      world.fixtures = [...world.fixtures.filter((f) => f.competitionId !== league.id), ...yearFixtures(league, year, world.meta.seed)].sort(byDate);
+      setExpectations(world, undefined, (l) => l.id === league.id);
+    }
+  }
+}
+
+function closeYearSeason(world: GameWorld, league: League, label: string, date: string): void {
+  const table = leagueTable(world, league.id);
+  league.final = { season: label, date, table };
+  const champ = world.clubs[table[0]?.clubId];
+  if (champ) {
+    addNews(world, {
+      date, category: "results",
+      headline: `${champ.name} crowned ${league.name} champions`,
+      body: `${champ.name} finish the ${label} season top of the ${league.name} with ${table[0].points} points.`,
+      clubIds: [champ.id], playerIds: [], importance: league.clubIds.includes(world.meta.userClubId) ? 3 : 2,
+    });
+  }
+  const tables = { [league.id]: table };
+  const clubs = new Set(league.clubIds);
+  const scope = (clubId: string) => clubs.has(clubId);
+  // Contracts there run to the end of the season: those that would end next summer end now.
+  expireContracts(world, Number(label) + 1, scope);
+  boardSummer(world, tables, new Set());
+  managersSummer(world, tables, scope);
+  contractsSummer(world, tables, scope);
+  fansSeasonEnd(world, { season: world.meta.season, tables, champions: champ ? { [league.id]: champ.id } : {}, topScorers: {}, userFinish: null, cups: {}, moves: [] });
+}
+
+/** The day a league splits: who made the top group. */
+function splitNews(world: GameWorld, leagueId: string, date: string): void {
+  const league = world.leagues.find((l) => l.id === leagueId);
+  const f = league && formatOf(league);
+  if (!league?.split || !f) return;
+  const names = (ids: string[]) => ids.map((id) => world.clubs[id]?.shortName ?? id);
+  const top = names(league.split.groups[0]);
+  const user = world.meta.userClubId;
+  const mine = league.split.groups.findIndex((g) => g.includes(user));
+  postNews(world, {
+    date, category: "results",
+    headline: `The ${league.name} splits`,
+    body: `After ${f.regular} rounds the ${league.name} splits into its groups${f.groups.some((g) => g.halve) ? `, and the ${f.groups.find((g) => g.halve)!.name.toLowerCase()} have their points halved` : ""}. ${f.groups[0].name}: ${top.join(", ")}.`
+      + (mine >= 0 ? ` ${world.clubs[user]?.shortName ?? "You"} play on in the ${f.groups[mine].name.toLowerCase()}.` : ""),
+    clubIds: league.split.groups[0], playerIds: [], importance: mine >= 0 ? 2 : 1,
+  });
 }
 
 function round2(n: number): number {

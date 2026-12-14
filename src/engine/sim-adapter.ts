@@ -16,7 +16,7 @@ import type { UserLineup } from "./world";
 import { daysBetween } from "./calendar";
 import { INJURY_TUNING, injuryRisk, medicalOf } from "./injuries";
 import { overall } from "./ratings";
-import { sheetMinimum, sheetTrained } from "./registration";
+import { pitchLimit, sheetMinimum, sheetTrained } from "./registration";
 import type { InjuryRisk } from "./match/types";
 
 function toInput(p: Player & { form?: number; risk?: InjuryRisk }): MatchPlayerInput {
@@ -101,6 +101,41 @@ export function meetSheetMinimum(sheet: TeamSheet, squad: Player[], club: Club, 
   }
 }
 
+/**
+ * A league that limits foreign players in a match (Switzerland, Greece, Czechia): a starting XI
+ * with too many loses its weakest ones for the best players the limit doesn't count, from the
+ * bench or the rest of the squad, each in the same slot. The engine keeps the limit on
+ * substitutions (match/engine.ts breaksLimit).
+ */
+export function meetPitchLimit(sheet: TeamSheet, squad: Player[], club: Club, competitionId: string, date: string, size: number): void {
+  const limit = pitchLimit(club, competitionId, squad);
+  if (!limit) return;
+  sheet.limit = limit;
+  const counted = new Set(limit.ids);
+  const slots = FORMATIONS[sheet.tactics.formation];
+  const byId = new Map(squad.map((p) => [p.id, p]));
+  for (let guard = 0; guard < 11 && sheet.starters.filter((x) => counted.has(x.id)).length > limit.max; guard++) {
+    // The counted starter who matters least in his slot.
+    const at = sheet.starters
+      .map((x, i) => ({ i, p: byId.get(x.id) }))
+      .filter((x) => x.p && counted.has(x.p.id))
+      .sort((a, b) => ratingInPosition(a.p!, slots[a.i].pos) - ratingInPosition(b.p!, slots[b.i].pos))[0];
+    if (!at) break;
+    const pos = slots[at.i].pos;
+    const on = new Set(sheet.starters.map((x) => x.id));
+    const options = squad
+      .filter((p) => !on.has(p.id) && !counted.has(p.id) && (!p.injury || p.injury.until <= date) && (pos === "GK") === (p.positions[0] === "GK"))
+      .sort((a, b) => ratingInPosition(b, pos) - ratingInPosition(a, pos));
+    const inn = options[0];
+    if (!inn) break;
+    const out = sheet.starters[at.i];
+    sheet.starters[at.i] = toInput(inn);
+    // The new starter leaves the bench; the dropped one takes his place there if there's room.
+    sheet.bench = sheet.bench.filter((x) => x.id !== inn.id);
+    if (sheet.bench.length < size) sheet.bench.push(out);
+  }
+}
+
 /** Both team sheets plus seed: the exact input the engine plays for this fixture. */
 export function matchInput(ctx: MatchContext): MatchInput {
   const sheet = (side: "home" | "away"): TeamSheet => {
@@ -123,6 +158,7 @@ export function matchInput(ctx: MatchContext): MatchInput {
       ? sheetFromUserLineup(club, squad, ctx.userLineup.lineup, size)
       : buildTeamSheet(club.id, squad, club.tactics, { date: ctx.date, rotation: clubRotation(club), benchSize: size });
     meetSheetMinimum(s, squad, club, sheetMinimum(club, ctx.fixture.competitionId), ctx.date, size);
+    meetPitchLimit(s, squad, club, ctx.fixture.competitionId, ctx.date, size);
     return s;
   };
   const home = sheet("home");

@@ -6,6 +6,7 @@
 import { boardTargets, lowestTarget, squadStrength } from "./expectations";
 import { overall } from "./ratings";
 import type { Club, League, TableRow, WorldSnapshot } from "./types";
+import { seasonGames } from "./formats";
 
 export interface ClubSummary {
   /** Average overall of the best eleven. */
@@ -49,7 +50,7 @@ export function buildWorldIndex(snap: WorldSnapshot): WorldIndex {
   }
   for (const league of snap.leagues) {
     if (league.external) continue;
-    const targets = boardTargets(league.clubIds, (id) => boardStrength.get(id) ?? 0, snap.tables[league.id] ?? [], (league.clubIds.length - 1) * 2, lowestTarget(league));
+    const targets = boardTargets(league.clubIds, (id) => boardStrength.get(id) ?? 0, snap.tables[league.id] ?? [], seasonGames(league), lowestTarget(league));
     for (const id of league.clubIds) if (summary[id]) summary[id].target = targets.get(id)?.target;
   }
   return {

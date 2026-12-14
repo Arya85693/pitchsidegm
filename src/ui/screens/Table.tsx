@@ -1,7 +1,9 @@
 /**
  * League tables for all five leagues, with European and relegation zones.
  */
+import { Fragment } from "react";
 import { useParams } from "react-router-dom";
+import { formatOf, splitGroups } from "../../engine/formats";
 import { PYRAMID } from "../../engine/pyramid";
 import { useWorld } from "../../game/GameContext";
 import { ClubLink, FormDots, PageTitle } from "../components/bits";
@@ -15,6 +17,15 @@ export function TableScreen() {
   const rows = table(world, league.id);
 
   const pyramid = PYRAMID[league.country];
+  // A league that splits: each group's name above its first row, once it has.
+  const format = formatOf(league);
+  const groups = splitGroups(league, world.meta.season);
+  const groupStart = new Map<number, string>();
+  if (format && groups) { let at = 0; groups.forEach((g, gi) => { groupStart.set(at, format.groups[gi]?.name ?? ""); at += g.length; }); }
+  const formatNote = !format ? null
+    : format.calendar === "year" ? "Played on the calendar year, March to December: its champions and European places are settled in December."
+    : format.groups.length ? `Splits after ${format.regular} rounds: ${format.groups.map((g) => `${g.name.toLowerCase()} (${g.size}, ${g.legs === 2 ? "home and away" : g.legs === 1 ? "once each" : "a knockout for prize money; places stand"}${g.halve ? `, points halved` : ""})`).join(", ")}. No club finishes above a club in a higher group.`
+    : null;
   const hasSecondTier = world.leagues.some((l) => l.country === league.country && l.tier === 2);
   const zone = (pos: number) => {
     if (league.tier === 2 && pyramid) {
@@ -60,7 +71,11 @@ export function TableScreen() {
               const mine = r.clubId === world.meta.userClubId;
               const adj = world.clubs[r.clubId].pointsAdjustment;
               return (
-                <tr key={r.clubId} className={mine ? "bg-accent-soft" : ""}>
+                <Fragment key={r.clubId}>
+                {groupStart.has(i) && (
+                  <tr><td colSpan={12} className="label pt-3">{groupStart.get(i)}</td></tr>
+                )}
+                <tr className={mine ? "bg-accent-soft" : ""}>
                   <td className="num font-semibold" style={{ boxShadow: z ? `inset 3px 0 0 ${z.color}` : undefined }} title={z?.label}>
                     {i + 1}
                   </td>
@@ -79,6 +94,7 @@ export function TableScreen() {
                   <td className="pl-6"><FormDots results={clubForm(world, r.clubId)} /></td>
                   <td className={`num text-right text-sm ${target(r.clubId, i + 1)}`} title="The board's target: where it expects to finish, at least">{world.clubs[r.clubId].board?.expected || "–"}</td>
                 </tr>
+                </Fragment>
               );
             })}
           </tbody>
@@ -95,6 +111,7 @@ export function TableScreen() {
         <span>* points adjustment applied</span>
         <span>Target: where each board expects to finish, at least (green ahead of it, red well behind)</span>
       </div>
+      {formatNote && <p className="mt-2 text-xs text-muted">{formatNote}</p>}
     </div>
   );
 }

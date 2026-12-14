@@ -39,7 +39,10 @@ OUT = ROOT.parent / "public" / "data" / "managers.json"
 
 LEAGUE_IDS = {"eng1": 47, "esp1": 87, "ger1": 54, "ita1": 55, "fra1": 53,
               "eng2": 48, "esp2": 140, "ger2": 146, "ita2": 86, "fra2": 110,
-              "ned1": 57, "por1": 61, "tur1": 71, "bel1": 40}
+              "ned1": 57, "por1": 61, "tur1": 71, "bel1": 40,
+              "sco1": 64, "aut1": 38, "sui1": 69, "gre1": 135, "nor1": 59, "cze1": 122, "den1": 46}
+# Months between seasons: June and July, but December to February in Norway (a calendar-year season).
+OFF_SEASON = {"nor1": (12, 1, 2)}
 STYLE_SEASONS = {"2024-2025": (date(2024, 8, 1), date(2025, 6, 1)), "2025-2026": (date(2025, 8, 1), date(2026, 6, 1))}
 FORMATIONS = {"4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "3-4-3", "5-3-2", "4-1-4-1"}
 FORMATION_ALIASES = {"3-4-2-1": "3-4-3", "3-4-1-2": "3-5-2", "4-4-1-1": "4-4-2", "4-1-2-1-2": "4-4-2",
@@ -185,7 +188,7 @@ def boards(changes: list[dict], clubs_per_league: dict[str, int]) -> tuple[dict,
             continue
         d = _parse(c.get("vacated"))
         pre = (c.get("position") or "").lower().startswith("pre")
-        if pre or (d and d.month in (6, 7)):
+        if pre or (d and d.month in OFF_SEASON.get(lg, (6, 7))):
             summer[lg] += 1
             continue
         in_season[lg] += 1

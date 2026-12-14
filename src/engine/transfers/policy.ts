@@ -37,6 +37,7 @@ import { pull } from "../legacy";
 import { ageOn, overall } from "../ratings";
 import { createRng, hashSeed, next } from "../rng";
 import { buildTable } from "../table";
+import { splitOption, tiebreakOf } from "../formats";
 import { POSITION_GROUP, type Club, type Player } from "../types";
 import type { GameWorld } from "../world";
 import { rivalryTier } from "./rivals";
@@ -162,7 +163,7 @@ export function marketContext(world: GameWorld, date = world.meta.date): MarketC
     const fixtures = world.fixtures.filter((f) => f.competitionId === league.id);
     const adjustments: Record<string, number> = {};
     for (const id of league.clubIds) adjustments[id] = world.clubs[id]?.pointsAdjustment ?? 0;
-    const table = buildTable(league.clubIds, fixtures, { adjustments });
+    const table = buildTable(league.clubIds, fixtures, { adjustments, tiebreak: tiebreakOf(league), split: splitOption(league, world.meta.season) });
     for (const r of table) played.set(r.clubId, r.played);
     const minPlayed = table.length ? Math.min(...table.map((r) => r.played)) : 0;
     const places = [...league.europe.ucl, ...league.europe.uel, ...league.europe.uecl];

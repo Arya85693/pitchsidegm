@@ -491,7 +491,7 @@ export function recommendSignings(world: GameWorld, clubId = world.meta.userClub
   return {
     needs: chosen.map(({ score: _s, youngOnly: _y, ...need }) => need),
     budget,
-    window: windowStatus(date),
+    window: windowStatus(date, club.country),
     backing: [...backed.entries()].map(([u, p]) => `${p.name} (${Math.round(unitRating(p, u))}, ${ageOn(p.birthDate, date)}) is still improving at ${UNIT_NAME[u].toLowerCase()}: back him rather than replace him.`),
   };
 }

@@ -13,6 +13,7 @@ import type { GameWorld } from "./world";
 export const BENCH_SIZES: Record<string, number> = {
   eng1: 9, eng2: 9, esp1: 12, esp2: 12, ger1: 9, ger2: 9, ita1: 15, ita2: 12, fra1: 9, fra2: 7,
   ned1: 12, por1: 12, tur1: 10, bel1: 9,
+  sco1: 9, aut1: 9, sui1: 9, gre1: 9, nor1: 9, cze1: 9, den1: 9,
 };
 export const EUROPE_BENCH = 12;
 export const DEFAULT_BENCH = 9;

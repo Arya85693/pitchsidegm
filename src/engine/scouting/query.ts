@@ -94,10 +94,18 @@ const NATIONALITIES: [RegExp, string, string][] = [
   [/\bturkish\b/, "TUR", "Turkish"], [/\becuadorian\b/, "ECU", "Ecuadorian"], [/\bcameroonian\b/, "CMR", "Cameroonian"],
   [/\balgerian\b/, "ALG", "Algerian"], [/\bmalian\b/, "MLI", "Malian"], [/\bgeorgian\b/, "GEO", "Georgian"],
   [/\bukrainian\b/, "UKR", "Ukrainian"], [/\bczech\b/, "CZE", "Czech"], [/\birish\b/, "IRL", "Irish"],
-  [/\bcanadian\b/, "CAN", "Canadian"], [/\bmexican\b/, "MEX", "Mexican"], [/\bhungarian\b/, "HUN", "Hungarian"],
+  [/\bgreek\b/, "GRE", "Greek"], [/\bcanadian\b/, "CAN", "Canadian"], [/\bmexican\b/, "MEX", "Mexican"], [/\bhungarian\b/, "HUN", "Hungarian"],
 ];
 
 const LEAGUE_ALIASES: [RegExp, (l: League) => boolean, string][] = [
+  // The seven smaller leagues first, so "Austrian Bundesliga" doesn't read as Germany's.
+  [/\b(scottish premiership|spfl|scotland)\b/, (l) => l.country === "SCO", "Scottish Premiership"],
+  [/\b(austrian bundesliga|austria)\b/, (l) => l.country === "AUT", "Austrian Bundesliga"],
+  [/\b(swiss super league|switzerland)\b/, (l) => l.country === "SUI", "Swiss Super League"],
+  [/\b(greek super league|super league 1|greece)\b/, (l) => l.country === "GRE", "Greek Super League"],
+  [/\b(eliteserien|norway)\b/, (l) => l.country === "NOR", "Eliteserien"],
+  [/\b(chance liga|czech (?:first )?league|czechia|czech republic)\b/, (l) => l.country === "CZE", "Czech First League"],
+  [/\b(danish superliga|superligaen|superliga|denmark)\b/, (l) => l.country === "DEN", "Danish Superliga"],
   [/\b(premier league|epl|prem|england)\b/, (l) => l.country === "ENG", "Premier League"],
   [/\b(la ?liga|spain)\b/, (l) => l.country === "ESP", "LaLiga"],
   [/\b(bundesliga|germany)\b/, (l) => l.country === "GER", "Bundesliga"],
@@ -241,10 +249,7 @@ export function parseQuery(input: string, ctx: QueryContext): ParsedQuery {
   if (positions.size) f.positions = [...positions];
   if (groups.size) f.groups = [...groups];
 
-  // 7. Nationality and league.
-  const nats: string[] = [];
-  for (const [re, code, label] of NATIONALITIES) if (take(re)) { nats.push(code); understood.push(`Nationality: ${label}`); }
-  if (nats.length) f.nationalities = nats;
+  // 7. League, then nationality (so "Austrian Bundesliga" is a league, not an Austrian in Germany).
   const leagueIds: string[] = [];
   for (const [re, pick, label] of LEAGUE_ALIASES) {
     if (take(re)) {
@@ -253,6 +258,9 @@ export function parseQuery(input: string, ctx: QueryContext): ParsedQuery {
     }
   }
   if (leagueIds.length) f.leagueIds = leagueIds;
+  const nats: string[] = [];
+  for (const [re, code, label] of NATIONALITIES) if (take(re)) { nats.push(code); understood.push(`Nationality: ${label}`); }
+  if (nats.length) f.nationalities = nats;
 
   const filler = new Set(["a", "an", "the", "find", "me", "show", "get", "who", "is", "are", "with", "and", "or", "in", "from", "for", "players", "player", "someone", "somebody", "i", "am", "we", "we're", "im", "need", "want", "looking", "look", "search", "of", "to", "that", "can", "good", "great", "decent", "top", "on", "at", "plays", "playing", "years", "year", "old", "y/o", "yo", "but", "please", "euro", "euros", "million", "m", "valued", "value", "worth", "price", "fee", "a", "some", "any", "type", "kind", "like", "similar", "be", "less", "than", "under", "over", "max", "up", "s", "'s"]);
   const leftover = text.split(/[\s,.;!?]+/).filter((w) => w && !filler.has(w));

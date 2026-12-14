@@ -27,11 +27,12 @@ import { generatedName } from "./names";
 import { ordinal, postNews, tableFor } from "./news";
 import { ageOn, overall } from "./ratings";
 import { createRng, hashSeed, int, next, normal, pick, type Rng } from "./rng";
-import type { Club, Fixture, Formation, Player, Tactics } from "./types";
+import type { Club, Fixture, Formation, League, Player, Tactics } from "./types";
 import type { GameWorld } from "./world";
 import { playedLeagues } from "./world";
 import { rivalryTier } from "./transfers/rivals";
 import { fanBoardFactor } from "./fans";
+import { gamesIn, seasonGames } from "./formats";
 
 export interface ManagerStyle {
   formation: Formation;
@@ -558,7 +559,7 @@ function clamp(x: number, cap: number): number {
  * (expectations.ts). At the start of a season that is the squad's rank; in a save started
  * mid-season it allows for the points already won and lost.
  */
-export function setExpectations(world: GameWorld, only?: string): void {
+export function setExpectations(world: GameWorld, only?: string, leagues?: (league: League) => boolean): void {
   const ratings = new Map<string, number[]>();
   for (const p of Object.values(world.players)) {
     if (!p.clubId) continue;
@@ -566,8 +567,9 @@ export function setExpectations(world: GameWorld, only?: string): void {
   }
   for (const league of playedLeagues(world)) {
     if (only && !league.clubIds.includes(only)) continue;
+    if (leagues && !leagues(league)) continue;
     const table = tableFor(world, league.id);
-    const targets = boardTargets(league.clubIds, (id) => squadStrength(ratings.get(id) ?? []), table, (league.clubIds.length - 1) * 2, lowestTarget(league));
+    const targets = boardTargets(league.clubIds, (id) => squadStrength(ratings.get(id) ?? []), table, seasonGames(league), lowestTarget(league));
     for (const id of league.clubIds) {
       if (only && id !== only) continue;
       const club = world.clubs[id];
@@ -583,17 +585,30 @@ export function setExpectations(world: GameWorld, only?: string): void {
 /** How quick a league's boards are in the summer against the average league (real summer
  *  sackings: Serie B's about twice the average, the Eredivisie's a third), held between. */
 function summerSpeed(leagueId: string): number {
-  const rates = Object.values(DATA?.summerRate ?? {});
-  const mine = DATA?.summerRate?.[leagueId];
+  // Against the fourteen leagues the board was fitted on, so adding a league leaves them as they were.
+  const rates = FITTED_ON.map((id) => DATA?.summerRate?.[id]).filter((r): r is number => r !== undefined);
+  let mine = DATA?.summerRate?.[leagueId];
   if (!mine || !rates.length) return 1;
   const average = rates.reduce((a, b) => a + b, 0) / rates.length;
+  // The seven added last: Wikipedia misses their summer changes as it does their in-season ones,
+  // so their summer rate is scaled up by the same amount (research rate over Wikipedia's).
+  const research = BOARD_TUNING.researchRate[leagueId];
+  const wiki = DATA?.leagueRate?.[leagueId];
+  const inSeason = FITTED_ON.map((id) => DATA?.leagueRate?.[id]).filter((r): r is number => r !== undefined);
+  if (research && wiki && inSeason.length) mine *= research / (wiki / (inSeason.reduce((a, b) => a + b, 0) / inSeason.length));
   return Math.min(BOARD_TUNING.summerSpeedMax, Math.max(BOARD_TUNING.summerSpeedMin, mine / average));
 }
 
 /** A league's real in-season manager changes per club-season against the average league's
  *  (Turkey 2.1×, the Premier League 0.6×, the Eredivisie 0.4×), for the computer clubs' boards. */
+/** The leagues the board's rules were fitted on: the average of their rates is 1, so adding a
+ *  league (a quick Greek board, a patient Norwegian one) leaves the others as they were. */
+const FITTED_ON = ["eng1", "eng2", "esp1", "esp2", "ger1", "ger2", "ita1", "ita2", "fra1", "fra2", "ned1", "por1", "tur1", "bel1"];
+
 function leagueChanges(leagueId: string): number {
-  const rates = Object.values(DATA?.leagueRate ?? {});
+  const research = BOARD_TUNING.researchRate[leagueId];
+  if (research) return research;
+  const rates = FITTED_ON.map((id) => DATA?.leagueRate?.[id]).filter((r): r is number => r !== undefined);
   const mine = DATA?.leagueRate?.[leagueId];
   if (!mine || !rates.length) return 1;
   return mine / (rates.reduce((a, b) => a + b, 0) / rates.length);
@@ -619,10 +634,9 @@ export function lastFive(world: GameWorld, clubId: string, leagueId: string): nu
  * the start of the season, the target itself; with one set mid-season (a save started then, or
  * a new manager), on the way there from where the club stood when it was set.
  */
-export function boardPar(club: Club, played: number, n: number): number {
+export function boardPar(club: Club, played: number, n: number, games = (n - 1) * 2): number {
   const b = club.board;
   if (!b?.expected || !b.setAt) return b?.expected ?? 0;
-  const games = (n - 1) * 2;
   const share = Math.min(1, Math.max(0, (played - b.setAt.played) / Math.max(1, games - b.setAt.played)));
   return Math.round(b.setAt.pos + (b.expected - b.setAt.pos) * share);
 }
@@ -722,7 +736,16 @@ export const BOARD_TUNING = {
   leagueSpeed: {
     eng1: 0.85, eng2: 0.87, esp1: 0.94, esp2: 1.14, ger1: 1.14, ger2: 1.12, ita1: 1.25, ita2: 1.24,
     fra1: 0.72, fra2: 0.8, ned1: 0.53, por1: 0.83, tur1: 1.36, bel1: 1.23,
+    // The seven added last: the curve the fourteen above follow against their real rates
+    // (speed = (rate / average)^0.49), from each league's in-season departures since 2016-17
+    // (Norway 2020-2026), coaches poached by other clubs left out.
+    sco1: 1.05, aut1: 1.15, sui1: 1.18, gre1: 1.51, nor1: 0.71, cze1: 1.1, den1: 0.91,
   } as Record<string, number>,
+  /** The seven added last: in-season changes per club-season against the fourteen's average, from
+   *  the same research (speed^(1/0.49)). Wikipedia's season tables, which give the fourteen their
+   *  rates, miss many of these leagues' changes (Scotland 0.21 a club-season there against about
+   *  0.46, Norway 0.08 against 0.21), so the computer clubs' boards use these instead. */
+  researchRate: { sco1: 1.1, aut1: 1.33, sui1: 1.4, gre1: 2.32, nor1: 0.5, cze1: 1.22, den1: 0.83 } as Record<string, number>,
   /** End of season: a higher finish than last season. */
   improved: 0.6,
   /** End of season: the league's summer speed (summerSpeed), held between. */
@@ -949,7 +972,7 @@ function onCourse(world: GameWorld, club: Club, ranks: Map<string, number>): boo
   const target = club.board?.expected;
   if (!league || !target) return true;
   const n = league.clubIds.length;
-  const games = (n - 1) * 2;
+  const games = seasonGames(league);
   const table = new Map(tableFor(world, league.id).map((r) => [r.clubId, r]));
   const projected = league.clubIds
     .map((id) => ({ id, pts: (table.get(id)?.points ?? 0) + Math.max(0, games - (table.get(id)?.played ?? 0)) * expectedPpg(ranks.get(id) ?? n, n) }))
@@ -1053,7 +1076,7 @@ export function boardDay(world: GameWorld, date: string): void {
     table.forEach((row, i) => {
       const club = world.clubs[row.clubId];
       if (!club || !club.managerId || row.played < MANAGER_TUNING.minPlayed) return;
-      if (row.played >= (n - 1) * 2) return;
+      if (row.played >= gamesIn(world, league.id, n)) return;
       if (club.id === user && (!userSackable(world) || !warned)) return;
       const m = managerOf(world, club.id);
       if (!m) return;
@@ -1323,7 +1346,7 @@ export function recordManagerResult(world: GameWorld, f: Fixture): void {
 }
 
 /** Summer: reputations follow results, old managers retire, the pool is topped up. */
-export function managersSummer(world: GameWorld, finalTables: Record<string, { clubId: string }[]>): void {
+export function managersSummer(world: GameWorld, finalTables: Record<string, { clubId: string }[]>, scope?: (clubId: string) => boolean): void {
   if (!world.managers) return;
   const t = MANAGER_TUNING;
   const date = world.meta.date;
@@ -1333,6 +1356,8 @@ export function managersSummer(world: GameWorld, finalTables: Record<string, { c
   for (const m of Object.values(world.managers)) {
     if (m.retired) continue;
     const club = m.clubId ? world.clubs[m.clubId] : null;
+    // Out of scope: another league's season (Norway's ends in December). Free agents are asked as club "".
+    if (scope && !scope(club?.id ?? "")) continue;
     if (club) {
       const at = posOf.get(club.id);
       const gap = at && club.board?.expected ? (club.board.expected - at.pos) / at.n : 0;
@@ -1378,7 +1403,7 @@ function extendContract(m: Manager, club: Club, years: number): void {
  * leaves; one with a season left is extended by two when the club beat its target. The user's
  * board does the same with him (always renewing when sackings are off).
  */
-export function contractsSummer(world: GameWorld, finalTables: Record<string, { clubId: string }[]>): void {
+export function contractsSummer(world: GameWorld, finalTables: Record<string, { clubId: string }[]>, scope?: (clubId: string) => boolean): void {
   if (!world.managers) return;
   const t = MANAGER_TUNING;
   const date = world.meta.date;
@@ -1388,6 +1413,7 @@ export function contractsSummer(world: GameWorld, finalTables: Record<string, { 
   for (const m of Object.values(world.managers)) {
     const club = m.clubId ? world.clubs[m.clubId] : null;
     if (!club || m.retired) continue;
+    if (scope && !scope(club.id)) continue;
     if (!m.contract) signContract(m, club, date, 1);
     const at = posOf.get(club.id);
     const gap = at && club.board?.expected ? (club.board.expected - at.pos) / at.n : 0;
@@ -1547,7 +1573,7 @@ export function boardStanding(world: GameWorld): BoardStanding | null {
   }
   const br = boardRisk(world, club, m, world.meta.date, position ? { pos: position, n } : undefined);
   const { judged, slump, leeway } = br;
-  const par = boardPar(club, played, n);
+  const par = boardPar(club, played, n, gamesIn(world, club.leagueId, n));
   const setting = difficultyOf(world);
   const off = !world.meta.sackable;
   const risk = off ? 0 : br.hazard;
@@ -1647,7 +1673,7 @@ export function watchBoard(world: GameWorld, date: string): void {
 
   // Three league games left: the board's view of the season, and what the summer may bring.
   const row = tableFor(world, club.leagueId).find((r) => r.clubId === user);
-  const left = row ? (st.n - 1) * 2 - row.played : 99;
+  const left = row ? gamesIn(world, club.leagueId, st.n) - row.played : 99;
   if (left <= 3 && left > 0 && !(world.inbox ?? []).some((x) => x.key.startsWith(`board-verdict:${season}`))) {
     const p = st.summer;
     const view = p < 0.1 ? "The board is happy with your season: finish around here and your job is safe."

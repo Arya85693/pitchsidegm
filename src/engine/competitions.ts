@@ -26,6 +26,7 @@ import type { Fixture, NewsItem, SnapshotEurope, TableRow } from "./types";
 import type { GameWorld } from "./world";
 import { postNews } from "./news";
 import { windowDays } from "./international";
+import { isYearLeague, moveAroundEurope } from "./formats";
 
 export type CompetitionKind = "cup" | "europe" | "super" | "playoff";
 
@@ -91,6 +92,13 @@ export const CUP_NAMES: Record<string, { name: string; short: string }> = {
   POR: { name: "Taça de Portugal", short: "Taça" },
   TUR: { name: "Turkish Cup", short: "Kupa" },
   BEL: { name: "Belgian Cup", short: "Cup" },
+  SCO: { name: "Scottish Cup", short: "Cup" },
+  AUT: { name: "ÖFB Cup", short: "ÖFB" },
+  SUI: { name: "Swiss Cup", short: "Cup" },
+  GRE: { name: "Greek Cup", short: "Cup" },
+  NOR: { name: "Norwegian Cup", short: "NM" },
+  CZE: { name: "Czech Cup", short: "Pohár" },
+  DEN: { name: "Danish Cup", short: "Pokal" },
 };
 export const EUROPE_NAME = { id: "ucl", name: "Champions League", short: "UCL" };
 export const EUROPE_IDS = new Set<string>([...EUROPE_COMPS.map((c) => c.id), SUPER_CUP.id]);
@@ -216,7 +224,9 @@ export interface SeasonCompetitionOptions {
 export function createSeasonCompetitions(world: CompWorld, entrants: Entrants, opts: SeasonCompetitionOptions = {}): Competition[] {
   const season = world.meta.season;
   const startYear = Number(seasonTag(season));
-  const lastLeagueDate = world.fixtures.reduce((m, f) => (f.date > m ? f.date : m), `${startYear}-08-01`);
+  // Norway's season runs to December: the other leagues' end decides the cup finals' dates.
+  const yearIds = new Set(world.leagues.filter(isYearLeague).map((l) => l.id));
+  const lastLeagueDate = world.fixtures.filter((f) => !yearIds.has(f.competitionId)).reduce((m, f) => (f.date > m ? f.date : m), `${startYear}-08-01`);
   const from = `${startYear}-09-10`;
   const to = `${startYear + 1}-05-15`;
   const created: Competition[] = [];
@@ -227,6 +237,8 @@ export function createSeasonCompetitions(world: CompWorld, entrants: Entrants, o
   // The first season keeps UEFA's real knockout dates, each round whose weeks are free of
   // top-flight football from Tuesday to Thursday.
   const cal = made && real?.calendar ? withRealDates(world, made, real.calendar) : made;
+  // The smaller leagues move their midweek games out of the European weeks.
+  if (cal) moveAroundEurope(world as GameWorld, [...cal.leaguePhase, ...cal.playoff, ...cal.r16, ...cal.quarters, ...cal.semis]);
   if (cal) {
     for (const def of EUROPE_COMPS) {
       const comp = createEurope(world, def, entrants[def.id] ?? [], cal, opts);

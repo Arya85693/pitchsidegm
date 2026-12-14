@@ -86,15 +86,51 @@ export const MARKET_TUNING = {
 // ---------------------------------------------------------------------------
 
 /** Is a transfer window open on this date? Summer: 1 June to 31 August; winter: January. */
-export function windowOpen(date: string): boolean {
+export function windowOpen(date: string, country?: string): boolean {
+  if (country && OWN_WINDOWS[country]) return ownWindow(date, country) !== null;
   const month = Number(date.slice(5, 7));
   return month === 1 || (month >= 6 && month <= 8);
 }
 
-/** Name of the window open on this date, or when the next one opens. */
-export function windowStatus(date: string): { open: boolean; label: string } {
+/**
+ * Countries whose windows follow their own season (month-day, first and last day). Norway's
+ * season is the calendar year: its main window is the pre-season, January to March, and the
+ * summer one runs mid-July to early September (2026: 14 July to 2 September; the January
+ * opening is an estimate). A transfer needs the buying club's window open; anyone may sell.
+ */
+export const OWN_WINDOWS: Record<string, { main: [string, string]; mid: [string, string] }> = {
+  NOR: { main: ["01-07", "03-31"], mid: ["07-14", "09-02"] },
+};
+
+/** Which of a country's own windows is open on this date: "main", "mid" or none. */
+export function ownWindow(date: string, country: string): "main" | "mid" | null {
+  const w = OWN_WINDOWS[country];
+  if (!w) return null;
+  const md = date.slice(5);
+  if (md >= w.main[0] && md <= w.main[1]) return "main";
+  if (md >= w.mid[0] && md <= w.mid[1]) return "mid";
+  return null;
+}
+
+/** Is any club's window open (the market runs that day)? */
+export function anyWindowOpen(date: string): boolean {
+  return windowOpen(date) || Object.keys(OWN_WINDOWS).some((c) => windowOpen(date, c));
+}
+
+/** Name of the window open on this date, or when the next one opens (for a club in `country`). */
+export function windowStatus(date: string, country?: string): { open: boolean; label: string } {
   const month = Number(date.slice(5, 7));
   const year = Number(date.slice(0, 4));
+  const own = country ? OWN_WINDOWS[country] : undefined;
+  if (own) {
+    const md = date.slice(5);
+    const day = (m: string) => new Date(`2000-${m}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+    if (md >= own.main[0] && md <= own.main[1]) return { open: true, label: `Pre-season window open until ${day(own.main[1])}` };
+    if (md >= own.mid[0] && md <= own.mid[1]) return { open: true, label: `Summer window open until ${day(own.mid[1])}` };
+    if (md < own.main[0]) return { open: false, label: `Window closed · reopens ${day(own.main[0])} ${year}` };
+    if (md < own.mid[0]) return { open: false, label: `Window closed · reopens ${day(own.mid[0])} ${year}` };
+    return { open: false, label: `Window closed · reopens ${day(own.main[0])} ${year + 1}` };
+  }
   if (month === 1) return { open: true, label: "Winter window open until 31 January" };
   if (month >= 6 && month <= 8) return { open: true, label: "Summer window open until 31 August" };
   if (month >= 9) return { open: false, label: `Window closed · reopens 1 January ${year + 1}` };
@@ -394,7 +430,7 @@ export function userBid(world: GameWorld, bid: BidInput): TransferOffer {
   if (p.retired) return finish("rejected", `${p.name} has left the game.`);
   if (p.clubId === buyer.id) return finish("rejected", `${p.name} already plays for you.`);
   if (buyer.transferBanUntil && buyer.transferBanUntil > world.meta.date) return finish("rejected", `You are under a transfer ban until ${buyer.transferBanUntil}.`);
-  if (p.clubId && !windowOpen(world.meta.date)) return finish("rejected", "The transfer window is closed. Free agents can still be signed.");
+  if (p.clubId && !windowOpen(world.meta.date, buyer.country)) return finish("rejected", "The transfer window is closed. Free agents can still be signed.");
   if (offer.fee > buyer.finances.transferBudget) return finish("rejected", "The board won't sanction a fee above your transfer budget.");
   const bill = weeklyWageBill(world, buyer.id);
   if (bill + offer.wage > buyer.finances.wageBudget * 1.02) return finish("rejected", "The board won't let the wage bill go over budget. Sell or release players first.");
@@ -432,7 +468,7 @@ export function respondToOffer(world: GameWorld, offerId: string, accept: boolea
   }
   const p = world.players[offer.playerId];
   const buyer = world.clubs[offer.buyerId];
-  if (p.clubId !== world.meta.userClubId || p.loanFrom || !windowOpen(world.meta.date)) {
+  if (p.clubId !== world.meta.userClubId || p.loanFrom || !windowOpen(world.meta.date, buyer.country)) {
     offer.status = "expired";
     return offer;
   }
@@ -516,7 +552,7 @@ export function release(world: GameWorld, p: Player, kind: TransferRecord["kind"
  * still good enough for the squad) on new terms and let the rest go. The user's players
  * whose contracts run out simply leave: renewing is the user's job during the season.
  */
-export function expireContracts(world: GameWorld, endYear: number): { left: string[]; renewed: string[] } {
+export function expireContracts(world: GameWorld, endYear: number, scope?: (clubId: string) => boolean): { left: string[]; renewed: string[] } {
   const left: string[] = [];
   const renewed: string[] = [];
   const squads = new Map<string, Player[]>();
@@ -528,6 +564,7 @@ export function expireContracts(world: GameWorld, endYear: number): { left: stri
   }
   const date = `${endYear}-07-01`;
   for (const [clubId, squad] of squads) {
+    if (scope && !scope(clubId)) continue;
     const club = world.clubs[clubId];
     const ranked = [...squad].sort((a, b) => overall(b) - overall(a));
     for (const p of squad) {

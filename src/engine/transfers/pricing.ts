@@ -14,16 +14,20 @@ import { contractFactor, roundMoney } from "../value";
 
 /** ln(weekly wage) = intercept + perOverall·overall + perYearOver30·max(0, age − 30) + perReputation·club reputation + league offset. */
 export const WAGE_MODEL = {
-  intercept: 2.8354,
+  intercept: 3.2586,
   perOverall: 0.0677,
   // The fit gives +0.0305 (veterans on old big contracts earn more), but a player getting
   // older should not ask for more, so the game uses 0 here.
   perYearOver30: 0,
   perReputation: 0.0432,
+  // Median real wage over the model's in each league, against the Premier League's, after the
+  // world's wages were fitted to the clubs' published staff costs (build_world.py). The rest of
+  // Europe's guest clubs keep their old level.
   leagueOffset: {
-    eng1: 0, esp1: -0.1776, ger1: -0.2279, ita1: -0.4133, fra1: -0.5606,
-    // Fitted the same way (median real wage over the model's, against the Premier League's).
-    tur1: -0.16, por1: -0.75, ned1: -0.88, bel1: -1.1, eur: -1.52,
+    eng1: 0, esp1: -0.41, ger1: -0.06, ita1: -0.45, fra1: -0.12,
+    eng2: -0.21, esp2: -0.55, ger2: -0.15, ita2: -0.38, fra2: -0.54,
+    tur1: -1.23, por1: -0.95, ned1: -0.55, bel1: -0.23, eur: -1.94,
+    sco1: -0.36, gre1: -0.42, aut1: -0.32, sui1: -0.02, nor1: -0.8, den1: -0.67, cze1: -1.4,
   } as Record<string, number>,
   min: 1_500,
 };

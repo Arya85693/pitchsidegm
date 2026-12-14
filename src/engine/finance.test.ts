@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  calibrateToReal,
   closeSeasonFinances,
   europeFor,
   financeDay,
+  LEAGUE_ECONOMY,
   ledgerTotals,
   matchdayPerGame,
   meritPayment,
+  PARACHUTE,
   planTotal,
+  resumeParachute,
   revenuePlan,
   startParachute,
   tvShare,
@@ -42,7 +46,7 @@ function club(rep: number, capacity: number): Club {
 describe("revenue pieces", () => {
   it("pays merit money by place and nothing for last", () => {
     expect(meritPayment(20, premier)).toBe(0);
-    expect(meritPayment(1, premier)).toBe(19 * 3.5 * M);
+    expect(meritPayment(1, premier)).toBe(19 * LEAGUE_ECONOMY.eng1.tvPerPlace);
     expect(meritPayment(1, championship)).toBe(0);
   });
 
@@ -61,6 +65,7 @@ describe("revenue pieces", () => {
 
   it("earns far less in the second tier, softened by a parachute", () => {
     const c = club(80, 40_000);
+    c.finances.commercial = 30 * M;
     const up = planTotal(revenuePlan(c, premier, null));
     expect(tvShare(c, championship)).toBeLessThan(tvShare(c, premier) / 5);
     const downNoParachute = planTotal(revenuePlan(c, championship, null));
@@ -68,7 +73,7 @@ describe("revenue pieces", () => {
     const down = planTotal(revenuePlan(c, championship, null));
     expect(down).toBeGreaterThan(downNoParachute);
     expect(down).toBeLessThan(up * 0.8);
-    expect(c.finances.parachute?.schedule).toEqual([66 * M, 54 * M, 24 * M]);
+    expect(c.finances.parachute?.schedule).toEqual(PARACHUTE.ENG.map((x) => Math.round(LEAGUE_ECONOMY.eng1.tvBase * x)));
   });
 });
 
@@ -128,5 +133,48 @@ describe("money through a season", () => {
     expect(spent).toBeGreaterThan(300 * M);
     expect(ai.finances.balance).toBeGreaterThan(ai.finances.transferBudget);
     expect(user.finances.ledger?.expenses.facilities ?? 0).toBe(0);
+  });
+});
+
+describe("real accounts", () => {
+  it("picks up a parachute already running when the save starts", () => {
+    const c = club(60, 20_000);
+    resumeParachute(c, premier, 2);
+    const full = (() => { const d = club(60, 20_000); startParachute(d, premier); return d.finances.parachute!; })();
+    expect(c.finances.parachute).toEqual({ seasonsLeft: full.schedule.length - 1, amount: full.schedule[1], schedule: full.schedule });
+    const gone = club(60, 20_000);
+    resumeParachute(gone, premier, 9);
+    expect(gone.finances.parachute).toBeUndefined();
+  });
+
+  it("lands a club with a published split on its real matchday, commercial and domestic TV", () => {
+    const c = club(70, 40_000);
+    delete c.finances.commercial;
+    c.finances.real = { season: "2024/25", revenue: 300 * M, matchday: 60 * M, broadcast: 180 * M, commercial: 60 * M, uefa: 30 * M, europe: "ucl" };
+    calibrateToReal(c, premier, 5);
+    const plan = revenuePlan(c, premier, null);
+    expect(plan.matchday).toBeCloseTo(60 * M, -5);
+    expect(plan.commercial).toBe(60 * M);
+    // Domestic TV with the merit for 5th: 180m less 30m of UEFA money.
+    expect(plan.tv + meritPayment(5, premier)).toBeCloseTo(150 * M, -5);
+  });
+
+  it("scales matchday and commercial together when only the total is known", () => {
+    const c = club(60, 20_000);
+    c.finances.commercial = 20 * M;
+    const before = revenuePlan(c, championship, null);
+    c.finances.real = { season: "2024/25", revenue: before.tv + 2 * (before.matchday + 20 * M) };
+    calibrateToReal(c, championship, 10);
+    const after = revenuePlan(c, championship, null);
+    expect(after.matchday).toBeCloseTo(2 * before.matchday, -4);
+    expect(after.commercial).toBe(40 * M);
+    expect(planTotal(after)).toBeCloseTo(c.finances.real.revenue, -5);
+  });
+
+  it("keeps a club's own TV deal to the league it was measured in", () => {
+    const c = club(70, 40_000);
+    c.finances.tvExtra = { leagueId: "eng1", amount: 20 * M };
+    expect(tvShare(c, premier) - tvShare({ ...c, finances: { ...c.finances, tvExtra: undefined } }, premier)).toBe(20 * M);
+    expect(tvShare(c, championship)).toBe(tvShare({ ...c, finances: { ...c.finances, tvExtra: undefined } }, championship));
   });
 });

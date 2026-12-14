@@ -1,0 +1,317 @@
+{
+ "about": "Each league's total club revenue (without player sales, with UEFA prize money) and staff costs, euros a year, from Deloitte, UEFA's club finance report and the leagues' own reports. Used for clubs without published accounts.",
+ "leagues": [
+  {
+   "league": "eng1",
+   "name": "Premier League",
+   "season": "2024/25",
+   "revenue": 7961850000,
+   "wages": 5159700000,
+   "clubs": 20,
+   "matchday": 1219140000,
+   "broadcast": 3935880000,
+   "commercial": 2806830000,
+   "sources": [
+    "https://www.deloitte.com/content/dam/assets-shared/docs/industries/financial-services/2026/deloitte-annual-review-of-football-finance-2026.pdf",
+    "https://www.deloitte.com/uk/en/services/consulting/research/annual-review-of-football-finance-premier-league-clubs.html"
+   ]
+  },
+  {
+   "league": "eng2",
+   "name": "Championship",
+   "season": "2024/25",
+   "revenue": 1102140000,
+   "wages": 1056510000,
+   "clubs": 24,
+   "matchday": 243360000,
+   "broadcast": 539370000,
+   "commercial": 319410000,
+   "sources": [
+    "https://www.deloitte.com/content/dam/assets-shared/docs/industries/financial-services/2026/deloitte-annual-review-of-football-finance-2026.pdf"
+   ]
+  },
+  {
+   "league": "esp1",
+   "name": "LaLiga",
+   "season": "2024/25",
+   "revenue": 4106000000,
+   "wages": 2469000000,
+   "clubs": 20,
+   "matchday": 837000000,
+   "broadcast": 1707000000,
+   "commercial": 1562000000,
+   "sources": [
+    "https://www.deloitte.com/content/dam/assets-shared/docs/industries/financial-services/2026/deloitte-annual-review-of-football-finance-2026.pdf",
+    "https://assets.laliga.com/assets/2026/03/18/originals/5658090da03d3a5134540accdc341c89.pdf"
+   ]
+  },
+  {
+   "league": "esp2",
+   "name": "LaLiga Hypermotion",
+   "season": "2024/25",
+   "revenue": 399100000,
+   "wages": 304000000,
+   "clubs": 22,
+   "matchday": 86200000,
+   "broadcast": 142300000,
+   "commercial": 170600000,
+   "sources": [
+    "https://assets.laliga.com/assets/2026/03/18/originals/5658090da03d3a5134540accdc341c89.pdf"
+   ]
+  },
+  {
+   "league": "ger1",
+   "name": "Bundesliga",
+   "season": "2024/25",
+   "revenue": 4250064000,
+   "wages": 2286000000,
+   "clubs": 18,
+   "matchday": 598974000,
+   "broadcast": 1702707000,
+   "commercial": 1948383000,
+   "sources": [
+    "https://report.bundesliga.de/2425/en/economic-report/economic-figures/bundesliga/income-statement.html",
+    "https://www.deloitte.com/content/dam/assets-shared/docs/industries/financial-services/2026/deloitte-annual-review-of-football-finance-2026.pdf"
+   ]
+  },
+  {
+   "league": "ger2",
+   "name": "2. Bundesliga",
+   "season": "2024/25",
+   "revenue": 1049794000,
+   "wages": 421325000,
+   "clubs": 18,
+   "matchday": 273421000,
+   "broadcast": 288271000,
+   "commercial": 488102000,
+   "sources": [
+    "https://report.bundesliga.de/2425/en/economic-report/economic-figures/bundesliga-2/income-statement.html"
+   ]
+  },
+  {
+   "league": "ita1",
+   "name": "Serie A",
+   "season": "2024/25",
+   "revenue": 3007000000,
+   "wages": 1995000000,
+   "clubs": 20,
+   "matchday": 452000000,
+   "broadcast": 1507000000,
+   "commercial": 1048000000,
+   "sources": [
+    "https://www.deloitte.com/content/dam/assets-shared/docs/industries/financial-services/2026/deloitte-annual-review-of-football-finance-2026.pdf"
+   ]
+  },
+  {
+   "league": "ita2",
+   "name": "Serie B",
+   "season": "2023/24",
+   "revenue": 473000000,
+   "wages": 403500000,
+   "clubs": 20,
+   "matchday": null,
+   "broadcast": null,
+   "commercial": null,
+   "sources": [
+    "https://www.calcioefinanza.it/2025/05/01/bilanci-squadre-serie-b-fatturato-ricavi-perdite/",
+    "https://www.tuttomercatoweb.com/serie-b/serie-b-il-report-figc-di-gravina-costi-del-lavoro-all-82-serve-la-riforma-a-18-2221744"
+   ]
+  },
+  {
+   "league": "fra1",
+   "name": "Ligue 1",
+   "season": "2024/25",
+   "revenue": 2161000000,
+   "wages": 1733000000,
+   "clubs": 18,
+   "matchday": 286000000,
+   "broadcast": 728000000,
+   "commercial": 1147000000,
+   "sources": [
+    "https://www.deloitte.com/content/dam/assets-shared/docs/industries/financial-services/2026/deloitte-annual-review-of-football-finance-2026.pdf",
+    "https://patrickbayeux.com/wp-content/uploads/2026/04/2604-Dds-lfp-DNCG_SITUATION_FOOTBALL_PROFESSIONEL_2024_2025.pdf"
+   ]
+  },
+  {
+   "league": "fra2",
+   "name": "Ligue 2",
+   "season": "2024/25",
+   "revenue": 201736000,
+   "wages": 219366000,
+   "clubs": 18,
+   "matchday": 24343000,
+   "broadcast": 69366000,
+   "commercial": 108027000,
+   "sources": [
+    "https://patrickbayeux.com/wp-content/uploads/2026/04/2604-Dds-lfp-DNCG_SITUATION_FOOTBALL_PROFESSIONEL_2024_2025.pdf"
+   ]
+  },
+  {
+   "league": "ned1",
+   "name": "Eredivisie",
+   "season": "2023/24 (UEFA FY2024)",
+   "revenue": 729000000,
+   "wages": 523000000,
+   "clubs": 18,
+   "matchday": 200000000,
+   "broadcast": 202000000,
+   "commercial": 327000000,
+   "sources": [
+    "https://ecfil.uefa.com/2025",
+    "https://cdn.vev.design/private/BtTnX3Tn4aZIHco9Lmn27s3YNbm2/1nsbp2-the-european-club-finance-and-investment-landscape-2025.pdf"
+   ]
+  },
+  {
+   "league": "por1",
+   "name": "Liga Portugal",
+   "season": "2024/25",
+   "revenue": 685000000,
+   "wages": 474000000,
+   "clubs": 18,
+   "matchday": null,
+   "broadcast": 395000000,
+   "commercial": null,
+   "sources": [
+    "https://www.rtp.pt/noticias/futebol-nacional/futebol-profissional-contribuiu-com-956-me-e-pagou-288-me-de-impostos-em-202425_d1732805",
+    "https://www.abola.pt/noticias/futebol-profissional-contribuiu-com-euro956-m-e-pagou-euro288-m-de-impostos-em-202425-2026041009405205610",
+    "https://ecfil.uefa.com/2025"
+   ]
+  },
+  {
+   "league": "tur1",
+   "name": "Turkish Süper Lig",
+   "season": "2023/24 (UEFA FY2024)",
+   "revenue": 877000000,
+   "wages": 605000000,
+   "clubs": 20,
+   "matchday": 147000000,
+   "broadcast": 145000000,
+   "commercial": 585000000,
+   "sources": [
+    "https://ecfil.uefa.com/2025",
+    "https://cdn.vev.design/private/BtTnX3Tn4aZIHco9Lmn27s3YNbm2/1nsbp2-the-european-club-finance-and-investment-landscape-2025.pdf"
+   ]
+  },
+  {
+   "league": "bel1",
+   "name": "Belgian Pro League",
+   "season": "2023/24 (UEFA FY2024)",
+   "revenue": 574000000,
+   "wages": 512000000,
+   "clubs": 16,
+   "matchday": 107000000,
+   "broadcast": 158000000,
+   "commercial": 309000000,
+   "sources": [
+    "https://ecfil.uefa.com/2025",
+    "https://cdn.vev.design/private/BtTnX3Tn4aZIHco9Lmn27s3YNbm2/1nsbp2-the-european-club-finance-and-investment-landscape-2025.pdf"
+   ]
+  },
+  {
+   "league": "sco1",
+   "name": "Scottish Premiership",
+   "season": "2023/24 (UEFA FY2024)",
+   "revenue": 378000000,
+   "wages": 230000000,
+   "clubs": 12,
+   "matchday": 137000000,
+   "broadcast": 112000000,
+   "commercial": 129000000,
+   "sources": [
+    "https://ecfil.uefa.com/2025",
+    "https://cdn.vev.design/private/BtTnX3Tn4aZIHco9Lmn27s3YNbm2/1nsbp2-the-european-club-finance-and-investment-landscape-2025.pdf"
+   ]
+  },
+  {
+   "league": "aut1",
+   "name": "Austrian Bundesliga",
+   "season": "2023/24 (UEFA FY2024)",
+   "revenue": 315000000,
+   "wages": 163000000,
+   "clubs": 12,
+   "matchday": 66000000,
+   "broadcast": 95000000,
+   "commercial": 154000000,
+   "sources": [
+    "https://ecfil.uefa.com/2025",
+    "https://cdn.vev.design/private/BtTnX3Tn4aZIHco9Lmn27s3YNbm2/1nsbp2-the-european-club-finance-and-investment-landscape-2025.pdf"
+   ]
+  },
+  {
+   "league": "sui1",
+   "name": "Swiss Super League",
+   "season": "calendar 2024 (UEFA FY2024)",
+   "revenue": 359000000,
+   "wages": 240000000,
+   "clubs": 12,
+   "matchday": 103000000,
+   "broadcast": 62000000,
+   "commercial": 194000000,
+   "sources": [
+    "https://ecfil.uefa.com/2025",
+    "https://cdn.vev.design/private/BtTnX3Tn4aZIHco9Lmn27s3YNbm2/1nsbp2-the-european-club-finance-and-investment-landscape-2025.pdf"
+   ]
+  },
+  {
+   "league": "gre1",
+   "name": "Greek Super League",
+   "season": "2023/24 (UEFA FY2024)",
+   "revenue": 231000000,
+   "wages": 216000000,
+   "clubs": 14,
+   "matchday": 47000000,
+   "broadcast": 89000000,
+   "commercial": 95000000,
+   "sources": [
+    "https://ecfil.uefa.com/2025",
+    "https://cdn.vev.design/private/BtTnX3Tn4aZIHco9Lmn27s3YNbm2/1nsbp2-the-european-club-finance-and-investment-landscape-2025.pdf"
+   ]
+  },
+  {
+   "league": "nor1",
+   "name": "Eliteserien",
+   "season": "calendar 2025",
+   "revenue": 233146000,
+   "wages": 142219060,
+   "clubs": 16,
+   "matchday": null,
+   "broadcast": null,
+   "commercial": null,
+   "sources": [
+    "https://toppfotball.no/nyheter/okte-inntekter-og-forbedret-robusthet-i-norske-toppfotballklubber/_/attachment/inline/7a09ba66-e301-4881-a288-e1addd06a3d3:f9cf831b1a897c121e4ac8f70bf404ae565f3b8e/TFB%202026_Eliteserien.pdf",
+    "https://toppfotball.no/nyheter/okte-inntekter-og-forbedret-robusthet-i-norske-toppfotballklubber/_/attachment/inline/a9fe0e41-9955-4689-a989-99534568542a:424f9da6da9d2b43ff79de08e3357a46a5c9afb2/TFB%202026_Hovedfunn.pdf",
+    "https://ecfil.uefa.com/2025"
+   ]
+  },
+  {
+   "league": "cze1",
+   "name": "Czech First League",
+   "season": "2023/24 (UEFA FY2024)",
+   "revenue": 162000000,
+   "wages": 95000000,
+   "clubs": 16,
+   "matchday": 25000000,
+   "broadcast": 61000000,
+   "commercial": 76000000,
+   "sources": [
+    "https://ecfil.uefa.com/2025",
+    "https://cdn.vev.design/private/BtTnX3Tn4aZIHco9Lmn27s3YNbm2/1nsbp2-the-european-club-finance-and-investment-landscape-2025.pdf"
+   ]
+  },
+  {
+   "league": "den1",
+   "name": "Danish Superliga",
+   "season": "FY2024 (UEFA; mixed 2023/24 and calendar-2024 year-ends)",
+   "revenue": 222000000,
+   "wages": 173000000,
+   "clubs": 12,
+   "matchday": 25000000,
+   "broadcast": 59000000,
+   "commercial": 138000000,
+   "sources": [
+    "https://ecfil.uefa.com/2025",
+    "https://cdn.vev.design/private/BtTnX3Tn4aZIHco9Lmn27s3YNbm2/1nsbp2-the-european-club-finance-and-investment-landscape-2025.pdf"
+   ]
+  }
+ ]
+}

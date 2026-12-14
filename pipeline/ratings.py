@@ -49,7 +49,9 @@ LEAGUE_PERF_BONUS = {"eng1": 2.5, "esp1": 1.5, "ger1": 0.5, "ita1": 0.5, "fra1":
 # Match ratings in the Eredivisie say less about quality (its dominant clubs' players rate high in
 # lopsided games): they count this share of their usual weight (same fit).
 # The guest clubs (rest of Europe) the same: their leagues' dominant clubs win most games easily.
-LEAGUE_PERF_TRUST = {"ned1": 0.45, "eur": 0.45}
+LEAGUE_PERF_TRUST = {"ned1": 0.45, "eur": 0.45,
+                     # The seven leagues that were guests until added: same weight as the guests had.
+                     "sco1": 0.45, "aut1": 0.45, "sui1": 0.45, "gre1": 0.45, "nor1": 0.45, "cze1": 0.45, "den1": 0.45}
 PERF_AMPLITUDE = 15.0
 # Share of the team's rating lift taken out of each player's FotMob rating (see build_world).
 TEAM_RATING_SHARE = 0.30     # half of the 0.06-per-0.1 effect measured on outfield players
@@ -778,7 +780,8 @@ def potential(overall: float, age: int, v_level: float, key: str) -> int:
     growth = GROWTH_BY_AGE.get(age, 0 if age > 26 else 16)
     market_upside = max(0.0, v_level - overall) * (0.6 if age <= 23 else 0.2)
     pot = overall + growth + market_upside + stable_noise(key, "pot", 2.0 if age <= 23 else 0.5)
-    return int(round(clamp(max(pot, overall), 1, 96)))
+    # Never below the overall the game shows: it rounds halves up (66.5 -> 67), Python to even.
+    return int(clamp(max(round(pot), math.ceil(overall - 1e-9)), 1, 96))
 
 
 def personality(key: str, years_at_club: float, academy: bool, captain: bool, apps_for_club: int,
@@ -856,12 +859,16 @@ WAGE_AT_72 = {"eng1": 36_000, "esp1": 25_000, "ger1": 25_000, "ita1": 21_000, "f
               "eng2": 18_000, "esp2": 7_000, "ger2": 9_000, "ita2": 7_000, "fra2": 6_000,
               # Eredivisie average salary about EUR 280k a year; Turkish wages are about 88% of revenue.
               "ned1": 9_000, "por1": 8_000, "tur1": 14_000, "bel1": 7_000,
+              # The seven added last: small-club wage bills of EUR 3-7m a year (WSG Tirol 4.2m, Viborg
+              # 7.2m), Celtic's GBP 75m and Sparta's EUR 22m at the top (the elite scale does the rest).
+              "sco1": 7_000, "aut1": 6_000, "sui1": 7_500, "gre1": 6_000, "nor1": 5_000, "cze1": 3_500, "den1": 6_000,
               "eur": 6_000}  # the guest clubs from the rest of Europe (Celtic to Lincoln Red Imps)
 ELITE_WAGE_AT_72 = 80_000          # what the very richest clubs pay a 72, whatever the league
 ELITE_FROM, ELITE_FULL = 70, 88    # reputation where the elite pay scale starts / fully applies
 WAGE_FLOOR = {"eng1": 15_000, "esp1": 8_000, "ger1": 9_000, "ita1": 7_000, "fra1": 7_000,
               "eng2": 3_000, "esp2": 1_500, "ger2": 2_000, "ita2": 1_500, "fra2": 1_500,
-              "ned1": 2_500, "por1": 1_500, "tur1": 3_000, "bel1": 2_000, "eur": 800}
+              "ned1": 2_500, "por1": 1_500, "tur1": 3_000, "bel1": 2_000, "eur": 800,
+              "sco1": 1_000, "aut1": 1_500, "sui1": 2_000, "gre1": 800, "nor1": 1_500, "cze1": 700, "den1": 1_500}
 WAGE_CAP = 650_000
 
 

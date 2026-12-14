@@ -3401,23 +3401,164 @@
    "#FFFFFF"
   ]
  },
- "c8402": {
-  "club": "Bodø/Glimt",
-  "wikipedia": "FK Bodø/Glimt",
-  "secondary": "#111111",
-  "from": "wikidata",
+ "c8548": {
+  "club": "Rangers",
+  "wikipedia": "Rangers F.C.",
+  "secondary": "#E51636",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#1B458F",
+   "#E51636",
+   "#FFFFFF"
+  ]
+ },
+ "c9925": {
+  "club": "Celtic",
+  "wikipedia": "Celtic F.C.",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
   "official": [
-   "yellow",
-   "black"
+   "green"
   ],
   "navbox": [
-   "#FFEF00",
+   "#009850",
+   "#FFFFFF"
+  ]
+ },
+ "c9860": {
+  "club": "Hearts",
+  "wikipedia": "Heart of Midlothian F.C.",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#7A1E3A",
+   "#FFFFFF"
+  ]
+ },
+ "c8596": {
+  "club": "Falkirk",
+  "wikipedia": "Falkirk F.C.",
+  "secondary": "#D7141A",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#002040",
+   "#D7141A",
+   "#FFFFFF"
+  ]
+ },
+ "c9938": {
+  "club": "Dundee United",
+  "wikipedia": "Dundee United F.C.",
+  "secondary": "#111111",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FC8936",
+   "#111111",
    "#111111"
   ]
  },
- "c7787": {
-  "club": "Slavia Prague",
-  "wikipedia": "SK Slavia Prague",
+ "c8467": {
+  "club": "St. Johnstone",
+  "wikipedia": "St Johnstone F.C.",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#0060E0",
+   "#FFFFFF"
+  ]
+ },
+ "c8284": {
+  "club": "Dundee FC",
+  "wikipedia": "Dundee F.C.",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#181146",
+   "#72D4FF",
+   "#FFFFFF"
+  ]
+ },
+ "c9800": {
+  "club": "St. Mirren",
+  "wikipedia": "St Mirren F.C.",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#111111",
+   "#FFFFFF"
+  ]
+ },
+ "c8485": {
+  "club": "Aberdeen",
+  "wikipedia": "Aberdeen F.C.",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
+ },
+ "c8597": {
+  "club": "Kilmarnock",
+  "wikipedia": "Kilmarnock F.C.",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#1F4FA3",
+   "#FFFFFF"
+  ]
+ },
+ "c9927": {
+  "club": "Motherwell",
+  "wikipedia": "Motherwell F.C.",
+  "secondary": "#98285C",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFA000",
+   "#98285C",
+   "#98285C"
+  ]
+ },
+ "c10251": {
+  "club": "Hibernian",
+  "wikipedia": "Hibernian F.C.",
+  "secondary": "#7F00FF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#008000",
+   "#7F00FF",
+   "#FFFFFF"
+  ]
+ },
+ "c10015": {
+  "club": "Rapid Wien",
+  "wikipedia": "SK Rapid Wien",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "green"
+  ],
+  "navbox": [
+   "#0E794B",
+   "#A7A9AC",
+   "#FFFFFF"
+  ]
+ },
+ "c10013": {
+  "club": "Salzburg",
+  "wikipedia": "FC Red Bull Salzburg",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
@@ -3425,7 +3566,248 @@
    "white"
   ],
   "navbox": [
-   "#CB0B12",
+   "#E00000",
+   "#FFFFFF"
+  ]
+ },
+ "c9977": {
+  "club": "LASK",
+  "wikipedia": "LASK",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ],
+  "navbox": []
+ },
+ "c10014": {
+  "club": "Sturm Graz",
+  "wikipedia": "SK Sturm Graz",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ],
+  "navbox": []
+ },
+ "c10056": {
+  "club": "Hartberg",
+  "wikipedia": "TSV Hartberg",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c10017": {
+  "club": "Ried",
+  "wikipedia": "SV Ried",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "black",
+   "green"
+  ],
+  "navbox": []
+ },
+ "c10008": {
+  "club": "Altach",
+  "wikipedia": "SC Rheindorf Altach",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ],
+  "navbox": []
+ },
+ "c1583": {
+  "club": "WSG Tirol",
+  "wikipedia": "WSG Tirol",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c10011": {
+  "club": "Austria Wien",
+  "wikipedia": "FK Austria Wien",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "purple",
+   "white"
+  ],
+  "navbox": [
+   "#551A8B",
+   "#FFFFFF"
+  ]
+ },
+ "c9982": {
+  "club": "Austria Lustenau",
+  "wikipedia": "SC Austria Lustenau",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c10012": {
+  "club": "Grazer AK",
+  "wikipedia": "Grazer AK",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ],
+  "navbox": []
+ },
+ "c1954": {
+  "club": "Wolfsberger AC",
+  "wikipedia": "Wolfsberger AC",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ],
+  "navbox": []
+ },
+ "c7896": {
+  "club": "Lugano",
+  "wikipedia": "FC Lugano",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c10192": {
+  "club": "Young Boys",
+  "wikipedia": "BSC Young Boys",
+  "secondary": "#000000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#F9CC11",
+   "#000000"
+  ]
+ },
+ "c10179": {
+  "club": "Sion",
+  "wikipedia": "FC Sion",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "red"
+  ],
+  "navbox": []
+ },
+ "c10190": {
+  "club": "St. Gallen",
+  "wikipedia": "FC St. Gallen",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c10243": {
+  "club": "FC Zürich",
+  "wikipedia": "FC Zürich",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#1E90FF",
+   "#C0C0C0",
+   "#FFFFFF"
+  ]
+ },
+ "c10199": {
+  "club": "Luzern",
+  "wikipedia": "FC Luzern",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#0000AF",
+   "#C0C0C0",
+   "#FFFFFF"
+  ]
+ },
+ "c9777": {
+  "club": "Servette",
+  "wikipedia": "Servette FC",
+  "secondary": "#E1C67A",
+  "from": "navbox",
+  "official": [
+   "garnet"
+  ],
+  "navbox": [
+   "#9C172B",
+   "#E1C67A",
+   "#FFFFFF"
+  ]
+ },
+ "c10191": {
+  "club": "Thun",
+  "wikipedia": "FC Thun",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c9931": {
+  "club": "Basel",
+  "wikipedia": "FC Basel",
+  "secondary": "#1F4FA3",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#1F4FA3",
+   "#C9A227"
+  ]
+ },
+ "c9824": {
+  "club": "FC Vaduz",
+  "wikipedia": "FC Vaduz",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c9956": {
+  "club": "Grasshopper",
+  "wikipedia": "Grasshopper Club Zurich",
+  "secondary": "#FFD400",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#2572BD",
+   "#FFD400",
+   "#FFFFFF"
+  ]
+ },
+ "c7730": {
+  "club": "Lausanne",
+  "wikipedia": "FC Lausanne-Sport",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c10200": {
+  "club": "Panathinaikos",
+  "wikipedia": "Panathinaikos F.C.",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "green",
+   "white"
+  ],
+  "navbox": [
+   "#007942",
    "#FFFFFF"
   ]
  },
@@ -3440,31 +3822,6 @@
   ],
   "navbox": [
    "#E00000",
-   "#FFFFFF"
-  ]
- },
- "c8113": {
-  "club": "FC Midtjylland",
-  "wikipedia": "FC Midtjylland",
-  "secondary": "#FF0000",
-  "from": "navbox",
-  "official": [],
-  "navbox": [
-   "#000000",
-   "#FF0000"
-  ]
- },
- "c8478": {
-  "club": "Viking",
-  "wikipedia": "Viking FK",
-  "secondary": "#FFFFFF",
-  "from": "navbox",
-  "official": [
-   "blue"
-  ],
-  "navbox": [
-   "#132436",
-   "#A7A9AC",
    "#FFFFFF"
   ]
  },
@@ -3483,9 +3840,115 @@
    "#111111"
   ]
  },
- "c10200": {
-  "club": "Panathinaikos",
-  "wikipedia": "Panathinaikos F.C.",
+ "c8619": {
+  "club": "PAOK Thessaloniki",
+  "wikipedia": "PAOK FC",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ],
+  "navbox": [
+   "#111111",
+   "#CFB53B",
+   "#FFFFFF"
+  ]
+ },
+ "c8239": {
+  "club": "Aris Thessaloniki",
+  "wikipedia": "Aris Thessaloniki F.C.",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "black"
+  ],
+  "navbox": []
+ },
+ "c7753": {
+  "club": "OFI Crete",
+  "wikipedia": "OFI Crete F.C.",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "black"
+  ],
+  "navbox": []
+ },
+ "c1585": {
+  "club": "Kalamata",
+  "wikipedia": "Kalamata F.C.",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "black",
+   "white"
+  ],
+  "navbox": [
+   "#111111",
+   "#CFB53B",
+   "#FFFFFF"
+  ]
+ },
+ "c488099": {
+  "club": "Kifisia FC",
+  "wikipedia": "A.E. Kifisia F.C.",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ],
+  "navbox": [
+   "#000080",
+   "#FFFFFF"
+  ]
+ },
+ "c162386": {
+  "club": "Panetolikos",
+  "wikipedia": "Panetolikos F.C.",
+  "secondary": "#1F4FA3",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "blue"
+  ],
+  "navbox": [
+   "#FDD000",
+   "#1F4FA3",
+   "#1F4FA3"
+  ]
+ },
+ "c8675": {
+  "club": "Iraklis",
+  "wikipedia": "Iraklis F.C. (Thessaloniki)",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ],
+  "navbox": []
+ },
+ "c80654": {
+  "club": "Asteras Tripolis",
+  "wikipedia": "Asteras Tripolis F.C.",
+  "secondary": "#FDD000",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "yellow"
+  ],
+  "navbox": [
+   "#0000FF",
+   "#FDD000"
+  ]
+ },
+ "c4493": {
+  "club": "Levadiakos",
+  "wikipedia": "Levadiakos F.C.",
   "secondary": "#FFFFFF",
   "from": "wikidata",
   "official": [
@@ -3493,9 +3956,523 @@
    "white"
   ],
   "navbox": [
-   "#007942",
+   "#00843D",
+   "#1F4FA3",
    "#FFFFFF"
   ]
+ },
+ "c10187": {
+  "club": "Atromitos",
+  "wikipedia": "Atromitos F.C.",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ],
+  "navbox": [
+   "#000F89",
+   "#FFFFFF"
+  ]
+ },
+ "c885256": {
+  "club": "NFC Volos",
+  "wikipedia": "Volos F.C.",
+  "secondary": "#D7141A",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "blue"
+  ],
+  "navbox": [
+   "#E00000",
+   "#1F4FA3",
+   "#FFFFFF"
+  ]
+ },
+ "c8402": {
+  "club": "Bodø/Glimt",
+  "wikipedia": "FK Bodø/Glimt",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "black"
+  ],
+  "navbox": [
+   "#FFEF00",
+   "#111111"
+  ]
+ },
+ "c8478": {
+  "club": "Viking",
+  "wikipedia": "Viking FK",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [
+   "blue"
+  ],
+  "navbox": [
+   "#132436",
+   "#A7A9AC",
+   "#FFFFFF"
+  ]
+ },
+ "c8422": {
+  "club": "Rosenborg",
+  "wikipedia": "Rosenborg BK",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "black",
+   "white"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#C0C0C0"
+  ]
+ },
+ "c8476": {
+  "club": "Lillestrøm",
+  "wikipedia": "Lillestrøm SK",
+  "secondary": "#111111",
+  "from": "wikidata",
+  "official": [
+   "yellow",
+   "black"
+  ],
+  "navbox": [
+   "#FFE000",
+   "#111111",
+   "#111111"
+  ]
+ },
+ "c8608": {
+  "club": "Tromsø",
+  "wikipedia": "Tromsø IL",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF",
+   "#FFFFFF"
+  ]
+ },
+ "c9917": {
+  "club": "Molde",
+  "wikipedia": "Molde FK",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "azure",
+   "white"
+  ],
+  "navbox": [
+   "#0050FF",
+   "#FFFFFF"
+  ]
+ },
+ "c8468": {
+  "club": "Brann",
+  "wikipedia": "SK Brann",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ],
+  "navbox": [
+   "#E00000",
+   "#FFFFFF"
+  ]
+ },
+ "c8417": {
+  "club": "Fredrikstad",
+  "wikipedia": "Fredrikstad FK",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "red"
+  ],
+  "navbox": [
+   "#FFFFFF",
+   "#E00000",
+   "#E00000"
+  ]
+ },
+ "c8609": {
+  "club": "Sandefjord",
+  "wikipedia": "Sandefjord Fotball",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#003399",
+   "#FFFFFF"
+  ]
+ },
+ "c8509": {
+  "club": "Sarpsborg 08",
+  "wikipedia": "Sarpsborg 08 FF",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#0050FF",
+   "#A7A9AC",
+   "#FFFFFF"
+  ]
+ },
+ "c2305": {
+  "club": "KFUM",
+  "wikipedia": "KFUM-Kameratene Oslo",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c8007": {
+  "club": "Vålerenga",
+  "wikipedia": "Vålerengens IF",
+  "secondary": "#DA291C",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#10069F",
+   "#DA291C",
+   "#FFFFFF"
+  ]
+ },
+ "c8605": {
+  "club": "Kristiansund",
+  "wikipedia": "Kristiansund BK",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ],
+  "navbox": [
+   "#203060",
+   "#FFFFFF"
+  ]
+ },
+ "c8448": {
+  "club": "HamKam",
+  "wikipedia": "Hamarkameratene",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#2E8B57",
+   "#FFFFFF"
+  ]
+ },
+ "c8404": {
+  "club": "Aalesund",
+  "wikipedia": "Aalesunds FK",
+  "secondary": "#1F4FA3",
+  "from": "wikidata",
+  "official": [
+   "orange",
+   "blue"
+  ],
+  "navbox": [
+   "#FF8040",
+   "#1F4FA3",
+   "#000077"
+  ]
+ },
+ "c9919": {
+  "club": "Start",
+  "wikipedia": "IK Start",
+  "secondary": "#111111",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFF00",
+   "#111111",
+   "#111111"
+  ]
+ },
+ "c7787": {
+  "club": "Slavia Prague",
+  "wikipedia": "SK Slavia Prague",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "red",
+   "white"
+  ],
+  "navbox": [
+   "#CB0B12",
+   "#FFFFFF"
+  ]
+ },
+ "c10245": {
+  "club": "Slovan Liberec",
+  "wikipedia": "FC Slovan Liberec",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#1F4FA3",
+   "#FFFFFF"
+  ]
+ },
+ "c10180": {
+  "club": "Mladá Boleslav",
+  "wikipedia": "FK Mladá Boleslav",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c10247": {
+  "club": "Sparta Prague",
+  "wikipedia": "AC Sparta Prague",
+  "secondary": "#0B3F98",
+  "from": "navbox",
+  "official": [
+   "maroon"
+  ],
+  "navbox": [
+   "#B20000",
+   "#0B3F98",
+   "#C9A227"
+  ]
+ },
+ "c6033": {
+  "club": "Viktoria Plzeň",
+  "wikipedia": "FC Viktoria Plzeň",
+  "secondary": "#1F4FA3",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#1F4FA3",
+   "#FFFFFF"
+  ]
+ },
+ "c6461": {
+  "club": "Sigma Olomouc",
+  "wikipedia": "SK Sigma Olomouc",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#00598D",
+   "#FFFFFF"
+  ]
+ },
+ "c7758": {
+  "club": "Jablonec",
+  "wikipedia": "FK Jablonec",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c1670": {
+  "club": "Bohemians 1905",
+  "wikipedia": "Bohemians 1905",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": [
+   "#00843D",
+   "#00FF00"
+  ]
+ },
+ "c1673": {
+  "club": "FC Zbrojovka Brno",
+  "wikipedia": "FC Zbrojovka Brno",
+  "secondary": "#1F4FA3",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#E00000",
+   "#1F4FA3",
+   "#FFFFFF"
+  ]
+ },
+ "c4721": {
+  "club": "Teplice",
+  "wikipedia": "FK Teplice",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c1712": {
+  "club": "Hradec Králové",
+  "wikipedia": "FC Hradec Králové",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c2406": {
+  "club": "Pardubice",
+  "wikipedia": "FK Pardubice",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c6362": {
+  "club": "Baník Ostrava",
+  "wikipedia": "FC Baník Ostrava",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c106189": {
+  "club": "Artis Brno",
+  "wikipedia": "SK Artis Brno",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c2021": {
+  "club": "Slovácko",
+  "wikipedia": "1. FC Slovácko",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "blue"
+  ],
+  "navbox": []
+ },
+ "c1860": {
+  "club": "FC Zlín",
+  "wikipedia": "FC Zlín",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c8113": {
+  "club": "FC Midtjylland",
+  "wikipedia": "FC Midtjylland",
+  "secondary": "#FF0000",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#000000",
+   "#FF0000"
+  ]
+ },
+ "c8391": {
+  "club": "FC København",
+  "wikipedia": "F.C. Copenhagen",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#FFFFFF",
+   "#0000FF",
+   "#0000FF"
+  ]
+ },
+ "c9939": {
+  "club": "Viborg",
+  "wikipedia": "Viborg FF",
+  "secondary": "#FFFFFF",
+  "from": "navbox",
+  "official": [],
+  "navbox": [
+   "#006450",
+   "#000000",
+   "#FFFFFF"
+  ]
+ },
+ "c10202": {
+  "club": "Nordsjælland",
+  "wikipedia": "FC Nordsjælland",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c8595": {
+  "club": "Brøndby IF",
+  "wikipedia": "Brøndby IF",
+  "secondary": "#1F4FA3",
+  "from": "wikidata",
+  "official": [
+   "blue"
+  ],
+  "navbox": [
+   "#FFD200",
+   "#003DA5"
+  ]
+ },
+ "c8414": {
+  "club": "OB",
+  "wikipedia": "Odense Boldklub",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "blue",
+   "white"
+  ],
+  "navbox": []
+ },
+ "c8071": {
+  "club": "AGF",
+  "wikipedia": "Aarhus Gymnastikforening",
+  "secondary": "#FFFFFF",
+  "from": "wikidata",
+  "official": [
+   "white",
+   "blue"
+  ],
+  "navbox": []
+ },
+ "c9814": {
+  "club": "AC Horsens",
+  "wikipedia": "AC Horsens",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c8410": {
+  "club": "Randers FC",
+  "wikipedia": "Randers FC",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c8415": {
+  "club": "Silkeborg",
+  "wikipedia": "Silkeborg IF",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c9907": {
+  "club": "Lyngby",
+  "wikipedia": "Lyngby Boldklub",
+  "secondary": "#FFFFFF",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
+ },
+ "c8487": {
+  "club": "Sønderjyske",
+  "wikipedia": "Sønderjyske Fodbold",
+  "secondary": "#111111",
+  "from": "contrast",
+  "official": [],
+  "navbox": []
  },
  "c8222": {
   "club": "Ferencváros",
@@ -3550,18 +4527,6 @@
    "#FFFFFF"
   ]
  },
- "c8391": {
-  "club": "FC København",
-  "wikipedia": "F.C. Copenhagen",
-  "secondary": "#FFFFFF",
-  "from": "navbox",
-  "official": [],
-  "navbox": [
-   "#FFFFFF",
-   "#0000FF",
-   "#0000FF"
-  ]
- },
  "c10156": {
   "club": "Dinamo Zagreb",
   "wikipedia": "GNK Dinamo Zagreb",
@@ -3572,85 +4537,6 @@
    "#1C388B",
    "#BD8E62",
    "#FDFDFD"
-  ]
- },
- "c9925": {
-  "club": "Celtic",
-  "wikipedia": "Celtic F.C.",
-  "secondary": "#FFFFFF",
-  "from": "navbox",
-  "official": [
-   "green"
-  ],
-  "navbox": [
-   "#009850",
-   "#FFFFFF"
-  ]
- },
- "c6033": {
-  "club": "Viktoria Plzeň",
-  "wikipedia": "FC Viktoria Plzeň",
-  "secondary": "#1F4FA3",
-  "from": "navbox",
-  "official": [],
-  "navbox": [
-   "#1F4FA3",
-   "#FFFFFF"
-  ]
- },
- "c10013": {
-  "club": "Salzburg",
-  "wikipedia": "FC Red Bull Salzburg",
-  "secondary": "#FFFFFF",
-  "from": "wikidata",
-  "official": [
-   "red",
-   "white"
-  ],
-  "navbox": [
-   "#E00000",
-   "#FFFFFF"
-  ]
- },
- "c7896": {
-  "club": "Lugano",
-  "wikipedia": "FC Lugano",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": [],
-  "navbox": []
- },
- "c9977": {
-  "club": "LASK",
-  "wikipedia": "LASK",
-  "secondary": "#FFFFFF",
-  "from": "wikidata",
-  "official": [
-   "white",
-   "black"
-  ],
-  "navbox": []
- },
- "c10202": {
-  "club": "Nordsjælland",
-  "wikipedia": "FC Nordsjælland",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": [],
-  "navbox": []
- },
- "c10247": {
-  "club": "Sparta Prague",
-  "wikipedia": "AC Sparta Prague",
-  "secondary": "#0B3F98",
-  "from": "navbox",
-  "official": [
-   "maroon"
-  ],
-  "navbox": [
-   "#B20000",
-   "#0B3F98",
-   "#C9A227"
   ]
  },
  "c8044": {
@@ -3666,17 +4552,6 @@
    "#007942",
    "#FFFFFF"
   ]
- },
- "c8071": {
-  "club": "AGF",
-  "wikipedia": "Aarhus Gymnastikforening",
-  "secondary": "#FFFFFF",
-  "from": "wikidata",
-  "official": [
-   "white",
-   "blue"
-  ],
-  "navbox": []
  },
  "c480286": {
   "club": "Universitatea Craiova",
@@ -3697,17 +4572,6 @@
   "official": [
    "yellow",
    "red"
-  ],
-  "navbox": []
- },
- "c10014": {
-  "club": "Sturm Graz",
-  "wikipedia": "SK Sturm Graz",
-  "secondary": "#FFFFFF",
-  "from": "wikidata",
-  "official": [
-   "white",
-   "black"
   ],
   "navbox": []
  },
@@ -3747,20 +4611,6 @@
    "#FFFFFF"
   ]
  },
- "c8468": {
-  "club": "Brann",
-  "wikipedia": "SK Brann",
-  "secondary": "#FFFFFF",
-  "from": "wikidata",
-  "official": [
-   "red",
-   "white"
-  ],
-  "navbox": [
-   "#E00000",
-   "#FFFFFF"
-  ]
- },
  "c2137": {
   "club": "Pafos FC",
   "wikipedia": "Pafos FC",
@@ -3786,33 +4636,6 @@
   ],
   "navbox": []
  },
- "c7758": {
-  "club": "Jablonec",
-  "wikipedia": "FK Jablonec",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": [],
-  "navbox": []
- },
- "c9860": {
-  "club": "Hearts",
-  "wikipedia": "Heart of Midlothian F.C.",
-  "secondary": "#FFFFFF",
-  "from": "navbox",
-  "official": [],
-  "navbox": [
-   "#7A1E3A",
-   "#FFFFFF"
-  ]
- },
- "c10191": {
-  "club": "Thun",
-  "wikipedia": "FC Thun",
-  "secondary": "#FFFFFF",
-  "from": "contrast",
-  "official": [],
-  "navbox": []
- },
  "c4622": {
   "club": "NK Celje",
   "wikipedia": "NK Celje",
@@ -3823,21 +4646,6 @@
    "#00008B",
    "#1F4FA3",
    "#FFFFFF"
-  ]
- },
- "c8476": {
-  "club": "Lillestrøm",
-  "wikipedia": "Lillestrøm SK",
-  "secondary": "#111111",
-  "from": "wikidata",
-  "official": [
-   "yellow",
-   "black"
-  ],
-  "navbox": [
-   "#FFE000",
-   "#111111",
-   "#111111"
   ]
  },
  "c6019": {
@@ -3876,17 +4684,6 @@
    "#111111",
    "#111111"
   ]
- },
- "c7753": {
-  "club": "OFI Crete",
-  "wikipedia": "OFI Crete F.C.",
-  "secondary": "#FFFFFF",
-  "from": "wikidata",
-  "official": [
-   "white",
-   "black"
-  ],
-  "navbox": []
  },
  "c10116": {
   "club": "Borac Banja Luka",

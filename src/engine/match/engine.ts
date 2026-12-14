@@ -222,6 +222,7 @@ function makeTeam(sheet: TeamSheet, side: Side, autoSubs: boolean): TeamState {
     autoSubs,
     penaltyTakerId: sheet.penaltyTakerId,
     setPieceTakerId: sheet.setPieceTakerId,
+    ...(sheet.limit ? { limit: sheet.limit } : {}),
     goals: 0, shots: 0, shotsOnTarget: 0, xg: 0, possessionSeconds: 0, passes: 0,
     passesCompleted: 0, corners: 0, fouls: 0, yellow: 0, red: 0,
   };
@@ -913,7 +914,7 @@ function sendOff(s: MatchState, p: MatchPlayer): void {
   s.stoppageCredit++;
   removeFromPitch(s, p);
   if (p.role === "GK") {
-    const keeperOnBench = t.players.find((m) => !m.onPitch && m.enteredAt === -1 && m.positions[0] === "GK");
+    const keeperOnBench = t.players.find((m) => !m.onPitch && m.enteredAt === -1 && m.positions[0] === "GK" && !breaksLimit(t, null, m));
     if (t.autoSubs && keeperOnBench && t.subsUsed < s.maxSubs && t.pitch.length > 0) {
       const sacrifice = t.pitch.reduce((w, m) => (overallAt(m.attrs, m.role!) < overallAt(w.attrs, w.role!) ? m : w));
       substitute(s, t, sacrifice, keeperOnBench, "GK");
@@ -952,18 +953,37 @@ function injure(s: MatchState, p: MatchPlayer, cause: InjuryCause): void {
   s.stoppageCredit++;
   const t = team(s, p.side);
   if (t.autoSubs && t.subsUsed < s.maxSubs && p.role) {
-    const repl = bestBench(t, p.role);
+    const repl = bestBench(t, p.role, p);
     if (repl) substitute(s, t, p, repl, p.role);
   }
 }
 
 // ---------------------------------------------------------------- substitutions and tactics
 
-function bestBench(t: TeamState, role: Position): MatchPlayer | null {
+/**
+ * Would bringing `inn` on for `out` break the league's limit on foreign players? On the pitch at
+ * once (Switzerland, Greece), or taking part in the match at all (Czechia).
+ */
+function breaksLimit(t: TeamState, out: MatchPlayer | null, inn: MatchPlayer): boolean {
+  const l = t.limit;
+  if (!l || !l.ids.includes(inn.id)) return false;
+  const counted = l.appear
+    ? t.players.filter((p) => p.enteredAt !== -1)
+    : t.pitch.filter((p) => p !== out);
+  return counted.filter((p) => l.ids.includes(p.id)).length + 1 > l.max;
+}
+
+function limitReason(t: TeamState): string {
+  const l = t.limit!;
+  return l.appear ? `Only ${l.max} ${l.label} may play in a match` : `Only ${l.max} ${l.label} may be on the pitch at once`;
+}
+
+function bestBench(t: TeamState, role: Position, out: MatchPlayer | null = null): MatchPlayer | null {
   let best: MatchPlayer | null = null;
   let bestR = -1;
   for (const m of t.players) {
     if (m.onPitch || m.enteredAt !== -1 || m.red) continue;
+    if (breaksLimit(t, out, m)) continue;
     if ((role === "GK") !== (m.positions[0] === "GK")) continue;
     const r = ratingInPosition(m, role) * (0.85 + 0.15 * m.condition / 100);
     if (r > bestR) { bestR = r; best = m; }
@@ -1023,6 +1043,7 @@ export function makeSubstitution(s: MatchState, side: Side, outId: string, inId:
   if (!out || !out.role) return { ok: false, reason: "That player is not on the pitch" };
   const inn = t.players.find((p) => p.id === inId);
   if (!inn || inn.onPitch || inn.enteredAt !== -1 || inn.red) return { ok: false, reason: "That player is not available on the bench" };
+  if (breaksLimit(t, out, inn)) return { ok: false, reason: limitReason(t) };
   const block = stoppageBlock(s, side);
   if (block) return { ok: false, reason: block };
   substitute(s, t, out, inn, out.role);
@@ -1065,6 +1086,13 @@ export function reshape(s: MatchState, side: Side, plan: { playerId: string; slo
   if (ins.length > s.maxSubs - t.subsUsed) return { ok: false, reason: `Only ${s.maxSubs - t.subsUsed} substitution${s.maxSubs - t.subsUsed === 1 ? "" : "s"} left` };
   const block = ins.length ? stoppageBlock(s, side) : null;
   if (block) return { ok: false, reason: block };
+  if (t.limit) {
+    const l = t.limit;
+    const after = plan.filter((x) => l.ids.includes(x.playerId)).length;
+    const appeared = t.players.filter((p) => l.ids.includes(p.id) && p.enteredAt !== -1).length;
+    const newOnes = ins.filter((x) => l.ids.includes(x.playerId)).length;
+    if ((l.appear ? appeared + newOnes : after) > l.max) return { ok: false, reason: limitReason(t) };
+  }
   const subs: { outId: string; inId: string }[] = [];
   ins.forEach((x, i) => {
     const out = outs[i];
@@ -1155,10 +1183,10 @@ function autoSubCheck(s: MatchState, t: TeamState): void {
     let role = out.role!;
     if (losing && cp >= 68 && POSITION_GROUP[role] === "DEF" && t.pitch.filter((p) => p.role && POSITION_GROUP[p.role] === "DEF").length > 3) {
       // Chasing the game: swap a tired defender for an attacker, keep his slot.
-      const att = bestBench(t, "ST");
+      const att = bestBench(t, "ST", out);
       if (att) { substitute(s, t, out, att, role); budget--; continue; }
     }
-    const repl = bestBench(t, role);
+    const repl = bestBench(t, role, out);
     if (!repl) continue;
     substitute(s, t, out, repl, role);
     budget--;

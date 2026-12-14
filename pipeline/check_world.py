@@ -14,10 +14,17 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-# What a good ten-league world looks like. The ranges are wide enough for normal weekly
+# What a good world of 21 leagues looks like. The ranges are wide enough for normal weekly
 # change (transfers, youth call-ups) and narrow enough to catch a broken scrape.
 EXPECTED_LEAGUES = {"eng1": 20, "esp1": 20, "ger1": 18, "ita1": 20, "fra1": 18,
-                    "eng2": 24, "esp2": 22, "ger2": 18, "ita2": 20, "fra2": 18}
+                    "eng2": 24, "esp2": 22, "ger2": 18, "ita2": 20, "fra2": 18,
+                    "ned1": 18, "por1": 18, "tur1": 18, "bel1": 18,
+                    "sco1": 12, "aut1": 12, "sui1": 12, "gre1": 14, "nor1": 16, "cze1": 16, "den1": 12}
+# Leagues that split (the engine's formats.ts): rounds before the split, and each group's size and
+# legs. Their fixture lists run from the double round robin (the third round and the groups are
+# drawn later) to the whole season.
+SPLITS = {"sco1": (33, [(6, 1), (6, 1)]), "sui1": (33, [(6, 1), (6, 1)]), "aut1": (22, [(6, 2), (6, 2)]),
+          "den1": (22, [(6, 2), (6, 2)]), "gre1": (26, [(4, 2), (4, 2), (6, 2)]), "cze1": (30, [(6, 1), (4, 0), (6, 1)])}
 MIN_PLAYERS = 4_500
 MIN_SQUAD = 16
 MAX_SQUAD = 60
@@ -60,12 +67,20 @@ def problems(world: dict) -> list[str]:
     if bad_attrs:
         out.append(f"{bad_attrs} players have missing or out-of-range attributes")
 
-    # Every league needs its full double round robin, each fixture between two of its clubs.
+    # Every league needs its full double round robin, each fixture between two of its clubs (a
+    # split league up to its whole season; Norway's is the calendar year, the same 30 rounds).
     per_league = Counter(f["competitionId"] for f in world.get("fixtures", []))
     for lid, league in leagues.items():
         n = len(league["clubIds"])
-        if per_league.get(lid, 0) != n * (n - 1):
-            out.append(f"{lid} has {per_league.get(lid, 0)} fixtures, expected {n * (n - 1)}")
+        have = per_league.get(lid, 0)
+        if lid in SPLITS:
+            regular, groups = SPLITS[lid]
+            most = regular * n // 2 + sum(size * (size - 1) // 2 * legs for size, legs in groups)
+            least = min(n * (n - 1), regular * n // 2)
+            if not least <= have <= most:
+                out.append(f"{lid} has {have} fixtures, expected {least} to {most}")
+        elif have != n * (n - 1):
+            out.append(f"{lid} has {have} fixtures, expected {n * (n - 1)}")
     members = {lid: set(l["clubIds"]) for lid, l in leagues.items()}
     stray = [f["id"] for f in world.get("fixtures", [])
              if f["homeId"] not in members.get(f["competitionId"], set())

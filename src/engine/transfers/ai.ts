@@ -35,7 +35,7 @@ import { ATTRIBUTE_KEYS } from "../types";
 import { modelValue, roundMoney } from "../value";
 import type { GameWorld } from "../world";
 import { newId } from "../world";
-import { MARKET_TUNING, completeTransfer, pushNews, release, seasonEndYear, startLoan, windowOpen, type TransferOffer } from "./market";
+import { MARKET_TUNING, anyWindowOpen, completeTransfer, ownWindow, OWN_WINDOWS, pushNews, release, seasonEndYear, startLoan, windowOpen, type TransferOffer } from "./market";
 import { weeklyWageFor } from "../finance";
 import { bookValue } from "../fairplay-books";
 import { LOAN_TUNING, wouldPlay } from "./loans";
@@ -131,15 +131,23 @@ const GROUP_POSITIONS: Record<PositionGroup, Position[]> = {
   ATT: ["ST", "RW", "LW", "ST"],
 };
 
-function windowKind(date: string): "summer" | "winter" {
+/** The kind of window a club is in: a country with its own (Norway) has its main one in pre-season. */
+function windowKind(date: string, country?: string): "summer" | "winter" {
+  const own = country ? ownWindow(date, country) : null;
+  if (own) return own === "main" ? "summer" : "winter";
   return date.slice(5, 7) === "01" ? "winter" : "summer";
 }
 
-function windowStart(date: string): string {
+function windowStart(date: string, country?: string): string {
+  const own = country ? OWN_WINDOWS[country] : undefined;
+  const w = own && ownWindow(date, country!);
+  if (own && w) return `${date.slice(0, 4)}-${own[w][0]}`;
   return windowKind(date) === "winter" ? `${date.slice(0, 4)}-01-01` : `${date.slice(0, 4)}-06-01`;
 }
 
-function isLastWindowDay(date: string): boolean {
+function isLastWindowDay(date: string, country?: string): boolean {
+  const own = country ? OWN_WINDOWS[country] : undefined;
+  if (own) return date.endsWith(own.main[1]) || date.endsWith(own.mid[1]);
   return date.endsWith("-08-31") || date.endsWith("-01-31");
 }
 
@@ -274,27 +282,34 @@ export interface MarketDayReport {
 export function marketDay(world: GameWorld, date: string): MarketDayReport {
   const report: MarketDayReport = { signings: 0, abroad: 0, offersToUser: 0, requests: 0, loans: 0 };
   expireOffers(world, date);
-  if (!windowOpen(date)) {
+  if (!anyWindowOpen(date)) {
     report.signings += emergencySignings(world, date);
     return report;
   }
+  // Only some windows open (Norway's in February and March, everyone else's in June): the clubs
+  // whose window is shut can still sign in an emergency.
+  const mainOpen = windowOpen(date);
+  report.signings += emergencySignings(world, date, (c) => !windowOpen(date, c.country));
   const rng = createRng(hashSeed(world.meta.seed, "market", date));
-  const kind = windowKind(date);
   const ctx = marketContext(world, date);
   let cache = buildCache(world);
   const user = world.meta.userClubId;
 
+  // Squads are reviewed when the main windows open (Norway's open inside them or soon after).
   const start = windowStart(date);
-  if (world.lastSquadReview !== start) {
+  if (mainOpen && world.lastSquadReview !== start) {
     world.lastSquadReview = start;
-    reviewSquads(world, cache, ctx, rng, kind);
+    reviewSquads(world, cache, ctx, rng, windowKind(date));
     cache = buildCache(world);
   }
   report.requests = transferRequests(world, cache, rng);
 
   const signedThisWindow = new Map<string, number>();
+  const ownStart = new Map(Object.keys(OWN_WINDOWS).map((c) => [c, windowStart(date, c)]));
   for (const t of world.transfers ?? []) {
-    if (t.date >= start && t.toClubId && t.kind !== "release") signedThisWindow.set(t.toClubId, (signedThisWindow.get(t.toClubId) ?? 0) + 1);
+    if (!t.toClubId || t.kind === "release") continue;
+    const from = ownStart.get(world.clubs[t.toClubId]?.country ?? "") ?? start;
+    if (t.date >= from) signedThisWindow.set(t.toClubId, (signedThisWindow.get(t.toClubId) ?? 0) + 1);
   }
   const count = (clubId: string) => signedThisWindow.set(clubId, (signedThisWindow.get(clubId) ?? 0) + 1);
   // Signings from abroad this season (since the summer window opened).
@@ -310,7 +325,7 @@ export function marketDay(world: GameWorld, date: string): MarketDayReport {
     return true;
   };
 
-  const clubs = Object.values(world.clubs).filter((c) => c.id !== user && !isExternalClub(world, c.id));
+  const clubs = Object.values(world.clubs).filter((c) => c.id !== user && !isExternalClub(world, c.id) && windowOpen(date, c.country));
   const ovrOf = (p: Player) => cache.ovr.get(p.id) ?? overall(p);
   const norms = groupNorms(clubs.map((c) => groupShape(cache.squads.get(c.id) ?? [], c.tactics.formation, ovrOf)));
   // Shuffle so the same clubs don't always move first.
@@ -319,6 +334,7 @@ export function marketDay(world: GameWorld, date: string): MarketDayReport {
     [clubs[i], clubs[j]] = [clubs[j], clubs[i]];
   }
   for (const club of clubs) {
+    const kind = windowKind(date, club.country);
     if (next(rng) >= AI_TUNING.actChance[kind]) continue;
     if (club.transferBanUntil && club.transferBanUntil > date) continue;
     const squad = cache.squads.get(club.id) ?? [];
@@ -359,9 +375,9 @@ export function marketDay(world: GameWorld, date: string): MarketDayReport {
     }
   }
 
-  if (isLastWindowDay(date)) {
+  {
     for (const club of Object.values(world.clubs)) {
-      if (club.id === user) continue;
+      if (club.id === user || !isLastWindowDay(date, OWN_WINDOWS[club.country] ? club.country : undefined) || !windowOpen(date, club.country)) continue;
       const squad = Object.values(world.players).filter((p) => p.clubId === club.id && !p.retired && !p.loanFrom);
       if (squad.length <= AI_TUNING.releaseAbove) continue;
       squad.sort((a, b) => keepScore(a, ageOn(a.birthDate, date)) - keepScore(b, ageOn(b.birthDate, date)));
@@ -377,7 +393,7 @@ export function marketDay(world: GameWorld, date: string): MarketDayReport {
  * out for months) signs the best free agent it can afford for the gap, as real clubs do in an
  * injury crisis. At most one a month per club.
  */
-export function emergencySignings(world: GameWorld, date: string): number {
+export function emergencySignings(world: GameWorld, date: string, only?: (club: Club) => boolean): number {
   const t = AI_TUNING.emergency;
   const user = world.meta.userClubId;
   const fitToday = (p: Player) => !p.injury || p.injury.until <= date;
@@ -392,7 +408,7 @@ export function emergencySignings(world: GameWorld, date: string): number {
   let signed = 0;
   for (const [clubId, squad] of bySquad) {
     const club = world.clubs[clubId];
-    if (!club || clubId === user) continue;
+    if (!club || clubId === user || (only && !only(club))) continue;
     if (club.transferBanUntil && club.transferBanUntil > date) continue;
     if (club.lastEmergencySigning && daysUntil(club.lastEmergencySigning, date) < t.gapDays) continue;
     const fit = squad.filter(fitToday);

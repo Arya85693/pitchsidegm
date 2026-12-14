@@ -18,6 +18,7 @@ Usage (from the project root):
     python pipeline/fetch.py all
     python pipeline/fetch.py all --second-tier   # the five second divisions (no player pages)
     python pipeline/fetch.py all --other-top     # the Netherlands, Portugal, Turkey and Belgium (with player pages)
+    python pipeline/fetch.py all --more-top      # Scotland, Austria, Switzerland, Greece, Norway, Czech Republic, Denmark
     python pipeline/fetch.py guests              # the other clubs in this season's European competitions:
                                                  # squads and player pages (needs `europe` and every league)
 """
@@ -44,6 +45,8 @@ EUROPE_STATS = {"rating", "mins_played", "goals", "goal_assist"}
 SECOND_TIER = {48: "championship", 140: "laliga2", 146: "2-bundesliga", 86: "serie-b", 110: "ligue-2"}
 # The next four top flights by UEFA ranking (added for the three European competitions), with player pages.
 OTHER_TOP = {57: "eredivisie", 61: "liga-portugal", 71: "super-lig", 40: "first-division-a"}
+# Seven more top flights (Scotland, Austria, Switzerland, Greece, Norway, the Czech Republic, Denmark), with player pages.
+MORE_TOP = {64: "premiership", 38: "bundesliga", 69: "super-league", 135: "super-league-1", 59: "eliteserien", 122: "1-liga", 46: "superligaen"}
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -171,7 +174,7 @@ def fetch_players(leagues: dict[int, str] = LEAGUES) -> None:
             failed.append(pid)
         if n % 50 == 0:
             print(f"  {n}/{len(todo)} fetched, {len(failed)} failed", flush=True)
-    name = "players_failed.json" if leagues is LEAGUES else "players_failed_other.json"
+    name = "players_failed.json" if leagues is LEAGUES else "players_failed_more.json" if leagues is MORE_TOP else "players_failed_other.json"
     (RAW / name).write_text(json.dumps(failed))
     print(f"players done, {len(failed)} failed", flush=True)
 
@@ -224,7 +227,9 @@ def fetch_stats(leagues: dict[int, str] = LEAGUES) -> None:
     for lid in leagues:
         links = stat_links(lid)
         for season in SEASONS + [HISTORY_SEASON]:
-            for rel in links.get(season, []):
+            # A calendar-year league (Norway) names its seasons by year: 2026 is filed as 2026/2027,
+            # the game season it starts in.
+            for rel in links.get(season) or links.get(season[:4], []):
                 season_dir = stats_dir(lid, season)
                 top = season_dir / "topstats.json"
                 if not fetch(f"https://data.fotmob.com/{rel}", top):
@@ -266,7 +271,7 @@ def fetch_europe() -> None:
 def guest_team_ids() -> list[int]:
     """Clubs in this season's Champions League, Europa League and Conference League that play in
     none of the game's leagues (Celtic, Olympiacos, Slavia...)."""
-    home = {tid for lid in {**LEAGUES, **SECOND_TIER, **OTHER_TOP} for tid in league_team_ids(lid)}
+    home = {tid for lid in {**LEAGUES, **SECOND_TIER, **OTHER_TOP, **MORE_TOP} for tid in league_team_ids(lid)}
     out: list[int] = []
     for lid in (42, 73, 10216):
         league = league_obj(lid)
@@ -341,7 +346,8 @@ if __name__ == "__main__":
     if what == "guests":
         fetch_guests()
         sys.exit(0)
-    chosen = SECOND_TIER if "--second-tier" in sys.argv else OTHER_TOP if "--other-top" in sys.argv else LEAGUES
+    chosen = (SECOND_TIER if "--second-tier" in sys.argv else OTHER_TOP if "--other-top" in sys.argv
+              else MORE_TOP if "--more-top" in sys.argv else LEAGUES)
     if what in ("leagues", "all"):
         fetch_leagues(chosen)
     if what in ("teams", "all"):

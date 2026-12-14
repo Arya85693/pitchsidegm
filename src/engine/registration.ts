@@ -97,6 +97,31 @@ export function nonEuCap(leagueId: string): number | null {
   return ({ esp1: 3, esp2: 2, fra1: 4, fra2: 2 } as Record<string, number>)[leagueId] ?? null;
 }
 
+/** EU candidate countries the Czech FA counts as European (Ukraine since 2022). */
+const EU_CANDIDATES = new Set(["UKR", "SRB", "TUR", "BIH", "ALB", "MKD", "MNE", "MDA", "GEO"]);
+const UK = new Set(["ENG", "SCO", "WAL", "NIR"]);
+
+/**
+ * Leagues that limit foreign players in a match:
+ * - Swiss Super League: at most 5 foreigners on the pitch at once (SFV rules art. 171). EU, EFTA
+ *   and UK nationals and players trained in Switzerland are not foreigners.
+ * - Greek Super League: at most 5 non-EU players on the pitch at once.
+ * - Czech First League: at most 5 players from outside the EU, the EEA and the EU candidates
+ *   may play in a match at all (a sixth coming on is a breach).
+ */
+export const PITCH_LIMITS: Record<string, { max: number; appear?: boolean; label: string; counts: (p: Player, club: Club) => boolean }> = {
+  sui1: { max: 5, label: "foreign players", counts: (p, club) => !isEu(p) && !passportsOf(p).some((c) => UK.has(c)) && !countryTrained(p, club) },
+  gre1: { max: 5, label: "non-EU players", counts: (p) => !isEu(p) },
+  cze1: { max: 5, appear: true, label: "players from outside the EU", counts: (p) => !isEu(p) && !passportsOf(p).some((c) => EU_CANDIDATES.has(c)) },
+};
+
+/** The limit for this club in this competition (its own league only), and who it counts. */
+export function pitchLimit(club: Club, competitionId: string, squad: Player[]): { ids: string[]; max: number; appear?: boolean; label: string } | null {
+  const l = competitionId === club.leagueId ? PITCH_LIMITS[club.leagueId] : undefined;
+  if (!l) return null;
+  return { ids: squad.filter((p) => l.counts(p, club)).map((p) => p.id), max: l.max, ...(l.appear ? { appear: true } : {}), label: l.label };
+}
+
 /** Turkic nationals the TFF doesn't count as foreign. */
 const TURKIC = new Set(["AZE", "KAZ", "KGZ", "UZB", "TKM"]);
 
@@ -140,6 +165,9 @@ interface ListRule {
   nonEu?: number;
   /** Most listed players who are not young (Turkey's places held back for young foreigners). */
   older?: { max: number; is: (p: Player) => boolean };
+  /** A player with no training record who holds the country's passport counts as trained in it
+   *  (Norway and Denmark: our records miss where a third of players grew up). */
+  national?: boolean;
 }
 
 /** Born on or after 1 January of the given year. */
@@ -172,6 +200,15 @@ function leagueRule(world: GameWorld, club: Club): ListRule | null {
         exempt: (p) => !countsAsForeignInTurkey(p),
         older: { max: 10, is: (p) => !bornFrom(p, y - 22) },
       };
+    case "nor1":
+      // 25 at most; 16 places for players developed in Norway, at least 2 of them at the club (NFF LUS rules).
+      return { name: "Eliteserien squad list", size: 25, others: 9, countryShare: 14, exempt: () => false, national: true };
+    case "den1":
+      // At least 8 home-grown: 4 developed at the club, 4 at another Danish club (Divisionsforeningen).
+      return { name: "Superliga squad list", size: 25, others: 17, countryShare: 4, exempt: () => false, national: true };
+    case "gre1":
+      // At most 7 non-EU players over 23 (raised from 6 for 2026-27); younger and EU players are free.
+      return { name: "Super League non-EU list", size: 7, others: 7, countryShare: Infinity, exempt: (p) => isEu(p) || bornFrom(p, y - 23) };
     case "esp1":
     case "esp2":
       // Academy players under 23 play on B-team licences (no first-team place needed).
@@ -225,8 +262,10 @@ export function fromStartingSquad(p: Player, club: Club): boolean {
   return !!p.startClubs?.includes(club.id);
 }
 
-function kindOf(p: Player, club: Club): Kind {
-  return clubTrained(p, club) ? "club" : countryTrained(p, club) ? "country" : "other";
+function kindOf(p: Player, club: Club, national = false): Kind {
+  if (clubTrained(p, club)) return "club";
+  if (countryTrained(p, club)) return "country";
+  return national && !p.trainedAt && !p.trainedIn && passportsOf(p).includes(club.country) ? "country" : "other";
 }
 
 /**
@@ -241,7 +280,7 @@ function drawList(rule: ListRule, club: Club, squad: Player[], frozen?: Registra
   const listed: string[] = [];
   const out: string[] = [];
   const place = (p: Player, force = false) => {
-    const kind = kindOf(p, club);
+    const kind = kindOf(p, club, rule.national);
     const n = countsAsNonEu(p, club.country);
     const old = !!rule.older?.is(p);
     // Serie B's bandiera players take their own places first, leaving the main list for others.
@@ -286,7 +325,7 @@ export interface ClubRegistration {
  * Redraw every club's lists while a window is open; between windows keep them, adding a newcomer
  * (a free agent) only where he fits. Called each day before the matches.
  */
-export function updateRegistrations(world: GameWorld, windowIsOpen: boolean): void {
+export function updateRegistrations(world: GameWorld, windowIsOpen: boolean | ((club: Club) => boolean)): void {
   const store = (world.registration ??= {});
   const inEurope = europeClubs(world);
   const byClub = new Map<string, Player[]>();
@@ -300,7 +339,8 @@ export function updateRegistrations(world: GameWorld, windowIsOpen: boolean): vo
     const squad = byClub.get(club.id) ?? [];
     const prev = store[club.id];
     const rule = leagueRule(world, club);
-    const draw = (r: ListRule, before?: Registration) => drawList(r, club, squad, windowIsOpen ? undefined : before);
+    const open = typeof windowIsOpen === "function" ? windowIsOpen(club) : windowIsOpen;
+    const draw = (r: ListRule, before?: Registration) => drawList(r, club, squad, open ? undefined : before);
     store[club.id] = {
       league: rule ? draw(rule, prev?.league) : undefined,
       europe: inEurope.has(club.id) ? draw(europeRule(world, club), prev?.europe) : undefined,
@@ -444,11 +484,11 @@ export function squadLimitBlock(world: GameWorld, club: Club, p: Player): LimitB
   const pools: [string, (q: Player) => boolean][] = [];
   if (rule.older?.is(p)) pools.push([`its ${rule.older.max} places for foreign players born before ${seasonStartYear(world.meta.season) - 22} are taken`, (q) => rule.older!.is(q)]);
   if (rule.nonEu !== undefined && countsAsNonEu(p, club.country)) pools.push([`its ${rule.nonEu} non-EU places are taken`, (q) => countsAsNonEu(q, club.country)]);
-  const kind = kindOf(p, club);
+  const kind = kindOf(p, club, rule.national);
   if (kind === "other" && rule.others < rule.size) {
-    pools.push([`its ${rule.others} places for players not trained ${rule.countryShare === Infinity ? "in the country" : "at the club or in the country"} are taken`, (q) => kindOf(q, club) === "other"]);
+    pools.push([`its ${rule.others} places for players not trained ${rule.countryShare === Infinity ? "in the country" : "at the club or in the country"} are taken`, (q) => kindOf(q, club, rule.national) === "other"]);
   } else if (kind === "country" && rule.countryShare < Infinity) {
-    pools.push([`its places for players not trained at the club are taken`, (q) => kindOf(q, club) !== "club"]);
+    pools.push([`its places for players not trained at the club are taken`, (q) => kindOf(q, club, rule.national) !== "club"]);
   }
   pools.push([`all ${rule.size + (rule.extra?.size ?? 0)} places are taken`, () => true]);
   for (const [why, like] of pools) {
@@ -579,7 +619,7 @@ export function registrationSummary(world: GameWorld, club: Club): { label: stri
   const rule = leagueRule(world, club);
   if (rule && reg?.league) {
     const listed = reg.league.listed.map((id) => world.players[id]).filter(Boolean);
-    const home = listed.filter((p) => kindOf(p, club) !== "other").length;
+    const home = listed.filter((p) => kindOf(p, club, rule.national) !== "other").length;
     const older = rule.older ? listed.filter((p) => rule.older!.is(p)).length : 0;
     const kept = listed.length > rule.size + (rule.extra?.size ?? 0) || (rule.older && older > rule.older.max)
       ? " (over the limit with players from the starting squad: newcomers must wait until some leave)" : "";
@@ -587,6 +627,7 @@ export function registrationSummary(world: GameWorld, club: Club): { label: stri
       label: rule.name,
       value: (rule.older
         ? `${listed.length} of ${rule.size} places, ${older} of the ${rule.older.max} for players born before ${seasonStartYear(world.meta.season) - 22}`
+        : rule.others === rule.size ? `${listed.length} of ${rule.size} places`
         : `${listed.length} of ${rule.size + (rule.extra?.size ?? 0)} places, ${home} trained in ${club.country === "ENG" ? "England" : "the country"}`)
         + kept,
       ok: true,
@@ -602,6 +643,11 @@ export function registrationSummary(world: GameWorld, club: Club): { label: stri
   if (sheet) {
     const trained = squad.filter((p) => sheetTrained(p, club)).length;
     out.push({ label: `Trained in ${club.country === "BEL" ? "Belgium" : "England or Wales"} (${sheet} on each team sheet)`, value: String(trained), ok: trained >= sheet });
+  }
+  const limit = PITCH_LIMITS[club.leagueId];
+  if (limit) {
+    const n = squad.filter((p) => limit.counts(p, club)).length;
+    out.push({ label: `${limit.label[0].toUpperCase()}${limit.label.slice(1)} (${limit.max} ${limit.appear ? "may play in a match" : "on the pitch at once"})`, value: String(n), ok: true });
   }
   if (club.country === "GER") {
     const germans = squad.filter((p) => passportsOf(p).includes("GER")).length;

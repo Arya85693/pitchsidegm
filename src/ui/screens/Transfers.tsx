@@ -34,7 +34,7 @@ export function TransfersScreen() {
   const me = world.meta.userClubId;
   const pending = (world.offers ?? []).filter((o) => o.status === "pending" && o.sellerId === me);
   const [tab, setTab] = useState<Tab>(pending.length ? "inbox" : "search");
-  const window = windowStatus(world.meta.date);
+  const window = windowStatus(world.meta.date, world.clubs[world.meta.userClubId]?.country);
   const myBids = [...(world.offers ?? [])].filter((o) => o.buyerId === me && o.loan).reverse().slice(0, 15);
   const club = world.clubs[me];
 

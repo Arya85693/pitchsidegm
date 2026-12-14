@@ -42,6 +42,16 @@ export interface TeamSheet {
   bench: MatchPlayerInput[];
   penaltyTakerId?: string;
   setPieceTakerId?: string;
+  /** A league's limit on foreign players (registration.ts PITCH_LIMITS): at most `max` of `ids` on the pitch at once, or (`appear`) taking part at all. */
+  limit?: PitchLimit;
+}
+
+export interface PitchLimit {
+  ids: string[];
+  max: number;
+  appear?: boolean;
+  /** What they are called, for the reason a substitution is refused ("non-EU players"). */
+  label: string;
 }
 
 export interface MatchInput {
@@ -140,6 +150,7 @@ export interface TeamState {
   autoSubs: boolean;
   penaltyTakerId?: string;
   setPieceTakerId?: string;
+  limit?: PitchLimit;
   goals: number;
   shots: number;
   shotsOnTarget: number;

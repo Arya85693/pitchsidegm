@@ -4,8 +4,8 @@ import {
 } from "./registration";
 import { overall } from "./ratings";
 import { newGame } from "./season";
-import { meetSheetMinimum } from "./sim-adapter";
-import { buildTeamSheet } from "./match";
+import { meetPitchLimit, meetSheetMinimum } from "./sim-adapter";
+import { buildTeamSheet, createMatch, makeSubstitution, simulateToEnd } from "./match";
 import { syntheticSnapshot } from "./testing/synthetic";
 import type { Club, Player } from "./types";
 import type { GameWorld } from "./world";
@@ -252,5 +252,76 @@ describe("registration", () => {
     const d = Object.values(w.clubs)[3];
     Object.assign(d, { country: "ENG" });
     expect(solidarityPayment(w, p, d, b.id, 10_000_000)?.clubId).toBe(c.id);
+  });
+
+  it("Switzerland: at most 5 foreigners on the pitch, in the XI and through substitutions", () => {
+    const w = world();
+    const club = Object.values(w.clubs)[1];
+    club.leagueId = "sui1";
+    club.country = "SUI";
+    // 9 Brazilians (foreign), a Brazilian trained in Switzerland and an Englishman (not foreign), 9 Swiss.
+    const ps = shape(w, club, [
+      ...Array.from({ length: 9 }, () => ({ nationality: "BRA" })),
+      { nationality: "BRA", trainedIn: "SUI" },
+      { nationality: "ENG" },
+      ...Array.from({ length: 9 }, () => ({ nationality: "SUI" })),
+    ]);
+    // Make the foreigners the best players, so the assistant would pick them all.
+    for (const p of ps.slice(0, 9)) for (const k of Object.keys(p.attrs) as (keyof Player["attrs"])[]) p.attrs[k] = Math.min(99, p.attrs[k] + 15);
+    const foreign = new Set(ps.slice(0, 9).map((p) => p.id));
+    const sheet = buildTeamSheet(club.id, ps, club.tactics, { date: w.meta.date, benchSize: 9 });
+    expect(sheet.starters.filter((x) => foreign.has(x.id)).length).toBeGreaterThan(5);
+    meetPitchLimit(sheet, ps, club, "sui1", w.meta.date, 9);
+    expect(sheet.starters.filter((x) => foreign.has(x.id)).length).toBe(5);
+    expect(new Set(sheet.limit!.ids)).toEqual(foreign);
+    // A foreigner can't come on for a Swiss player; he can for another foreigner.
+    const other = buildTeamSheet(Object.values(w.clubs)[2].id, squad(w, Object.values(w.clubs)[2]), club.tactics, { date: w.meta.date, benchSize: 9 });
+    const m = createMatch({ home: sheet, away: other, seed: 1, autoSubs: { home: false, away: false } });
+    const bench = sheet.bench.find((x) => foreign.has(x.id) && x.positions[0] !== "GK")!;
+    const swiss = sheet.starters.find((x, i) => i > 0 && !foreign.has(x.id))!;
+    expect(makeSubstitution(m, "home", swiss.id, bench.id)).toEqual({ ok: false, reason: "Only 5 foreign players may be on the pitch at once" });
+    const out = sheet.starters.find((x) => foreign.has(x.id))!;
+    expect(makeSubstitution(m, "home", out.id, bench.id).ok).toBe(true);
+    // The assistant's substitutions keep to it too.
+    const auto = createMatch({ home: sheet, away: other, seed: 2 });
+    simulateToEnd(auto);
+    const onPitch = auto.home.pitch.filter((p) => foreign.has(p.id)).length;
+    expect(onPitch).toBeLessThanOrEqual(5);
+  });
+
+  it("Czechia counts every player outside the EU who takes part; Ukrainians are free", () => {
+    const w = world();
+    const club = Object.values(w.clubs)[1];
+    club.leagueId = "cze1";
+    club.country = "CZE";
+    const ps = shape(w, club, [
+      ...Array.from({ length: 5 }, () => ({ nationality: "NGA" })),
+      { nationality: "UKR" },
+      ...Array.from({ length: 14 }, () => ({ nationality: "CZE" })),
+    ]);
+    const sheet = buildTeamSheet(club.id, ps, club.tactics, { date: w.meta.date, benchSize: 9 });
+    meetPitchLimit(sheet, ps, club, "cze1", w.meta.date, 9);
+    expect(sheet.limit).toMatchObject({ max: 5, appear: true });
+    expect(sheet.limit!.ids.length).toBe(5);
+    // In the cup there's no limit.
+    const cup = buildTeamSheet(club.id, ps, club.tactics, { date: w.meta.date, benchSize: 9 });
+    meetPitchLimit(cup, ps, club, "cze-cup", w.meta.date, 9);
+    expect(cup.limit).toBeUndefined();
+  });
+
+  it("Norway: 16 of 25 places for players developed in Norway; a Norwegian with no record counts", () => {
+    const w = world();
+    const club = Object.values(w.clubs)[1];
+    club.leagueId = "nor1";
+    club.country = "NOR";
+    shape(w, club, [
+      ...Array.from({ length: 12 }, () => ({ nationality: "SWE" })),
+      ...Array.from({ length: 14 }, () => ({ nationality: "NOR" })),
+    ]);
+    updateRegistrations(w, true);
+    const reg = w.registration![club.id].league!;
+    expect(reg.listed.length).toBe(23);
+    expect(reg.out.length).toBe(3);
+    expect(reg.out.every((id) => w.players[id].nationality === "SWE")).toBe(true);
   });
 });

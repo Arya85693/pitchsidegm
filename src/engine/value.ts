@@ -41,6 +41,9 @@ export const VALUE_MODEL = {
     eng2: 1.17, fra2: 0.65, ita2: 0.6, esp2: 0.52, ger2: 0.48,
     // Fitted the same way (median real value over the model's) on the 2026/27 squads.
     tur1: 1.24, ned1: 1.11, por1: 1.11, bel1: 0.9,
+    // The seven added last, the same way: Scotland's players sell above their level (a British
+    // premium, like the Championship's), the Czech and Austrian leagues are the cheapest.
+    sco1: 1.28, gre1: 0.89, nor1: 0.78, sui1: 0.73, den1: 0.69, aut1: 0.62, cze1: 0.57,
     // Clubs from outside the game's leagues (Celtic, Salzburg, Slavia...).
     eur: 0.66,
   } as Record<string, number>,

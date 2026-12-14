@@ -10,6 +10,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { setIntlData } from "../src/engine/international";
 import { setManagerData } from "../src/engine/managers";
+import { isYearLeague } from "../src/engine/formats";
 import { ageOn, overall } from "../src/engine/ratings";
 import { leagueTable, newGame, playUntil, seasonComplete } from "../src/engine/season";
 import { engineSimulator } from "../src/engine/sim-adapter";
@@ -23,7 +24,7 @@ if (existsSync("public/data/managers.json")) setManagerData(JSON.parse(readFileS
 if (existsSync("public/data/international.json")) setIntlData(JSON.parse(readFileSync("public/data/international.json", "utf8")));
 const snap = JSON.parse(readFileSync("public/data/world.json", "utf8")) as WorldSnapshot;
 const world = newGame(snap, { userClubId: snap.leagues[0].clubIds[0], startMode: "season-start", seed: Number(process.argv[4] ?? 2026) });
-const TOP = ["eng1", "esp1", "ger1", "ita1", "fra1", "ned1", "por1", "tur1", "bel1"];
+const TOP = ["eng1", "esp1", "ger1", "ita1", "fra1", "ned1", "por1", "tur1", "bel1", "sco1", "aut1", "sui1", "gre1", "nor1", "cze1", "den1"];
 const titles: Record<string, string[]> = {};
 
 const pct = (xs: number[], q: number) => {
@@ -77,7 +78,10 @@ for (let s = 0; s < seasons; s++) {
   const draw = played.filter((f) => f.result!.homeGoals === f.result!.awayGoals).length;
   console.log(`\n=== ${season} · ${((performance.now() - t0) / 1000).toFixed(0)} s · league goals/match ${(goals / played.length).toFixed(2)} · home ${(100 * home / played.length).toFixed(1)}% draw ${(100 * draw / played.length).toFixed(1)}%`);
   for (const id of TOP) {
-    const table = leagueTable(world, id);
+    // A calendar-year league (Norway) is part-way through its next season in June: its last
+    // finished one is the one to show.
+    const league = world.leagues.find((l) => l.id === id);
+    const table = league && isYearLeague(league) && league.final ? league.final.table : leagueTable(world, id);
     if (!table.length) continue;
     const champ = world.clubs[table[0].clubId].shortName;
     (titles[id] ??= []).push(champ);
