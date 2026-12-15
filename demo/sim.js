@@ -7,7 +7,7 @@ const BASE={GK:[-50,0],RB:[-31,21],RCB:[-35,8],LCB:[-35,-8],LB:[-31,-21],DM:[-24
  RDM:[-23,7],LDM:[-23,-7],AM:[-12,0],RW:[-9,23],LW:[-9,-23],ST:[-5,0]};
 // With the ball: how far each slot moves up and across. Full-backs push on, wingers hold the width,
 // the centre-backs split.
-const ATT={GK:[0,0],RB:[16,5],LB:[16,-5],RCB:[3,6],LCB:[3,-6],DM:[6,0],RCM:[14,-2],LCM:[14,2],RDM:[5,0],LDM:[5,0],AM:[14,0],RW:[14,5],LW:[14,-5],ST:[12,0]};
+const ATT={GK:[0,0],RB:[16,3],LB:[16,-3],RCB:[14,6],LCB:[14,-6],DM:[11,0],RCM:[14,-2],LCM:[14,2],RDM:[10,0],LDM:[10,0],AM:[14,0],RW:[14,2],LW:[14,-2],ST:[12,0]};
 
 // A side's style, from its numbers: patience on the ball, dribbling, shooting, pressing, duels.
 // The manager's own style, measured from his real games (public/data/managers.json), is blended in half and
@@ -82,9 +82,9 @@ ball.castShadow=true;scene.add(ball);
 const SPEED={dribble:6.2,burst:7.8,run:8.4,press:7.6,jog:6.4,keeper:11};
 // How a man gets going and pulls up (m/s²): about 6 off the mark, falling away as he nears full speed
 // (by a quarter at 7 m/s); braking harder than that; and the rate he eases in at as he reaches his spot.
-const MOVE={acc:6,fade:.036,brake:8,ease:4.5};
+const MOVE={acc:6,fade:.036,brake:8,ease:3};
 // Each side's back line, how far up the pitch in its own frame, held as one, and a count of possessions.
-const LINE=[null,null],OVL=[{},{}];let possN=0;
+const LINE=[null,null],OVL=[{},{}],REF=[null,null];let possN=0;
 const goalX=t=>52.5*DIR[t];
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -269,7 +269,7 @@ function playPass(o){const c=carrier,T=att,{q,lofted,r}=o,to=o.to.clone();let re
  if(roll<r.astray){recv=null;const d=flat(c.pos,to)||1,ux=(to.x-c.pos.x)/d,uz=(to.z-c.pos.z)/d,along=d*rnd(-.3,.35),side=(1.5+.12*d)*(1+(r.press||0))*normalish(1);
   to.x+=ux*along-uz*side;to.z+=uz*along+ux*side;
   // Aimed out wide, a misplaced ball often runs on towards the touchline.
-  if(Math.abs(o.to.z)>20&&Math.random()<.5)to.z+=Math.sign(o.to.z)*rnd(3,9)}
+  if(Math.abs(o.to.z)>17&&Math.random()<.7)to.z+=Math.sign(o.to.z)*rnd(4,11)}
  else if(roll<r.astray+r.cut*(1-r.astray)&&r.who){const w=r.who,ax=to.x-c.pos.x,az=to.z-c.pos.z,u=clamp(((w.pos.x-c.pos.x)*ax+(w.pos.z-c.pos.z)*az)/(ax*ax+az*az||1),.15,1);
   to.set(c.pos.x+ax*u,0,c.pos.z+az*u);recv=w;steal=true}
  // No offside from a throw-in; a throw loops from over his head and isn't counted as a pass.
@@ -432,7 +432,7 @@ function corner(T,side){const spot=new V(goalX(T)-DIR[T]*.5,0,side*33.5),tk=setP
 const gkPiece=(T,z)=>({kind:"gk",team:T,spot:new V(-DIR[T]*(52.5-5.5),0,(Math.sign(z)||1)*rnd(4,8))});
 function goalKick(T){const sp=setPiece,k=teams[T][0],spot=sp?.spot||gkPiece(T,k.pos.z).spot;setPiece=null;
  restartTo(k,spot,"Goal kick",rnd(.6,1.1));k.pos.set(spot.x-DIR[T]*1.4,0,spot.z);groundKick=true}
-function kickoff(T){setPiece=null;LINE[0]=LINE[1]=null;for(const tm of teams)for(const p of tm){const[bx,bz]=BASE[p.slot];p.pos.set(bx*DIR[p.team],0,bz*DIR[p.team]);p.stun=p.down=p.dive=p.slide=0;p.vel?.set(0,0,0);p.tp=null}
+function kickoff(T){setPiece=null;LINE[0]=LINE[1]=REF[0]=REF[1]=null;for(const tm of teams)for(const p of tm){const[bx,bz]=BASE[p.slot];p.pos.set(bx*DIR[p.team],0,bz*DIR[p.team]);p.stun=p.down=p.dive=p.slide=0;p.vel?.set(0,0,0);p.tp=null}
  for(const p of teams[1-T]){const r=Math.hypot(p.pos.x,p.pos.z);if(r<9.5)p.pos.multiplyScalar(9.5/Math.max(r,.1))}
  const s=teams[T].find(p=>p.slot==="ST")||teams[T].filter(p=>p.idx!==0).sort((a,b)=>BASE[b.slot][0]-BASE[a.slot][0])[0];s.pos.set(-DIR[T]*.6,0,0);ball.position.set(0,BR,0);att=T;give(s,"Kick-off");think=.7}
 // The ball out of play: a throw-in, a corner or a goal kick, against the side that touched it last.
@@ -486,7 +486,11 @@ function arrive(){
 function shape(dt){const b=ball.position;
  teams.forEach((tm,T)=>{const d=DIR[T],s=TM[T],m=mood(T),attacking=setPiece?T===setPiece.team:T===att,
   lag=attacking?null:tm.reduce((a,p)=>p.idx!==0&&(!a||p.pos.x*d>a.pos.x*d)?p:a,null),bfx=b.x*d,bfz=b.z*d;
-  let shift=clamp(bfx*.5,-14,22)+(attacking?6+m.push:-5+9*m.press+m.push*.4);
+  // The shape follows the ball a moment behind it, as players read a pass, rather than snapping to it
+  // with every touch. (bfx, bfz: where the ball is; rfx, rfz: where the side has caught up to.)
+  const ref=REF[T]||(REF[T]=b.clone().setY(0));ref.x+=(b.x-ref.x)*Math.min(1,dt*1.1);ref.z+=(b.z-ref.z)*Math.min(1,dt*1.1);
+  const rfx=ref.x*d,rfz=ref.z*d;
+  let shift=clamp(rfx*.5,-14,22)+(attacking?6+m.push:-5+9*m.press+m.push*.4);
   // Without the ball the back four is one line, and it moves as one: it steps up together when the ball
   // goes back or the man on it is closed down, drops off a few yards when he has time to look up and
   // play it in behind, and always stays goal-side of the ball. The midfield sits a set distance in front
@@ -509,11 +513,12 @@ function shape(dt){const b=ball.position;
      p.tgt.copy(own).addScaledVector(b.clone().sub(own).setY(0).normalize(),Math.min(.3*dist,6));p.sp=6.5}
     continue}
    let[x,z]=BASE[p.slot];
-   if(attacking){let[ox,oz]=ATT[p.slot];if(s.invert&&p.slot==="RB"){ox=9;oz=-13}x+=ox;z+=oz;z+=(bfz-z)*.1}
-   else z+=(bfz-z)*.32*(1-.45*s.open);
-   if(!attacking&&LINE[T]!=null)x=clamp(/CB|B$/.test(p.slot)?LINE[T]+(/CB/.test(p.slot)?0:1):LINE[T]+(x+35)*.85,-49,47);
-   // Caught upfield when the ball is lost, he runs to get back into it rather than jogging.
-   if(!attacking&&LINE[T]!=null&&p.pos.x*d>x+6)p.sp=SPEED.run-.6;
+   if(attacking){let[ox,oz]=ATT[p.slot];if(s.invert&&p.slot==="RB"){ox=9;oz=-13}x+=ox;z+=oz;z+=(rfz-z)*.1}
+   else z+=(rfz-z)*.32*(1-.45*s.open);
+   if(!attacking&&LINE[T]!=null)x=clamp(/CB|B$/.test(p.slot)?LINE[T]+(/CB/.test(p.slot)?0:1):LINE[T]+(x+35)*.55,-49,47);
+   // A defender or holding man caught well upfield when the ball is lost hurries back into the line;
+   // the forwards jog back in their own time.
+   if(!attacking&&LINE[T]!=null&&/CB|B$|DM/.test(p.slot)&&p.pos.x*d>x+10)p.sp=SPEED.run-1.4;
    else x=clamp(x+shift,-49,47);
    // Beaten: the ball is nearer his goal than he is. He sprints back to get goal-side of it.
    // One man (the furthest up) may stay up the pitch; while the ball is out, everyone else gets back too.
@@ -632,7 +637,7 @@ function carry(dt){const c=carrier;
   c.tgt.copy(c.pos).addScaledVector(dir,3);clampPitch(c.tgt);// In space a quick man runs with it nearly flat out; tight to a defender he slows to keep it close.
   if(AX(c.pos,att)>38&&Math.abs(c.pos.z)<14&&shotXg(c,att)>=.3)bigMoment(.5);
   const[nb,near]=nearest(teams[1-att],c.pos,outfield);
-  if(Math.abs(c.pos.z)>26&&near<3&&Math.random()<dt*.6){lastTouch=named=Math.random()<.5?c:nb;say(`Shepherded out by ${nb.name}`);
+  if(Math.abs(c.pos.z)>24&&near<3&&Math.random()<dt*1.2){lastTouch=named=Math.random()<.5?c:nb;say(`Shepherded out by ${nb.name}`);
    return loose(new V(c.pos.x+dir.x*3,0,Math.sign(c.pos.z)*rnd(34.5,35.5)))}
   c.sp=burst>0?SPEED.burst:near>5?SPEED.dribble+1.4*c.tend.sprint:SPEED.dribble;
   hold.set(c.pos.x+dir.x*.8,BR,c.pos.z+dir.z*.8);
@@ -659,7 +664,9 @@ function move(dt){const b=ball.position;
    // slower to gain more once he is already flying, and easing in as he reaches his spot. A spot that is
    // itself moving (the man he is closing down, the shape sliding with the ball) he runs with. A keeper's
    // dive is left instant.
-   const top=p.sp*pace*(back?.75:1),vel=p.vel||(p.vel=new V());
+   // Going about his job in the shape he walks or jogs, and only runs when his spot is a long way off
+   // (in real matches players are above 5.5 m/s about 3% of the time).
+   const top=(p.sp===SPEED.jog&&p!==carrier?Math.min(p.sp,1+.22*len):p.sp)*pace*(back?.75:1),vel=p.vel||(p.vel=new V());
    if(!p.tp){p.tp=p.tgt.clone();p.tv=new V()}
    let tvx=(p.tgt.x-p.tp.x)/dt,tvz=(p.tgt.z-p.tp.z)/dt;if(tvx*tvx+tvz*tvz>144)tvx=tvz=0;p.tp.copy(p.tgt);
    const e=Math.min(1,dt*5);p.tv.x+=(tvx-p.tv.x)*e;p.tv.z+=(tvz-p.tv.z)*e;
@@ -727,7 +734,7 @@ function resetSides(){for(const p of extras)p.mesh.visible=false;extras.length=0
  teams[0]=mk(0);teams[1]=mk(1);refreshAll();for(const S of subState){S.used=S.windows=S.cp=0;S.lastMin=-1;S.queue=[];S.gone.clear()}
  pressers=[];showers=[];hurtWait=[];credit=0;carrier=null;named=null;lastTouch=null;events.length=0;drawEvents()}
 // For checking: play whole matches without drawing.
-window.simTeams=()=>teams;window.simData=DATA;
+window.simTeams=()=>teams;window.simData=DATA;window.simState=()=>({x:ball.position.x,z:ball.position.z,bs:ballState,att,phase,sp:!!setPiece});
 window.simPlay=secs=>{if(gateFn)openGate();for(let t=0;t<secs;t+=1/30)update(1/30)};
 window.simRoster=()=>DATA.teams.flatMap((t,T)=>[...t.xi,...t.bench].map(s=>({T,s,gk:(s.slot||(s.positions||[])[0])==="GK",bench:!s.slot})));
 window.simFast=n=>{fast=true;if(gateFn)openGate();const start=(window.results||[]).length;let guard=0;while((window.results||[]).length<start+n&&guard++<5e6)update(1/30);fast=false};

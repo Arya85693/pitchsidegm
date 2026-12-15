@@ -121,8 +121,19 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
 
   The gaps between players are then narrowed (×0.69), so the better team doesn't win every time.
 - **Calibrated to real football:**
-  - 2.3 to 2.9 goals a game. **New:** a full simulated season now averages 2.81 (was 2.50; real top leagues about 2.8), draws 25.5% (was 28%): players shoot a little more often in and around the box, pressure takes less off a chance, and midfielders, wingers and full-backs take more of the shots, so top scorers are less far ahead.
-  - Home, draw and away results about 44%, 27% and 29%.
+  - 2.3 to 2.9 goals a game. A full simulated season averages 2.79 (real top leagues about 2.8), the Premier League 2.74: players shoot a little more often in and around the box, pressure takes less off a chance, and midfielders, wingers and full-backs take more of the shots, so top scorers are less far ahead.
+  - Home, draw and away results 44%, 24% and 31% in a simulated season (real about 45%, 25% and 30%).
+  - **Team shape, measured against real tracking data** (SkillCorner's open A-League matches, every player's position ten times a second). The engine's teams used to stretch 53 m from back to front without the ball; now, as in the real matches:
+
+    | Shape (metres) | Real | Engine |
+    |---|---|---|
+    | Back to front, defending | 29 | 32 |
+    | Width, defending | 34 | 35 |
+    | Back four to the next line | 12 | 15 |
+    | Back to front, attacking | 34 | 40 |
+    | Width, attacking | 43 | 44 |
+
+    In possession the forwards still spread out as the ball nears the box, and the man closing the ball down pulls a little less far out of the shape.
   - 12 to 14 shots per team.
   - About 4 yellow cards a game.
 - **Computer clubs** pick their best eleven for the formation, discounted for tiredness, and change tactics by reputation.
@@ -204,11 +215,22 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - Kits: name and number on the back, collar, cuffs and sock bands.
   - Movement: strides match the ground covered, so feet don't slide; players lean into turns and the head follows the ball. They have poses for kicking, heading, throwing, sliding, falling and diving.
   - Speed: players build up speed (about 6 m/s² off the mark, less once they are flying) and pull up before their spot instead of starting and stopping at full pace. Passes are played to where the runner will really be when the ball gets there.
+  - Pace: going about their job in the shape, players walk or jog, faster the further they have to go, and only run for the ball, a run in behind, a press or getting back. The shape follows the ball about a second behind, as real teams do, instead of snapping to it.
 - **Off the ball, as a team:**
-  - **One back line:** without the ball the back four holds one line. It steps up together when the ball goes back or the man on it is closed down, drops a few yards when he has time to play it in behind, and stays goal-side of the ball. The midfield and forwards sit a set distance in front, so the side defends as one block (about 36 m from back to front, as in real matches). Players caught upfield run back into it.
+  - **One back line:** without the ball the back four holds one line. It steps up together when the ball goes back or the man on it is closed down, drops a few yards when he has time to play it in behind, and stays goal-side of the ball. The midfield and forwards sit a set distance in front, so the side defends as one block. Players caught upfield run back into it.
   - **Marking** only starts near the box; further out the line holds its zone instead of following strikers who drop off.
   - **Pressing traps:** by the touchline a pressing side sends three: one comes from inside to show the man down the line, one shuts off the line, one cuts out the pass back inside.
   - **Overlaps:** with the ball out wide in the other half, the full-back bends round the outside of his winger about half the time, and the winger comes inside.
+  - **Checked against real tracking data** (SkillCorner's open A-League matches, every player ten times a second). United v City, before and after:
+
+    | | Real | Before | Now |
+    |---|---|---|---|
+    | Average speed (m/s) | 2.0 | 4.1 | 2.4 |
+    | Time above 5.5 m/s | 3% | 31% | 8% |
+    | Back to front, defending (m) | 29 | 37 | 31 |
+    | Back four to the next line (m) | 12 | 18 | 15 |
+    | Back to front, attacking (m) | 34 | 47 | 38 |
+    | Width, attacking (m) | 43 | | 44 |
 - **The ground:**
   - filmic lighting with a warm key light and a cool fill;
   - grass with mowing stripes, texture and worn goalmouths;
@@ -220,7 +242,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - his share of his side's passes and tackles aims at his real share;
   - each side's patience on the ball aims at its real possession against that opponent (possession counted as a share of the passes, as Opta does);
   - each side's defending aims at the xG it really gives up against that opponent (the average of what the opponent creates and what the side concedes), so the scores come out at a real level.
-- **Where it stands:** pass shares and possession match (Madrid 42% v Barcelona, real level 43%); strikers' shots match (Haaland 3.5 a game, Mbappé about 5); other players still shoot too little and set pieces are too rare, so a side has about 7 shots a match against 15 in real games.
+- **Where it stands:** possession (United 48% v City, real level 47%; Madrid 41% v Barcelona, real level 43%), chances (1.5 to 1.9 xG a side, real 1.6 to 1.9), pass accuracy and strikers' shots (Haaland 3.5 a game) match. A side has 16 to 18 shots against about 15 in real games, and headers are too rare (about 1 goal in 15, real 1 in 7).
 
 ## 4. How tables come out: strength, luck and recruitment
 

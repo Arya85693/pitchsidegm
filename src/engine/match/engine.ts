@@ -101,6 +101,11 @@ export const TUNING = {
     midfield: 0.8,         // how far CM/AM/wide midfielders push on into the box
     wingerInside: 0.5,     // how far wide forwards come inside near the box
   },
+  /** How compact a side is: its formation's lines are drawn in towards `anchor` (pitch units) by these
+   *  shares, and its width scaled. Measured on real tracking data (SkillCorner, 10 fps), a side is about
+   *  29 m from back to front and 34 m wide without the ball, 34 m long and 43 m wide with it; the
+   *  formation drawn as it is would be 53 m long. */
+  shape: { anchor: 45, inPoss: 0.66, outPoss: 0.56, widthInPoss: 0.88, widthOutPoss: 0.7 },
   /** Shot willingness in the box by role (multiplies the shot weight). */
   shotRole: {
     ST: 0.47, LW: 1.0, RW: 1.0, AM: 0.95, CM: 1.0, LM: 0.95, RM: 0.95, DM: 0.8,
@@ -355,7 +360,9 @@ export function updatePositions(s: MatchState): void {
       ? tac.mentality === "attacking" ? 7 : tac.mentality === "defensive" ? -2 : 3
       : tac.pressing === "high" ? 3 : tac.pressing === "low" ? -10 : -4;
     const k = inPoss ? 0.55 : 0.5;
-    const width = inPoss ? (tac.width === "wide" ? 1.15 : tac.width === "narrow" ? 0.85 : 1) : 0.8;
+    const sh = TUNING.shape;
+    const width = inPoss ? sh.widthInPoss * (tac.width === "wide" ? 1.15 : tac.width === "narrow" ? 0.85 : 1) : sh.widthOutPoss;
+    const compact = inPoss ? sh.inPoss : sh.outPoss;
     const wob = s.tick * 0.35;
     for (const p of t.pitch) {
       let x: number;
@@ -364,7 +371,10 @@ export function updatePositions(s: MatchState): void {
         x = 4 + Math.max(0, bx - 35) * 0.12;
         y = 50 + (by - 50) * 0.18;
       } else {
-        x = p.baseX + k * (bx - 50) + push;
+        // Near goal a side's forwards and midfielders spread forward into the box again; its
+        // back line stays pushed up, so the side stays compact behind the ball.
+        const c = inPoss && p.baseX > sh.anchor ? compact + (1 - compact) * clamp((bx - 35) / 25, 0, 1) : compact;
+        x = sh.anchor + (p.baseX - sh.anchor) * c + k * (bx - 50) + push;
         y = 50 + (p.baseY - 50) * width + (by - 50) * 0.25;
         if (inPoss && bx > 55) {
           // Late runs: midfielders arrive in the box in waves, full-backs overlap.
@@ -406,7 +416,7 @@ export function updatePositions(s: MatchState): void {
     if (d < bestD) { bestD = d; best = p; }
   }
   if (best) {
-    const pull = def.tactics.pressing === "high" ? 0.65 : def.tactics.pressing === "low" ? 0.4 : 0.52;
+    const pull = def.tactics.pressing === "high" ? 0.58 : def.tactics.pressing === "low" ? 0.33 : 0.45;
     best.x += (s.ball.x - best.x) * pull;
     best.y += (s.ball.y - best.y) * pull;
   }
@@ -492,7 +502,7 @@ function chooseAction(s: MatchState, t: TeamState, p: MatchPlayer, ax: number, a
   else if (ax < 33) w = [58, 15, 2, 6, 0, 0, 14];
   else if (ax < 66) w = [55, 9, 8, 13, wide ? 4 : 0, ax > 62 ? 0.6 : 0, 8];
   else if (!box) w = [40, 2, 13, 17, wide ? 20 : 3, ax > 71 && ay > 25 && ay < 75 ? 6.1 : 0.5, 6];
-  else w = [28, 0, 4, 14, wide ? 12 : 0, 16, 4];
+  else w = [28, 0, 4, 14, wide ? 12 : 0, 19, 4];
 
   const a = p.attrs;
   w[3] *= a.dribbling / 65;
