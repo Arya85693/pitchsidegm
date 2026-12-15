@@ -249,7 +249,9 @@ export function ManagerScreen() {
                 </li>
               ))}
             </ul>
-            {!s.known && <p className="text-xs text-muted mt-3">He hasn't coached in these leagues lately, so his style is the scouts' best guess.</p>}
+            {!s.known && <p className="text-xs text-muted mt-3">He hasn't coached in these leagues lately, so there are no games to measure his style from yet.</p>}
+            {s.known && s.basis === "club" && <p className="text-xs text-muted mt-3">Too new in the job for games of his own: his side plays the club's way, measured from its recent seasons.</p>}
+            {s.known && s.basis === "model" && <p className="text-xs text-muted mt-3">A new coach: his style follows a real coach's, measured from that coach's games.</p>}
           </Panel>
         </div>
         <Panel title="Career" className="lg:col-span-2">

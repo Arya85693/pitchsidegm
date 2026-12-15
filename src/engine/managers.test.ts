@@ -231,6 +231,46 @@ describe("managers", () => {
     }
   });
 
+  it("never guesses a style: a club's own way for a manager the records don't have, a real coach's for a made-up one", () => {
+    const measured = { formation: "4-3-3", pressing: 0.9, possession: 0.95, directness: 0.05, youth: 0.4, rotation: 0.02, known: true, basis: "manager" } as const;
+    const clubWay = { formation: "3-5-2", pressing: 0.2, possession: 0.3, directness: 0.85, youth: 0.6, rotation: 0.04, known: true, basis: "club" } as const;
+    setManagerData({
+      version: "test",
+      managers: [{ id: "m-real", name: "Real Boss", birthDate: "1970-01-01", nationality: "ESP", real: true, ability: 80, reputation: 80,
+        style: measured, career: [{ clubId: "c12", club: "Club 12", from: "2024-07-01", to: null }] }],
+      jobs: { aug: { c12: "m-real" }, dec: { c12: "m-real" } },
+      clubStyles: { c14: clubWay },
+    });
+    try {
+      const w = newGame(syntheticSnapshot(2, 8, 3), { userClubId: "c11", startMode: "season-start", seed: 3 });
+      // c14 has no manager in the records: his side plays the club's own way.
+      expect(managerOf(w, "c14")!.style).toMatchObject({ basis: "club", directness: 0.85, formation: "3-5-2" });
+      expect(w.clubs.c14.tactics.formation).toBe("3-5-2");
+      // Made-up coaches take a real coach's measured style, give or take a little.
+      const made = Object.values(w.managers!).filter((m) => !m.real && !m.clubId);
+      expect(made.length).toBeGreaterThan(0);
+      for (const m of made) {
+        expect(m.style).toMatchObject({ known: true, basis: "model" });
+        expect(Math.abs(m.style.possession - 0.95)).toBeLessThan(0.2);
+      }
+      // A real manager with no games to measure takes over at c14: his side plays the club's way.
+      const unmeasured = Object.values(w.managers!).find((m) => !m.clubId)!;
+      unmeasured.style = { ...unmeasured.style, known: false, basis: undefined };
+      unmeasured.reputation = w.clubs.c14.reputation;
+      for (const m of Object.values(w.managers!)) if (m !== unmeasured && !m.clubId) m.retired = w.meta.date;
+      // Nobody worth poaching from a bigger club.
+      for (const c of Object.values(w.clubs)) if (c.id !== "c14") c.reputation = 100;
+      const c14 = w.clubs.c14;
+      Object.assign(w.managers![c14.managerId!], { clubId: null, retired: w.meta.date });
+      c14.managerId = null;
+      const hired = appoint(w, c14, w.meta.date);
+      expect(hired.id).toBe(unmeasured.id);
+      expect(hired.style).toMatchObject({ known: true, basis: "club", directness: 0.85 });
+    } finally {
+      setManagerData(null);
+    }
+  });
+
   it("gives every manager a contract, paid by his club, worth more at a bigger club", () => {
     const w = setup();
     for (const club of Object.values(w.clubs)) {

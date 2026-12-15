@@ -12,11 +12,13 @@ count. The gain per year is shrunk towards the average by how long he has coache
 1-100 scale (mean 65, spread 8). The level of the jobs he has held counts too: big clubs hire on
 evidence.
 
-Style, for managers who ran a club in the game's leagues in 2024/25 or 2025/26 (the season he
-was in charge for most of): possession, winning the ball in the final third, and the share of
-long passes, each measured against what the squad's quality predicts and turned into a 0-1
-percentile among all club seasons; the minutes given to players aged 21 or under; the club's
-real rotation habit and its formation when he is still in charge.
+Style, from every club season in the game's leagues since 2024/25 (this one included, so far)
+that he was in charge for, weighted by the games he had: possession, winning the ball in the
+final third, and the share of long passes, each measured against what the squad's quality
+predicts and turned into a 0-1 percentile among all club seasons; the minutes given to players
+aged 21 or under; the club's real rotation habit and its formation when he is still in charge.
+A manager in charge who has no such games yet (appointed lately, or from outside these leagues)
+plays his club's way: its own recent seasons, marked basis "club", until he has his own.
 
 Boards: in-season sackings per club per season in each league, and each club's own record
 against its league's (shrunk towards 1), from the managerial changes since 2010.
@@ -43,7 +45,20 @@ LEAGUE_IDS = {"eng1": 47, "esp1": 87, "ger1": 54, "ita1": 55, "fra1": 53,
               "sco1": 64, "aut1": 38, "sui1": 69, "gre1": 135, "nor1": 59, "cze1": 122, "den1": 46}
 # Months between seasons: June and July, but December to February in Norway (a calendar-year season).
 OFF_SEASON = {"nor1": (12, 1, 2)}
-STYLE_SEASONS = {"2024-2025": (date(2024, 8, 1), date(2025, 6, 1)), "2025-2026": (date(2025, 8, 1), date(2026, 6, 1))}
+STYLE_SEASONS = ["2024-2025", "2025-2026", "2026-2027"]
+# The day the stat files run to: the current season counts up to here.
+AS_OF = date(2026, 12, 14)
+# A season counts for a manager when he had at least this share of its games (so far), and this many.
+STYLE_MIN_SHARE, STYLE_MIN_GAMES = 0.35, 6
+# Older seasons count for less in a club's own style.
+CLUB_RECENCY = {"2026-2027": 1.0, "2025-2026": 0.7, "2024-2025": 0.5}
+
+
+def season_window(league: str, season: str) -> tuple[date, date]:
+    """First and last day of a league season (Norway's runs March to November, filed under its year)."""
+    y = int(season[:4])
+    a, b = (date(y, 3, 1), date(y, 12, 1)) if league == "nor1" else (date(y, 8, 1), date(y + 1, 6, 1))
+    return a, min(b, AS_OF)
 FORMATIONS = {"4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "3-4-3", "5-3-2", "4-1-4-1"}
 FORMATION_ALIASES = {"3-4-2-1": "3-4-3", "3-4-1-2": "3-5-2", "4-4-1-1": "4-4-2", "4-1-2-1-2": "4-4-2",
                      "5-4-1": "5-3-2", "4-2-2-2": "4-4-2", "3-1-4-2": "3-5-2", "4-3-1-2": "4-4-2",
@@ -106,8 +121,11 @@ def club_seasons(birth: dict[str, str]) -> list[dict]:
     """One row per club and season: possession, high regains, long-pass share, youth minutes."""
     rows = []
     for lid, fm in LEAGUE_IDS.items():
-        for season, (start, _end) in STYLE_SEASONS.items():
-            poss = {r["TeamId"]: r["StatValue"] for r in _stat(fm, season, "possession_percentage_team")}
+        for season in STYLE_SEASONS:
+            start, _end = season_window(lid, season)
+            poss_rows = _stat(fm, season, "possession_percentage_team")
+            poss = {r["TeamId"]: r["StatValue"] for r in poss_rows}
+            games = {r["TeamId"]: r.get("MatchesPlayed") or 0 for r in poss_rows}
             value = {r["TeamId"]: r["StatValue"] for r in _stat(fm, season, "squad_value_team")}
             rating = {r["TeamId"]: r["StatValue"] for r in _stat(fm, season, "rating_team")}
             agg: dict[int, dict[str, float]] = defaultdict(lambda: defaultdict(float))
@@ -131,7 +149,7 @@ def club_seasons(birth: dict[str, str]) -> list[dict]:
                     continue
                 v = value.get(team)
                 rows.append({
-                    "club": f"c{team}", "league": lid, "season": season,
+                    "club": f"c{team}", "league": lid, "season": season, "games": games.get(team, 0),
                     "possession": poss[team],
                     "high": t["high"] / t["high_min"] * 90 * 11 if t["high_min"] > 0 else None,
                     "long": t["long"] / t["pass"] if t["pass"] > 0 else None,
@@ -361,37 +379,83 @@ def default_formation(style: dict) -> str:
     return "4-2-3-1"
 
 
-def styles(managers: list[dict], rows: list[dict], world: dict) -> None:
-    """Fills m["style"] from the club seasons he was in charge for most of."""
+def _weighted(got: list[tuple[dict, float]], key: str) -> float | None:
+    pts = [(r[key], w) for r, w in got if r.get(key) is not None and w > 0]
+    tot = sum(w for _, w in pts)
+    return round(sum(v * w for v, w in pts) / tot, 3) if tot else None
+
+
+def manager_seasons(m: dict, by_club: dict[str, list[dict]]) -> list[tuple[dict, float]]:
+    """The club seasons he was in charge for, each weighted by the games he had."""
+    got = []
+    for s in m.get("spells") or []:
+        if s.get("nationalTeam") or s.get("caretaker") or not s.get("clubId"):
+            continue
+        f, t = _parse(s.get("from")), _parse(s.get("to")) or AS_OF
+        if not f:
+            continue
+        for r in by_club.get(s["clubId"], []):
+            a, b = season_window(r["league"], r["season"])
+            span = (b - a).days
+            share = max(0, (min(t, b) - max(f, a)).days) / span if span > 0 else 0
+            if share >= STYLE_MIN_SHARE and share * r["games"] >= STYLE_MIN_GAMES:
+                got.append((r, share * r["games"]))
+    return got
+
+
+def club_rows(rows: list[dict], club: str) -> list[tuple[dict, float]]:
+    """A club's own seasons, weighted by games and recency: how the club plays, whoever is in charge."""
+    return [(r, r["games"] * CLUB_RECENCY.get(r["season"], 0.4)) for r in rows if r["club"] == club]
+
+
+def style_from(got: list[tuple[dict, float]]) -> dict:
+    style = {"pressing": _weighted(got, "high_pct"), "possession": _weighted(got, "possession_pct"),
+             "directness": _weighted(got, "long_pct"), "youth": _weighted(got, "youth_pct"), "rotation": None, "known": bool(got)}
+    for k in ("pressing", "possession", "directness", "youth"):
+        if style[k] is None:
+            style[k] = 0.5
+    return style
+
+
+def club_styles(rows: list[dict], world: dict) -> dict[str, dict]:
+    """Every club's own style (basis "club"), for a manager the records don't have."""
+    out = {}
+    for c in world["clubs"]:
+        got = club_rows(rows, c["id"])
+        if not got:
+            continue
+        style = style_from(got)
+        formation = (c.get("tactics") or {}).get("formation")
+        style.update(basis="club", rotation=c.get("rotation"),
+                     formation=formation if formation in FORMATIONS else FORMATION_ALIASES.get(formation or "", None) or default_formation(style))
+        out[c["id"]] = style
+    return out
+
+
+def styles(managers: list[dict], rows: list[dict], world: dict, job_of: dict[str, str] | None = None) -> None:
+    """Fills m["style"] from the club seasons he was in charge for, or his club's own when he has none.
+    job_of: manager id -> the club he runs now (from the clubs' records), for careers with gaps."""
     clubs = {c["id"]: c for c in world["clubs"]}
-    by_cs = {(r["club"], r["season"]): r for r in rows}
+    by_club: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        by_club[r["club"]].append(r)
     for m in managers:
-        got: list[dict] = []
-        for season, (a, b) in STYLE_SEASONS.items():
-            for s in m.get("spells") or []:
-                if s.get("nationalTeam") or s.get("caretaker") or not s.get("clubId"):
-                    continue
-                f, t = _parse(s.get("from")), _parse(s.get("to")) or date(2027, 1, 1)
-                if not f:
-                    continue
-                overlap = (min(t, b) - max(f, a)).days
-                if overlap > (b - a).days / 2 and (s["clubId"], season) in by_cs:
-                    got.append(by_cs[(s["clubId"], season)])
-        def avg(key: str) -> float | None:
-            vals = [r[key] for r in got if r.get(key) is not None]
-            return round(statistics.fmean(vals), 3) if vals else None
-        style = {
-            "pressing": avg("high_pct"), "possession": avg("possession_pct"), "directness": avg("long_pct"),
-            "youth": avg("youth_pct"), "rotation": None, "known": bool(got),
-        }
-        for k in ("pressing", "possession", "directness", "youth"):
-            if style[k] is None:
-                style[k] = 0.5
-        # Still at the club he is measured at: its formation and rotation habit are his.
-        current = next((s for s in m.get("spells") or [] if not s.get("to") and s.get("clubId") in clubs and not s.get("nationalTeam")), None)
+        got = manager_seasons(m, by_club)
+        basis = "manager" if got else None
+        current = next((s for s in m.get("spells") or [] if not s.get("to") and s.get("clubId") in clubs
+                        and not s.get("nationalTeam")), None)
+        now = current["clubId"] if current else (job_of or {}).get(m["id"])
+        if not got and now and by_club.get(now):
+            # Too new (or from outside these leagues) to have games of his own: the club's way.
+            got = club_rows(rows, now)
+            basis = "club"
+        style = style_from(got)
+        if basis:
+            style["basis"] = basis
+        # At the club he is measured at (or plays the way of): its formation and rotation habit.
         formation = None
-        if current and got and any(r["club"] == current["clubId"] for r in got):
-            c = clubs[current["clubId"]]
+        if now in clubs and got and any(r["club"] == now for r, _ in got):
+            c = clubs[now]
             formation = (c.get("tactics") or {}).get("formation")
             style["rotation"] = c.get("rotation")
         if formation not in FORMATIONS:
@@ -408,7 +472,8 @@ def main() -> None:
     managers = [m for m in src["managers"] if m.get("name")]
     print("spells that were someone else's job (assistant, youth, B team):", mark_not_in_charge(managers, src.get("changes") or []))
     ability_and_standing(managers, world)
-    styles(managers, rows, world)
+    job_of = {j["managerDec2026"]: cid for cid, j in (src.get("clubs") or {}).items() if j.get("managerDec2026")}
+    styles(managers, rows, world, job_of)
     clubs_per_league = defaultdict(int)
     for c in world["clubs"]:
         clubs_per_league[c["leagueId"]] += 1
@@ -449,6 +514,7 @@ def main() -> None:
     OUT.write_text(json.dumps({
         "version": str(date.today()), "managers": out_managers, "jobs": jobs, "fotmob": fotmob,
         "patience": patience, "leagueRate": rate, "summerRate": summer_rate,
+        "clubStyles": club_styles(rows, world),
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(out_managers)} managers, jobs aug {len(jobs['aug'])} dec {len(jobs['dec'])}")
     print("in-season sackings per club per season:", rate)

@@ -46,8 +46,11 @@ export interface ManagerStyle {
   youth: number;
   /** His rotation habit, as club.rotation (lineup.ts), when known. */
   rotation: number | null;
-  /** False when he has not coached in the game's leagues lately: the style is a guess. */
+  /** False when there are no games to measure it from (a real manager out of these leagues lately). */
   known: boolean;
+  /** What it is measured from: his own games in charge; his club's own seasons (too new in the job
+   *  for games of his own); or, for a coach made up for the game, a real coach's. */
+  basis?: "manager" | "club" | "model";
 }
 
 export interface ManagerSpell {
@@ -144,6 +147,8 @@ export interface ManagerData {
   leagueRate?: Record<string, number>;
   /** League id → summer sackings per club per season (real, since 2010). */
   summerRate?: Record<string, number>;
+  /** Club id → how the club itself plays (its own recent seasons), for a manager the records don't have. */
+  clubStyles?: Record<string, ManagerStyle>;
 }
 
 export const MANAGER_TUNING = {
@@ -315,7 +320,8 @@ export function initManagers(world: GameWorld): void {
     }
     const m: Manager = data
       ? { ...structuredClone(data), clubId: null, since: null }
-      : generateManager(world, rng, club.country, club.reputation);
+      // No record of him: his side plays the club's own way (its recent seasons) until he has games.
+      : generateManager(world, rng, club.country, club.reputation, DATA?.clubStyles?.[club.id]);
     // No record of him: a made-up career, but the real coach's name where FotMob gives it.
     if (!data && club.managerName && club.managerName !== "You") m.name = club.managerName;
     const open = [...m.career].reverse().find((s) => s.clubId === club.id && !s.to);
@@ -367,7 +373,20 @@ const FORMATION_SHARE: [Formation, number][] = [
   ["4-2-3-1", 0.32], ["4-3-3", 0.3], ["3-4-3", 0.1], ["4-4-2", 0.1], ["3-5-2", 0.08], ["4-1-4-1", 0.06], ["5-3-2", 0.04],
 ];
 
-function randomStyle(rng: Rng): ManagerStyle {
+/**
+ * A made-up coach's style: a real coach's, measured from his games, give or take a little. Only
+ * without the real managers file (tests) is it drawn from a spread.
+ */
+function modelStyle(rng: Rng): ManagerStyle {
+  const measured = (DATA?.managers ?? []).filter((m) => m.style.known && m.style.basis !== "club");
+  if (!measured.length) return spreadStyle(rng);
+  const s = pick(rng, measured).style;
+  const near = (v: number) => Math.min(0.97, Math.max(0.03, v + normal(rng, 0, 0.04)));
+  return { ...s, pressing: near(s.pressing), possession: near(s.possession), directness: near(s.directness), youth: near(s.youth),
+    rotation: null, known: true, basis: "model" };
+}
+
+function spreadStyle(rng: Rng): ManagerStyle {
   let r = next(rng);
   let formation: Formation = "4-2-3-1";
   for (const [f, w] of FORMATION_SHARE) {
@@ -382,7 +401,7 @@ function randomStyle(rng: Rng): ManagerStyle {
  * A manager made up for the game: a former player of that nation taking up coaching when one
  * is free (keeping his name), otherwise a generated name. Ability around the level of job.
  */
-export function generateManager(world: GameWorld, rng: Rng, nation: string, level: number): Manager {
+export function generateManager(world: GameWorld, rng: Rng, nation: string, level: number, style?: ManagerStyle): Manager {
   const taken = new Set(Object.values(world.managers ?? {}).map((m) => m.name));
   const startYear = seasonStartYear(world.meta.season);
   const exPro = Object.values(world.players).find((p) =>
@@ -399,7 +418,7 @@ export function generateManager(world: GameWorld, rng: Rng, nation: string, leve
     real: false,
     ability,
     reputation: Math.round(Math.min(90, Math.max(20, level - 8 + normal(rng, 0, 6)))),
-    style: randomStyle(rng),
+    style: style ? structuredClone(style) : modelStyle(rng),
     clubId: null,
     since: null,
     freeSince: world.meta.date,
@@ -1297,6 +1316,9 @@ export function appoint(world: GameWorld, club: Club, date: string): Manager {
   m.career.push({ clubId: club.id, club: club.name, from: date, to: null });
   delete m.contract;
   signContract(m, club, date, int(rng, ...t.contractYears));
+  // No games to measure him from (out of these leagues lately): his side plays the club's own way.
+  const own = DATA?.clubStyles?.[club.id];
+  if (!m.style.known && own) m.style = structuredClone(own);
   club.managerId = m.id;
   club.managerName = m.name;
   delete club.vacancy;
