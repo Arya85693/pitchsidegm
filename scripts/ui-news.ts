@@ -28,6 +28,8 @@ async function main() {
 
   // Play about a month: quick-sim the user's matches, otherwise move on a week.
   for (let i = 0; i < 8; i++) {
+    // Wait until the last day has finished playing (the header's buttons are disabled while it runs).
+    await page.waitForFunction(() => ![...document.querySelectorAll("header button")].some((b) => (b as HTMLButtonElement).disabled), null, { timeout: 300_000 }).catch(() => {});
     const quick = page.getByRole("button", { name: "Quick sim" });
     if (await quick.isVisible()) await quick.click();
     else {

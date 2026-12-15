@@ -6,7 +6,7 @@
  *   npx tsx scripts/ui-smoke.ts [baseUrl] [outDir]
  */
 import { chromium } from "playwright-core";
-import { openTab } from "./lib/nav";
+import { openTab, toMatchday } from "./lib/nav";
 
 const base = process.argv[2] ?? "http://localhost:5173";
 const out = process.argv[3] ?? "test-results/ui";
@@ -33,7 +33,7 @@ async function main() {
   const mode = process.env.MODE ?? "season-start";
   if (mode === "live") await page.getByText("Live: today's table").click();
   const club = process.env.CLUB ?? "Arsenal";
-  await page.locator("button", { hasText: club }).first().click();
+  for (let i = 0; i < 40 && (await page.locator(".picker-card").getAttribute("data-club")) !== club; i++) await page.getByRole("button", { name: "Next club" }).click();
   await page.getByRole("button", { name: "Take charge" }).click();
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
   await shot("03-dashboard");
@@ -42,8 +42,7 @@ async function main() {
   await shot("04-squad");
 
   // Continue to match day, then play the match.
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await page.getByRole("button", { name: "Watch match" }).waitFor({ timeout: 120_000 });
+  await toMatchday(page);
   await page.getByRole("button", { name: "Watch match" }).click();
   await page.waitForURL("**/live/**");
   await page.getByRole("button", { name: "8×" }).click();
@@ -53,7 +52,7 @@ async function main() {
   await page.getByRole("button", { name: /^Subs/ }).click();
   await shot("05b-live-subs");
   await page.getByRole("button", { name: "Skip to end" }).click();
-  await page.getByRole("button", { name: "Match report" }).click();
+  // After the full-time whistle the report opens by itself.
   await page.waitForURL("**/match/**", { timeout: 120_000 });
   await shot("05-match-report");
 

@@ -13,6 +13,16 @@ const SECTION: Record<string, string> = {
   Save: "Save",
 };
 
+/** Press Continue until match day. It stops early whenever something needs the manager (a transfer offer). */
+export async function toMatchday(page: Page): Promise<void> {
+  for (let i = 0; i < 30 && !(await page.getByRole("button", { name: "Watch match" }).isVisible()); i++) {
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.waitForFunction(() => ![...document.querySelectorAll("header button")].some((b) => (b as HTMLButtonElement).disabled), null, { timeout: 120_000 });
+    await page.waitForTimeout(300);
+  }
+  await page.getByRole("button", { name: "Watch match" }).waitFor({ timeout: 10_000 });
+}
+
 export async function openTab(page: Page, label: string): Promise<void> {
   const section = SECTION[label];
   if (!section) throw new Error(`No tab called ${label}`);

@@ -12,7 +12,18 @@ export const EXPECT_TUNING = {
   bottomPpg: 0.9,
   /** Players whose ratings make up a squad's strength. */
   squad: 14,
+  /** League games after which a club's own results count as much as its squad in what the board
+   *  expects from the rest of the season: a strong squad stuck near the bottom halfway through is
+   *  judged as the side it has been, not the one it looks like on paper. */
+  formGames: 12,
 };
+
+/** Points a game a club should take from here: its squad's usual rate, moving towards its own
+ *  rate this season as the games add up. */
+export function projectedPpg(rank: number, n: number, played: number, points: number): number {
+  const w = played / (played + EXPECT_TUNING.formGames);
+  return (1 - w) * expectedPpg(rank, n) + (played ? w * (points / played) : 0);
+}
 
 /** The lowest place a board sets as its target: the last one above the relegation places (the
  *  bottom three where the game has none). */
@@ -50,7 +61,7 @@ export function boardTargets(
   const projected = byStrength.map((id, i) => {
     const r = row.get(id);
     const played = r?.played ?? 0;
-    return { id, rank: i, points: (r?.points ?? 0) + Math.max(0, games - played) * expectedPpg(i + 1, n) };
+    return { id, rank: i, points: (r?.points ?? 0) + Math.max(0, games - played) * projectedPpg(i + 1, n, played, r?.points ?? 0) };
   });
   projected.sort((a, b) => b.points - a.points || a.rank - b.rank);
   return new Map(projected.map((x, i) => [x.id, { target: Math.min(i + 1, lowest), squadRank: x.rank + 1 }]));

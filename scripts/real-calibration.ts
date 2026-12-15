@@ -116,7 +116,9 @@ const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 console.log(`\nReal squads: ${seasons} independent season(s), ${matches} matches, ${(ms / matches).toFixed(1)} ms each`);
 console.log(`| Metric | Target | Achieved |\n|---|---|---|`);
-console.log(`| Goals per match | 2.6 - 2.9 | ${(goals / matches).toFixed(2)} |`);
+// Best XIs, fresh every game: the full game (scripts/sim-season.ts) adds tiredness, rotation,
+// injuries and form, which come to about half a goal a game more. Real leagues score 2.6-2.9 there.
+console.log(`| Goals per match (full game: about 0.5 more) | 2.1 - 2.4 | ${(goals / matches).toFixed(2)} |`);
 console.log(`| Home / draw / away | 43-46 / 23-27 / 29-33% | ${pct(hw, matches)} / ${pct(dr, matches)} / ${pct(matches - hw - dr, matches)}% |`);
 console.log(`| Shots per team | 12 - 14 | ${(shots / matches / 2).toFixed(1)} |`);
 console.log(`| Shots on target per team | 4 - 5 | ${(sot / matches / 2).toFixed(1)} |`);

@@ -45,7 +45,11 @@ async function main() {
   }
   await openTab(page, "Cups");
   await shot("02-cups-end");
-  await page.getByRole("link", { name: /Champions League/ }).first().click();
+  // The competition is picked from the dropdown on the Cups page.
+  const picker = page.getByLabel("Competition");
+  const cl = await picker.locator("option", { hasText: "Champions League" }).first().getAttribute("value");
+  await picker.selectOption(cl!);
+  await page.waitForURL("**/competitions/**");
   await shot("03-champions-league");
   await page.goto(`${base}/table/eng2`);
   await shot("04-championship-table");

@@ -14,14 +14,15 @@ describe("the board's target", () => {
     expect(ids.map((id) => t.get(id)!.target)).toEqual(ids.map((_, i) => i + 1));
   });
 
-  it("allows for a bad start: the 6th-best squad in 19th after 14 games isn't asked for Europe", () => {
+  it("allows for a bad start: the 6th-best squad in 19th after 14 games is asked to climb clear, not for Europe", () => {
     // Everyone on par for their squad after 14 games, except c6: 11 points, like Manchester United.
     const table = ids.map((id, i) => ({ clubId: id, played: 14, points: Math.round(14 * expectedPpg(i + 1, 20)) }));
     table[5].points = 11;
     const t = boardTargets(ids, strength, table, 38).get("c6")!;
     expect(t.squadRank).toBe(6);
-    expect(t.target).toBeGreaterThan(8);
-    expect(t.target).toBeLessThan(16);
+    // Its own results count as much as its squad by now: it is judged as the side it has been.
+    expect(t.target).toBeGreaterThan(12);
+    expect(t.target).toBeLessThan(18);
   });
 
   it("raises it for a flying start", () => {

@@ -86,7 +86,7 @@ export const TUNING = {
   },
   shot: {
     finishScale: 130,      // finishing minus goalkeeping, points per factor e
-    pressure: 0.28,        // xG taken off at full pressure
+    pressure: 0.21,        // xG taken off at full pressure
     breakaway: 1.15,       // shots right after a through ball are cleaner chances
     header: 0.6,
     block: 0.24,
@@ -103,8 +103,8 @@ export const TUNING = {
   },
   /** Shot willingness in the box by role (multiplies the shot weight). */
   shotRole: {
-    ST: 0.55, LW: 1.0, RW: 1.0, AM: 0.8, CM: 0.9, LM: 0.9, RM: 0.9, DM: 0.7,
-    CB: 0.9, LB: 0.7, RB: 0.7, LWB: 0.75, RWB: 0.75, GK: 0,
+    ST: 0.47, LW: 1.0, RW: 1.0, AM: 0.95, CM: 1.0, LM: 0.95, RM: 0.95, DM: 0.8,
+    CB: 1.3, LB: 0.8, RB: 0.8, LWB: 0.85, RWB: 0.85, GK: 0,
   } as Record<string, number>,
   /** Shot weight is divided by 1 + this x shots the player has already taken in the match. */
   marking: 0.45,
@@ -491,8 +491,8 @@ function chooseAction(s: MatchState, t: TeamState, p: MatchPlayer, ax: number, a
   if (p.role === "GK") w = [60, 40, 0, 0, 0, 0, 0];
   else if (ax < 33) w = [58, 15, 2, 6, 0, 0, 14];
   else if (ax < 66) w = [55, 9, 8, 13, wide ? 4 : 0, ax > 62 ? 0.6 : 0, 8];
-  else if (!box) w = [40, 2, 13, 17, wide ? 20 : 3, ax > 71 && ay > 25 && ay < 75 ? 5.2 : 0.5, 6];
-  else w = [28, 0, 4, 14, wide ? 12 : 0, 13.5, 4];
+  else if (!box) w = [40, 2, 13, 17, wide ? 20 : 3, ax > 71 && ay > 25 && ay < 75 ? 6.1 : 0.5, 6];
+  else w = [28, 0, 4, 14, wide ? 12 : 0, 16, 4];
 
   const a = p.attrs;
   w[3] *= a.dribbling / 65;

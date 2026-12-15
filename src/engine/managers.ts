@@ -20,7 +20,7 @@
  */
 import { addDays, daysBetween, formatDay, seasonStartYear, weekday } from "./calendar";
 import { DIFFICULTY, difficultyOf } from "./difficulty";
-import { EXPECT_TUNING, boardTargets, expectedPpg, lowestTarget, squadStrength } from "./expectations";
+import { EXPECT_TUNING, boardTargets, expectedPpg, lowestTarget, projectedPpg, squadStrength } from "./expectations";
 import { postInbox } from "./inbox";
 import { payCompensation } from "./finance";
 import { generatedName } from "./names";
@@ -1000,7 +1000,10 @@ function onCourse(world: GameWorld, club: Club, ranks: Map<string, number>): boo
   const games = seasonGames(league);
   const table = new Map(tableFor(world, league.id).map((r) => [r.clubId, r]));
   const projected = league.clubIds
-    .map((id) => ({ id, pts: (table.get(id)?.points ?? 0) + Math.max(0, games - (table.get(id)?.played ?? 0)) * expectedPpg(ranks.get(id) ?? n, n) }))
+    .map((id) => {
+      const r = table.get(id);
+      return { id, pts: (r?.points ?? 0) + Math.max(0, games - (r?.played ?? 0)) * projectedPpg(ranks.get(id) ?? n, n, r?.played ?? 0, r?.points ?? 0) };
+    })
     .sort((a, b) => b.pts - a.pts);
   return projected.findIndex((x) => x.id === club.id) + 1 <= target;
 }
@@ -1297,7 +1300,9 @@ export function appoint(world: GameWorld, club: Club, date: string): Manager {
   const rng = createRng(hashSeed(world.meta.seed, "appoint", club.id, date));
   const summer = !world.fixtures.some((f) => f.result) || world.fixtures.every((f) => f.result);
   const poaching = summer || next(rng) < t.poachMidSeason;
-  const pool = Object.values(world.managers ?? {}).filter((m) => !m.retired && !m.user && m.clubId !== club.id && suits(m, club, date)
+  // A club doesn't take back a manager it sacked in the last two years.
+  const sackedHere = (m: Manager) => m.career.some((s) => s.clubId === club.id && s.left === "sacked" && s.to && daysBetween(s.to, date) < 730);
+  const pool = Object.values(world.managers ?? {}).filter((m) => !m.retired && !m.user && m.clubId !== club.id && !sackedHere(m) && suits(m, club, date)
     && (!m.clubId || (poaching && m.clubId !== world.meta.userClubId && world.clubs[m.clubId] && world.clubs[m.clubId].reputation + t.poachGap <= club.reputation
       && affords(club, poachFee(m, date)))));
   const ranked = pool.map((m) => ({ m, score: candidateScore(world, m, club, rng) - (m.clubId ? 2 : 0) })).sort((a, b) => b.score - a.score);

@@ -20,7 +20,7 @@ import { money, shortName, wage } from "../lib/format";
 import { autoLineup, lineupProblems, moveInLineup, spotOf, type Spot } from "../lib/lineup";
 import { benchSize } from "../../engine/matchday";
 import { age, available, outReason, ovr, squad, userClub } from "../lib/select";
-import { DressingRoomTiles } from "../components/TalkTiles";
+import { DressingRoomTiles, moraleWord } from "../components/TalkTiles";
 import { KitShirt } from "../components/KitShirt";
 
 const TABS = [
@@ -552,14 +552,6 @@ function SquadList() {
       ))}
     </div>
   );
-}
-
-function moraleWord(m: number): string {
-  if (m >= 80) return "Superb";
-  if (m >= 65) return "Good";
-  if (m >= 50) return "Okay";
-  if (m >= 35) return "Low";
-  return "Poor";
 }
 
 export function PitchLines() {

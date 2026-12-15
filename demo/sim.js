@@ -80,6 +80,11 @@ const ball=new THREE.Mesh(new THREE.SphereGeometry(BR,24,16),new THREE.MeshStand
 ball.castShadow=true;scene.add(ball);
 
 const SPEED={dribble:6.2,burst:7.8,run:8.4,press:7.6,jog:6.4,keeper:11};
+// How a man gets going and pulls up (m/s²): about 6 off the mark, falling away as he nears full speed
+// (by a quarter at 7 m/s); braking harder than that; and the rate he eases in at as he reaches his spot.
+const MOVE={acc:6,fade:.036,brake:8,ease:4.5};
+// Each side's back line, how far up the pitch in its own frame, held as one, and a count of possessions.
+const LINE=[null,null],OVL=[{},{}];let possN=0;
 const goalX=t=>52.5*DIR[t];
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -113,7 +118,7 @@ function mood(T){const d=score[T]-score[1-T],late=clock>60,s=TM[T];
 let pend=null;
 function passDone(ok){if(!pend)return;if(ok){stats[pend.T].passOk++;pend.c.st.pc++}pend=null}
 function give(p,why){if(pend&&ballState==="pass")passDone(p.team===pend.T&&!fly.steal&&!fly.offside);throwing=false;groundKick=false;const changed=p.team!==att,prev=lastTouch;
- if(changed){for(const q of teams[1-p.team])q.cool=Math.max(q.cool,.7);if(TM[1-p.team].press>.5)counter=3}
+ if(changed){possN++;for(const q of teams[1-p.team])q.cool=Math.max(q.cool,.7);if(TM[1-p.team].press>.5)counter=3}
  carrier=p;att=p.team;lastTouch=named=p;ballState="held";burst=0;
  think=(p.idx===0?rnd(.8,1.3):rnd(.25,.6)*(1.2-.5*TM[att].keep)*TCAL[att]**-.3)*TM[att].pace;dir.set(DIR[att],0,0);
  if(why)say(why);else if(changed&&p!==prev)say(`${p.name} wins it`)}
@@ -169,7 +174,11 @@ function carryKeep(c,T,ahead){let risk=0;
 // Where to play a team-mate in: ahead of him along his run, so he meets it at full speed.
 function passSpot(c,q){const d=flat(c.pos,q.pos),t=d/(d>26?23:19),run=q.tgt.clone().sub(q.pos).setY(0),rl=run.length();
  const to=q.pos.clone().setY(0);
- if(rl>1)to.addScaledVector(run.normalize(),Math.min(rl,8.4*t*.9));else to.x+=DIR[q.team]*1;
+ // Played into his run: as far along it as he will really get by the time the ball arrives, from the
+ // speed he is already going that way and how quickly he can build on it.
+ if(rl>1){run.normalize();const v0=q.vel?Math.max(0,q.vel.x*run.x+q.vel.z*run.z):0,a=MOVE.acc*.75,top=8.4*.9,
+   tt=Math.max(0,Math.min(t,(top-v0)/a)),reach=v0*tt+.5*a*tt*tt+Math.max(v0,Math.min(top,v0+a*tt))*(t-tt);
+  to.addScaledVector(run,Math.min(rl,reach))}else to.x+=DIR[q.team]*1;
  return clampPitch(to)}
 // The risk on a pass: cut out by a man near its line (a lofted ball goes over), beaten to it at the
 // far end, or simply astray.
@@ -258,7 +267,9 @@ function playPass(o){const c=carrier,T=att,{q,lofted,r}=o,to=o.to.clone();let re
  // A misplaced pass still goes roughly where he meant it: overhit or underhit and a little to one side,
  // further off the longer the pass and the closer the man on him. It goes out only if it really crosses a line.
  if(roll<r.astray){recv=null;const d=flat(c.pos,to)||1,ux=(to.x-c.pos.x)/d,uz=(to.z-c.pos.z)/d,along=d*rnd(-.3,.35),side=(1.5+.12*d)*(1+(r.press||0))*normalish(1);
-  to.x+=ux*along-uz*side;to.z+=uz*along+ux*side}
+  to.x+=ux*along-uz*side;to.z+=uz*along+ux*side;
+  // Aimed out wide, a misplaced ball often runs on towards the touchline.
+  if(Math.abs(o.to.z)>20&&Math.random()<.5)to.z+=Math.sign(o.to.z)*rnd(3,9)}
  else if(roll<r.astray+r.cut*(1-r.astray)&&r.who){const w=r.who,ax=to.x-c.pos.x,az=to.z-c.pos.z,u=clamp(((w.pos.x-c.pos.x)*ax+(w.pos.z-c.pos.z)*az)/(ax*ax+az*az||1),.15,1);
   to.set(c.pos.x+ax*u,0,c.pos.z+az*u);recv=w;steal=true}
  // No offside from a throw-in; a throw loops from over his head and isn't counted as a pass.
@@ -421,7 +432,7 @@ function corner(T,side){const spot=new V(goalX(T)-DIR[T]*.5,0,side*33.5),tk=setP
 const gkPiece=(T,z)=>({kind:"gk",team:T,spot:new V(-DIR[T]*(52.5-5.5),0,(Math.sign(z)||1)*rnd(4,8))});
 function goalKick(T){const sp=setPiece,k=teams[T][0],spot=sp?.spot||gkPiece(T,k.pos.z).spot;setPiece=null;
  restartTo(k,spot,"Goal kick",rnd(.6,1.1));k.pos.set(spot.x-DIR[T]*1.4,0,spot.z);groundKick=true}
-function kickoff(T){setPiece=null;for(const tm of teams)for(const p of tm){const[bx,bz]=BASE[p.slot];p.pos.set(bx*DIR[p.team],0,bz*DIR[p.team]);p.stun=p.down=p.dive=p.slide=0}
+function kickoff(T){setPiece=null;LINE[0]=LINE[1]=null;for(const tm of teams)for(const p of tm){const[bx,bz]=BASE[p.slot];p.pos.set(bx*DIR[p.team],0,bz*DIR[p.team]);p.stun=p.down=p.dive=p.slide=0;p.vel?.set(0,0,0);p.tp=null}
  for(const p of teams[1-T]){const r=Math.hypot(p.pos.x,p.pos.z);if(r<9.5)p.pos.multiplyScalar(9.5/Math.max(r,.1))}
  const s=teams[T].find(p=>p.slot==="ST")||teams[T].filter(p=>p.idx!==0).sort((a,b)=>BASE[b.slot][0]-BASE[a.slot][0])[0];s.pos.set(-DIR[T]*.6,0,0);ball.position.set(0,BR,0);att=T;give(s,"Kick-off");think=.7}
 // The ball out of play: a throw-in, a corner or a goal kick, against the side that touched it last.
@@ -476,6 +487,20 @@ function shape(dt){const b=ball.position;
  teams.forEach((tm,T)=>{const d=DIR[T],s=TM[T],m=mood(T),attacking=setPiece?T===setPiece.team:T===att,
   lag=attacking?null:tm.reduce((a,p)=>p.idx!==0&&(!a||p.pos.x*d>a.pos.x*d)?p:a,null),bfx=b.x*d,bfz=b.z*d;
   let shift=clamp(bfx*.5,-14,22)+(attacking?6+m.push:-5+9*m.press+m.push*.4);
+  // Without the ball the back four is one line, and it moves as one: it steps up together when the ball
+  // goes back or the man on it is closed down, drops off a few yards when he has time to look up and
+  // play it in behind, and always stays goal-side of the ball. The midfield sits a set distance in front
+  // and the forwards a set distance in front of that, so the side keeps its shape as one block.
+  const backs=tm.filter(p=>/CB|B$/.test(p.slot));
+  if(attacking||!backs.length)LINE[T]=backs.length?backs.reduce((a,p)=>a+p.pos.x*d,0)/backs.length:null;
+  else{const opp=carrier&&carrier.team!==T?carrier:null,pr=pressers[0],tight=opp&&pr&&flat(pr.pos,opp.pos)<3.5,
+    goneBack=ballState==="pass"&&fly.recv&&fly.recv.team!==T&&fly.to.x*d>b.x*d+4;
+   const want=clamp(Math.min(-35+shift+(goneBack?5:tight?2:opp&&bfx>-30?-4:0),bfx-5),-47,6),cur=LINE[T]??want,
+    rate=(want<cur-6?7:3.5)*dt;LINE[T]=cur+clamp(want-cur,-rate,rate)}
+  // An overlap: with the ball out wide in the other half, his full-back (about half the time) bends
+  // round the outside of the winger towards the byline, and the winger comes inside off the touchline.
+  let ovl=0;if(attacking&&!setPiece&&bfx>-8&&Math.abs(bfz)>12){const sd=Math.sign(bfz);
+   if(OVL[T].n!==possN||OVL[T].s!==sd)OVL[T]={n:possN,s:sd,go:Math.random()<.5};if(OVL[T].go)ovl=sd}
   for(const p of tm){p.sp=SPEED.jog;
    if(p.idx===0){p.tgt.set(-50.5*d,0,clamp(b.z*.15,-3,3));
     // Through on goal: the keeper comes out along the line to the ball to narrow the angle.
@@ -486,7 +511,10 @@ function shape(dt){const b=ball.position;
    let[x,z]=BASE[p.slot];
    if(attacking){let[ox,oz]=ATT[p.slot];if(s.invert&&p.slot==="RB"){ox=9;oz=-13}x+=ox;z+=oz;z+=(bfz-z)*.1}
    else z+=(bfz-z)*.32*(1-.45*s.open);
-   x=clamp(x+shift,-49,47);
+   if(!attacking&&LINE[T]!=null)x=clamp(/CB|B$/.test(p.slot)?LINE[T]+(/CB/.test(p.slot)?0:1):LINE[T]+(x+35)*.85,-49,47);
+   // Caught upfield when the ball is lost, he runs to get back into it rather than jogging.
+   if(!attacking&&LINE[T]!=null&&p.pos.x*d>x+6)p.sp=SPEED.run-.6;
+   else x=clamp(x+shift,-49,47);
    // Beaten: the ball is nearer his goal than he is. He sprints back to get goal-side of it.
    // One man (the furthest up) may stay up the pitch; while the ball is out, everyone else gets back too.
    // Who gets back depends on his job: the back line and the holding men sprint goal-side of the ball,
@@ -515,11 +543,14 @@ function shape(dt){const b=ball.position;
    if(attacking&&(p.slot==="ST"||(p.slot.endsWith("W")&&p.tend.sprint>.5))){const line=offsideLine(T);
     p.runT=(p.runT??rnd(0,6))-dt;if(p.runT<0)p.runT=rnd(4.5,9);const running=p.runT<1.6;
     x=Math.max(x,running?line+1.5+3*(1.6-p.runT):line-1.2)}
+   if(ovl&&Math.sign(BASE[p.slot][1])===ovl&&p!==carrier){
+    if(/^[LR]W?B$/.test(p.slot)){x=Math.min(Math.max(x,bfx+9),offsideLine(T)-.8,44);z=ovl*31;p.sp=SPEED.run}
+    else if(/^[LR]W$/.test(p.slot))z=ovl*Math.min(Math.abs(z),15)}
    p.tgt.set(x*d,0,z*d)}
   // Near his own box a back four marks: the most dangerous runners each get the nearest defender,
   // goal-side and touch-tight, the rest hold the zone.
-  if(!attacking&&bfx<12){const used=new Set();
-   const runners=teams[1-T].filter(q=>q.idx!==0&&q!==carrier&&q.pos.x*d<-14).sort((a,b)=>a.pos.x*d-b.pos.x*d).slice(0,4);
+  if(!attacking&&bfx<-10){const used=new Set();
+   const runners=teams[1-T].filter(q=>q.idx!==0&&q!==carrier&&q.pos.x*d<-22).sort((a,b)=>a.pos.x*d-b.pos.x*d).slice(0,4);
    for(const q of runners){let best=null,bd=13;
     for(const p of tm){if(p.idx===0||used.has(p)||!/CB|B$|DM/.test(p.slot))continue;const dd=flat(p.pos,q.pos);if(dd<bd){bd=dd;best=p}}
     if(!best)continue;used.add(best);const sk=.8+.4*best.at("positioning")/100;
@@ -532,7 +563,14 @@ function roles(dt){pressers=[];counter=Math.max(0,counter-dt);
   // wins high up the pitch); outside it the nearest man stands off and screens.
   const engage=fx(c.pos,T)<45*m.press||counter>0;
   const n=engage?(m.press>.6?2:1)+(counter>0?1:0):1,used=new Set();
-  for(let i=0;i<n;i++){const[p]=nearest(teams[T],c.pos,q=>outfield(q)||used.has(q));if(!p)break;used.add(p);
+  // A trap by the touchline: the presser comes from inside to show him down the line, a second man
+  // shuts off the line itself and a third cuts out the pass back inside. Only men close enough go.
+  if(engage&&Math.abs(c.pos.z)>21&&m.press>.35){const sz=Math.sign(c.pos.z),
+    spots=[new V(c.pos.x+g*1.8,0,c.pos.z-sz*1.4),new V(c.pos.x+g*8,0,clamp(c.pos.z,-32,32)),new V(c.pos.x+g*1.5,0,c.pos.z-sz*11)];
+   spots.forEach((at,i)=>{const[p,dd]=nearest(teams[T],i?at:c.pos,q=>outfield(q)||used.has(q));if(!p||i&&dd>20)return;used.add(p);
+    p.tgt.copy(at);if(i===0){pressers.push(p);p.sp=SPEED.press*(.9+.2*p.tend.press)}else p.sp=SPEED.run-.5});
+}
+  else for(let i=0;i<n;i++){const[p]=nearest(teams[T],c.pos,q=>outfield(q)||used.has(q));if(!p)break;used.add(p);
    if(i===0){if(engage)pressers.push(p);p.tgt.set(c.pos.x+g*(engage?2.2:7),0,c.pos.z*(engage?1:.8));p.sp=SPEED.press*(.9+.2*p.tend.press)}
    else{p.tgt.set(c.pos.x+g*(i===1&&n>2?1.5:5),0,c.pos.z+(i%2?3:-3));p.sp=SPEED.run-1}}}
  if(ballState==="pass"&&fly.recv){fly.recv.tgt.copy(fly.to);fly.recv.sp=SPEED.run*(.95+.1*fly.recv.tend.sprint);
@@ -617,8 +655,25 @@ function move(dt){const b=ball.position;
    // chasing it, or sprinting a long way does he turn and run.
    const run=p===carrier||p.sp>=SPEED.run-.5&&len>4||len>9,toB=Math.atan2(b.x-p.pos.x,b.z-p.pos.z);
    const back=!run&&len>.3&&(d.x*(b.x-p.pos.x)+d.z*(b.z-p.pos.z))<-.3*len*Math.hypot(b.x-p.pos.x,b.z-p.pos.z);
-   if(len>.05){const f=Math.min(1,p.sp*pace*(back?.75:1)*dt/len);p.pos.addScaledVector(d,f);p.v=f*len/dt;moving=len>.3;if(moving&&run)p.face=Math.atan2(d.x,d.z)}
+   // He gets up to speed and pulls up like a man, not a switch: quicker off the mark the quicker he is,
+   // slower to gain more once he is already flying, and easing in as he reaches his spot. A spot that is
+   // itself moving (the man he is closing down, the shape sliding with the ball) he runs with. A keeper's
+   // dive is left instant.
+   const top=p.sp*pace*(back?.75:1),vel=p.vel||(p.vel=new V());
+   if(!p.tp){p.tp=p.tgt.clone();p.tv=new V()}
+   let tvx=(p.tgt.x-p.tp.x)/dt,tvz=(p.tgt.z-p.tp.z)/dt;if(tvx*tvx+tvz*tvz>144)tvx=tvz=0;p.tp.copy(p.tgt);
+   const e=Math.min(1,dt*5);p.tv.x+=(tvx-p.tv.x)*e;p.tv.z+=(tvz-p.tv.z)*e;
+   if(p.dive>0){if(len>.05){const f=Math.min(1,top*dt/len);p.pos.addScaledVector(d,f);p.v=f*len/dt;moving=len>.3}vel.set(0,0,0)}
+   else{const arr=len>.05?(p===carrier?top:Math.min(top,Math.sqrt(2*MOVE.ease*Math.max(0,len-.1)))):0;
+    let wx=(len>.05?d.x/len*arr:0)+(p===carrier?0:p.tv.x),wz=(len>.05?d.z/len*arr:0)+(p===carrier?0:p.tv.z);
+    const wl=Math.hypot(wx,wz);if(wl>top){wx*=top/wl;wz*=top/wl}
+    const cur=Math.hypot(vel.x,vel.z);let ax=wx-vel.x,az=wz-vel.z;const al=Math.hypot(ax,az),
+     lim=(Math.min(wl,top)>cur?MOVE.acc*pace*(1-MOVE.fade*cur):MOVE.brake)*dt;
+    if(al>lim){ax*=lim/al;az*=lim/al}vel.x+=ax;vel.z+=az;
+    p.pos.x+=vel.x*dt;p.pos.z+=vel.z*dt;p.v=Math.hypot(vel.x,vel.z);moving=p.v>.6;
+    if(moving&&run)p.face=Math.atan2(vel.x,vel.z)}
    if(!run&&!(p.kick>0))p.face=toB}
+  else if(p.vel)p.vel.set(0,0,0)
   if(p.idx===0&&p.dive>0)p.face=Math.atan2(DIR[p.team],0);
   else if(!moving&&p.stun<=0&&!(p.kick>0))p.face=Math.atan2(b.x-p.pos.x,b.z-p.pos.z);
   const r=p.mesh.rotation;let a=p.face-r.y;a=Math.atan2(Math.sin(a),Math.cos(a));const turn=a*Math.min(1,dt*12);r.y+=turn;

@@ -7,6 +7,7 @@
  *   npx tsx scripts/ui-mobile.ts [baseUrl] [outDir]
  */
 import { chromium, type Page } from "playwright-core";
+import { toMatchday } from "./lib/nav";
 
 const [base = "http://localhost:4173", out = "test-results/ui-mobile"] = process.argv.slice(2);
 
@@ -65,12 +66,7 @@ async function main() {
 
   // Play to the first match day and watch it live for a bit.
   // Continue stops early when something needs the manager (a transfer offer), so repeat.
-  for (let i = 0; i < 6 && !(await page.getByRole("button", { name: "Watch match" }).isVisible()); i++) {
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.waitForFunction(() => ![...document.querySelectorAll("header button")].some((b) => (b as HTMLButtonElement).disabled), null, { timeout: 120_000 });
-    await page.waitForTimeout(500);
-  }
-  await page.getByRole("button", { name: "Watch match" }).waitFor({ timeout: 10_000 });
+  await toMatchday(page);
   await visit("04-match-day");
   await page.getByRole("button", { name: "Watch match" }).click();
   await page.waitForURL("**/live/**");
@@ -80,7 +76,7 @@ async function main() {
   await page.getByRole("button", { name: "Skip to end" }).click();
   await page.getByRole("button", { name: "Match report" }).waitFor({ timeout: 30_000 });
   await visit("06-full-time");
-  await page.getByRole("button", { name: "Match report" }).click();
+  // After the full-time whistle the report opens by itself.
   await page.waitForURL("**/match/**", { timeout: 60_000 });
   await visit("06b-match-report");
 
@@ -91,6 +87,8 @@ async function main() {
   ];
   for (const [name, path] of routes) await visit(name, path);
   await page.goto(`${base}/squad`);
+  // The team sheet opens a player's quick view; the profile links are in the squad list.
+  await page.getByRole("tab", { name: "Squad list" }).click();
   await page.locator('a[href^="/player/"]').first().click();
   await visit("18-player");
   await page.goto(`${base}/table`);

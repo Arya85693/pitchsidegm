@@ -117,7 +117,7 @@ describe("the score", () => {
       const saved = TUNING.gameState;
       TUNING.gameState = gs;
       let d = 0;
-      for (let seed = 0; seed < 300; seed++) {
+      for (let seed = 0; seed < 1000; seed++) {
         const r = playMatch(input(seed));
         if (r.homeGoals === r.awayGoals) d++;
       }
@@ -125,7 +125,7 @@ describe("the score", () => {
       return d;
     };
     expect(draws(0.03)).toBeGreaterThan(draws(0));
-  }, 30_000); // 600 matches
+  }, 120_000); // 2,000 matches: the effect is a few draws in a hundred, too small to see in fewer
 });
 
 describe("line-ups", () => {

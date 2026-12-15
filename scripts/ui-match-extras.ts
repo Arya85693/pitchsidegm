@@ -61,15 +61,16 @@ async function main() {
     await page.waitForURL("**/live/**");
     await page.getByRole("button", { name: "Skip to end" }).click();
     await page.getByRole("button", { name: "Match report" }).waitFor({ timeout: 30_000 });
-    const board = page.locator(".card").first();
-    const text = (await board.innerText()).replace(/\n+/g, " | ");
-    const goals = await board.locator("li").count();
+    // The scoreboard is the first card; the scorers, once there are any, sit in the card under it.
+    const text = (await page.locator(".card").first().innerText()).replace(/\n+/g, " | ");
+    const board = page.locator(".card.grid-cols-2").first();
+    const goals = (await board.count()) ? await board.locator("li").count() : 0;
     console.log(`live full time: ${text}`);
     if (goals > 0) {
       await board.screenshot({ path: `${out}/02-live-scorers.png` });
       if (!(await board.getByText(/Assist:/).count())) console.log("  (no assisted goal in this match)");
     }
-    await page.getByRole("button", { name: "Match report" }).click();
+    // After the full-time whistle the report opens by itself.
     await page.waitForURL("**/match/**", { timeout: 60_000 });
     await page.waitForTimeout(600);
     if (goals > 0) {
