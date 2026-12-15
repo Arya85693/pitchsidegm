@@ -184,7 +184,10 @@ function passRisk(c,to,lofted,rc){const T=c.team,tn=c.tend,ax=to.x-c.pos.x,az=to
  const e=err(c.at("passing")),A=c.cal.acc,d=Math.sqrt(L);
  // A long ball is a gamble that grows with distance: about half of 50 m kicks find a man, as in real games.
  const long=lofted?(.08+.34*clamp((d-26)/30,0,1))*(1.3-tn.longBall):0;
- return{cut:clamp(cut*(1.1-.3*tn.passSafe)*(.5+.5*err(c.at("vision")))*A,0,.9),astray:clamp(((1-tn.passSafe)*(.07+.06*gain)+long)*e*A,0,.85),who}}
+ // Misplacing a pass comes mostly from pressure: a man within a couple of steps makes it far likelier;
+ // in space a good passer rarely gets one wrong. A long ground pass is a little harder to weight.
+ const[,pd]=nearest(teams[1-T],c.pos,outfield),press=clamp((6-pd)/4.5,0,1),reach=lofted?0:.0025*Math.max(0,d-18);
+ return{cut:clamp(cut*(1.1-.3*tn.passSafe)*(.5+.5*err(c.at("vision")))*A,0,.9),astray:clamp(((1-tn.passSafe)*(.03+.05*gain)+.07*press+reach+long)*e*A,0,.85),press,who}}
 function options(){const c=carrier,T=att,tn=c.tend,m=mood(T),keeper=c.idx===0||throwing,opts=[];
  const toG=new V(goalX(T),0,0).sub(c.pos).setY(0).normalize();
  if(!keeper){
@@ -252,7 +255,10 @@ function offsideLine(T){const xs=teams[1-T].map(p=>fx(p.pos,T)).sort((a,b)=>b-a)
 // Play the chosen pass: it may go astray, be cut out by the man who threatened it, or arrive.
 function playPass(o){const c=carrier,T=att,{q,lofted,r}=o,to=o.to.clone();let recv=q,steal=false;
  const roll=Math.random();
- if(roll<r.astray){recv=null;to.add(new V(rnd(-10,10),0,rnd(-10,10)));if(Math.abs(to.z)>4&&Math.random()<.75)to.z=Math.sign(to.z)*rnd(34.5,38)}
+ // A misplaced pass still goes roughly where he meant it: overhit or underhit and a little to one side,
+ // further off the longer the pass and the closer the man on him. It goes out only if it really crosses a line.
+ if(roll<r.astray){recv=null;const d=flat(c.pos,to)||1,ux=(to.x-c.pos.x)/d,uz=(to.z-c.pos.z)/d,along=d*rnd(-.3,.35),side=(1.5+.12*d)*(1+(r.press||0))*normalish(1);
+  to.x+=ux*along-uz*side;to.z+=uz*along+ux*side}
  else if(roll<r.astray+r.cut*(1-r.astray)&&r.who){const w=r.who,ax=to.x-c.pos.x,az=to.z-c.pos.z,u=clamp(((w.pos.x-c.pos.x)*ax+(w.pos.z-c.pos.z)*az)/(ax*ax+az*az||1),.15,1);
   to.set(c.pos.x+ax*u,0,c.pos.z+az*u);recv=w;steal=true}
  // No offside from a throw-in; a throw loops from over his head and isn't counted as a pass.
