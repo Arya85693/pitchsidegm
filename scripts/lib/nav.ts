@@ -5,7 +5,7 @@
 import type { Page } from "playwright-core";
 
 const SECTION: Record<string, string> = {
-  Home: "Home", Inbox: "Home", News: "Home",
+  Home: "Home", Board: "Home", Inbox: "Home", News: "Home",
   Squad: "Squad", Training: "Squad", Academy: "Squad", Injuries: "Squad", Contracts: "Squad",
   Fixtures: "Season", Calendar: "Season", Table: "Season", Cups: "Season", Stats: "Season",
   Transfers: "Transfers", Scout: "Transfers",

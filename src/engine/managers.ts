@@ -1571,6 +1571,20 @@ export interface BoardStanding {
   summer: number;
   /** The board has started judging (enough league games). */
   judged: boolean;
+  /** What the board judges him on, one line each, with how he is doing: the board page's checklist. */
+  checks: BoardCheck[];
+}
+
+/** One thing the board judges: what it is now, what the board wants, and how it stands. */
+export interface BoardCheck {
+  key: "league" | "results" | "cups" | "derbies" | "fans" | "room";
+  title: string;
+  now: string;
+  wants: string;
+  /** Good for him, a worry, against him, or not judged yet. */
+  status: "pos" | "warn" | "neg" | "info";
+  verdict: string;
+  detail: string;
 }
 
 /** The labels, by this week's risk. */
@@ -1659,10 +1673,66 @@ export function boardStanding(world: GameWorld): BoardStanding | null {
   if ((club.board.patience ?? 1) > 1.2) note("board", "This board is quicker than most to change manager.", "neg");
   else if ((club.board.patience ?? 1) < 0.8) note("board", "This board is more patient than most.", "pos");
   const reasons = [...groups.season, ...groups.credit, ...groups.people, ...groups.board];
+  const checks = boardChecks({ world, club, league, expected, position, n, par, judged, slump, onCourse: br.onCourse, room, minSlump: setting.board.minSlump, why });
 
-  if (off) return { label: "Your job is safe (sackings off)", tone: "pos", risk: 0, expected, position, n, played, form, confidence: 100, reasons, groups, tones, summer: 0, judged };
+  if (off) return { label: "Your job is safe (sackings off)", tone: "pos", risk: 0, expected, position, n, played, form, confidence: 100, reasons, groups, tones, summer: 0, judged, checks };
   const level = STANDING_LEVELS.find((x) => risk < x.below)!;
-  return { label: level.label, tone: level.tone, risk, expected, position, n, played, form, confidence, reasons, groups, tones, summer, judged };
+  return { label: level.label, tone: level.tone, risk, expected, position, n, played, form, confidence, reasons, groups, tones, summer, judged, checks };
+}
+
+/** The board's checklist: the same judgements as the notes, one line per thing it looks at. */
+function boardChecks(a: {
+  world: GameWorld; club: Club; league: { relegation: number[] } | undefined; expected: number; position: number | null; n: number;
+  par: number | null | undefined; judged: boolean; slump: Slump; onCourse: boolean; room: ReturnType<typeof dressingRoom>; minSlump: number; why: string | null;
+}): BoardCheck[] {
+  const { club, league, expected, position, n, par, judged, slump } = a;
+  const t = MANAGER_TUNING;
+  const checks: BoardCheck[] = [];
+  const wants = expected === 1 ? "Win the league" : `${ordinal(expected)} or higher`;
+  const now = position ? `${ordinal(position)} of ${n}` : "No games yet";
+  const base = { key: "league" as const, title: "League finish", now, wants };
+  if (!position) checks.push({ ...base, status: "info", verdict: "Not started", detail: "The season hasn't started for you yet." });
+  else if (!judged) checks.push({ ...base, status: "info", verdict: "Not judged yet", detail: `The board judges you from your ${ordinal(t.minPlayed)} league game in charge (${slump.games} so far).${a.why ? ` ${a.why}` : ""}` });
+  else if (league?.relegation.includes(position)) checks.push({ ...base, status: "neg", verdict: "In the drop zone", detail: "In the relegation places: the board's biggest worry." });
+  else if (position <= expected) checks.push({ ...base, status: "pos", verdict: "On target", detail: position < expected ? `${expected - position} place${expected - position > 1 ? "s" : ""} above the target.` : "Exactly where the board wants you." });
+  else if (par && position <= par) checks.push({ ...base, status: "pos", verdict: "On course", detail: `The board expects about ${ordinal(par)} by now, on the way to ${ordinal(expected)}.` });
+  else checks.push({ ...base, status: position - expected <= 2 ? "warn" : "neg", verdict: position - expected <= 2 ? "Just short" : "Behind", detail: `${position - expected} place${position - expected > 1 ? "s" : ""} below the target${par && par !== expected ? `; the board expects about ${ordinal(par)} by now` : ""}.` });
+
+  const short = Math.round(slump.depth);
+  const badRun = judged && slump.depth >= BOARD_TUNING.mild && slump.length >= 2;
+  const results = {
+    key: "results" as const, title: "Recent results", wants: "What this squad should take",
+    now: !judged ? "Too early" : badRun ? `${short} pt${short === 1 ? "" : "s"} short in ${slump.length} games` : `${slump.points} pts, about ${Math.round(slump.par)} expected`,
+  };
+  if (!judged) checks.push({ ...results, status: "info", verdict: "Not judged yet", detail: "The board starts counting points once it starts judging you." });
+  else if (badRun) checks.push({ ...results, status: a.onCourse || slump.length < a.minSlump ? "warn" : "neg", verdict: "Bad run", detail: `Fewer points than this squad should take.${a.onCourse ? " Still on course for the target, so the board won't act on it yet." : slump.length < a.minSlump ? " The board won't act on it yet." : " A run like this can cost you the job."}` });
+  else if (slump.points - slump.par >= 2) checks.push({ ...results, status: "pos", verdict: "Ahead", detail: "Results are ahead of what this squad should take." });
+  else checks.push({ ...results, status: "pos", verdict: "As expected", detail: "Results are in line with the squad." });
+
+  checks.push(slump.upsets.length
+    ? { key: "cups", title: "Cups", now: `Out to ${slump.upsets.join(" and ")}`, wants: "No exits to lower-division sides", status: "neg", verdict: "Upset", detail: "Knocked out of the cup by a side from a lower division: the board counts it as a bad result." }
+    : { key: "cups", title: "Cups", now: "No upsets", wants: "No exits to lower-division sides", status: "pos", verdict: "Fine", detail: "The board only minds losing a cup tie to a side from a lower division." });
+
+  const rivals = [...new Set(slump.derbies)];
+  checks.push(rivals.length
+    ? { key: "derbies", title: "Derbies", now: `Lost to ${rivals.join(" and ")}`, wants: "Don't lose to your rivals", status: "neg", verdict: "Lost", detail: "A derby defeat costs more than the points: the fans take it badly and the board feels it." }
+    : { key: "derbies", title: "Derbies", now: "No derby defeats", wants: "Don't lose to your rivals", status: "pos", verdict: "Fine", detail: "A derby defeat would cost more than the points." });
+
+  const label = club.fans?.label ?? "Content";
+  const mood = Math.round(club.fans?.mood ?? 50);
+  checks.push({
+    key: "fans", title: "The fans", now: `${label}, ${mood}`, wants: "Keep them onside",
+    status: label === "Protesting" || label === "Angry" ? "neg" : mood < 30 ? "warn" : mood >= 65 ? "pos" : "info",
+    verdict: label === "Protesting" ? "Protesting" : label === "Angry" ? "Angry" : mood >= 65 ? "Behind you" : mood < 30 ? "Restless" : "Content",
+    detail: label === "Protesting" ? "The fans are protesting: the board is under pressure to act." : label === "Angry" ? "The fans are angry, and the board is listening." : label === "Euphoric" ? "The fans are euphoric: the board is enjoying it." : "The board listens when the fans turn.",
+  });
+
+  const room = a.room;
+  const who = room.unhappy.length <= 3 ? room.unhappy.join(", ") : `${room.unhappy.slice(0, 3).join(", ")} and ${room.unhappy.length - 3} more`;
+  checks.push(room.label === "settled"
+    ? { key: "room", title: "Dressing room", now: "Settled", wants: "A settled squad", status: "pos", verdict: "Fine", detail: "No unrest the board has noticed." }
+    : { key: "room", title: "Dressing room", now: room.label === "split" ? "Split" : "Unrest", wants: "A settled squad", status: room.label === "split" ? "neg" : "warn", verdict: room.label === "split" ? "Split" : "Unrest", detail: `${who} ${room.unhappy.length > 1 ? "are" : "is"} unsettled or want${room.unhappy.length > 1 ? "" : "s"} to leave.${room.label === "split" ? " A bad run will cost you sooner." : ""}` });
+  return checks;
 }
 
 /** Every Monday: the board's confidence and the fans' mood, for the season's chart (the board page). */

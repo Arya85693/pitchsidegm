@@ -1,23 +1,24 @@
 /**
- * The board: where you stand, how the board and the fans have felt through the season, and why,
- * grouped by what you can do about it.
+ * The board: where you stand (the banner), what the board judges you on and how each is going (the
+ * checklist), how its confidence and the fans' mood have moved through the season, and the time
+ * you have earned or lost with it.
  */
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { formatDay } from "../../engine/calendar";
-import { attendanceFactor, fanParts } from "../../engine/fans";
-import { boardStanding, userManager, type NoteTone } from "../../engine/managers";
+import { attendanceFactor } from "../../engine/fans";
+import { boardStanding, userManager, type BoardCheck, type NoteTone } from "../../engine/managers";
 import { useWorld } from "../../game/GameContext";
 import { Empty } from "../components/bits";
 import { FormRow, nth } from "../components/HomeBits";
 import { Figure, Slab } from "../components/kit";
 import { PressLog } from "../components/Press";
 import { targetWords } from "../lib/board";
-import { userClub } from "../lib/select";
 
 /** Series colours, validated for colour-blind separation on the dark card (dataviz validator). */
 const BOARD = "#4e9ff0";
 const FANS = "#c98a2e";
+const STATUS: Record<BoardCheck["status"], string> = { pos: "var(--color-pos)", warn: "var(--color-warn)", neg: "var(--color-neg)", info: "var(--color-line-strong)" };
 
 export function BoardScreen() {
   const world = useWorld();
@@ -37,12 +38,8 @@ export function BoardScreen() {
   if (log.length && log[log.length - 1].date < world.meta.date) {
     log.push({ season: world.meta.season, date: world.meta.date, confidence: st.confidence, fans: fans === undefined ? null : Math.round(fans), clubId: world.meta.userClubId });
   }
-  const notes = [
-    { title: "Results and the season", items: st.groups.season },
-    { title: "Time earned or lost", items: st.groups.credit },
-    { title: "Dressing room and fans", items: st.groups.people },
-    { title: "The board itself", items: st.groups.board },
-  ].filter((g) => g.items.length > 0);
+  const credit = [...st.groups.credit, ...st.groups.board];
+  const worries = st.checks.filter((c) => c.status === "neg" || c.status === "warn").length;
   return (
     <div className="grid gap-8">
       <Slab club={club}>
@@ -73,44 +70,122 @@ export function BoardScreen() {
         </div>
       </Slab>
 
-      <section>
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-2xl">This season</h2>
-          <p className="text-sm"><span className="text-muted">If the season ended today: </span><span className="font-semibold">{summer}</span></p>
+      <section aria-labelledby="board-expects">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <h2 id="board-expects" className="text-2xl">What the board expects</h2>
+          <p className="text-sm">
+            <span className="text-muted">{worries === 0 ? "Nothing worrying the board. " : `${worries} thing${worries > 1 ? "s" : ""} worrying the board. `}If the season ended today: </span>
+            <span className="font-semibold">{summer}</span>
+          </p>
         </div>
-        <div className="bg-card px-4 py-4 sm:px-6">
-          {log.length < 2
-            ? <p className="py-10 text-center font-display text-xl text-muted">The chart starts after the first two Mondays of the season.</p>
-            : <SeasonChart log={log} />}
-        </div>
-        <FansRow />
+        <ul className="grid gap-px bg-line">
+          {st.checks.map((c) => <Check key={c.key} c={c} st={st} relegation={league?.relegation ?? []} />)}
+        </ul>
       </section>
 
       <section>
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-2xl">Board notes</h2>
-          <Link to="/squad?tab=room" className="link-accent text-sm">Dressing room</Link>
-        </div>
-        {notes.length === 0 ? <p className="text-muted">Nothing to note yet.</p> : (
-          <div className="grid gap-x-10 gap-y-5 md:grid-cols-2">
-            {notes.map((g) => (
-              <div key={g.title}>
-                <h3 className="mb-1.5 text-base text-muted">{g.title}</h3>
-                <ul className="grid gap-px bg-line">
-                  {g.items.map((r) => <Note key={r} text={r} tone={st.tones[r] ?? "info"} />)}
-                </ul>
-              </div>
-            ))}
-          </div>
-        )}
+        <h2 className="mb-3 text-2xl">This season</h2>
+        {log.length < 2
+          ? <p className="bg-card px-4 py-3 text-sm text-muted">The board's confidence and the fans' mood are charted here from the second Monday of the season.</p>
+          : <div className="bg-card px-4 py-4 sm:px-6"><SeasonChart log={log} /></div>}
       </section>
+
+      {credit.length > 0 && (
+        <section>
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-2xl">Time on your side</h2>
+            <span className="text-sm text-muted">What makes the board quicker or slower to act</span>
+          </div>
+          <ul className="grid gap-px bg-line md:max-w-3xl">
+            {credit.map((r) => <Note key={r} text={r} tone={st.tones[r] ?? "info"} />)}
+          </ul>
+        </section>
+      )}
 
       <PressLog />
     </div>
   );
 }
 
-/** One board note: a green plus for what helps you, a red minus for what hurts, a dot for facts. */
+type Standing = NonNullable<ReturnType<typeof boardStanding>>;
+
+/** One line of the checklist: a coloured edge for how it stands, then what it is now, what the board wants, and why. */
+function Check({ c, st, relegation }: { c: BoardCheck; st: Standing; relegation: number[] }) {
+  const hash = useLocation().hash;
+  const ref = useRef<HTMLLIElement>(null);
+  // The fans' messages link to #fans.
+  useEffect(() => { if (c.key === "fans" && hash === "#fans") ref.current?.scrollIntoView({ block: "start" }); }, [hash, c.key]);
+  const world = useWorld();
+  const club = world.clubs[world.meta.userClubId];
+  const events = c.key === "fans" ? (club.fans?.events ?? []).slice(0, 3) : [];
+  const seats = Math.round((attendanceFactor(club) - 1) * 100);
+  return (
+    <li ref={ref} id={c.key === "fans" ? "fans" : undefined} className="scroll-mt-28 bg-card" style={{ boxShadow: `inset 4px 0 0 ${STATUS[c.status]}` }}>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-1 py-3 pl-5 pr-4 sm:pr-5 md:grid-cols-[11rem_minmax(9rem,13rem)_minmax(9rem,12rem)_1fr] md:items-baseline">
+        <div className="col-span-2 flex items-baseline justify-between gap-3 md:col-span-1 md:block">
+          <h3 className="font-display text-lg font-bold">{c.title}</h3>
+          <p className="text-sm font-semibold" style={{ color: c.status === "info" ? "var(--color-muted)" : STATUS[c.status] }}>{c.verdict}</p>
+        </div>
+        <div>
+          <p className="text-xs text-muted">Now</p>
+          {c.key === "results" && st.form.length > 0
+            ? <div className="mt-1 flex flex-wrap items-center gap-2"><FormRow results={st.form} size={18} /><span className="text-sm text-muted">{c.now}</span></div>
+            : <p className="font-semibold">{c.now}</p>}
+        </div>
+        <div>
+          <p className="text-xs text-muted">The board wants</p>
+          <p>{c.wants}</p>
+        </div>
+        <p className="col-span-2 text-sm text-muted md:col-span-1 md:self-center">
+          {c.detail}
+          {c.key === "fans" && seats !== 0 && ` Crowds ${seats > 0 ? "up" : "down"} ${Math.abs(seats)}%.`}
+        </p>
+      </div>
+      {c.key === "league" && st.position && <Ladder n={st.n} expected={st.expected} position={st.position} relegation={relegation} />}
+      {events.length > 0 && (
+        <ul className="grid gap-0.5 border-t border-line py-2 pl-5 pr-4 text-sm sm:pr-5">
+          {events.map((e, i) => (
+            <li key={i} className="flex justify-between gap-3">
+              <span><span className="num mr-2 text-xs text-muted">{formatDay(e.date)}</span>{e.text}</span>
+              <span className={`num font-bold ${e.delta > 0 ? "text-pos" : "text-neg"}`}>{e.delta > 0 ? `+${e.delta}` : e.delta}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+/** The league as a row of places: the target zone, the drop zone, and where you are now. */
+function Ladder({ n, expected, position, relegation }: { n: number; expected: number; position: number; relegation: number[] }) {
+  return (
+    <div className="pb-3 pl-5 pr-4 sm:pr-5">
+      <div className="flex gap-[2px]" role="img" aria-label={`${nth(position)} of ${n}; the target is ${nth(expected)} or higher`}>
+        {Array.from({ length: n }, (_, k) => {
+          const place = k + 1;
+          const you = place === position;
+          const bg = you ? "var(--color-text)"
+            : place <= expected ? "color-mix(in oklab, var(--color-pos) 45%, var(--color-card))"
+            : relegation.includes(place) ? "color-mix(in oklab, var(--color-neg) 40%, var(--color-card))"
+            : "var(--color-raised)";
+          return (
+            <span key={place} className="num grid h-6 min-w-0 flex-1 place-items-center text-[10px] font-bold"
+              style={{ background: bg, color: you ? "var(--color-bg)" : "var(--color-muted)" }} title={you ? `You: ${nth(place)}` : nth(place)}>
+              {you || place === 1 || place === expected || place === n ? place : ""}
+            </span>
+          );
+        })}
+      </div>
+      <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted">
+        <span className="flex items-center gap-1.5"><span className="inline-block h-2 w-3" style={{ background: "color-mix(in oklab, var(--color-pos) 45%, var(--color-card))" }} />Target zone</span>
+        {relegation.length > 0 && <span className="flex items-center gap-1.5"><span className="inline-block h-2 w-3" style={{ background: "color-mix(in oklab, var(--color-neg) 40%, var(--color-card))" }} />Relegation</span>}
+        <span className="flex items-center gap-1.5"><span className="inline-block h-2 w-3" style={{ background: "var(--color-text)" }} />You</span>
+      </div>
+    </div>
+  );
+}
+
+/** One note: a green plus for what helps you, a red minus for what hurts, a dot for facts. */
 function Note({ text, tone }: { text: string; tone: NoteTone }) {
   const [lead, ...rest] = text.split(": ");
   return (
@@ -124,52 +199,6 @@ function Note({ text, tone }: { text: string; tone: NoteTone }) {
       </span>
       <span>{rest.length ? <><span className="font-semibold">{lead}</span><span className="text-muted">: {rest.join(": ")}</span></> : text}</span>
     </li>
-  );
-}
-
-/** The fans' mood in one row under the chart: the word, the number, what moves it, the crowd. The fans' messages link here (#fans). */
-function FansRow() {
-  const world = useWorld();
-  const club = userClub(world);
-  const fans = club.fans;
-  const parts = fanParts(world, club);
-  const mood = fans?.mood ?? parts.mood;
-  const label = fans?.label ?? "Content";
-  const colour = mood >= 65 ? "var(--color-pos)" : mood >= 30 ? "var(--color-warn)" : "var(--color-neg)";
-  const seats = Math.round((attendanceFactor(club) - 1) * 100);
-  const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
-  const tone = (n: number) => (n > 0 ? "text-pos" : n < 0 ? "text-neg" : "text-muted");
-  const hash = useLocation().hash;
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => { if (hash === "#fans") ref.current?.scrollIntoView({ block: "start" }); }, [hash]);
-  const events = fans?.events ?? [];
-  return (
-    <section id="fans" ref={ref} aria-label="The fans" className="mt-px scroll-mt-28 bg-card px-4 py-3 sm:px-6">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <span className="flex items-baseline gap-2">
-          <span className="text-sm text-muted">The fans</span>
-          <span className="font-display text-xl font-bold uppercase" style={{ color: colour }}>{label}</span>
-          <span className="num text-2xl font-extrabold">{mood}</span>
-        </span>
-        {([["Results", parts.results], ["Season", parts.season], ["Events", parts.events]] as [string, number][]).map(([k, v]) => (
-          <span key={k} className="text-sm"><span className="text-muted">{k} </span><span className={`num font-bold ${tone(v)}`}>{sign(v)}</span></span>
-        ))}
-        <span className="text-sm text-muted sm:ml-auto">
-          {seats === 0 ? "Crowds as usual" : `Crowds ${seats > 0 ? "up" : "down"} ${Math.abs(seats)}%`}
-          {label === "Protesting" || label === "Angry" ? ", the board is listening" : label === "Euphoric" ? ", the board is enjoying it" : ""}
-        </span>
-      </div>
-      {events.length > 0 && (
-        <ul className="mt-2 grid gap-0.5 border-t border-line pt-2 text-sm">
-          {events.slice(0, 5).map((e, i) => (
-            <li key={i} className="flex justify-between gap-3">
-              <span><span className="num mr-2 text-xs text-muted">{formatDay(e.date)}</span>{e.text}</span>
-              <span className={`num font-bold ${e.delta > 0 ? "text-pos" : "text-neg"}`}>{sign(e.delta)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }
 

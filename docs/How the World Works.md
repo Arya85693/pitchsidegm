@@ -994,6 +994,6 @@ Russia is suspended.
   - **Player page:** every attribute, goalkeeping included (first for keepers); best positions; one band of value, wage, contract, condition and morale; then Contract and transfer, Talk to him and Career.
   - **Inbox** holds only messages, opened beside the list (full screen on a phone). **Negotiations** list every talk and bid on the left and the conversation with your next step on the right.
   - **Fixtures** show one month at a time with ‹ › to move between months.
-  - **Board notes** come marked good, bad or neutral by the engine itself.
+  - **Board page:** under the banner, what the board expects, one line each for what it really judges (league finish with a strip of the table marking the target zone and your place, recent results against what the squad should take, cup exits to lower-division sides, derbies, the fans, the dressing room), each marked fine, a worry or against you; then the season's chart and the time you have earned or lost with the board.
 - **Formations.** 16: 4-3-3, 4-2-3-1, 4-4-2, 4-1-4-1, 4-4-1-1, 4-5-1, 4-3-2-1, 4-1-2-1-2, 4-2-2-2, 4-2-4, 3-5-2, 3-4-3, 3-4-2-1, 3-4-1-2, 5-3-2, 5-4-1. In 120 matches each against 4-3-3, every shape scores 0.8 to 1.6 a game and concedes 0.8 to 1.0, so none is a cheat code.
 - **Scout search** reads position, age and value from the words ("left back under 23 under €20M") and fills the filters with them; an empty or zero box means no limit, and the filters apply to name searches too.
