@@ -179,21 +179,21 @@ function player(shirt,shorts,i,num,ink){const o=new THREE.Group();
  const shirtM=new THREE.MeshLambertMaterial({color:shirt}),shortsM=new THREE.MeshLambertMaterial({color:shorts}),
   skinM=new THREE.MeshLambertMaterial({color:skin[i%4]}),bootM=new THREE.MeshLambertMaterial({color:0x111111}),
   sockM=new THREE.MeshLambertMaterial({color:shorts===0xffffff&&shirt!==0xffffff?shirt:shorts});
- const body=new THREE.Group();body.position.y=.92;o.add(body);           // everything above the hips
- const torso=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.56,20,1,false,Math.PI/2),new THREE.MeshLambertMaterial({map:shirtTexture(hex,ink,num)}));
- torso.position.y=.33;torso.scale.z=.66;torso.castShadow=true;body.add(torso);
- const shorts_=new THREE.Mesh(new THREE.CylinderGeometry(.165,.18,.2,16),shortsM);shorts_.scale.z=.75;shorts_.position.y=-.02;shorts_.castShadow=true;body.add(shorts_);
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.055,.06,.08,8),skinM);neck.position.y=.65;body.add(neck);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.115,16,12),skinM);head.position.y=.78;head.scale.set(.92,1.05,1);head.castShadow=true;body.add(head);
+ const body=new THREE.Group();body.position.y=.94;o.add(body);           // everything above the hips
+ const torso=new THREE.Mesh(new THREE.CylinderGeometry(.185,.15,.52,20,1,false,Math.PI/2),new THREE.MeshLambertMaterial({map:shirtTexture(hex,ink,num)}));
+ torso.position.y=.31;torso.scale.z=.64;torso.castShadow=true;body.add(torso);
+ const shorts_=new THREE.Mesh(new THREE.CylinderGeometry(.165,.2,.24,16),shortsM);shorts_.scale.z=.78;shorts_.position.y=-.04;shorts_.castShadow=true;body.add(shorts_);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.055,.06,.08,8),skinM);neck.position.y=.6;body.add(neck);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.115,16,12),skinM);head.position.y=.73;head.scale.set(.92,1.05,1);head.castShadow=true;body.add(head);
  const cap=new THREE.Mesh(new THREE.SphereGeometry(.12,16,8,0,Math.PI*2,0,Math.PI*.55),new THREE.MeshLambertMaterial({color:hair[i%5]}));
- cap.position.set(0,.795,-.012);cap.rotation.x=-.35;cap.scale.set(.95,1,1.02);body.add(cap);
+ cap.position.set(0,.745,-.012);cap.rotation.x=-.35;cap.scale.set(.95,1,1.02);body.add(cap);
  // Arms hang from the shoulders: a sleeve, then the forearm and a hand.
- const arms=[-1,1].map(sd=>{const[j,end]=limb(body,.235*sd,.58,0,[[.058,.052,.2,shirtM],[.045,.04,.34,skinM]]);
-  const hand=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),skinM);hand.position.y=end-.02;j.add(hand);j.rotation.z=.12*sd;return j});
+ const arms=[-1,1].map(sd=>{const[j,end]=limb(body,.215*sd,.53,0,[[.068,.06,.22,shirtM],[.052,.043,.37,skinM]]);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),skinM);hand.position.y=end-.02;j.add(hand);j.rotation.z=.12*sd;return j});
  // Legs from the hips: thigh, knee joint, sock to the boot.
- const legs=[-1,1].map(sd=>{const[hip,end]=limb(o,.095*sd,.88,0,[[.075,.06,.42,skinM]]);
-  const[knee,kend]=limb(hip,0,end,0,[[.058,.045,.42,sockM]]);
-  const boot=new THREE.Mesh(new THREE.BoxGeometry(.09,.07,.24),bootM);boot.position.set(0,kend-.02,.05);boot.castShadow=true;knee.add(boot);
+ const legs=[-1,1].map(sd=>{const[hip,end]=limb(o,.1*sd,.9,0,[[.095,.072,.45,skinM]]);
+  const[knee,kend]=limb(hip,0,end,0,[[.07,.048,.43,sockM]]);
+  const boot=new THREE.Mesh(new THREE.BoxGeometry(.1,.08,.26),bootM);boot.position.set(0,kend-.02,.05);boot.castShadow=true;knee.add(boot);
   return{hip,knee}});
  o.userData={body,armL:arms[0],armR:arms[1],legL:legs[0],legR:legs[1]};
  o.scale.setScalar(1.25);scene.add(o);return o}
