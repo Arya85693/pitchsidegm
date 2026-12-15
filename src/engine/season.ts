@@ -35,7 +35,8 @@ import { closeSeasonFinances, financeDay, initFinances } from "./finance";
 import { generatePlayer, marketDay, openingSquadReview } from "./transfers/ai";
 import { addGuestClubs, europeEntrants, refreshGuests, setEuropePlaces } from "./europe";
 import { rumourDay } from "./rumours";
-import { anyWindowOpen, endLoans, expireContracts, windowOpen } from "./transfers/market";
+import { anyWindowOpen, endLoans, endLoansDue, expireContracts, windowOpen } from "./transfers/market";
+import { decideLoanOptions, estimateLoanOptions } from "./transfers/loans";
 import { talksDay } from "./transfers/negotiation";
 import { checkPromises } from "./transfers/promises";
 import { noteRating } from "./conversations";
@@ -255,7 +256,9 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   for (const p of Object.values(world.players)) {
     if (p.clubId && p.joined >= `${startYear}-06-01` && p.joined <= `${startYear + 1}-05-31`) settleSigning(world, p, world.clubs[p.clubId], `${startYear + 1}-06-30`);
   }
-  // The computer clubs' transfer and loan lists, so the market has them from the first day.
+  // The real loans' options to buy (estimated), then the computer clubs' transfer and loan lists,
+  // so the market has them from the first day.
+  estimateLoanOptions(world);
   openingSquadReview(world);
   if (opts.manager) postBoardBriefing(world, predecessor);
   return world;
@@ -393,6 +396,7 @@ export function playDay(world: GameWorld, simulate: MatchSimulator): DayReport {
   trainingDay(world, date);
   retirementAnnouncements(world, date);
   financeDay(world, date, todays);
+  endLoansDue(world, date);
   const market = marketDay(world, date);
   rumourDay(world, date);
   talksDay(world, date);
@@ -730,7 +734,9 @@ export function endSeason(world: GameWorld): SeasonRecord {
     });
   }
 
-  // Loans end: everyone goes back to his own club before the summer decisions.
+  // Loans end: computer clubs take up the options they want, then everyone else goes back to his
+  // own club before the summer decisions.
+  decideLoanOptions(world);
   endLoans(world);
   // Summer: development, aging, retirements and the youth intake (Phase 7).
   driftRecruitment(world);

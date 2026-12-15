@@ -185,10 +185,31 @@ def parse_team(fotmob_id: int) -> dict:
         # FotMob marks the captain only in the last line-up (isCaptain on one starter).
         "captainId": next((int(st["id"]) for st in (lineup.get("starters") or []) if st.get("isCaptain")), None),
         "members": members,
+        "loansIn": loans_in(team),
     }
 
 
 # ---------------------------------------------------------------- players
+
+def local_day(value: str | None) -> str | None:
+    """A FotMob transfer date ("2027-06-29T22:00:00Z" is midnight in Europe on 30 June) as a day."""
+    if not value:
+        return None
+    from datetime import datetime, timedelta
+    return (datetime.fromisoformat(value.replace("Z", "+00:00")) + timedelta(hours=12)).date().isoformat()
+
+
+def loans_in(team: dict) -> list[dict]:
+    """The loans into a club, from its transfers (FotMob marks each loan): the player, the club
+    he is on loan from, and the days the loan runs between."""
+    data = (team.get("transfers") or {}).get("data") or {}
+    out = []
+    for e in data.get("Players in") or []:
+        if e.get("onLoan") and e.get("playerId") and e.get("fromClubId"):
+            out.append({"playerId": int(e["playerId"]), "fromClubId": int(e["fromClubId"]),
+                        "fromDate": local_day(e.get("fromDate")), "toDate": local_day(e.get("toDate"))})
+    return out
+
 
 def iso_day(value) -> str | None:
     """FotMob dates are usually ISO strings, sometimes epoch numbers (seconds or milliseconds)."""

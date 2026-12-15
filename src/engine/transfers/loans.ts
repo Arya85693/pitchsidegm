@@ -23,10 +23,19 @@ import { isFirstTeam } from "./policy";
 import { rivalryTier } from "./rivals";
 import { signingBlock, squadLimitBlock } from "../registration";
 import { isStarter, squadRank, startersByGroup } from "./pricing";
+import { createRng, hashSeed, next } from "../rng";
+import { roundMoney } from "../value";
+import { marketContext } from "./policy";
+import { playingShare, shareContext } from "./listing";
+import { pushNews } from "./market";
 
 export const LOAN_TUNING = {
-  /** Most players a club can have in on loan at once. */
-  maxLoansIn: 3,
+  /** Most players a club can have in on loan at once, as FIFA's rule for loans between countries
+   *  (six from July 2024): players aged 21 or under don't count. Real squads have had up to nine. */
+  maxLoansIn: 6,
+  loanCapExemptAge: 21,
+  /** Most loanees of any age a computer club takes on (the most a real squad had in 2026: nine). */
+  maxLoansInAll: 9,
   /** Share of the wage the borrower must pay: loan-listed player / any other. */
   minShareListed: 0.5,
   minShareOther: 0.75,
@@ -37,6 +46,86 @@ export const LOAN_TUNING = {
   /** A smaller club still keeps its best players: this many, by squad rank. */
   keepBest: 3,
 };
+
+/**
+ * Options to buy on the real loans a save starts with. Clubs don't publish them, so they are
+ * estimated: CIES found only 30% of players loaned to the big five leagues (2009-2019) went back to
+ * their clubs, the rest mostly joining the borrower or moving on. So older loanees (often a sale in
+ * all but name) usually carry one, young ones (out to play) rarely. Some are obligations, more often
+ * in Italy (the obbligo di riscatto), and only within what the borrower could pay.
+ */
+export const REAL_LOAN_OPTIONS = {
+  /** Chance of an option by age: 20 or under / 21-23 / 24 and over. */
+  chance: [0.15, 0.4, 0.6] as [number, number, number],
+  /** The fee: his value plus up to this much more. */
+  feeAbove: 0.3,
+  /** Share of options that are obligations: Italian borrowers / others. */
+  obligation: { ita: 0.4, other: 0.15 },
+  /** At the end of the loan a computer borrower takes up an option for a player who played at
+   *  least this share of its league minutes, if the fee is within its transfer budget. */
+  regularShare: 0.5,
+  maxAge: 31,
+};
+
+export function estimateLoanOptions(world: GameWorld): void {
+  const t = REAL_LOAN_OPTIONS;
+  for (const p of Object.values(world.players)) {
+    if (!p.loanFrom || !p.loan || p.loan.buy || !p.clubId) continue;
+    const borrower = world.clubs[p.clubId];
+    if (!borrower) continue;
+    const rng = createRng(hashSeed(world.meta.seed, "loan-option", p.id));
+    const age = ageOn(p.birthDate, world.meta.date);
+    if (next(rng) >= t.chance[age <= 20 ? 0 : age <= 23 ? 1 : 2]) continue;
+    const fee = roundMoney(p.value * (1 + t.feeAbove * next(rng)));
+    const italian = borrower.leagueId.startsWith("ita");
+    const obligation = next(rng) < (italian ? t.obligation.ita : t.obligation.other) && fee <= borrower.finances.transferBudget;
+    p.loan.buy = { fee, obligation };
+  }
+}
+
+/**
+ * End of season: computer clubs decide on their options to buy. A loanee who played regularly
+ * (half the league minutes) and whom the club can afford stays for the fee when the loan ends.
+ */
+export function decideLoanOptions(world: GameWorld, played = marketContext(world).played): void {
+  const t = REAL_LOAN_OPTIONS;
+  const user = world.meta.userClubId;
+  const sc = shareContext(world, played);
+  // The fees are paid when the loans end (endLoans); until then, what each club has committed.
+  const committed = new Map<string, number>();
+  for (const p of Object.values(world.players)) {
+    const buy = p.loan?.buy;
+    if (!buy || buy.obligation || buy.exercised || !p.clubId || p.clubId === user || p.retired) continue;
+    const club = world.clubs[p.clubId];
+    const spent = committed.get(club?.id ?? "") ?? 0;
+    if (!club || spent + buy.fee > club.finances.transferBudget || ageOn(p.birthDate, world.meta.date) > t.maxAge) continue;
+    const share = playingShare(world, p, world.meta.date, sc);
+    if (share === null || share < t.regularShare) continue;
+    buy.exercised = true;
+    committed.set(club.id, spent + buy.fee);
+    if (p.loanFrom === user) {
+      pushNews(world, {
+        date: world.meta.date,
+        category: "transfers",
+        headline: `${club.shortName} take up their option on ${p.name}`,
+        body: `${p.name} joins ${club.name} for good when his loan ends: €${(buy.fee / 1e6).toFixed(1)}M comes to you.`,
+        clubIds: [user, club.id],
+        playerIds: [p.id],
+        importance: 3,
+      });
+    }
+  }
+}
+
+/** Whether a loanee counts towards his borrower's limit: players aged 21 or under don't. */
+export function countsTowardLoans(p: Player, date: string): boolean {
+  return !!p.loanFrom && ageOn(p.birthDate, date) > LOAN_TUNING.loanCapExemptAge;
+}
+
+/** Players a club has in on loan who count towards the limit. */
+export function loansInCount(world: GameWorld, clubId: string): number {
+  return Object.values(world.players).filter((q) => q.clubId === clubId && countsTowardLoans(q, world.meta.date)).length;
+}
 
 /** The player's place in the pecking order for his position group at a club (1 = first choice). */
 export function rankAt(world: GameWorld, p: Player, clubId: string): number {

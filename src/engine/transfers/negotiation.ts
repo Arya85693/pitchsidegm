@@ -43,7 +43,7 @@ import {
 } from "./market";
 import { isFirstTeam, marketContext, sellerTerms, type MarketContext } from "./policy";
 import { ageFeeFactor, askingPrice, dampBigFee, contractYears, refusesToJoin, roundWage, startersByGroup, wageDemand } from "./pricing";
-import { LOAN_TUNING, loanTerms, rankAt } from "./loans";
+import { LOAN_TUNING, countsTowardLoans, loanTerms, loansInCount, rankAt } from "./loans";
 import { isExternalClub } from "../world";
 
 export const NEGOTIATION_TUNING = {
@@ -1154,8 +1154,8 @@ export function openLoanTalks(world: GameWorld, playerId: string): { neg?: Negot
   const terms = loanTerms(world, p.id, user);
   if (terms.blocked) return { error: terms.blocked };
   if (terms.refuses) return { error: terms.refuses };
-  const loansIn = Object.values(world.players).filter((q) => q.clubId === user && q.loanFrom).length;
-  if (loansIn >= LOAN_TUNING.maxLoansIn) return { error: `You already have ${loansIn} players on loan, the most allowed.` };
+  const loansIn = loansInCount(world, user);
+  if (loansIn >= LOAN_TUNING.maxLoansIn && countsTowardLoans({ ...p, loanFrom: p.clubId }, world.meta.date)) return { error: `You already have ${loansIn} players over ${LOAN_TUNING.loanCapExemptAge} on loan, the most allowed.` };
 
   const owner = world.clubs[p.clubId!];
   const listed = p.transferStatus === "loanListed";
@@ -1251,8 +1251,8 @@ export function loanOffer(world: GameWorld, negId: string, input: LoanOffer): Bi
     const now = loanTerms(world, p.id, buyer.id);
     if (now.blocked) return end(world, neg, now.blocked);
     if (now.refuses) return end(world, neg, now.refuses);
-    const loansIn = Object.values(world.players).filter((q) => q.clubId === buyer.id && q.loanFrom).length;
-    if (loansIn >= LOAN_TUNING.maxLoansIn) return { ok: false, text: `You already have ${loansIn} players on loan, the most allowed.`, neg };
+    const loansIn = loansInCount(world, buyer.id);
+    if (loansIn >= LOAN_TUNING.maxLoansIn && countsTowardLoans({ ...p, loanFrom: p.clubId }, world.meta.date)) return { ok: false, text: `You already have ${loansIn} players over ${LOAN_TUNING.loanCapExemptAge} on loan, the most allowed.`, neg };
     startLoan(world, p, buyer, share);
     if (buy && p.loan) p.loan.buy = buy;
     neg.stage = "done";

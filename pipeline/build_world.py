@@ -189,6 +189,23 @@ def wage_paid(p: dict, cid: str) -> float:
     return w if p["clubId"] == cid else 0.0
 
 
+def team_loan(team: dict, pid: int, tid: int, today: date, game_teams: set[int]) -> tuple[int, str | None, str | None] | None:
+    """A player on loan at club `tid` from a club in the game's leagues, from the club's transfers
+    (every club's page has them, second divisions included): the parent club, the loan's last day
+    and its first. A loan to or from a club outside the game's leagues stays out."""
+    if tid not in game_teams:
+        return None
+    day = today.isoformat()
+    now = [e for e in team.get("loansIn") or [] if e["playerId"] == pid and (e["fromDate"] or "") <= day
+           and (e["toDate"] is None or e["toDate"] >= day)]
+    if not now:
+        return None
+    e = max(now, key=lambda x: x["fromDate"] or "")
+    if e["fromClubId"] == tid or e["fromClubId"] not in game_teams:
+        return None
+    return e["fromClubId"], e["toDate"], e["fromDate"]
+
+
 def real_loan(d: dict, tid: int, today: date, game_teams: set[int]) -> tuple[int, str | None] | None:
     """A player on loan at club `tid` (his FotMob page says so) from a club in the game's leagues:
     the parent club, and the day before he goes back when his career lists the return (FotMob shows
@@ -865,7 +882,11 @@ def main() -> None:
         pers = R.personality(key, years_at_club, bool(d.get("academy")), is_captain,
                              int(d.get("appsForClub") or 0), age, ovr, club_rep[tid] * 0.42 + 42)
         # On loan from a club in the game: his contract, and so his wage, is the parent club's.
-        loan = real_loan(d, tid, today, game_teams)
+        # The club's transfers first (every club has them); else his own page says he's on loan.
+        from_team = team_loan(teams_raw[tid], pid, tid, today, game_teams)
+        loan = from_team[:2] if from_team else real_loan(d, tid, today, game_teams)
+        if from_team and from_team[2]:
+            joined = from_team[2]  # with his loan club since the loan began
         wage_tid = loan[0] if loan else tid
         wage = R.weekly_wage(m["value"] or 0, age, LEAGUE_META[team_league[wage_tid]]["id"], club_rep[wage_tid], ovr,
                               is_gk=positions[0] == "GK", key=key)

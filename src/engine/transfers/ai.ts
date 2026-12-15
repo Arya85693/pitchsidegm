@@ -35,16 +35,17 @@ import { ATTRIBUTE_KEYS } from "../types";
 import { modelValue, roundMoney } from "../value";
 import type { GameWorld } from "../world";
 import { newId } from "../world";
-import { MARKET_TUNING, anyWindowOpen, completeTransfer, ownWindow, OWN_WINDOWS, pushNews, release, seasonEndYear, startLoan, windowOpen, type TransferOffer } from "./market";
+import { MARKET_TUNING, anyWindowOpen, completeTransfer, endLoans, ownWindow, OWN_WINDOWS, pushNews, release, seasonEndYear, startLoan, windowOpen, type TransferOffer } from "./market";
 import { planTotal, weeklyWageFor } from "../finance";
 import { bookValue } from "../fairplay-books";
-import { LOAN_TUNING, wouldPlay } from "./loans";
+import { LOAN_TUNING, countsTowardLoans, wouldPlay } from "./loans";
 import { isFirstTeam, marketContext, sellerTerms, type MarketContext } from "./policy";
 import { askingPrice, contractYears, refusesToJoin, startersByGroup, wageDemand } from "./pricing";
 import { agreedFee, buyerLimit, releaseClauseOf, stance } from "./negotiation";
 import { RUMOUR_TUNING, rumouredTargets } from "../rumours";
 import { isExternalClub } from "../world";
 import { LISTING_TUNING, playingShare, recentSigning, shareContext } from "./listing";
+import { sameOwner } from "./owners";
 import { seasonStartYear } from "../calendar";
 
 export const AI_TUNING = {
@@ -122,6 +123,12 @@ export const AI_TUNING = {
   sellGapShare: 0.05,
   sellAge: 26,
   sellMax: 2,
+  /** January: a computer club calls back a young loanee (23 or under, no option to buy) who has
+   *  played under this share of his borrower's league minutes after `minGames` games, and loans
+   *  him out again (Chelsea and Spurs have done it with break clauses). Never the user's loans. */
+  recall: { maxAge: 23, share: 0.15, minGames: 8, chance: 0.7 },
+  /** Points a loan target from a club with the same owner gains when a club picks whom to borrow. */
+  sisterLoanBonus: 4,
   /** January, club heading down: chance a good, ambitious player asks to leave. */
   doomedRequestChance: 0.4,
   /** Ages of players signed from abroad, from 20: the ages at which today's top-flight players
@@ -308,6 +315,7 @@ export function marketDay(world: GameWorld, date: string): MarketDayReport {
   if (mainOpen && world.lastSquadReview !== start) {
     world.lastSquadReview = start;
     reviewSquads(world, cache, ctx, rng, windowKind(date));
+    if (windowKind(date) === "winter") recallUnused(world, ctx, rng);
     cache = buildCache(world);
   }
   report.requests = transferRequests(world, cache, rng);
@@ -716,6 +724,44 @@ function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng
   }
 }
 
+/** January: young loanees who aren't playing are called back, to be loaned somewhere they will. */
+export function recallUnused(world: GameWorld, ctx: MarketContext, rng: Rng): void {
+  const t = AI_TUNING.recall;
+  const user = world.meta.userClubId;
+  const sc = shareContext(world, ctx.played);
+  const back = new Set<string>();
+  for (const p of Object.values(world.players)) {
+    if (!p.loanFrom || !p.loan || p.loan.buy || !p.clubId || p.injury || p.retired) continue;
+    if (p.clubId === user || p.loanFrom === user || !world.clubs[p.loanFrom] || isExternalClub(world, p.loanFrom)) continue;
+    if (ageOn(p.birthDate, ctx.date) > t.maxAge || (ctx.played.get(p.clubId) ?? 0) < t.minGames) continue;
+    const share = playingShare(world, p, ctx.date, sc);
+    if (share === null || share >= t.share || next(rng) >= t.chance) continue;
+    back.add(p.id);
+  }
+  if (!back.size) return;
+  const borrowers = new Map([...back].map((id) => [id, world.players[id].clubId!]));
+  endLoans(world, (p) => back.has(p.id), "Loans cut short");
+  for (const id of back) {
+    const p = world.players[id];
+    if (!p.clubId) continue;
+    p.transferStatus = "loanListed";
+    p.statusReason = "Recalled from loan: he wasn't playing";
+    const parent = world.clubs[p.clubId];
+    const from = world.clubs[borrowers.get(id)!];
+    if (leagueTier(world, parent.id) === 1) {
+      pushNews(world, {
+        date: ctx.date,
+        category: "transfers",
+        headline: `${parent.shortName} recall ${p.name} from ${from.shortName}`,
+        body: `${p.name} had barely played at ${from.name}. ${parent.name} bring him back and look for a loan where he will.`,
+        clubIds: [parent.id, from.id],
+        playerIds: [p.id],
+        importance: 1,
+      });
+    }
+  }
+}
+
 /**
  * A new save: the computer clubs make their lists at once, so the market has players listed for
  * sale and for loan from the first day (in a Live save, from their real minutes this season).
@@ -897,7 +943,10 @@ function tryToSign(
 function tryToLoan(world: GameWorld, club: Club, need: SquadNeed, cache: DayCache, rng: Rng, date: string): "loaned" | "offered" | "none" {
   const user = world.meta.userClubId;
   const squad = cache.squads.get(club.id) ?? [];
-  if (squad.filter((p) => p.loanFrom).length >= LOAN_TUNING.maxLoansIn) return "none";
+  // Over the limit for players over 21, a club can still borrow younger ones (FIFA's rule), up to
+  // the most real squads carry.
+  if (squad.filter((p) => p.loanFrom).length >= LOAN_TUNING.maxLoansInAll) return "none";
+  const full = squad.filter((p) => countsTowardLoans(p, date)).length >= LOAN_TUNING.maxLoansIn;
   const bill = squad.reduce((n, p) => n + weeklyWageFor(p, club.id), 0);
   const wageRoom = club.finances.wageBudget * AI_TUNING.wageTolerance - bill;
   if (wageRoom <= 0) return "none";
@@ -908,8 +957,11 @@ function tryToLoan(world: GameWorld, club: Club, need: SquadNeed, cache: DayCach
     if (p.transferStatus !== "loanListed" || !p.clubId || p.clubId === club.id || p.loanFrom) continue;
     if (need.positions ? !p.positions.some((x) => need.positions!.includes(x)) : POSITION_GROUP[p.positions[0]] !== need.group) continue;
     if (!mayField(club, p)) continue;
+    if (full && ageOn(p.birthDate, date) > LOAN_TUNING.loanCapExemptAge) continue;
     const owner = world.clubs[p.clubId];
-    if (owner.reputation < club.reputation - 3) continue;
+    // A club with the same owner lends whatever the sizes (owners.ts), and is first choice.
+    const sister = sameOwner(owner.id, club.id);
+    if (owner.reputation < club.reputation - 3 && !sister) continue;
     const o = cache.ovr.get(p.id) ?? 0;
     if (o < need.weakest || o > need.target + 8) continue;
     if (!wouldPlay(world, p, club)) continue;
@@ -918,7 +970,7 @@ function tryToLoan(world: GameWorld, club: Club, need: SquadNeed, cache: DayCach
     if (share < LOAN_TUNING.minShareListed) continue;
     const age = ageOn(p.birthDate, date);
     if (p.clubId === user && world.offers?.some((x) => x.playerId === p.id && x.status === "pending")) continue;
-    const score = o + (age <= 21 ? (p.potential - o) * 0.2 : 0) + normal(rng, 0, 1);
+    const score = o + (age <= 21 ? (p.potential - o) * 0.2 : 0) + (sister ? AI_TUNING.sisterLoanBonus : 0) + normal(rng, 0, 1);
     options.push({ p, share, score });
   }
   const choice = pickAllowed(world, club, options, rng);

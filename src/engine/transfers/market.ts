@@ -292,14 +292,18 @@ export function startLoan(world: GameWorld, p: Player, borrower: Club, wageShare
   return record;
 }
 
-/** End of season: every loan player goes back to his club. Returns who came back. */
-export function endLoans(world: GameWorld): string[] {
+/**
+ * Loans end: at the end of the season every loan player goes back to his club (or joins the
+ * borrower, when it must or chose to buy him); `which` ends only some (a loan whose time is up,
+ * a recall). Returns who came back.
+ */
+export function endLoans(world: GameWorld, which: (p: Player) => boolean = () => true, headline = "Loans end for the summer"): string[] {
   const back: string[] = [];
   const user = world.meta.userClubId;
   const userBack: string[] = [];
   const userReturned: string[] = [];
   for (const p of Object.values(world.players)) {
-    if (!p.loanFrom) continue;
+    if (!p.loanFrom || !which(p)) continue;
     const parent = p.loanFrom;
     // A loan with an obligation, or an option taken up, becomes a transfer.
     const buy = p.loan?.buy;
@@ -328,7 +332,7 @@ export function endLoans(world: GameWorld): string[] {
     pushNews(world, {
       date: world.meta.date,
       category: "transfers",
-      headline: "Loans end for the summer",
+      headline,
       body: [
         userBack.length ? `Back from loan: ${names(userBack)}.` : "",
         userReturned.length ? `Returned to their clubs: ${names(userReturned)}.` : "",
@@ -339,6 +343,11 @@ export function endLoans(world: GameWorld): string[] {
     });
   }
   return back;
+}
+
+/** A loan whose agreed end has passed ends that day (Norway's run to December, a few real ones to January). */
+export function endLoansDue(world: GameWorld, date: string): string[] {
+  return endLoans(world, (p) => !!p.loan && p.loan.until < date, "Loans end");
 }
 
 function dropFromUserLineup(world: GameWorld, playerId: string): void {

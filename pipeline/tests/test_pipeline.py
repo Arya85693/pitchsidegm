@@ -508,3 +508,19 @@ def test_a_loanees_wage_is_split_between_the_clubs():
     f = B.fit_wages_to_accounts(players, {"a": "x", "b": "x"}, {"b": {"playerWages": 125_000 * 52 * 2}})
     assert abs(f["b"] - 2.0) < 1e-9  # b's bill is its own player and a quarter of the loanee's
     assert p["contract"]["wage"] == 200_000  # the parent's accounts set the loanee's wage
+
+
+def test_loans_from_the_clubs_transfers():
+    import build_world as B
+    team = {"transfers": {"data": {"Players in": [
+        {"playerId": 5, "fromClubId": 9788, "onLoan": True, "fromDate": "2026-08-26T22:00:00Z", "toDate": "2027-06-29T22:00:00Z"},
+        {"playerId": 6, "fromClubId": 9788, "onLoan": True, "fromDate": "2025-08-01T22:00:00Z", "toDate": "2026-06-29T22:00:00Z"},
+        {"playerId": 7, "fromClubId": 1, "onLoan": True, "fromDate": "2026-08-01T22:00:00Z", "toDate": None},
+        {"playerId": 8, "fromClubId": 9788, "onLoan": False, "fromDate": "2026-08-01T22:00:00Z", "toDate": None},
+    ]}}}
+    team["loansIn"] = parse.loans_in(team)
+    today, game = date(2026, 12, 14), {10000, 9788}
+    assert B.team_loan(team, 5, 10000, today, game) == (9788, "2027-06-30", "2026-08-27")
+    assert B.team_loan(team, 6, 10000, today, game) is None  # last season's loan is over
+    assert B.team_loan(team, 7, 10000, today, game) is None  # from a club outside the game
+    assert B.team_loan(team, 8, 10000, today, game) is None  # a transfer, not a loan
