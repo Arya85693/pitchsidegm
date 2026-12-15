@@ -62,7 +62,7 @@ for (const name of MATCHES) {
       const td = w.simTDef, I = (T: number) => DATA.teams[T].identity;
       for (const T of [0, 1]) {
         const want = xgWant(1 - T), got = res.reduce((a: number, r: any) => a + r.stats[1 - T].xg, 0) / per;
-        td[T] = Math.min(6, Math.max(0.1, td[T] * Math.min(1.4, Math.max(0.7, Math.pow(want / Math.max(got, 0.05), 0.7)))));
+        td[T] = Math.min(4, Math.max(0.1, td[T] * Math.min(1.4, Math.max(0.7, Math.pow(want / Math.max(got, 0.05), 0.7)))));
       }
       // Fouls: each side's fouls a match at its real number.
       const tf = w.simTFoul;

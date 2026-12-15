@@ -23,7 +23,9 @@ canvas{display:block;width:100%;height:100%}
 .poss{font:600 16px Barlow,sans-serif;color:var(--soft);margin-left:6px}
 .flash{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(48px,11vw,120px) "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6);opacity:0;transition:opacity .3s;pointer-events:none}
 .flash.on{opacity:1}
-.rp{position:absolute;top:14px;right:14px;display:flex;gap:10px;align-items:center;padding:6px 6px 6px 14px;border-radius:10px;background:rgba(8,20,14,.85);color:#fff;font:700 18px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.rp{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;padding:8px 8px 8px 18px;border-radius:10px;background:rgba(8,20,14,.9);color:#fff;font:700 28px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.08em;box-shadow:0 4px 24px rgba(0,0,0,.5)}
+.rp span{display:flex;align-items:center;gap:10px}
+.rp span::before{content:"";width:12px;height:12px;border-radius:50%;background:#e8323c}
 .rp[hidden]{display:none}
 .rp button{min-height:36px;padding:0 12px;font-size:14px}
 .gate{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,14,9,.5);backdrop-filter:blur(2px)}
@@ -301,7 +303,7 @@ function apply(f){let i=0;
  ball.position.set(f[i],f[i+1],f[i+2])}
 window.onGoal=gx=>{if(!replaysOn||speed>2)return;const tGoal=simT;
  setTimeout(()=>{const from=rec.findIndex(r=>r.t>=tGoal-6);if(from<0)return;
-  replay={frames:rec.slice(from),t:rec[from].t,live:snap(),gx:Math.sign(gx)};window.simGate=true;rpEl.hidden=false;
+  replay={frames:rec.slice(from),t:rec[from].t,live:snap(),gx:Math.sign(gx)};window.simGate=true;rpEl.hidden=false;document.getElementById("flash").classList.remove("on");
   const g=replay.gx*52.5;camPos.set(g+replay.gx*16,7,-6);camLook.set(g-replay.gx*12,0,0)},1300)};
 function endReplay(){if(!replay)return;apply(replay.live);replay=null;rec=[];rpEl.hidden=true;window.simGate=false}
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;size();

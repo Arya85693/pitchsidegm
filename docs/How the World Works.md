@@ -197,7 +197,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - long balls get riskier with distance (about half of 50 m kicks find a man);
   - about 1 cross in 4 finds a team-mate;
   - passes up to 34 m are driven along the grass, and only longer balls go up in an arc.
-- **Big moments:** play slows to about 0.4× for big chances (shots worth about 0.3 xG or more, as Opta counts them, about 4 to 5 a match in real games) and for every goal, and the camera eases in. After a goal, the last six seconds replay at half speed from behind the goal (Skip button; replays can be turned off). This happens at 1× and 2× only, and changes only the watching, never the match.
+- **Big moments:** play slows to about 0.4× for big chances (shots worth about 0.3 xG or more, as Opta counts them, about 4 to 5 a match in real games) and for every goal, and the camera eases in. After a goal, the last six seconds replay at half speed from behind the goal, under a Replay banner at the top with a Skip button (the GOAL sign clears as the replay starts; replays can be turned off). This happens at 1× and 2× only, and changes only the watching, never the match.
 - **Match day, as on the website:** the demo takes the website engine's own numbers (`demo/engine-numbers.ts`), so both work the same way.
   - **Home advantage:** the home side's ratings are 4.5% higher, as in the engine. Its chances are fitted about 9% above its level and the away side's 9% below (home sides make about a fifth more in real leagues).
   - **Form:** each side's last five real league results set its morale (+3 a win, -3 a defeat, from 65, as on the website). Morale moves ratings by up to 3%. Shown on the kick-off card.
@@ -241,8 +241,9 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - each starter's shots and take-ons per match aim at his real per-90 numbers;
   - his share of his side's passes and tackles aims at his real share;
   - each side's patience on the ball aims at its real possession against that opponent (possession counted as a share of the passes, as Opta does);
-  - each side's defending aims at the xG it really gives up against that opponent (the average of what the opponent creates and what the side concedes), so the scores come out at a real level.
-- **Where it stands:** possession (United 48% v City, real level 47%; Madrid 41% v Barcelona, real level 43%), chances (1.5 to 1.9 xG a side, real 1.6 to 1.9), pass accuracy and strikers' shots (Haaland 3.5 a game) match. A side has 16 to 18 shots against about 15 in real games, and headers are too rare (about 1 goal in 15, real 1 in 7).
+  - each side's defending aims at the xG it really gives up against that opponent (the average of what the opponent creates and what the side concedes), so the scores come out at a real level. It changes the chances a side allows in and around the box; a shot from distance stays about what its distance makes it (at most 1.3 times), so a side fitted to give up more doesn't hand out long-range goals.
+- **Long shots (new):** players shoot from outside the box by their real range and long-shot rating, less and less from beyond about 22 m and almost never from 34 m. About a third of a lane's defenders get in the way: 12 to 13% of long shots are blocked. Measured over 20 matches each: shots from outside the box United v City 48%, Madrid v Barcelona 30% (real top leagues about 40%), long-shot goals 0.3 to 0.4 a match (about 1 goal in 10), each long shot worth about 0.04 xG. Before this, 69% of shots were from outside the box, 17 a match from 30 m or more, and a long shot scored about once a match.
+- **Where it stands:** possession (United 47.5% v City, real level 46.7%; Madrid 43.1% v Barcelona, real level 43.0%), chances (1.5 to 2.0 xG a side, real 1.6 to 1.9), shots (10 to 15 a side), pass accuracy and strikers' shots match. Headers are too rare (about 1 goal in 20, real 1 in 7).
 
 ## 4. How tables come out: strength, luck and recruitment
 

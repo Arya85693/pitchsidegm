@@ -165,7 +165,9 @@ function shotXg(c,T){const lane=inLane(c.pos,T),[,pd]=nearest(teams[1-T],c.pos,o
  let x=xgAt(c.pos,T)*(lane.length===0?1.6:lane.length===1?.8:.55)*(pd<1.5?.7:1);
  // Following up a parry or a ball off the post: the keeper is still getting up.
  if(c.rebound>simTime)x*=1.6;
- return Math.min(.75,x*TDEF[1-T])}
+ // How well a side defends (fitted to the xG it really gives up) shapes the chances it allows in and
+ // around the box; a shot from distance stays about what its distance makes it, however open the game.
+ return Math.min(.75,x*(goalDist(c.pos,T)>18?Math.min(1.3,TDEF[1-T]):TDEF[1-T]))}
 // Chance a carry of a few metres towards goal keeps the ball: men in front, close, take it off him.
 function carryKeep(c,T,ahead){let risk=0;
  for(const q of teams[1-T]){if(q.stun>0)continue;const v=q.pos.clone().sub(c.pos).setY(0),d=v.length();if(d>14)continue;
@@ -203,7 +205,7 @@ function options(){const c=carrier,T=att,tn=c.tend,m=mood(T),keeper=c.idx===0||t
   // Shoot.
   // From outside the box, whether he hits it is his range (from how little xG his shots carry: Valverde
   // shoots from 25 yards, a poacher doesn't) and his long-shot rating.
-  const x=shotXg(c,T),gd=goalDist(c.pos,T),far=gd>18?(.2+1.7*tn.range)*(.6+.8*c.at("longShots")/100):1;
+  const x=shotXg(c,T),gd=goalDist(c.pos,T),far=gd>18?(.2+1.7*tn.range)*(.6+.8*c.at("longShots")/100)*clamp((34-gd)/12,0,1):1;
   // A shot is worth a bit more than its xG: saves and blocks win corners and rebounds.
   if(x>.004)opts.push({k:"shoot",v:(x*(.85+.6*tn.shoot)*c.trigger*c.cal.shoot+.007)*far-.006*m.keep*TCAL[T],x});
   // Carry it on, or take the man in front on.
@@ -290,9 +292,10 @@ function cross(){const c=carrier,box=teams[att].filter(q=>q!==c&&q.idx!==0&&fx(q
 function shoot(dg,kind,xg){if(ballState==="pass")passDone(true);const c=carrier||lastTouch,gx=goalX(att),d=DIR[att],k=teams[1-att][0];stats[att].shots++;if(kind==="header")stats[att].headers++;
  c.st.sh++;if(kp&&kp!==c&&kp.team===c.team)kp.st.ch++;kp=null;if(kind==="header")c.jump=.6;else c.kick=.35;
  if(xg==null)xg=kind==="pen"?.76:kind==="header"?Math.min(.5,.85*xgAt(c.pos,att)*TDEF[1-att]):kind==="fk"?.07:shotXg(c,att);stats[att].xg+=xg;if(kind==="header")stats[att].headXg+=xg;
- // A defender in the way can block it: off him and behind for a corner, or loose in the box.
- const[bl,bd]=nearest(teams[1-att],c.pos,outfield);
- if(kind!=="fk"&&kind!=="header"&&kind!=="pen"&&bl&&bd<4&&inLane(c.pos,att).includes(bl)&&Math.random()<.4){lastTouch=named=bl;say(`${c.name}'s shot is blocked by ${bl.name}`);
+ // A defender in the way can block it: off him and behind for a corner, or loose in the box. From
+ // distance there's more of the lane to fill: about a third of real shots from outside the box are blocked.
+ const lane=inLane(c.pos,att).filter(q=>flat(q.pos,c.pos)<12).sort((a,b)=>flat(a.pos,c.pos)-flat(b.pos,c.pos)),bl=lane[0],bd=bl?flat(bl.pos,c.pos):99;
+ if(kind!=="fk"&&kind!=="header"&&kind!=="pen"&&bl&&Math.random()<(bd<4?.4:goalDist(c.pos,att)>18?.3:0)){lastTouch=named=bl;say(`${c.name}'s shot is blocked by ${bl.name}`);
   const s=Math.sign(c.pos.z)||1,defl=Math.random()<.55?new V(gx+d*2,0,s*rnd(5,16)):bl.pos.clone().add(new V(d*rnd(2,6),0,rnd(-6,6)));
   launch("shot",bl.pos.clone().setY(.7),null,0);fly.outcome="block";fly.defl=defl;bl.stun=Math.max(bl.stun,.3);return}
  // Scored at the rate of its xG, a good finisher a little more; of the rest, the better the chance
