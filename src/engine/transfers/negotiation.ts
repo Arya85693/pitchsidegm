@@ -648,7 +648,7 @@ export function bidFee(world: GameWorld, negId: string, input: DealPackage): Bid
   if (neg.anger >= 100) return collapse(world, neg, `${seller.shortName} have had enough and end talks.`);
   if (insulting) return counter(world, neg, `${seller.shortName} call the offer insulting. They still want ${fmt(neg.ask)}.`);
   neg.ask = Math.max(floor, roundMoney(neg.ask - (neg.ask - value) * t.concessionBelow));
-  return counter(world, neg, `${seller.shortName} reject it but would take ${fmt(neg.ask)}.`);
+  return counter(world, neg, `${seller.shortName} reject it. They want ${fmt(neg.ask)}.`);
 }
 
 function counter(world: GameWorld, neg: Negotiation, text: string): BidResult {
@@ -1271,6 +1271,6 @@ export function loanOffer(world: GameWorld, negId: string, input: LoanOffer): Bi
     if (buyOk) neg.ask = Math.max(floor, roundMoney(basis));
     else if (!insulting) neg.ask = Math.max(floor, roundMoney(neg.ask - (neg.ask - basis) * (basis >= floor ? c : t.concessionBelow)));
   }
-  const want = `${pct(l.shareAsk)} of his wages${buy ? ` and ${fmt(roundMoney(neg.ask * premium))} for ${buy.obligation ? "the obligation" : "the option"}` : ""}`;
-  return counter(world, neg, insulting ? `${owner.shortName} call the offer insulting. They still want ${want}.` : `${owner.shortName} would take ${want}.`);
+  const want = `you to pay ${pct(l.shareAsk)} of his wages${buy ? ` and ${fmt(roundMoney(neg.ask * premium))} for ${buy.obligation ? "the obligation" : "the option"}` : ""}`;
+  return counter(world, neg, insulting ? `${owner.shortName} call the offer insulting. They still want ${want}.` : `${owner.shortName} want ${want}.`);
 }

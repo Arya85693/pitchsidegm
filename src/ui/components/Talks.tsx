@@ -426,7 +426,7 @@ export function LoanStage({ player, neg }: { player: Player; neg: Negotiation })
       <dl className="grid grid-cols-2 gap-y-2 text-sm">
         <dt className="text-muted">{owner.shortName} want</dt>
         <dd className="num text-right font-semibold">{pct(l.shareAsk)} of wages ({wage(player.contract.wage * l.shareAsk)})</dd>
-        <dt className="text-muted" title="The lowest share of his wage they would take, by the scout's read">Scout's estimate</dt>
+        <dt className="text-muted" title="The lowest share of his wages they would let you pay, by the scout's read">Scout's estimate</dt>
         <dd className="num text-right">{pct(share.low)} – {pct(share.high)}</dd>
         {canBuy && (
           <>
