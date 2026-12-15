@@ -279,7 +279,9 @@ RECIPE = {
     "dribbling":   [("dribbles", 0.85), ("chances_p90", 0.15)],
     "tackling":    [("tackles", 0.55), ("poss_won_final3", 0.20), ("recoveries", 0.25)],
     "positioning": [("interceptions", 0.35), ("blocks", 0.15), ("clearances", 0.20), ("def_actions", 0.30)],
-    "aerial":      [("height", 0.55), ("aerials", 0.30), ("clearances", 0.15)],
+    # Aerial: real headers won count for more than height, so players who win more than their
+    # size suggests (Neves) rise; height leads only for players without duel data.
+    "aerial":      [("height", 0.35), ("aerials", 0.50), ("clearances", 0.15)],
     "strength":    [("height", 0.50), ("aerials", 0.20), ("age_prime", 0.30)],
     # Stamina: distance covered (Premier League only), how much he plays, how much ground he
     # covers to win the ball back, and age (peaks around 25, falls after 30).
