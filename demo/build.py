@@ -217,7 +217,7 @@ def team_stats(key):
     l = L[key]; teams = {}
     for pid, r in l.get("mins_played", {}).items():
         t = teams.setdefault(r["TeamId"], {"mins": 0, "name": r["TeamName"], "passes": 0, "long": 0, "lbp": 0, "drib": 0,
-                                           "shots": 0, "chances": 0, "high": 0, "mid": 0, "tackles": 0, "inter": 0, "fouls": 0, "xg": 0})
+                                           "shots": 0, "chances": 0, "high": 0, "mid": 0, "tackles": 0, "inter": 0, "fouls": 0, "xg": 0, "att": 0})
         t["mins"] = max(t["mins"], r["StatValue"])
         m = r["StatValue"] / 90
         g = lambda f, read=per90: read(l[f][pid]) * m if pid in l.get(f, {}) else 0
@@ -225,6 +225,7 @@ def team_stats(key):
         t["drib"] += g("won_contest"); t["shots"] += g("total_scoring_att"); t["chances"] += g("total_att_assist", sub)
         t["high"] += g("poss_won_att_3rd"); t["mid"] += g("poss_won_att_3rd", sub)
         t["tackles"] += g("total_tackle"); t["inter"] += g("interception"); t["fouls"] += g("fouls"); t["xg"] += g("expected_goals_per_90")
+        t["att"] += g("accurate_pass", lambda r: r["StatValue"] / (sub(r) / 100) if sub(r) else 0)
     poss = {r["TeamId"]: r["StatValue"] for r in l["possession_percentage_team"].values()}
     xgc = {r["TeamId"]: r["StatValue"] / max(r.get("MatchesPlayed") or 1, 1) for r in l.get("expected_goals_conceded_team", {}).values()}
     played = {r["TeamId"]: r.get("MatchesPlayed") for r in l.get("expected_goals_conceded_team", {}).values()}
@@ -235,7 +236,7 @@ def team_stats(key):
         rows[tid] = {"name": t["name"], "possession": poss[tid], "passes": t["passes"] / games, "longShare": t["long"] / max(t["passes"], 1),
                      "lineBreaks": t["lbp"] / games, "dribbles": t["drib"] / games, "shots": t["shots"] / games, "chances": t["chances"] / games,
                      "highRegains": t["high"] / games, "midRegains": t["mid"] / games, "tacklesInts": (t["tackles"] + t["inter"]) / games,
-                     "fouls": t["fouls"] / games, "xgFor": t["xg"] / games, "xgAgainst": xgc.get(tid, 0)}
+                     "fouls": t["fouls"] / games, "xgFor": t["xg"] / games, "passAttempts": t["att"] / games, "passAcc": t["passes"] / max(t["att"], 1), "xgAgainst": xgc.get(tid, 0)}
     keys = [k for k in next(iter(rows.values())) if k != "name"]
     for tid, r in rows.items():
         r["pct"] = {k: round(sum(1 for o in rows.values() if o[k] < r[k]) / (len(rows) - 1), 2) for k in keys}

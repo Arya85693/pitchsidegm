@@ -24,7 +24,7 @@ const GKKITS=[[0xf28c28,0x111111],[0xf5d90a,0x111111]];
 const hexNum=h=>parseInt(h.slice(1),16);
 function mk(T){const t=DATA.teams[T],kit=[hexNum(t.kit.shirt),hexNum(t.kit.shorts)],ink=t.kit.number;
  return t.xi.map((s,i)=>{const gk=s.slot==="GK";
-  const mesh=player(gk?GKKITS[T][0]:kit[0],gk?GKKITS[T][1]:kit[1],i+T*5,s.num??"",gk?"#111":ink);mesh.rotation.order="YXZ";
+  const mesh=player(gk?GKKITS[T][0]:kit[0],gk?GKKITS[T][1]:kit[1],i+T*5,s.num??"",gk?"#111":ink,s.short);mesh.rotation.order="YXZ";
   const tag=label(s.short);mesh.add(tag);
   const tend=s.tend||{};for(const k of["shoot","range","dribble","dribbleWin","create","longBall","lineBreak","passVolume","passSafe","tackle","intercept","press","recover","foul","sprint","xg"])if(tend[k]==null)tend[k]=.5;
   const[fx,fz]=BASE[s.slot],raw=s.raw||{};
@@ -36,10 +36,10 @@ function mk(T){const t=DATA.teams[T],kit=[hexNum(t.kit.shirt),hexNum(t.kit.short
   const trigger=Math.min(1.5,Math.max(.5,Math.sqrt((raw.shoot??1.2)/1.6)));
   // Calibration (demo/calibrate.ts): small per-player factors fitted so that, over many simulated
   // matches, his shots, take-ons, passes and tackles come out at his real numbers.
-  const cal=Object.assign({shoot:1,drib:1,pull:1,bite:1},s.calib||{});
+  const cal=Object.assign({shoot:1,drib:1,pull:1,bite:1,acc:1},s.calib||{});
   // His ratings in the game (0-100): pace, passing, dribbling, finishing, tackling, goalkeeping...
   const attrs=s.attrs||{},at=k=>attrs[k]??70;
-  return{team:T,idx:gk?0:i,slot:s.slot,name:s.short,id:s.id,tend,takeOn,trigger,cal,st:{sh:0,dr:0,ps:0,tk:0,ch:0},at,pos:new V(fx*DIR[T],0,fz*DIR[T]),tgt:new V(),mesh,tag,ph:Math.random()*6,
+  return{team:T,idx:gk?0:i,slot:s.slot,name:s.short,id:s.id,tend,takeOn,trigger,cal,st:{sh:0,dr:0,ps:0,pc:0,tk:0,ch:0},at,pos:new V(fx*DIR[T],0,fz*DIR[T]),tgt:new V(),mesh,tag,ph:Math.random()*6,
    face:0,sp:6.4,stun:0,down:0,downKind:"",cool:0,dive:0,diveTo:null,diveSide:0,slide:0,slideDir:new V()}})}
 // A name tag, shown only on the man on the ball (and, once it's passed, the man it's meant for).
 function label(name){const c=document.createElement("canvas");c.width=256;c.height=64;const x=c.getContext("2d");
@@ -53,7 +53,11 @@ function label(name){const c=document.createElement("canvas");c.width=256;c.heig
 const home=mk(0),away=mk(1),teams=[home,away],all=[...home,...away];
 // The ball: 0.29 m across, a little over a real one's 0.22 so it reads from the wide cameras.
 const BR=.145;
-const ball=new THREE.Mesh(new THREE.SphereGeometry(BR,16,12),new THREE.MeshLambertMaterial({color:0xffffff}));
+// A white ball with dark panels, so you can see it spin.
+const ballTex=(()=>{const c=document.createElement("canvas");c.width=256;c.height=128;const x=c.getContext("2d");x.fillStyle="#f4f4f4";x.fillRect(0,0,256,128);
+ x.fillStyle="#1d2330";for(const[px,py]of[[32,30],[96,64],[160,30],[224,64],[32,98],[160,98],[96,4],[224,124]]){x.beginPath();for(let k=0;k<5;k++){const a=k*1.2566-1.57;x.lineTo(px+13*Math.cos(a),py+13*Math.sin(a))}x.fill()}
+ return new THREE.CanvasTexture(c)})();
+const ball=new THREE.Mesh(new THREE.SphereGeometry(BR,24,16),new THREE.MeshStandardMaterial({map:ballTex,roughness:.45}));
 ball.castShadow=true;scene.add(ball);
 
 const SPEED={dribble:6.2,burst:7.8,run:8.4,press:7.6,jog:6.4,keeper:11};
@@ -66,8 +70,11 @@ function nearest(list,pos,skip){let best=null,bd=1e9;for(const p of list){if(ski
 const outfield=q=>q.idx===0||q.stun>0; // skips keepers and anyone on the floor
 const fx=(p,T)=>p.x*DIR[T]; // how far up the pitch, for side T
 const best=(T,k,skip)=>teams[T].filter(p=>p.idx!==0&&!(skip&&skip(p))).sort((a,b)=>b.tend[k]-a.tend[k])[0];
-const blank=()=>({xg:0,passes:0,shots:0,onTarget:0,goals:0,tackles:0,intercepts:0,fouls:0,corners:0,offsides:0,dribbles:0,throws:0,pens:0,poss:0});
+const blank=()=>({xg:0,passes:0,shots:0,onTarget:0,goals:0,tackles:0,intercepts:0,fouls:0,corners:0,offsides:0,dribbles:0,throws:0,pens:0,passOk:0,big:0,poss:0});
 const stats=window.stats=[blank(),blank()];
+// Big moments (a chance in the box, a shot worth something, a cross, a penalty) play out slower;
+// only the watching slows, never the sim. slowHold: sim-seconds the slow-down lasts.
+let slowHold=0;const bigMoment=t=>{slowHold=Math.max(slowHold,t)};window.simSlow=()=>slowHold>0;
 let throwing=false,groundKick=false,half=1,added=[null,null],goalsAtHT=0,boardT=0,kp=null,att=0,carrier=null,lastTouch=null,named=null,ballState="held",think=0,burst=0,phase="play",wait=0,afterDead=null,
  score=[0,0],clock=0,pressers=[],counter=0,setPiece=null;
 const dir=new V(1,0,0),hold=new V();
@@ -82,22 +89,25 @@ function mood(T){const d=score[T]-score[1-T],late=clock>60,s=TM[T];
  if(late&&d<0)return{keep:s.keep*.75,press:Math.min(1,s.press+.25),push:7};
  return{keep:s.keep,press:s.press,push:0}}
 
-function give(p,why){throwing=false;groundKick=false;const changed=p.team!==att,prev=lastTouch;
+// The pass in flight, until we know whether a team-mate got it.
+let pend=null;
+function passDone(ok){if(!pend)return;if(ok){stats[pend.T].passOk++;pend.c.st.pc++}pend=null}
+function give(p,why){if(pend&&ballState==="pass")passDone(p.team===pend.T&&!fly.steal&&!fly.offside);throwing=false;groundKick=false;const changed=p.team!==att,prev=lastTouch;
  if(changed){for(const q of teams[1-p.team])q.cool=Math.max(q.cool,.7);if(TM[1-p.team].press>.5)counter=3}
  carrier=p;att=p.team;lastTouch=named=p;ballState="held";burst=0;
- think=p.idx===0?rnd(1,1.6):rnd(.35,.8)*(1.2-.5*TM[att].keep);dir.set(DIR[att],0,0);
+ think=p.idx===0?rnd(.8,1.3):rnd(.25,.6)*(1.2-.5*TM[att].keep);dir.set(DIR[att],0,0);
  if(why)say(why);else if(changed&&p!==prev)say(`${p.name} wins it`)}
-function launch(kind,to,recv,loft){
+function launch(kind,to,recv,loft){passDone(false);
  fly.from.copy(ball.position).setY(ball.position.y-BR);fly.to.copy(to);fly.recv=recv;fly.kind=kind;fly.t=0;
  fly.steal=fly.cross=fly.offside=fly.header=false;fly.ch=null;
  fly.goingOut=kind==="loose"&&Math.abs(to.z)>34&&Math.random()<.85;
- const d=flat(fly.from,to),sp=kind==="shot"?27:kind==="loose"?11:(d>26?21:17);
+ const d=flat(fly.from,to),sp=kind==="shot"?27:kind==="loose"?11:(d>26?23:19);
  fly.dur=Math.max(.3,d/sp);fly.loft=loft||0;ballState=kind;carrier=null}
 const loose=to=>launch("loose",to.setY(0),null,rnd(0,1.2));
 // Where a ball knocked away ends up: a few metres off, and from near the touchline often over it.
 function knock(from,r1,r2){const a=rnd(0,Math.PI*2),d=rnd(r1,r2),to=from.clone().add(new V(Math.cos(a)*d,0,Math.sin(a)*d));
  if(Math.random()<clamp((Math.abs(from.z)-6)/20,0,.8))to.z=Math.sign(from.z)*rnd(34.5,37);return to}
-function dead(t,fn){phase="dead";ballState="dead";carrier=null;wait=t;afterDead=fn}
+function dead(t,fn){passDone(false);phase="dead";ballState="dead";carrier=null;wait=t;afterDead=fn}
 
 // ---- How the man on the ball weighs his options ----
 // Every option is worth what it adds to the chance of scoring: a shot its xG; a pass, a carry or a
@@ -135,7 +145,7 @@ function carryKeep(c,T,ahead){let risk=0;
   const cos=v.dot(ahead)/(d||1);if(cos<.45)continue;risk+=(q.idx===0?.3:.65*q.at("tackling")/75)*Math.exp(-d/5)}
  return clamp(1-risk*err(c.at("dribbling")),.1,.98)}
 // Where to play a team-mate in: ahead of him along his run, so he meets it at full speed.
-function passSpot(c,q){const d=flat(c.pos,q.pos),t=d/(d>26?21:17),run=q.tgt.clone().sub(q.pos).setY(0),rl=run.length();
+function passSpot(c,q){const d=flat(c.pos,q.pos),t=d/(d>26?23:19),run=q.tgt.clone().sub(q.pos).setY(0),rl=run.length();
  const to=q.pos.clone().setY(0);
  if(rl>1)to.addScaledVector(run.normalize(),Math.min(rl,8.4*t*.9));else to.x+=DIR[q.team]*1;
  return clampPitch(to)}
@@ -149,8 +159,10 @@ function passRisk(c,to,lofted,rc){const T=c.team,tn=c.tend,ax=to.x-c.pos.x,az=to
   const de=flat(q.pos,to),air=lofted&&rc?clamp(1+(q.at("aerial")-rc.at("aerial"))/60,.6,1.5):1,
    v2=(lofted?.45*air:.42)*Math.exp(-de*de/(lofted?10:6));cut+=v2;if(v2>wv){wv=v2;who=q}}
  const gain=clamp((AX(to,T)-AX(c.pos,T))/20,0,1);
- const e=err(c.at("passing"));
- return{cut:clamp(cut*(1.1-.3*tn.passSafe)*(.5+.5*err(c.at("vision"))),0,.9),astray:((1-tn.passSafe)*(.07+.06*gain)+(lofted?.15*(1.25-tn.longBall):0))*e,who}}
+ const e=err(c.at("passing")),A=c.cal.acc,d=Math.sqrt(L);
+ // A long ball is a gamble that grows with distance: about half of 50 m kicks find a man, as in real games.
+ const long=lofted?(.08+.34*clamp((d-26)/30,0,1))*(1.3-tn.longBall):0;
+ return{cut:clamp(cut*(1.1-.3*tn.passSafe)*(.5+.5*err(c.at("vision")))*A,0,.9),astray:clamp(((1-tn.passSafe)*(.07+.06*gain)+long)*e*A,0,.85),who}}
 function options(){const c=carrier,T=att,tn=c.tend,m=mood(T),keeper=c.idx===0||throwing,opts=[];
  const toG=new V(goalX(T),0,0).sub(c.pos).setY(0).normalize();
  if(!keeper){
@@ -202,7 +214,7 @@ function decide(){const c=carrier;
  let best=null,bv=-1e9;for(const o of opts){const v=o.v+Math.abs(o.v)*normalish(.18)+normalish(.003);if(v>bv){bv=v;best=o}}
  if(window.onDecide)window.onDecide(c,best,opts);
  if(best.k==="shoot")return shoot(flat(c.pos,new V(goalX(att),0,0)),null,best.x);
- if(best.k==="carry"){think=AX(c.pos,att)>25?rnd(.25,.45):rnd(.45,.8);burst=0;return}
+ if(best.k==="carry"){think=AX(c.pos,att)>25?rnd(.22,.4):rnd(.35,.65);burst=0;return}
  if(best.k==="takeOn")return takeOn(best.nd);
  if(best.k==="cross"){if(!cross())think=.3;return}
  playPass(best)}
@@ -223,8 +235,9 @@ function playPass(o){const c=carrier,T=att,{q,lofted,r}=o,to=o.to.clone();let re
   to.set(c.pos.x+ax*u,0,c.pos.z+az*u);recv=w;steal=true}
  // No offside from a throw-in; a throw loops from over his head and isn't counted as a pass.
  const off=!throwing&&!steal&&recv&&AX(q.pos,T)>offsideLine(T)+.8&&AX(q.pos,T)>AX(c.pos,T);
- lastTouch=c;c.face=Math.atan2(to.x-c.pos.x,to.z-c.pos.z);launch("pass",to,recv,throwing?Math.max(1.2,flat(c.pos,to)*.09):lofted?flat(c.pos,to)*.11:0);fly.steal=steal;fly.offside=off&&Math.random()<.8;named=q;
- if(!throwing){stats[T].passes++;c.st.ps++;kp=c;c.kick=.35}else c.throwT=.35;throwing=false;return true}
+ if(c.idx===0&&!lofted)ball.position.y=BR;
+ lastTouch=c;c.face=Math.atan2(to.x-c.pos.x,to.z-c.pos.z);const pd=flat(c.pos,to);launch("pass",to,recv,throwing?Math.max(1.2,pd*.09):lofted&&pd>34?pd*.13:0);fly.steal=steal;fly.offside=off&&Math.random()<.8;named=q;
+ if(!throwing){pend={c,T};stats[T].passes++;c.st.ps++;kp=c;c.kick=.35}else c.throwT=.35;throwing=false;return true}
 // For restarts and the keeper: the best pass by the same reckoning.
 function pass(){const ps=options().filter(o=>o.k==="pass");if(!ps.length)return false;
  let best=ps[0];for(const o of ps)if(o.v+Math.abs(o.v)*normalish(.18)>best.v)best=o;return playPass(best)}
@@ -232,8 +245,10 @@ function pass(){const ps=options().filter(o=>o.k==="pass");if(!ps.length)return 
 function cross(){const c=carrier,box=teams[att].filter(q=>q!==c&&q.idx!==0&&fx(q.pos,att)>30&&Math.abs(q.pos.z)<14);
  if(!box.length)return false;const hv=q=>xgAt(q.pos,att)*(q.at("aerial")/70)**2,tot=box.reduce((a,q)=>a+hv(q),0);let pick=Math.random()*tot,r=box[0];for(const q of box){pick-=hv(q);if(pick<=0){r=q;break}}
  const to=new V(goalX(att)-DIR[att]*rnd(6,11),0,rnd(-5,5));
- lastTouch=c;launch("pass",to,r,rnd(3,4.5));fly.cross=true;named=r;stats[att].passes++;c.st.ps++;kp=c;c.kick=.35;say(`${c.name} crosses`);return true}
-function shoot(dg,kind,xg){const c=carrier||lastTouch,gx=goalX(att),d=DIR[att],k=teams[1-att][0];stats[att].shots++;
+ const miss=clamp(.55-.4*(c.at("crossing")-60)/40,.22,.6)*c.cal.acc;
+ if(Math.random()<miss){r=null;to.set(goalX(att)-DIR[att]*rnd(1,17),0,rnd(-17,17))}
+ lastTouch=c;launch("pass",to,r,rnd(3,4.5));fly.cross=true;named=r||c;pend={c,T:att};stats[att].passes++;c.st.ps++;kp=c;c.kick=.35;say(`${c.name} crosses`);return true}
+function shoot(dg,kind,xg){if(ballState==="pass")passDone(true);const c=carrier||lastTouch,gx=goalX(att),d=DIR[att],k=teams[1-att][0];stats[att].shots++;
  c.st.sh++;if(kp&&kp!==c&&kp.team===c.team)kp.st.ch++;kp=null;if(kind==="header")c.jump=.6;else c.kick=.35;
  if(xg==null)xg=kind==="pen"?.76:kind==="header"?Math.min(.5,.5*xgAt(c.pos,att)*TDEF[1-att]):kind==="fk"?.07:shotXg(c,att);stats[att].xg+=xg;
  // A defender in the way can block it: off him and behind for a corner, or loose in the box.
@@ -250,7 +265,7 @@ function shoot(dg,kind,xg){const c=carrier||lastTouch,gx=goalX(att),d=DIR[att],k
  else if(out==="save")to=new V(gx-d*.9,rnd(.2,1.6),s*rnd(.4,2.8));
  else to=Math.random()<.6?new V(gx+d*4,rnd(.1,1.4),s*rnd(4.4,8)):new V(gx+d*4,rnd(2.9,4.2),rnd(-3,3));
  if(out!=="miss")stats[att].onTarget++;
- lastTouch=named=c;launch("shot",to,null,0);fly.outcome=out;
+ lastTouch=named=c;launch("shot",to,null,0);fly.outcome=out;const big=xg>=.3||kind==="pen";if(big)stats[att].big++;if(big||out==="goal")bigMoment(fly.dur+1.3);
  // The keeper goes for it: gets there on a save, a fraction short on a goal, nowhere near a miss.
  const kz=out==="save"?to.z:out==="goal"?to.z*.45:clamp(to.z*.4,-3,3),dz=kz-k.pos.z;
  k.diveTo=new V(gx-d*1.1,0,kz);k.diveY=out==="miss"?.2:to.y;k.dive=fly.dur+.7;k.diveWait=Math.max(0,fly.dur-.4);k.diveSide=Math.abs(dz)>1.2?Math.sign(dz)*-d:0;
@@ -320,7 +335,7 @@ function arrive(){
    if(fly.cross){// In the air: the defender may clear it; otherwise a header at goal.
     // The header is won in the air: his aerial rating against the attacker's. Cleared, it often goes
     // behind for a corner, or drops around the edge of the box for a second ball.
-    const clr=clamp(.42+.15*q?.tend.intercept+((q?.at("aerial")??70)-r.at("aerial"))/80,.2,.8);
+    const clr=clamp(.48+.15*q?.tend.intercept+((q?.at("aerial")??70)-r.at("aerial"))/80,.2,.8);
     if(q&&qd<2.4&&Math.random()<clr){lastTouch=named=q;q.jump=.5;say(`Cleared by ${q.name}`);const gx=goalX(r.team),dd=DIR[r.team];
      const rr=Math.random(),sz=Math.sign(fly.to.z)||1;
      loose(rr<.35?new V(gx+dd*2,0,sz*rnd(4,14)):rr<.55?new V(gx-dd*rnd(6,20),0,sz*rnd(34.5,37)):new V(gx-dd*rnd(15,26),0,rnd(-13,13)));return}
@@ -334,7 +349,7 @@ function arrive(){
   return}
  const sh=lastTouch,k=teams[1-att][0],d=DIR[att];
  if(fly.outcome==="block"){loose(fly.defl);return}
- if(fly.outcome==="goal"){stats[att].goals++;score[att]++;hs.textContent=score[0];as.textContent=score[1];
+ if(fly.outcome==="goal"){if(!fast&&window.onGoal)window.onGoal(fly.to.x);stats[att].goals++;score[att]++;hs.textContent=score[0];as.textContent=score[1];
   flash.textContent="GOAL";flash.classList.add("on");say(`GOAL! ${sh.name}`);const t=1-att;dead(2.8,()=>kickoff(t))}
  else if(fly.outcome==="save"){
   if(Math.random()<.5)give(k,`Saved by ${k.name}`);
@@ -466,6 +481,7 @@ function carry(dt){const c=carrier;
    if(nd&&pd<6)toG.addScaledVector(c.pos.clone().sub(nd.pos).setY(0).normalize(),.7*(1-pd/6)).normalize();
    dir.lerp(toG,Math.min(1,dt*2.5)).normalize()}
   c.tgt.copy(c.pos).addScaledVector(dir,3);clampPitch(c.tgt);// In space a quick man runs with it nearly flat out; tight to a defender he slows to keep it close.
+  if(AX(c.pos,att)>38&&Math.abs(c.pos.z)<14&&shotXg(c,att)>=.3)bigMoment(.5);
   const[nb,near]=nearest(teams[1-att],c.pos,outfield);
   if(Math.abs(c.pos.z)>26&&near<3&&Math.random()<dt*.6){lastTouch=named=Math.random()<.5?c:nb;say(`Shepherded out by ${nb.name}`);
    return loose(new V(c.pos.x+dir.x*3,0,Math.sign(c.pos.z)*rnd(34.5,35.5)))}
@@ -479,19 +495,20 @@ function carry(dt){const c=carrier;
  ball.position.lerp(hold,Math.min(1,dt*14));think-=dt*hot;if(think<=0)decide()}
 function move(dt){const b=ball.position;
  for(const p of all){p.stun-=dt;p.down-=dt;p.cool-=dt;p.toCool=(p.toCool||0)-dt;p.dive-=dt;p.diveWait=(p.diveWait||0)-dt;p.slide-=dt;let moving=false;
-  if(p.slide>0){p.pos.addScaledVector(p.slideDir,9*dt);moving=true}
+  p.v=0;if(p.slide>0){p.pos.addScaledVector(p.slideDir,9*dt);moving=true;p.v=9}
   else if(p.stun<=0){const d=p.tgt.clone().sub(p.pos).setY(0),len=d.length();
    const pace=p.idx===0?1:clamp(.88+.24*(p.at("pace")-50)/50,.85,1.15);
    // He faces the ball while he shuffles into place (backpedalling a little slower); only on the ball,
    // chasing it, or sprinting a long way does he turn and run.
    const run=p===carrier||p.sp>=SPEED.run-.5&&len>4||len>9,toB=Math.atan2(b.x-p.pos.x,b.z-p.pos.z);
    const back=!run&&len>.3&&(d.x*(b.x-p.pos.x)+d.z*(b.z-p.pos.z))<-.3*len*Math.hypot(b.x-p.pos.x,b.z-p.pos.z);
-   if(len>.05){p.pos.addScaledVector(d,Math.min(1,p.sp*pace*(back?.75:1)*dt/len));moving=len>.3;if(moving&&run)p.face=Math.atan2(d.x,d.z)}
+   if(len>.05){const f=Math.min(1,p.sp*pace*(back?.75:1)*dt/len);p.pos.addScaledVector(d,f);p.v=f*len/dt;moving=len>.3;if(moving&&run)p.face=Math.atan2(d.x,d.z)}
    if(!run&&!(p.kick>0))p.face=toB}
   if(p.idx===0&&p.dive>0)p.face=Math.atan2(DIR[p.team],0);
   else if(!moving&&p.stun<=0&&!(p.kick>0))p.face=Math.atan2(b.x-p.pos.x,b.z-p.pos.z);
-  const r=p.mesh.rotation;let a=p.face-r.y;a=Math.atan2(Math.sin(a),Math.cos(a));r.y+=a*Math.min(1,dt*12);
-  const rx=p.down>0?(p.downKind==="slide"?-1.25:1):0,rz=p.dive>0&&p.diveWait<=0?p.diveSide*1.25:0,e=Math.min(1,dt*10);
+  const r=p.mesh.rotation;let a=p.face-r.y;a=Math.atan2(Math.sin(a),Math.cos(a));const turn=a*Math.min(1,dt*12);r.y+=turn;
+  // Running round a bend he leans into it, more the faster he goes.
+  const rx=p.down>0?(p.downKind==="slide"?-1.25:1):0,rz=p.dive>0&&p.diveWait<=0?p.diveSide*1.25:clamp(-turn/Math.max(dt,1e-3)*.035*(p.v||0)/8,-.22,.22),e=Math.min(1,dt*10);
   r.x+=(rx-r.x)*e;r.z+=(rz-r.z)*e;
   pose(p,moving,dt)}}
 // The limbs: a run cycle that quickens with his speed, and poses for a kick, a header, a throw-in, a
@@ -499,7 +516,10 @@ function move(dt){const b=ball.position;
 // (A joint turned negative about x swings forward; the figure faces +z.)
 function pose(p,moving,dt){const u=p.mesh.userData;if(!u.body)return;
  p.kick=(p.kick||0)-dt;p.jump=(p.jump||0)-dt;p.throwT=(p.throwT||0)-dt;
- const run=moving&&p.down<=0?clamp(p.sp/8.4,.35,1):0;p.ph+=dt*(moving?6+7*run:1.2);
+ const v=p.v||0,run=moving&&p.down<=0?clamp(v/8,.2,1):0;
+ // Each step covers ground in proportion to his speed (longer strides when he sprints), so feet don't slide.
+ p.ph+=moving?v*dt/(.55+.17*v)*Math.PI:dt*1.2;
+ if(u.head){let hy=Math.atan2(ball.position.x-p.pos.x,ball.position.z-p.pos.z)-p.mesh.rotation.y;hy=clamp(Math.atan2(Math.sin(hy),Math.cos(hy)),-1,1);u.head.rotation.y+=(hy-u.head.rotation.y)*Math.min(1,dt*8)}
  const sw=Math.sin(p.ph),A=.12+.8*run,kb=.15+1.1*run;
  let hl=-sw*A,hr=sw*A,kl=kb*Math.max(0,Math.cos(p.ph)),kr=kb*Math.max(0,-Math.cos(p.ph)),al=sw*A*.85,ar=-sw*A*.85,az=0,lean=.18*run,
   y=moving&&p.down<=0?Math.abs(sw)*.06*run:0;
@@ -515,7 +535,7 @@ function pose(p,moving,dt){const u=p.mesh.userData;if(!u.body)return;
  const e=Math.min(1,dt*16),to=(o,k,v)=>{o[k]+=(v-o[k])*e};
  to(u.legL.hip.rotation,"x",hl);to(u.legR.hip.rotation,"x",hr);to(u.legL.knee.rotation,"x",kl);to(u.legR.knee.rotation,"x",kr);
  to(u.armL.rotation,"x",al);to(u.armR.rotation,"x",ar);to(u.armL.rotation,"z",-(.12+az));to(u.armR.rotation,"z",.12+az);
- to(u.body.rotation,"x",lean);p.mesh.position.set(p.pos.x,y,p.pos.z)}
+ to(u.body.rotation,"x",lean);p.mesh.position.set(p.pos.x,y,p.pos.z);if(u.blob)u.blob.position.y=.012-y/1.25}
 
 let running=!matchMedia("(prefers-reduced-motion: reduce)").matches,speed=1,namesOn=true;
 const playB=document.getElementById("play"),speedB=document.getElementById("speed"),namesB=document.getElementById("names");
@@ -541,9 +561,13 @@ const live=document.getElementById("live");let liveT=0;
 function showLive(){const a=stats[0],b=stats[1],tot=a.passes+b.passes||1,p0=Math.round(a.passes/tot*100);
  const row=(k,l)=>`<span>${l}</span><b>${a[k]}</b><b>${b[k]}</b>`;
  live.innerHTML=`<span></span><b>${DATA.teams[0].short}</b><b>${DATA.teams[1].short}</b><span>Possession</span><b>${p0}%</b><b>${100-p0}%</b>`+
-  `<span>xG</span><b>${a.xg.toFixed(2)}</b><b>${b.xg.toFixed(2)}</b>`+row("shots","Shots")+row("onTarget","On target")+row("passes","Passes")+row("dribbles","Take-ons")+row("tackles","Tackles won")+
+  `<span>xG</span><b>${a.xg.toFixed(2)}</b><b>${b.xg.toFixed(2)}</b>`+row("big","Big chances")+row("shots","Shots")+row("onTarget","On target")+row("passes","Passes")+`<span>Pass accuracy</span><b>${a.passes?Math.round(a.passOk/a.passes*100):0}%</b><b>${b.passes?Math.round(b.passOk/b.passes*100):0}%</b>`+row("dribbles","Take-ons")+row("tackles","Tackles won")+
   row("intercepts","Interceptions")+row("fouls","Fouls")+row("corners","Corners")+row("offsides","Offsides")}
-function update(dt){
+// The ball rolls: it turns about the axis across its path, by the distance over its radius.
+const lastBall=new V(),spinAx=new V();
+function spinBall(){const dx=ball.position.x-lastBall.x,dz=ball.position.z-lastBall.z,l=Math.hypot(dx,dz);
+ if(l>1e-4&&l<5){spinAx.set(dz,0,-dx).normalize();ball.rotateOnWorldAxis(spinAx,l/BR)}lastBall.copy(ball.position)}
+function update(dt){if(slowHold>0)slowHold-=dt;if(!fast)spinBall();
  // 90 minutes in about 15 at normal speed: real-match numbers of passes, touches, shots and take-ons.
  if(boardT>0&&(boardT-=dt)<=0&&(phase==="play"||setPiece?.kind==="pen"))flash.classList.remove("on");
  if(phase==="play"){clock+=dt*6/60;

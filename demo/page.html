@@ -23,6 +23,9 @@ canvas{display:block;width:100%;height:100%}
 .poss{font:600 16px Barlow,sans-serif;color:var(--soft);margin-left:6px}
 .flash{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(48px,11vw,120px) "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6);opacity:0;transition:opacity .3s;pointer-events:none}
 .flash.on{opacity:1}
+.rp{position:absolute;top:14px;right:14px;display:flex;gap:10px;align-items:center;padding:6px 6px 6px 14px;border-radius:10px;background:rgba(8,20,14,.85);color:#fff;font:700 18px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.rp[hidden]{display:none}
+.rp button{min-height:36px;padding:0 12px;font-size:14px}
 .gate{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,14,9,.5);backdrop-filter:blur(2px)}
 .gate[hidden]{display:none}
 .gate-card{text-align:center;padding:22px 30px;border-radius:14px;background:rgba(8,20,14,.85);border:1px solid rgba(255,255,255,.12)}
@@ -73,11 +76,12 @@ button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 <canvas id="c" aria-label="3D football pitch with two teams playing"></canvas>
 <div class="score"><span class="kit" style="background:%%K0%%"></span>%%S0%% <span id="hs">0</span>–<span id="as">0</span> %%S1%%<span class="kit" style="background:%%K1%%"></span><span class="clock" id="clock">0'</span><span class="poss" id="poss">Kick-off</span></div>
 <div class="flash" id="flash">GOAL</div>
+<div class="rp" id="rp" hidden><span>Replay</span><button id="rpSkip" type="button">Skip</button></div>
 <div class="gate" id="gate" hidden><div class="gate-card"><p class="gate-k" id="gateK"></p><p class="gate-s" id="gateS"></p><button id="gateB" type="button">Kick off</button></div></div>
 </div>
 <div class="bar">
 <div class="cams" id="cams"></div>
-<div class="ctl"><button id="names" type="button" aria-pressed="true">Name on ball</button><button id="play" type="button">Pause</button><button id="fs" type="button" aria-pressed="false">Full screen</button><button id="speed" type="button">Speed 1×</button></div>
+<div class="ctl"><button id="names" type="button" aria-pressed="true">Name on ball</button><button id="play" type="button">Pause</button><button id="fs" type="button" aria-pressed="false">Full screen</button><button id="replays" type="button" aria-pressed="true">Replays</button><button id="speed" type="button">Speed 1×</button></div>
 </div>
 <div class="live" id="live" aria-live="off"></div>
 <p class="note">%%NOTE%%</p>
@@ -110,23 +114,37 @@ cams.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)retur
 const canvas=document.getElementById("c");
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(2,devicePixelRatio));
-renderer.shadowMap.enabled=true;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// Filmic tone mapping: bright kits and grass roll off softly instead of clipping, as on TV.
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.82;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x050b08);
 scene.fog=new THREE.Fog(0x050b08,140,260);
 const camera=new THREE.PerspectiveCamera(40,1,0.5,500);
 
-scene.add(new THREE.HemisphereLight(0xdfe9ff,0x1d3324,0.75));
-const sun=new THREE.DirectionalLight(0xffffff,0.85);
+// Sky above and grass bounce below, a warm key light and a cool fill from the far side, like floodlights.
+scene.add(new THREE.HemisphereLight(0xcfe0ff,0x2c5a2e,0.75));
+const sun=new THREE.DirectionalLight(0xfff1dc,1.15);
 sun.position.set(-30,70,40);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;sun.shadow.bias=-.0004;
+const fill=new THREE.DirectionalLight(0xbfd4ff,.35);fill.position.set(40,35,-50);scene.add(fill);
 Object.assign(sun.shadow.camera,{left:-65,right:65,top:45,bottom:-45,near:10,far:200});
 scene.add(sun);
 
 // Pitch: stripes and lines on a canvas, 10 px a metre.
-const pc=document.createElement("canvas");pc.width=1250;pc.height=880;
-const g=pc.getContext("2d");
-for(let i=0;i<24;i++){g.fillStyle=i%2?"#2f7a3c":"#36893f";g.fillRect(i*1250/24,0,1250/24+1,880)}
+const pc=document.createElement("canvas");pc.width=2000;pc.height=1408;
+const g=pc.getContext("2d");g.scale(1.6,1.6);
+for(let i=0;i<24;i++){const x=i*1250/24,gr=g.createLinearGradient(x,0,x+1250/24,0);
+ gr.addColorStop(0,i%2?"#2d7639":"#358740");gr.addColorStop(.5,i%2?"#2f7a3c":"#378a42");gr.addColorStop(1,i%2?"#2d7639":"#358740");
+ g.fillStyle=gr;g.fillRect(x,0,1250/24+1,880)}
+// Blades and patches: thousands of tiny light and dark flecks, then softer clumps.
+for(let i=0;i<60000;i++){g.fillStyle=Math.random()<.5?"rgba(20,60,25,.18)":"rgba(140,200,120,.12)";g.fillRect(Math.random()*1250,Math.random()*880,.7,.7)}
+for(let i=0;i<500;i++){const x=Math.random()*1250,y=Math.random()*880,r=8+Math.random()*30,gr=g.createRadialGradient(x,y,0,x,y,r);
+ gr.addColorStop(0,Math.random()<.5?"rgba(25,70,30,.10)":"rgba(120,180,100,.08)");gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r)}
+// Worn goalmouths and penalty spots, where keepers and strikers stand.
+for(const[x,y,rx,ry,a]of[[100+5,440,60,95,.32],[1150-5,440,60,95,.32],[100+110,440,28,28,.22],[1150-110,440,28,28,.22],[625,440,40,40,.12]]){
+ g.save();g.translate(x,y);g.scale(1,ry/rx);const gr=g.createRadialGradient(0,0,0,0,0,rx);
+ gr.addColorStop(0,`rgba(122,104,62,${a})`);gr.addColorStop(.6,`rgba(110,110,60,${a*.5})`);gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.fillRect(-rx,-rx,2*rx,2*rx);g.restore()}
 g.translate(100,100);g.strokeStyle="rgba(255,255,255,.92)";g.lineWidth=2.4;
 const rect=(x,y,w,h)=>g.strokeRect(x*10,y*10,w*10,h*10);
 rect(0,0,105,68);g.beginPath();g.moveTo(525,0);g.lineTo(525,680);g.stroke();
@@ -135,8 +153,8 @@ for(const s of[0,1]){const x=s?105-16.5:0;rect(x,13.84,16.5,40.32);rect(s?105-5.
  g.beginPath();g.arc((s?94:11)*10,340,91.5,s?Math.PI-0.93:-0.93,s?Math.PI+0.93:0.93);g.stroke();
  g.fillStyle="#fff";g.beginPath();g.arc((s?94:11)*10,340,3,0,7);g.fill()}
 g.beginPath();g.arc(525,340,3,0,7);g.fill();
-const tex=new THREE.CanvasTexture(pc);tex.anisotropy=8;
-const pitch=new THREE.Mesh(new THREE.PlaneGeometry(125,88),new THREE.MeshLambertMaterial({map:tex}));
+const tex=new THREE.CanvasTexture(pc);tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
+const pitch=new THREE.Mesh(new THREE.PlaneGeometry(125,88),new THREE.MeshStandardMaterial({map:tex,roughness:.95,metalness:0}));
 pitch.rotation.x=-Math.PI/2;pitch.receiveShadow=true;scene.add(pitch);
 
 // Stands with a crowd of coloured dots.
@@ -149,9 +167,26 @@ function stand(w,x,z,ry){const t=ctex.clone();t.needsUpdate=true;t.repeat.set(w/
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,14,10),[0,0,0,0,new THREE.MeshLambertMaterial({map:t}),0].map(x=>x||new THREE.MeshLambertMaterial({color:0x0c1218})));
  m.position.set(x,4,z);m.rotation.set(-0.45,ry,0,"YXZ");scene.add(m)}
 stand(130,0,-52,0);stand(130,0,52,Math.PI);stand(92,-70,0,Math.PI/2);stand(92,70,0,-Math.PI/2);
+// Advertising boards round the pitch (lit panels) and a floodlight tower at each corner.
+const bc=document.createElement("canvas");bc.width=1024;bc.height=64;const bg=bc.getContext("2d");
+[["#0b2545","#ffffff","PITCHSIDEGM"],["#d4141c","#ffffff","MATCHDAY"],["#111","#e8c547","PITCHSIDEGM"],["#1f6f43","#ffffff","FOOTBALL"]].forEach(([b,f,t],k)=>{
+ bg.fillStyle=b;bg.fillRect(k*256,0,256,64);bg.fillStyle=f;bg.font="700 40px 'Barlow Condensed',sans-serif";bg.textAlign="center";bg.textBaseline="middle";bg.fillText(t,k*256+128,34)});
+const btex=new THREE.CanvasTexture(bc);btex.wrapS=THREE.RepeatWrapping;
+function boards(w,x,z,ry){const t=btex.clone();t.needsUpdate=true;t.repeat.set(w/40,1);
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,.9,.15),[0,0,0,0,new THREE.MeshBasicMaterial({map:t}),0].map(x=>x||new THREE.MeshStandardMaterial({color:0x10161c,roughness:.6})));
+ m.position.set(x,.45,z);m.rotation.y=ry;scene.add(m)}
+boards(110,0,-37.5,0);boards(110,0,37.5,Math.PI);boards(60,-57.5,0,Math.PI/2);boards(60,57.5,0,-Math.PI/2);
+const pylonM=new THREE.MeshStandardMaterial({color:0x3a4450,roughness:.5,metalness:.4}),lampM=new THREE.MeshBasicMaterial({color:0xfdf6e3});
+const glow=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d"),gr=x.createRadialGradient(32,32,0,32,32,32);
+ gr.addColorStop(0,"rgba(255,250,235,.9)");gr.addColorStop(.3,"rgba(255,245,220,.35)");gr.addColorStop(1,"rgba(255,240,210,0)");x.fillStyle=gr;x.fillRect(0,0,64,64);
+ return new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})})();
+for(const sx of[-1,1])for(const sz of[-1,1]){const px=74*sx,pz=56*sz;
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.5,.8,42,8),pylonM);pole.position.set(px,21,pz);scene.add(pole);
+ const bank=new THREE.Mesh(new THREE.BoxGeometry(7,4,.6),lampM);bank.position.set(px,43,pz);bank.lookAt(0,0,0);scene.add(bank);
+ const sp=new THREE.Sprite(glow);sp.position.set(px*.97,43,pz*.97);sp.scale.set(22,22,1);scene.add(sp)}
 
 // Goals.
-const white=new THREE.MeshLambertMaterial({color:0xffffff});
+const white=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4});
 const net=new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.25});
 for(const s of[-1,1]){const x=52.5*s;
  for(const z of[-3.66,3.66]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.44,8),white);p.position.set(x,1.22,z);p.castShadow=true;scene.add(p)}
@@ -162,40 +197,63 @@ for(const s of[-1,1]){const x=52.5*s;
 const skin=[0xf1c9a5,0xc68863,0x8d5a3b,0xe0ac69];
 // The shirt carries his number on the back and the front. The body turns so that the front (+z)
 // faces where he runs; with the seam at the side, a quarter of the way round is his back.
-function shirtTexture(shirt,ink,num){const c=document.createElement("canvas");c.width=512;c.height=256;const x=c.getContext("2d");
+function shirtTexture(shirt,ink,num,name){const c=document.createElement("canvas");c.width=512;c.height=256;const x=c.getContext("2d");
  const t=new THREE.CanvasTexture(c);t.anisotropy=8;
  const draw=()=>{x.fillStyle=shirt;x.fillRect(0,0,512,256);x.fillStyle=ink;x.textAlign="center";x.textBaseline="middle";
-  x.font="700 210px 'Barlow Condensed',sans-serif";x.fillText(num,128,136);x.font="700 120px 'Barlow Condensed',sans-serif";x.fillText(num,384,110);t.needsUpdate=true};
+  x.font="700 210px 'Barlow Condensed',sans-serif";x.fillText(num,128,150);if(name){x.font="700 46px 'Barlow Condensed',sans-serif";x.fillText(name.toUpperCase(),128,44)}x.font="700 120px 'Barlow Condensed',sans-serif";x.fillText(num,384,110);t.needsUpdate=true};
  draw();document.fonts.ready.then(draw);return t}
 // A footballer from simple shapes, about 1.8 m tall: torso in the shirt with his number, head and
 // hair, arms with sleeves, shorts, thighs, socks and boots. Hips, knees and shoulders are joints
 // (o.userData) that the match turns to run, kick, jump, throw, slide and dive.
 const hair=[0x2a1a10,0x0f0b08,0x5a3a1c,0x8a6a3a,0x1a1a1a];
+// A soft dark patch on the grass under each player, where the light can't reach.
+const contactM=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d"),gr=x.createRadialGradient(32,32,0,32,32,32);
+ gr.addColorStop(0,"rgba(0,0,0,.42)");gr.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=gr;x.fillRect(0,0,64,64);
+ return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})})();
 function limb(parent,x,y,z,parts){const j=new THREE.Group();j.position.set(x,y,z);parent.add(j);let top=0;
  for(const[r1,r2,h,mat]of parts){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,10),mat);m.position.y=top-h/2;m.castShadow=true;j.add(m);top-=h}
  return[j,top]}
-function player(shirt,shorts,i,num,ink){const o=new THREE.Group();
- const hex="#"+shirt.toString(16).padStart(6,"0");
- const shirtM=new THREE.MeshLambertMaterial({color:shirt}),shortsM=new THREE.MeshLambertMaterial({color:shorts}),
-  skinM=new THREE.MeshLambertMaterial({color:skin[i%4]}),bootM=new THREE.MeshLambertMaterial({color:0x111111}),
-  sockM=new THREE.MeshLambertMaterial({color:shorts===0xffffff&&shirt!==0xffffff?shirt:shorts});
+function player(shirt,shorts,i,num,ink,name){const o=new THREE.Group();
+ const hex="#"+shirt.toString(16).padStart(6,"0"),trim=new THREE.Color(ink).getHex();
+ const M=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+ const shirtM=M(shirt,.75),shortsM=M(shorts,.7),skinM=M(skin[i%4],.55),bootM=M(0x111111,.35),trimM=M(trim,.6),
+  sockM=M(shorts===0xffffff&&shirt!==0xffffff?shirt:shorts,.8);
+ const blob=new THREE.Mesh(new THREE.PlaneGeometry(.95,.95),contactM);blob.rotation.x=-Math.PI/2;blob.position.y=.012;o.add(blob);
+ // Shaped parts: each is a profile turned round its axis (radius at each height), so chest, thighs and
+ // calves swell and taper like a body; rounded joints hide the seams when hips, knees and shoulders bend.
+ const lathe=(pts,mat,seg=14,ph=0)=>{const m=new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg,ph),mat);m.castShadow=true;return m};
+ const ball_=(r,mat,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;return m};
+ const ring=(r,t,mat,y)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,6,16),mat);m.rotation.x=Math.PI/2;m.position.y=y;return m};
  const body=new THREE.Group();body.position.y=.94;o.add(body);           // everything above the hips
- const torso=new THREE.Mesh(new THREE.CylinderGeometry(.185,.15,.52,20,1,false,Math.PI/2),new THREE.MeshLambertMaterial({map:shirtTexture(hex,ink,num)}));
- torso.position.y=.31;torso.scale.z=.64;torso.castShadow=true;body.add(torso);
- const shorts_=new THREE.Mesh(new THREE.CylinderGeometry(.165,.2,.24,16),shortsM);shorts_.scale.z=.78;shorts_.position.y=-.04;shorts_.castShadow=true;body.add(shorts_);
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.055,.06,.08,8),skinM);neck.position.y=.6;body.add(neck);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.115,16,12),skinM);head.position.y=.73;head.scale.set(.92,1.05,1);head.castShadow=true;body.add(head);
- const cap=new THREE.Mesh(new THREE.SphereGeometry(.12,16,8,0,Math.PI*2,0,Math.PI*.55),new THREE.MeshLambertMaterial({color:hair[i%5]}));
- cap.position.set(0,.745,-.012);cap.rotation.x=-.35;cap.scale.set(.95,1,1.02);body.add(cap);
- // Arms hang from the shoulders: a sleeve, then the forearm and a hand.
- const arms=[-1,1].map(sd=>{const[j,end]=limb(body,.215*sd,.53,0,[[.068,.06,.22,shirtM],[.052,.043,.37,skinM]]);
-  const hand=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),skinM);hand.position.y=end-.02;j.add(hand);j.rotation.z=.12*sd;return j});
- // Legs from the hips: thigh, knee joint, sock to the boot.
- const legs=[-1,1].map(sd=>{const[hip,end]=limb(o,.1*sd,.9,0,[[.095,.072,.45,skinM]]);
-  const[knee,kend]=limb(hip,0,end,0,[[.07,.048,.43,sockM]]);
-  const boot=new THREE.Mesh(new THREE.BoxGeometry(.1,.08,.26),bootM);boot.position.set(0,kend-.02,.05);boot.castShadow=true;knee.add(boot);
+ const torso=lathe([[.15,.02],[.152,.1],[.158,.18],[.168,.26],[.18,.34],[.188,.42],[.19,.49],[.165,.55],[.1,.59],[.06,.61]],
+  new THREE.MeshStandardMaterial({map:shirtTexture(hex,ink,num,name),roughness:.75}),20,Math.PI/2);torso.scale.z=.64;body.add(torso);
+ const collar=ring(.062,.014,trimM,.6);collar.scale.set(1,.8,1);body.add(collar);
+ const shortsMesh=lathe([[.2,-.17],[.198,-.1],[.19,-.03],[.178,.03],[.165,.07],[.15,.08]],shortsM,16);shortsMesh.scale.z=.78;body.add(shortsMesh);
+ // The head turns on the neck to follow the ball.
+ const headG=new THREE.Group();headG.position.y=.6;body.add(headG);
+ headG.add(lathe([[.058,0],[.055,.05],[.05,.09]],skinM,8));
+ headG.add(ball_(.112,skinM,0,.15,.01,.92,1.08,1));
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.118,16,8,0,Math.PI*2,0,Math.PI*.55),M(hair[i%5],.9));
+ cap.position.set(0,.165,-.004);cap.rotation.x=-.35;cap.scale.set(.95,1,1.02);headG.add(cap);
+ headG.add(ball_(.022,skinM,.105,.15,0),ball_(.022,skinM,-.105,.15,0));           // ears
+ // Arms from the shoulders: a rounded shoulder, the sleeve with a cuff, elbow, forearm and hand.
+ const arms=[-1,1].map(sd=>{const j=new THREE.Group();j.position.set(.205*sd,.52,0);body.add(j);
+  j.add(ball_(.075,shirtM,0,-.01,0));
+  j.add(lathe([[.07,0],[.068,-.08],[.062,-.17],[.058,-.24],[0,-.241]],shirtM,12));j.add(ring(.058,.01,trimM,-.235));
+  j.add(ball_(.048,skinM,0,-.25,0));
+  j.add(lathe([[.0,-.24],[.048,-.25],[.053,-.32],[.046,-.44],[.038,-.56],[.0,-.565]],skinM,10));
+  j.add(ball_(.045,skinM,0,-.6,.005,.8,1.3,1));j.rotation.z=.12*sd;return j});
+ // Legs from the hips: a rounded hip under the shorts, a thigh that swells at the quad, the knee, a sock
+ // with a band and a calf, and a boot.
+ const legs=[-1,1].map(sd=>{const hip=new THREE.Group();hip.position.set(.1*sd,.9,0);o.add(hip);
+  hip.add(ball_(.098,shortsM,0,-.01,0));
+  hip.add(lathe([[.0,0],[.1,-.02],[.103,-.1],[.092,-.25],[.074,-.42],[.066,-.46],[0,-.461]],skinM,12));
+  const knee=new THREE.Group();knee.position.y=-.46;hip.add(knee);
+  knee.add(ball_(.066,skinM,0,0,0));
+  knee.add(lathe([[.0,.0],[.066,-.01],[.073,-.1],[.058,-.24],[.047,-.37],[.044,-.42],[0,-.421]],sockM,12));knee.add(ring(.067,.012,shirtM,-.04));
+  const boot=ball_(.062,bootM,0,-.445,.05,1,.62,2.1);knee.add(boot);
   return{hip,knee}});
- o.userData={body,armL:arms[0],armR:arms[1],legL:legs[0],legR:legs[1]};
+ Object.assign(o.userData,{blob,body,head:headG,armL:arms[0],armR:arms[1],legL:legs[0],legR:legs[1]});
  o.scale.setScalar(1.25);scene.add(o);return o}
 /*SIM*/
 
@@ -219,9 +277,37 @@ function target(){const b=ball.position,d=DIR[att];
  return[new THREE.Vector3(b.x*.6,74,b.z*.25+.01),new THREE.Vector3(b.x*.6,0,b.z*.25)]}
 function size(){const w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}}
 let last=performance.now();
+// Slow-downs for big moments (1× and 2× only) and a slow-motion replay after each goal: the last few
+// seconds are kept as a recording of every player's position and pose, and played back from behind the goal.
+let slowF=1,simT=0,rec=[],replay=null,replaysOn=true;
+const replaysB=document.getElementById("replays"),rpEl=document.getElementById("rp");
+replaysB.addEventListener("click",()=>{replaysOn=!replaysOn;replaysB.setAttribute("aria-pressed",replaysOn)});
+document.getElementById("rpSkip").addEventListener("click",()=>endReplay());
+const JOINTS=u=>[u.body.rotation,u.armL.rotation,u.armR.rotation,u.legL.hip.rotation,u.legL.knee.rotation,u.legR.hip.rotation,u.legR.knee.rotation];
+function snap(){const all=window.simTeams().flat(),f=new Float32Array(all.length*20+3);let i=0;
+ for(const p of all){const m=p.mesh;f[i++]=m.position.x;f[i++]=m.position.y;f[i++]=m.position.z;f[i++]=m.rotation.x;f[i++]=m.rotation.y;f[i++]=m.rotation.z;
+  for(const r of JOINTS(m.userData)){f[i++]=r.x;f[i++]=r.z}}
+ f[i++]=ball.position.x;f[i++]=ball.position.y;f[i++]=ball.position.z;return f}
+function apply(f){const all=window.simTeams().flat();let i=0;
+ for(const p of all){const m=p.mesh;m.position.set(f[i],f[i+1],f[i+2]);m.rotation.set(f[i+3],f[i+4],f[i+5]);i+=6;
+  for(const r of JOINTS(m.userData)){r.x=f[i++];r.z=f[i++]}}
+ ball.position.set(f[i],f[i+1],f[i+2])}
+window.onGoal=gx=>{if(!replaysOn||speed>2)return;const tGoal=simT;
+ setTimeout(()=>{const from=rec.findIndex(r=>r.t>=tGoal-6);if(from<0)return;
+  replay={frames:rec.slice(from),t:rec[from].t,live:snap(),gx:Math.sign(gx)};window.simGate=true;rpEl.hidden=false;
+  const g=replay.gx*52.5;camPos.set(g+replay.gx*16,7,-6);camLook.set(g-replay.gx*12,0,0)},1300)};
+function endReplay(){if(!replay)return;apply(replay.live);replay=null;rec=[];rpEl.hidden=true;window.simGate=false}
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;size();
- if(running&&!window.simGate)update(dt*speed);
- const[p,l]=target();const k=1-Math.exp(-dt*3.2);camPos.lerp(p,k);camLook.lerp(l,k);camera.position.copy(camPos);camera.lookAt(camLook);
+ if(replay){// Half speed, from behind the goal.
+  replay.t+=dt*.5;const fr=replay.frames,i=fr.findIndex(r=>r.t>=replay.t);
+  if(i<0)endReplay();else{apply(fr[i].f);
+   const b=ball.position,g=replay.gx*52.5,p=new THREE.Vector3(g+replay.gx*14,6,b.z*.5),l=new THREE.Vector3(b.x,.5,b.z),k=1-Math.exp(-dt*4);
+   camPos.lerp(p,k);camLook.lerp(l,k);camera.position.copy(camPos);camera.lookAt(camLook)}
+  renderer.render(scene,camera);requestAnimationFrame(frame);return}
+ const want=window.simSlow&&window.simSlow()&&speed<=2?.4:1;slowF+=(want-slowF)*Math.min(1,dt*5);
+ if(running&&!window.simGate){const sd=dt*speed*slowF;update(sd);simT+=sd;rec.push({t:simT,f:snap()});while(rec.length&&rec[0].t<simT-9)rec.shift()}
+ // In a slow-down the camera eases in towards the play.
+ const[p,l]=target();p.lerp(l,.3*(1-slowF)/.6);const k=1-Math.exp(-dt*3.2);camPos.lerp(p,k);camLook.lerp(l,k);camera.position.copy(camPos);camera.lookAt(camLook);
  renderer.render(scene,camera);requestAnimationFrame(frame)}
 const[p0,l0]=target();camPos.copy(p0);camLook.copy(l0);
 requestAnimationFrame(frame);

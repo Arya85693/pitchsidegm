@@ -180,7 +180,22 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - **Losing the ball:** while it's out of play, the side that lost it gets back into shape at once; only its furthest man forward may stay up.
   - **Throw-ins:** the ball goes out from misplaced passes, flank tackles, long balls headed away, clearances under pressure and wingers shepherded out (about 10 to 15 a side). The full-back takes the throw (often the winger high up the pitch), and two team-mates come short for it.
 - **Keepers** set themselves on the line of the shot, then dive at the height of the ball as it arrives.
-- **The players look like footballers:** they are drawn from shapes in code, with no models to install. They run, and have poses for kicking, heading, throwing, sliding, falling and diving.
+- **Passing:**
+  - a pass is accurate when a team-mate gets it, as Opta counts it, and every player's accuracy (keepers included) is fitted to his real pass success;
+  - long balls get riskier with distance (about half of 50 m kicks find a man);
+  - about 1 cross in 4 finds a team-mate;
+  - passes up to 34 m are driven along the grass, and only longer balls go up in an arc.
+- **Big moments:** play slows to about 0.4× for big chances (shots worth about 0.3 xG or more, as Opta counts them, about 4 to 5 a match in real games) and for every goal, and the camera eases in. After a goal, the last six seconds replay at half speed from behind the goal (Skip button; replays can be turned off). This happens at 1× and 2× only, and changes only the watching, never the match.
+- **The players look like footballers:** they are drawn from shapes in code, with no models to install.
+  - Shaped bodies: chest, thighs and calves swell and taper, and the joints are rounded.
+  - Kits: name and number on the back, collar, cuffs and sock bands.
+  - Movement: strides match the ground covered, so feet don't slide; players lean into turns and the head follows the ball. They have poses for kicking, heading, throwing, sliding, falling and diving.
+- **The ground:**
+  - filmic lighting with a warm key light and a cool fill;
+  - grass with mowing stripes, texture and worn goalmouths;
+  - a soft shadow under each player;
+  - a panelled ball that spins as it rolls;
+  - advertising boards and floodlight towers.
 - **Calibrated to the real players** (`npx tsx demo/calibrate.ts`):
   - each starter's shots and take-ons per match aim at his real per-90 numbers;
   - his share of his side's passes and tackles aims at his real share;
