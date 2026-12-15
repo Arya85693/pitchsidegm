@@ -171,7 +171,21 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
 - **Shooting range** comes from how little xG his shots carry: Valverde's are worth about 0.05 each, from distance; a poacher's about 0.2.
 - **Tendencies say how often; ratings say how well.** In the demos pace sets speed, passing and vision set misplaced and cut-out passes, dribbling against tackling settles take-ons, finishing (long shots from outside the box) and goalkeeping settle shots, crossing and aerial settle crosses and headers.
 - **Two demos** (`demo/`): Manchester United v Manchester City and Real Madrid v Barcelona, each side with its real style, formation and XI, in 3D with a full-screen view. `python demo/build.py` builds them.
-- **Calibrated to the real players** (`npx tsx demo/calibrate.ts`): each starter's shots and take-ons per match aim at his real per-90 numbers, his share of his side's passes and tackles at his real share, and each side's patience on the ball at its real possession against that opponent (possession counted as a share of the passes, as Opta does).
+- **Each side's best XI** for its formation, picked by the game's own position ratings (a player is placed where he rates highest, his main position first).
+- **A full match:** 90 minutes, added time shown on the board (1 to 4 minutes before half time, 3 to 8 after it, more with goals), half time, and the sides change ends. The match waits for the viewer at kick-off, half time (score, xG, shots and a button to start the second half) and full time (a button to play again). It takes about 15 minutes at normal speed: the minutes are squeezed, but the match totals (shots, take-ons, throw-ins, goals) are a real game's.
+- **Dead balls:**
+  - **Set pieces:** the taker walks to the ball, and corners are aimed at the best headers.
+  - **Cleared crosses and blocked shots:** a cleared cross goes behind for a corner, out for a throw, or drops for a second ball. A blocked shot deflects off the blocker.
+  - **Penalties:** a foul in the box gives one (defenders are careful there, so about one every seven matches a side). The side's best finisher takes it from the spot against the keeper on his line, with everyone else outside the box and the arc, behind the ball, until it's taken.
+  - **Losing the ball:** while it's out of play, the side that lost it gets back into shape at once; only its furthest man forward may stay up.
+  - **Throw-ins:** the ball goes out from misplaced passes, flank tackles, long balls headed away, clearances under pressure and wingers shepherded out (about 10 to 15 a side). The full-back takes the throw (often the winger high up the pitch), and two team-mates come short for it.
+- **Keepers** set themselves on the line of the shot, then dive at the height of the ball as it arrives.
+- **The players look like footballers:** they are drawn from shapes in code, with no models to install. They run, and have poses for kicking, heading, throwing, sliding, falling and diving.
+- **Calibrated to the real players** (`npx tsx demo/calibrate.ts`):
+  - each starter's shots and take-ons per match aim at his real per-90 numbers;
+  - his share of his side's passes and tackles aims at his real share;
+  - each side's patience on the ball aims at its real possession against that opponent (possession counted as a share of the passes, as Opta does);
+  - each side's defending aims at the xG it really gives up against that opponent (the average of what the opponent creates and what the side concedes), so the scores come out at a real level.
 - **Where it stands:** pass shares and possession match (Madrid 42% v Barcelona, real level 43%); strikers' shots match (Haaland 3.5 a game, Mbappé about 5); other players still shoot too little and set pieces are too rare, so a side has about 7 shots a match against 15 in real games.
 
 ## 4. How tables come out: strength, luck and recruitment

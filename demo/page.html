@@ -23,6 +23,13 @@ canvas{display:block;width:100%;height:100%}
 .poss{font:600 16px Barlow,sans-serif;color:var(--soft);margin-left:6px}
 .flash{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(48px,11vw,120px) "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6);opacity:0;transition:opacity .3s;pointer-events:none}
 .flash.on{opacity:1}
+.gate{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,14,9,.5);backdrop-filter:blur(2px)}
+.gate[hidden]{display:none}
+.gate-card{text-align:center;padding:22px 30px;border-radius:14px;background:rgba(8,20,14,.85);border:1px solid rgba(255,255,255,.12)}
+.gate-k{margin:0;font:700 clamp(34px,6vw,64px)/1 "Barlow Condensed",sans-serif;color:#fff;text-transform:uppercase;letter-spacing:.02em}
+.gate-s{margin:10px 0 18px;color:#cfe3d6;font-size:15px;font-variant-numeric:tabular-nums}
+.gate button{font:600 16px Barlow,sans-serif;min-height:44px;padding:10px 22px;border-radius:10px;border:0;background:#d4141c;color:#fff;cursor:pointer}
+.gate button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 0 4px}
 .cams,.ctl{display:flex;flex-wrap:wrap;gap:6px}
 button{font:600 16px Barlow,sans-serif;color:var(--ink);background:var(--band);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
@@ -66,6 +73,7 @@ button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 <canvas id="c" aria-label="3D football pitch with two teams playing"></canvas>
 <div class="score"><span class="kit" style="background:%%K0%%"></span>%%S0%% <span id="hs">0</span>–<span id="as">0</span> %%S1%%<span class="kit" style="background:%%K1%%"></span><span class="clock" id="clock">0'</span><span class="poss" id="poss">Kick-off</span></div>
 <div class="flash" id="flash">GOAL</div>
+<div class="gate" id="gate" hidden><div class="gate-card"><p class="gate-k" id="gateK"></p><p class="gate-s" id="gateS"></p><button id="gateB" type="button">Kick off</button></div></div>
 </div>
 <div class="bar">
 <div class="cams" id="cams"></div>
@@ -159,12 +167,35 @@ function shirtTexture(shirt,ink,num){const c=document.createElement("canvas");c.
  const draw=()=>{x.fillStyle=shirt;x.fillRect(0,0,512,256);x.fillStyle=ink;x.textAlign="center";x.textBaseline="middle";
   x.font="700 210px 'Barlow Condensed',sans-serif";x.fillText(num,128,136);x.font="700 120px 'Barlow Condensed',sans-serif";x.fillText(num,384,110);t.needsUpdate=true};
  draw();document.fonts.ready.then(draw);return t}
+// A footballer from simple shapes, about 1.8 m tall: torso in the shirt with his number, head and
+// hair, arms with sleeves, shorts, thighs, socks and boots. Hips, knees and shoulders are joints
+// (o.userData) that the match turns to run, kick, jump, throw, slide and dive.
+const hair=[0x2a1a10,0x0f0b08,0x5a3a1c,0x8a6a3a,0x1a1a1a];
+function limb(parent,x,y,z,parts){const j=new THREE.Group();j.position.set(x,y,z);parent.add(j);let top=0;
+ for(const[r1,r2,h,mat]of parts){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,10),mat);m.position.y=top-h/2;m.castShadow=true;j.add(m);top-=h}
+ return[j,top]}
 function player(shirt,shorts,i,num,ink){const o=new THREE.Group();
  const hex="#"+shirt.toString(16).padStart(6,"0");
- const body=new THREE.Mesh(new THREE.CylinderGeometry(.32,.26,.85,24,1,false,Math.PI/2),new THREE.MeshLambertMaterial({map:shirtTexture(hex,ink,num)}));body.position.y=1.2;
- const legs=new THREE.Mesh(new THREE.CylinderGeometry(.27,.22,.75,12),new THREE.MeshLambertMaterial({color:shorts}));legs.position.y=.45;
- const head=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),new THREE.MeshLambertMaterial({color:skin[i%4]}));head.position.y=1.85;
- for(const m of[body,legs,head]){m.castShadow=true;o.add(m)}
+ const shirtM=new THREE.MeshLambertMaterial({color:shirt}),shortsM=new THREE.MeshLambertMaterial({color:shorts}),
+  skinM=new THREE.MeshLambertMaterial({color:skin[i%4]}),bootM=new THREE.MeshLambertMaterial({color:0x111111}),
+  sockM=new THREE.MeshLambertMaterial({color:shorts===0xffffff&&shirt!==0xffffff?shirt:shorts});
+ const body=new THREE.Group();body.position.y=.92;o.add(body);           // everything above the hips
+ const torso=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.56,20,1,false,Math.PI/2),new THREE.MeshLambertMaterial({map:shirtTexture(hex,ink,num)}));
+ torso.position.y=.33;torso.scale.z=.66;torso.castShadow=true;body.add(torso);
+ const shorts_=new THREE.Mesh(new THREE.CylinderGeometry(.165,.18,.2,16),shortsM);shorts_.scale.z=.75;shorts_.position.y=-.02;shorts_.castShadow=true;body.add(shorts_);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.055,.06,.08,8),skinM);neck.position.y=.65;body.add(neck);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.115,16,12),skinM);head.position.y=.78;head.scale.set(.92,1.05,1);head.castShadow=true;body.add(head);
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.12,16,8,0,Math.PI*2,0,Math.PI*.55),new THREE.MeshLambertMaterial({color:hair[i%5]}));
+ cap.position.set(0,.795,-.012);cap.rotation.x=-.35;cap.scale.set(.95,1,1.02);body.add(cap);
+ // Arms hang from the shoulders: a sleeve, then the forearm and a hand.
+ const arms=[-1,1].map(sd=>{const[j,end]=limb(body,.235*sd,.58,0,[[.058,.052,.2,shirtM],[.045,.04,.34,skinM]]);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),skinM);hand.position.y=end-.02;j.add(hand);j.rotation.z=.12*sd;return j});
+ // Legs from the hips: thigh, knee joint, sock to the boot.
+ const legs=[-1,1].map(sd=>{const[hip,end]=limb(o,.095*sd,.88,0,[[.075,.06,.42,skinM]]);
+  const[knee,kend]=limb(hip,0,end,0,[[.058,.045,.42,sockM]]);
+  const boot=new THREE.Mesh(new THREE.BoxGeometry(.09,.07,.24),bootM);boot.position.set(0,kend-.02,.05);boot.castShadow=true;knee.add(boot);
+  return{hip,knee}});
+ o.userData={body,armL:arms[0],armR:arms[1],legL:legs[0],legR:legs[1]};
  o.scale.setScalar(1.25);scene.add(o);return o}
 /*SIM*/
 
@@ -189,7 +220,7 @@ function target(){const b=ball.position,d=DIR[att];
 function size(){const w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}}
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;size();
- if(running)update(dt*speed);
+ if(running&&!window.simGate)update(dt*speed);
  const[p,l]=target();const k=1-Math.exp(-dt*3.2);camPos.lerp(p,k);camLook.lerp(l,k);camera.position.copy(camPos);camera.lookAt(camLook);
  renderer.render(scene,camera);requestAnimationFrame(frame)}
 const[p0,l0]=target();camPos.copy(p0);camLook.copy(l0);

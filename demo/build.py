@@ -142,29 +142,71 @@ FORMS = {
 }
 ORDER = ["GK", "ST", "AM", "DM", "RCB", "LCB", "RB", "LB", "RW", "LW", "RDM", "LDM", "RCM", "LCM"]
 
-def cur_minutes(p):
-    return sum(st.get("minutes", 0) for st in p.get("stats") or [] if st.get("season") == "2026/2027")
+# The game's own rating in a position (src/engine/ratings.ts): weighted attributes, 8% off in an
+# unlisted position of the same group, 25% off in another group.
+PW = json.loads((REPO / "src/engine/position-weights.json").read_text(encoding="utf-8"))
+SLOT_POS = {"GK": "GK", "RB": "RB", "LB": "LB", "RCB": "CB", "LCB": "CB", "DM": "DM", "RDM": "DM", "LDM": "DM",
+            "RCM": "CM", "LCM": "CM", "AM": "AM", "RW": "RW", "LW": "LW", "ST": "ST"}
+def grp(pos):
+    if pos == "GK": return "GK"
+    if pos in ("RB", "CB", "LB", "RWB", "LWB"): return "DEF"
+    if pos in ("DM", "CM", "AM", "RM", "LM"): return "MID"
+    return "ATT"
+def rating(p, pos):
+    w = PW[pos]; a = p["attrs"]
+    base = round(sum(wt * a[k] for k, wt in w.items()) / sum(w.values()))
+    ps = p.get("positions") or []
+    if pos in ps: return base
+    if (ps[:1] == ["GK"]) != (pos == "GK"): return round(base * 0.35)
+    return round(base * (0.92 if any(grp(x) == grp(pos) for x in ps) else 0.75))
+
+def assign(cost):
+    """Rows to distinct columns at the least total cost (rows <= columns): the Hungarian method."""
+    n, m, INF = len(cost), len(cost[0]), float("inf")
+    u, v, p, way = [0] * (n + 1), [0] * (m + 1), [0] * (m + 1), [0] * (m + 1)
+    for i in range(1, n + 1):
+        p[0] = i; j0 = 0; minv = [INF] * (m + 1); used = [False] * (m + 1)
+        while True:
+            used[j0] = True; i0 = p[j0]; delta = INF; j1 = 0
+            for j in range(1, m + 1):
+                if not used[j]:
+                    cur = cost[i0 - 1][j - 1] - u[i0] - v[j]
+                    if cur < minv[j]: minv[j] = cur; way[j] = j0
+                    if minv[j] < delta: delta = minv[j]; j1 = j
+            for j in range(m + 1):
+                if used[j]: u[p[j]] += delta; v[j] -= delta
+                else: minv[j] -= delta
+            j0 = j1
+            if p[j0] == 0: break
+        while j0:
+            j1 = way[j0]; p[j0] = p[j1]; j0 = j1
+    out = [0] * n
+    for j in range(1, m + 1):
+        if p[j]: out[p[j] - 1] = j - 1
+    return out
 
 def xi(cid, form, name):
+    # The best XI the game would pick: every fit player against every slot, best rating first (as the
+    # engine re-seats a side after a change of formation).
     squad = [p for p in players if p.get("clubId") == cid and not p.get("injury")]
-    slots = dict(FORMS[form]); picked = {}
-    # First pass: players in their main position; second pass fills gaps from second positions.
-    for primary in (True, False):
-        for slot in [s for s in ORDER if s in slots and s not in picked]:
-            best, bs = None, -1
-            for p in squad:
-                if p in picked.values(): continue
-                ps = p.get("positions") or []
-                ok = (ps[:1] and ps[0] in slots[slot]) if primary else any(x in ps for x in slots[slot])
-                if not ok: continue
-                sc = cur_minutes(p)
-                if sc > bs and (sc >= 180 or not primary): best, bs = p, sc
-            if best: picked[slot] = best
+    pairs = sorted(((rating(p, SLOT_POS[slot]), i, slot, p) for i, p in enumerate(squad) for slot, _ in FORMS[form]),
+                   key=lambda x: (-x[0], x[1]))
+    picked, used = {}, set()
+    for r, i, slot, p in pairs:
+        if slot in picked or i in used: continue
+        picked[slot] = p; used.add(i)
+    # Then the best XI as a whole, exactly: the assignment of players to slots with the highest total
+    # (Hungarian method). A player's first-listed position counts a point extra (Mbappé leads the line).
+    val = lambda p, slot: rating(p, SLOT_POS[slot]) + (1 if (p.get("positions") or [None])[0] == SLOT_POS[slot] else 0)
+    slots_ = [sl for sl, _ in FORMS[form]]
+    best = assign([[-val(p, sl) for p in squad] for sl in slots_])
+    picked = {sl: squad[j] for sl, j in zip(slots_, best)}
     out = []
     for slot, _ in FORMS[form]:
         p = picked[slot]; t = tendencies(p) or {}
         nm = p["name"].split()
-        out.append({"slot": slot, "id": p["id"], "name": p["name"], "short": nm[-1] if len(nm) > 1 else p["name"],
+        if len(nm) > 1 and nm[-1] in ("Júnior", "Junior", "Jr.", "Filho", "Neto"): nm = nm[:1]
+        out.append({"slot": slot, "id": p["id"], "rating": rating(p, SLOT_POS[slot]), "name": p["name"], "short": (nm[-2] + " " + nm[-1] if len(nm) > 2 and nm[-2] in ("de", "van", "da", "dos", "di", "le", "ten") else nm[-1]) if len(nm) > 1 else nm[0],
                     "num": p.get("shirtNumber"), "group": t.get("group", group(p.get("positions"))), "season": t.get("season"),
                     "minutes": t.get("minutes", 0), "raw": t.get("raw"), "tend": t.get("tend"), "missing": t.get("missing", []),
                     "attrs": p.get("attrs"), "calib": CALIB.get(name, {}).get(p["id"])})
@@ -175,24 +217,25 @@ def team_stats(key):
     l = L[key]; teams = {}
     for pid, r in l.get("mins_played", {}).items():
         t = teams.setdefault(r["TeamId"], {"mins": 0, "name": r["TeamName"], "passes": 0, "long": 0, "lbp": 0, "drib": 0,
-                                           "shots": 0, "chances": 0, "high": 0, "mid": 0, "tackles": 0, "inter": 0, "fouls": 0})
+                                           "shots": 0, "chances": 0, "high": 0, "mid": 0, "tackles": 0, "inter": 0, "fouls": 0, "xg": 0})
         t["mins"] = max(t["mins"], r["StatValue"])
         m = r["StatValue"] / 90
         g = lambda f, read=per90: read(l[f][pid]) * m if pid in l.get(f, {}) else 0
         t["passes"] += g("accurate_pass"); t["long"] += g("accurate_long_balls"); t["lbp"] += g("lbp_total")
         t["drib"] += g("won_contest"); t["shots"] += g("total_scoring_att"); t["chances"] += g("total_att_assist", sub)
         t["high"] += g("poss_won_att_3rd"); t["mid"] += g("poss_won_att_3rd", sub)
-        t["tackles"] += g("total_tackle"); t["inter"] += g("interception"); t["fouls"] += g("fouls")
+        t["tackles"] += g("total_tackle"); t["inter"] += g("interception"); t["fouls"] += g("fouls"); t["xg"] += g("expected_goals_per_90")
     poss = {r["TeamId"]: r["StatValue"] for r in l["possession_percentage_team"].values()}
     xgc = {r["TeamId"]: r["StatValue"] / max(r.get("MatchesPlayed") or 1, 1) for r in l.get("expected_goals_conceded_team", {}).values()}
+    played = {r["TeamId"]: r.get("MatchesPlayed") for r in l.get("expected_goals_conceded_team", {}).values()}
     rows = {}
     for tid, t in teams.items():
         if tid not in poss: continue
-        games = t["mins"] / 90
+        games = played.get(tid) or t["mins"] / 90  # the table's matches played; else the busiest player's minutes
         rows[tid] = {"name": t["name"], "possession": poss[tid], "passes": t["passes"] / games, "longShare": t["long"] / max(t["passes"], 1),
                      "lineBreaks": t["lbp"] / games, "dribbles": t["drib"] / games, "shots": t["shots"] / games, "chances": t["chances"] / games,
                      "highRegains": t["high"] / games, "midRegains": t["mid"] / games, "tacklesInts": (t["tackles"] + t["inter"]) / games,
-                     "fouls": t["fouls"] / games, "xgAgainst": xgc.get(tid, 0)}
+                     "fouls": t["fouls"] / games, "xgFor": t["xg"] / games, "xgAgainst": xgc.get(tid, 0)}
     keys = [k for k in next(iter(rows.values())) if k != "name"]
     for tid, r in rows.items():
         r["pct"] = {k: round(sum(1 for o in rows.values() if o[k] < r[k]) / (len(rows) - 1), 2) for k in keys}
@@ -214,7 +257,8 @@ def team(cid, name):
             "kit": {"shirt": shirt, "shorts": shorts, "number": ink(shirt)},
             "manager": c["managerName"], "managerStyle": style, "formation": form,
             "identity": {k: (round(v, 3) if isinstance(v, float) else v) for k, v in ident.items()}, "xi": xi(cid, form, name),
-            "patience": CALIB.get(name, {}).get("_teams", {}).get(cid, 1)}
+            "patience": CALIB.get(name, {}).get("_teams", {}).get(cid, 1),
+            "cover": CALIB.get(name, {}).get("_cover", {}).get(cid, 1)}
 
 def esc(s): return s.replace("&", "&amp;").replace("<", "&lt;").replace('"', "&quot;")
 
@@ -236,7 +280,7 @@ for home, away, name in ([tuple(sys.argv[1:4])] if len(sys.argv) == 4 else MATCH
             .replace("%%NOTE%%", esc(f"{h['name']} against {a['name']}, with the players the game's data has at each club. Both sides play "
                                      f"from this season's {data['league']} data: each club's style and each starter's tendencies, shown below, "
                                      "and each player is calibrated so his shots, take-ons, passes and tackles come out like his real numbers. "
-                                     "A stand-in for the match engine plays it; 90 minutes take about five.")))
+                                     "A stand-in for the match engine plays it; 90 minutes take about fifteen at normal speed.")))
     (HERE / f"{name}.html").write_text(html, encoding="utf-8")
     print(name, "|", fixture, "|", data["league"])
     for t in data["teams"]:
