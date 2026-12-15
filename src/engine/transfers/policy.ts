@@ -26,8 +26,10 @@
  *   unless he asked to leave.
  * - The user's bids, made in talks, go further: a club always hears a respectable offer from
  *   a buyer a little short of the size it wants (and from further short), and sells a good
- *   squad player, or a good player signed over six months ago, at a premium. Elite stars,
- *   rivals, January and this summer's signings are as strict as for anyone.
+ *   squad player, or a good player signed over six months ago, at a premium. In January a
+ *   club that would rather not sell mid-season still deals with the user, for a premium on top,
+ *   but a top-four side's three best players stay. Elite stars, rivals and this summer's
+ *   signings are as strict as for anyone.
  *
  * `MarketContext` is worked out once per market day, so the rules can ask "is this club
  * in the European places?" cheaply for thousands of candidates.
@@ -126,6 +128,10 @@ export const POLICY_TUNING = {
    *  signing (half a year in), at this premium. This summer's signings still stay. */
   userSquadPremium: 1.2,
   userRecentPremium: 1.3,
+  /** January, the user's bids: what a club that would rather not sell mid-season asks on top
+   *  (a top-four side, for a regular outside its best three, asks more). */
+  userWinterPremium: 1.25,
+  userWinterTop4Premium: 1.4,
 };
 
 export interface MarketContext {
@@ -335,6 +341,7 @@ export function sellerTerms(world: GameWorld, p: Player, squad: Player[], seller
       if (expiring && !ctx.top4.has(seller.id) && gap >= 0 && seasonRoll(world, p, "expiring") < t.expiringSaleChance) return OPEN;
       // A top-four side doesn't weaken itself mid-season; only the elite can prise a star away.
       const roll = seasonRoll(world, p, "winter");
+      if (user) return userWinter(roll);
       if (ctx.top4.has(seller.id)) {
         if (!best) {
           // Real top-four January sales are squad regulars to similar or bigger clubs (Weigl, Demme, Trippier).
@@ -379,6 +386,34 @@ export function sellerTerms(world: GameWorld, p: Player, squad: Player[], seller
       ? `${seller.shortName} consider ${p.name} a key player and won't sell to ${buyer.shortName}.`
       : `${seller.shortName} won't sell a first-team player to ${buyer.shortName}.`);
     return { block: null, premium: 1 + t.premiumPerPoint * short };
+  }
+
+  /**
+   * The user's own January bid for a first-team player. Computer clubs keep the calibrated
+   * January rules above; the user, who is playing a game, gets a dearer way in instead of a flat
+   * no: a club that wouldn't discuss him mid-season will for a reluctance premium, and a buyer
+   * that isn't big enough pays more for each point short, up to the summer limits. A top-four
+   * side's three best players still stay, bar the rare sale to the elite.
+   */
+  function userWinter(roll: number): SellerTerms {
+    const sellerPull = pull(seller);
+    const gap = pull(buyer) - sellerPull;
+    const best = squadRank(p, squad) <= 3;
+    const european = ctx.european.has(seller.id);
+    const top4 = ctx.top4.has(seller.id);
+    if (top4 && best && (pull(buyer) < t.eliteRep || gap < t.europeanBestGap || p.personality.ambition < t.starAmbition || roll >= t.januaryStarChance)) {
+      return no(`${seller.shortName} won't sell ${p.name} in the middle of a top-four season.`);
+    }
+    const open = roll < (top4 ? t.winterTop4Chance : ctx.zone.has(seller.id) ? t.winterZoneChance : t.winterOpenChance);
+    const reluctance = open ? 1 : top4 ? t.userWinterTop4Premium : t.userWinterPremium;
+    const need = best ? (european ? t.europeanBestGap : t.bestGap) : (european ? t.winterEuropeanStarterGap : t.winterStarterGap);
+    const short = Math.max(0, need - gap);
+    if (short > (best ? t.userBestShortLimit : t.userStarterShortLimit)) {
+      return no(best
+        ? `${seller.shortName} consider ${p.name} a key player and won't sell to ${buyer.shortName} mid-season.`
+        : `${seller.shortName} won't sell ${p.name} to ${buyer.shortName} in the middle of the season.`);
+    }
+    return { block: null, premium: reluctance * (1 + t.premiumPerPoint * short) };
   }
 }
 

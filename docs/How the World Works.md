@@ -311,7 +311,8 @@ For each need it suggests up to four players who would help and whom you can aff
   - A club always hears a respectable offer. You can be up to 6 points short for its best three players and 10 for other starters, at 6% more per point short.
   - A good squad player the club would rather keep costs 20% more.
   - A good player signed over six months ago costs 30% more.
-  - This summer's signings, prime stars at the great clubs, rivals and January are as strict as for anyone.
+  - **January (new):** a club that won't discuss a player mid-season still hears you, for 25% more (40% more for a top-four side's regular), and you can be short of the size it wants as above, at 6% more per point. A top-four side's three best players still stay, bar the rare sale to an elite club. So a replacement mid-season is possible, but dear.
+  - This summer's signings, prime stars at the great clubs and rivals are as strict as for anyone.
 
 Players can also be:
 - **transfer-listed:** the club wants him gone;

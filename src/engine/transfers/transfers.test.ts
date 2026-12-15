@@ -289,6 +289,31 @@ describe("selling rules", () => {
     expect(sellerBlock(w, star, s, seller, { ...buyer, reputation: 70 }, top4)).toBeNull();
   });
 
+  it("hears the user's January bid for a regular, dearer, but keeps a top-four side's best three", () => {
+    const { w, seller, s, star } = setup();
+    const me = w.clubs[w.meta.userClubId];
+    for (const p of s) p.contract.expires = 2030;
+    const keep = POLICY_TUNING.winterOpenChance;
+    POLICY_TUNING.winterOpenChance = 0;
+    try {
+      const starter = s[5];
+      me.reputation = seller.reputation;
+      const terms = sellerTerms(w, starter, s, seller, me, january);
+      expect(terms.block).toBeNull();
+      // Not open mid-season and short of the size wanted: both premiums.
+      expect(terms.premium).toBeCloseTo(POLICY_TUNING.userWinterPremium * (1 + POLICY_TUNING.premiumPerPoint * POLICY_TUNING.winterStarterGap));
+      // Far too small: still no.
+      me.reputation = seller.reputation - 30;
+      expect(sellerTerms(w, starter, s, seller, me, january).block).toMatch(/middle of the season/);
+      // A top-four side's star stays.
+      me.reputation = seller.reputation + 5;
+      const top4 = { ...january, top4: new Set([seller.id]) };
+      expect(sellerTerms(w, star, s, seller, me, top4).block).toMatch(/top-four season/);
+    } finally {
+      POLICY_TUNING.winterOpenChance = keep;
+    }
+  });
+
   it("sells a regular with six months left in January rather than lose him for nothing", () => {
     const { w, buyer, seller, s } = setup();
     const keep = POLICY_TUNING.expiringSaleChance;
