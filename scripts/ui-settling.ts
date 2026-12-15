@@ -44,8 +44,9 @@ async function main() {
   }
 
   await openTab(page, "Squad");
+  await page.getByRole("tab", { name: "Squad list" }).click();
   await page.waitForTimeout(600);
-  const links = await page.locator('tbody a[href^="/player/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!))]);
+  const links = await page.locator('[data-squad-list] a[href^="/player/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!))]);
   const found: string[] = [];
   for (const href of links) {
     await page.goto(`${base}${href}`);

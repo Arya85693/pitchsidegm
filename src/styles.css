@@ -213,6 +213,79 @@
     border: 1px solid var(--color-line); background: var(--color-card);
   }
   .link-accent:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* The screen kit (components/kit.tsx). One bold thing per screen, the slab in club colours
+     with a cut corner and the crest as a watermark; around it, flat sections and dense tables. */
+  .slab {
+    position: relative;
+    overflow: hidden;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%);
+  }
+  .slab-crest {
+    position: absolute; right: -2.5rem; top: 50%; transform: translateY(-50%) rotate(-8deg);
+    opacity: 0.13; pointer-events: none; filter: grayscale(0.2);
+  }
+  .slab-split > * + * { border-left: 1px solid var(--slab-rule); }
+  @media (max-width: 767px) {
+    .slab-split > * + * { border-left: 0; }
+    .slab-split > :nth-child(2), .slab-split > :nth-child(3) { border-top: 1px solid var(--slab-rule); }
+  }
+  .tabstrip {
+    display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .tabstrip::-webkit-scrollbar { display: none; }
+  .tab {
+    position: relative; flex-shrink: 0; padding: 0.65rem 1rem 0.7rem;
+    font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; letter-spacing: 0.01em;
+    color: var(--color-dim); transition: color 120ms;
+  }
+  .tab:hover { color: var(--color-text); }
+  .tab[aria-selected="true"] { color: var(--color-text); }
+  .tab[aria-selected="true"]::after {
+    content: ""; position: absolute; left: 0.6rem; right: 0.6rem; bottom: -1px; height: 4px;
+    background: var(--color-accent); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  }
+  .sec-title {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .sec-title h2 { font-size: 1.6rem; line-height: 1.1; }
+  .tile { position: relative; overflow: hidden; border-radius: 3px; padding: 1rem 1.1rem; }
+  .tile-cut { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%); }
+  .mosaic-cell {
+    position: relative; height: 100%; overflow: hidden; border-radius: 2px; padding: 0.45rem 0.55rem;
+    display: flex; flex-direction: column; justify-content: space-between; transition: filter 120ms;
+  }
+  .mosaic-cell { container-type: size; }
+  .mc-label { font-weight: 600; line-height: 1.15; font-size: clamp(0.62rem, 11cqmin, 1rem); }
+  .mc-value { font-family: var(--font-display); font-weight: 800; line-height: 0.95; font-variant-numeric: tabular-nums; font-size: clamp(0.72rem, min(24cqmin, 17cqw), 2.6rem); }
+  .mc-name { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; line-height: 1; font-size: clamp(0.62rem, min(16cqmin, 13cqw), 1.6rem); }
+  .mc-small { font-size: clamp(0.6rem, 9cqmin, 0.8rem); line-height: 1.2; }
+  .mc-badge { width: clamp(16px, 22cqmin, 44px); height: clamp(16px, 22cqmin, 44px); }
+  .mc-badge > * { width: 100% !important; height: 100% !important; }
+  .mc-name, .mc-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @container (max-height: 120px) { .mc-extra { display: none; } }
+  @container (max-width: 40px) or (max-height: 30px) { .mc-hide { display: none; } }
+  @container (max-width: 22px) or (max-height: 14px) { .mc-tiny { display: none; } }
+  /* A short tile: the crest and the words side by side instead of stacked. */
+  @container (max-height: 70px) { .mc-badge { display: none; } }
+  a:hover > .mosaic-cell, a:focus-visible > .mosaic-cell { filter: brightness(1.15); }
+  .mosaic-cell.is-you { box-shadow: inset 0 0 0 3px var(--color-accent); }
+  .table-fm { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .table-fm th {
+    font-family: var(--font-display); font-size: 0.82rem; font-weight: 600; color: var(--color-dim);
+    text-align: left; padding: 0.35rem 0.6rem; border-bottom: 2px solid var(--color-line-strong);
+    white-space: nowrap;
+  }
+  .table-fm td { padding: 0.38rem 0.6rem; white-space: nowrap; }
+  .table-fm tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.025); }
+  .table-fm tbody tr:hover { background: var(--color-card-hover); }
+  .table-fm tr.is-you { background: var(--color-accent-soft); box-shadow: inset 4px 0 0 var(--color-accent); }
+  .table-fm .r { text-align: right; }
+  .inline-bar { position: relative; display: block; height: 6px; background: var(--color-line); }
+  .inline-bar > span { position: absolute; inset: 0 auto 0 0; }
+  .slab .inline-bar { background: var(--slab-rule); }
 }
 
 /* News centre: the "Latest" ticker scrolls slowly and pauses on hover. */

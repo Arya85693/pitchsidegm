@@ -15,8 +15,9 @@ import { useGame, useWorld } from "../../game/GameContext";
 import { PlayerSearch } from "../components/PlayerSearch";
 import { ClubBadge, Empty, PageTitle, Panel, PlayerLink, PosTag, Rating, FitChip, StatusTag } from "../components/bits";
 import { money, wage } from "../lib/format";
-import { BidTalks, CounterForm, GradeChip, TalksList } from "../components/Talks";
+import { GradeChip } from "../components/Talks";
 import { DealButtons, PeekName, QuickView } from "../components/QuickView";
+import { NegotiationDesk } from "../components/NegotiationDesk";
 import { Flag } from "../components/Flag";
 import { activeTalks, lastTalks } from "../../engine/transfers/negotiation";
 import { negotiationTerms } from "../../engine/transfers/market";
@@ -26,20 +27,8 @@ import type { Player } from "../../engine/types";
 type Tab = "search" | "shortlist" | "recommended" | "talks" | "deals";
 const TABS: Tab[] = ["search", "shortlist", "recommended", "talks", "deals"];
 
-const STATUS_TEXT: Record<string, string> = {
-  pending: "Waiting for you",
-  accepted: "Accepted",
-  countered: "Countered",
-  rejected: "Rejected",
-  refused: "Player said no",
-  expired: "Expired",
-  completed: "Completed",
-  withdrawn: "Withdrawn",
-};
-
 export function TransfersScreen() {
   const world = useWorld();
-  const { run, busy } = useGame();
   const me = world.meta.userClubId;
   const pending = (world.offers ?? []).filter((o) => o.status === "pending" && o.sellerId === me);
   const [params, setParams] = useSearchParams();
@@ -50,7 +39,6 @@ export function TransfersScreen() {
   const closePeek = useCallback(() => setPeek(null), []);
   const listed = (world.shortlist ?? []).filter((id) => world.players[id] && !world.players[id].retired).length;
   const window = windowStatus(world.meta.date, world.clubs[world.meta.userClubId]?.country);
-  const myBids = [...(world.offers ?? [])].filter((o) => o.buyerId === me && o.loan).reverse().slice(0, 15);
   const club = world.clubs[me];
 
   return (
@@ -71,68 +59,10 @@ export function TransfersScreen() {
       </div>
 
       {tab === "talks" && (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <Panel title="Bids for your players">
-            {pending.length === 0 ? (
-              <p className="text-sm text-muted">No offers right now.</p>
-            ) : (
-              <ul className="space-y-3">
-                {pending.map((o) => {
-                  const p = world.players[o.playerId];
-                  const buyer = world.clubs[o.buyerId];
-                  return (
-                    <li key={o.id} className="rounded-md border border-line p-3">
-                      <div className="flex items-center gap-3">
-                        <ClubBadge club={buyer} size={28} />
-                        <div className="min-w-0 flex-1 text-sm">
-                          {o.loan ? (
-                            <p><span className="font-semibold">{buyer.name}</span> want <PlayerLink player={p} /> on loan, paying <span className="num font-semibold">{Math.round(o.loan.wageShare * 100)}%</span> of his wages</p>
-                          ) : (
-                            <p><span className="font-semibold">{buyer.name}</span> offer <span className="num font-semibold">{money(o.fee)}</span> for <PlayerLink player={p} /></p>
-                          )}
-                          <p className="text-xs text-muted">Value {money(p.value)} · expires {o.expires ? formatDate(o.expires) : "soon"}</p>
-                        </div>
-                      </div>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <button className="btn btn-primary text-xs" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: o.id, accept: true })}>Accept</button>
-                        <button className="btn text-xs" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: o.id, accept: false })}>Reject</button>
-                        {!o.loan && <CounterForm offerId={o.id} />}
-                      </div>
-                      {o.reason && <p className="mt-1 text-xs text-muted">{o.reason}</p>}
-                      {!o.loan && <BidTalks offer={o} />}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {world.notice && pending.length === 0 && <p className="mt-3 text-sm text-muted">{world.notice.text}</p>}
-          </Panel>
-          <Panel title="Your talks">
-            <TalksList />
-          </Panel>
-          <Panel title="Your loan requests">
-            {myBids.length === 0 ? (
-              <p className="text-sm text-muted">No loan requests. Shortlist a player, then Loan.</p>
-            ) : (
-              <table className="table-broadcast text-sm">
-                <thead><tr><th>Player</th><th className="text-right">Fee</th><th>Outcome</th></tr></thead>
-                <tbody>
-                  {myBids.map((o) => (
-                    <tr key={o.id}>
-                      <td><PlayerLink player={world.players[o.playerId]} /></td>
-                      <td className="num text-right">{o.loan ? `Loan (${Math.round(o.loan.wageShare * 100)}%)` : money(o.fee)}</td>
-                      <td className="text-xs">
-                        <span className={o.status === "completed" ? "text-pos" : o.status === "countered" ? "text-warn" : "text-muted"}>{STATUS_TEXT[o.status]}</span>
-                        {o.reason && o.status !== "completed" ? <span className="block text-muted">{o.reason}</span> : null}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Panel>
-          <Loans />
-        </div>
+        <>
+          <NegotiationDesk />
+          <div className="mt-5"><Loans /></div>
+        </>
       )}
 
       {tab === "recommended" && <Recommended onPeek={setPeek} />}

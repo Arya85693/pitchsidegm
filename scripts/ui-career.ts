@@ -24,7 +24,7 @@ async function main() {
   await page.goto(base);
   await page.locator('input[type="file"]').setInputFiles(file);
   await page.getByText(/Imported/).waitFor();
-  await page.locator(".card", { hasText: "2028/2029" }).getByRole("button", { name: "Play" }).first().click();
+  await page.locator(".tile", { hasText: "2028/2029" }).getByRole("button", { name: "Play" }).first().click();
   await page.waitForURL("**/dashboard");
   await shot("01-dashboard");
   await openTab(page, "News");

@@ -1,0 +1,7 @@
+/* Home, Board, Inbox and News screens: section buttons that stay buttons (aria-pressed) but
+   look like the kit's tabs when chosen. */
+.tab[aria-pressed="true"] { color: var(--color-text); }
+.tab[aria-pressed="true"]::after {
+  content: ""; position: absolute; left: 0.6rem; right: 0.6rem; bottom: -1px; height: 4px;
+  background: var(--color-accent); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}

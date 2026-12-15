@@ -34,7 +34,7 @@ async function main() {
     await page.goto(`${base}/scout?q=${encodeURIComponent(text)}`);
     await page.getByRole("heading", { name: "Find players" }).waitFor({ timeout: 60_000 });
     await page.waitForTimeout(300);
-    const table = page.locator(".card", { hasText: "Players named" });
+    const table = page.locator("section", { has: page.getByRole("heading", { name: /Players named/ }) });
     const names = (await table.locator("a[href^='/player/']").allInnerTexts()).slice(0, 4);
     console.log(`search "${text}": ${names.join(", ") || "(none)"}`);
     if (!names.some((n) => n.includes(expect))) fail(`"${text}" should find ${expect}`);
@@ -43,8 +43,8 @@ async function main() {
   await page.goto(`${base}/scout?q=${encodeURIComponent("fast left back under 23")}`);
   await page.getByRole("heading", { name: "Find players" }).waitFor({ timeout: 60_000 });
   await page.waitForTimeout(300);
-  const plain = await page.locator(".card", { hasText: "Players named" }).count();
-  const rows = await page.locator("tbody tr").count();
+  const plain = await page.getByRole("heading", { name: /Players named/ }).count();
+  const rows = await page.locator("[data-scout-result]").count();
   console.log(`search "fast left back under 23": name table ${plain ? "shown" : "not shown"}, ${rows} results`);
   if (plain || rows === 0) fail("a plain-English search should still work as before");
 

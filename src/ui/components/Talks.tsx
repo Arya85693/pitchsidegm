@@ -12,7 +12,6 @@
  * buy and its fee.
  */
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { gradeDeal } from "../../engine/transfers/grade";
 import {
   NEGOTIATION_TUNING, activeTalks, bidEstimate, bidTension, clauseRequired, exchangeValue, lastTalks, loanShareEstimate, scoutEstimate, suggestedTerms, tension,
@@ -472,37 +471,5 @@ export function LoanStage({ player, neg }: { player: Player; neg: Negotiation })
         <button type="submit" className="btn btn-primary col-span-2 mt-1" disabled={busy}>Submit offer</button>
       </form>
     </>
-  );
-}
-
-const STAGE_TEXT: Record<Negotiation["stage"], string> = { fee: "Agreeing a fee", terms: "Agreeing terms", done: "Signed", off: "Ended" };
-const LOAN_STAGE_TEXT: Record<Negotiation["stage"], string> = { fee: "Agreeing a loan", terms: "Agreeing a loan", done: "On loan", off: "Ended" };
-
-/** The user's talks, most recent first. */
-export function TalksList() {
-  const world = useWorld();
-  const me = world.meta.userClubId;
-  const list = [...(world.negotiations ?? [])].filter((n) => n.buyerId === me).reverse().slice(0, 12);
-  if (!list.length) return <p className="text-sm text-muted">No talks yet. Shortlist a player, then Buy or Loan.</p>;
-  return (
-    <table className="table-broadcast text-sm">
-      <thead><tr><th>Player</th><th>Stage</th><th className="text-right">Latest</th></tr></thead>
-      <tbody>
-        {list.map((n) => {
-          const p = world.players[n.playerId];
-          const last = n.log[n.log.length - 1];
-          return (
-            <tr key={n.id}>
-              <td><Link to={n.kind === "renewal" ? `/player/${p.id}` : `/transfers/${n.kind === "loan" ? "loan" : "buy"}/${p.id}`} className="hover:text-accent">{p.name}</Link>{n.kind === "renewal" && <span className="ml-1 text-xs text-muted">(contract)</span>}{n.kind === "loan" && <span className="ml-1 text-xs text-muted">(loan)</span>}</td>
-              <td className="text-xs">
-                <span className={n.stage === "done" ? "text-pos" : n.stage === "off" ? "text-muted" : "text-warn"}>{(n.kind === "loan" ? LOAN_STAGE_TEXT : STAGE_TEXT)[n.stage]}</span>
-                {n.grade && <span className="ml-2"><GradeChip grade={n.grade} /></span>}
-              </td>
-              <td className="text-right text-xs text-muted">{n.stage === "fee" ? (n.loan ? `${pct(n.loan.shareAsk)} of wages` : money(n.ask)) : n.stage === "terms" && n.wageAsk ? wage(n.wageAsk) : last?.text.slice(0, 60)}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
   );
 }

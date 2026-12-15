@@ -26,7 +26,7 @@ async function main() {
 
   await page.goto(base);
   await shot("01-home");
-  await page.getByRole("link", { name: "New game" }).click();
+  await page.getByRole("link", { name: "New game", exact: true }).click();
   await page.getByText("Pick your club").waitFor();
   await page.waitForTimeout(800);
   await shot("02-new-game");

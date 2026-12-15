@@ -55,7 +55,7 @@ async function main() {
   };
 
   await visit("01-title", "/");
-  await page.getByRole("link", { name: "New game" }).click();
+  await page.getByRole("link", { name: "New game", exact: true }).click();
   await page.getByText("Pick your club").waitFor();
   await visit("02-new-game");
   for (let i = 0; i < 30 && (await page.locator(".picker-card").getAttribute("data-club")) !== "Arsenal"; i++) await page.getByRole("button", { name: "Next club" }).click();

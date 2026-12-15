@@ -4,7 +4,6 @@
  * Continue button in the header still works as before.
  */
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { addDays, formatDate, weekday } from "../../engine/calendar";
 import { windowOpen } from "../../engine/transfers/market";
 import type { Fixture } from "../../engine/types";
@@ -55,7 +54,6 @@ export function CalendarScreen() {
   }, [world.fixtures, club.id]);
   const [y, m] = month.split("-").map(Number);
   const days = gridDays(month);
-  const inMonth = [...mine.values()].filter((f) => monthOf(f.date) === month);
   const between = picked ? [...mine.values()].filter((f) => f.date >= today && f.date < picked && !f.result).length : 0;
 
   const playTo = async (date: string) => {
@@ -136,16 +134,6 @@ export function CalendarScreen() {
         </div>
       )}
 
-      <section className="card mt-4">
-        <header className="px-4 py-2 border-b border-line label">{MONTHS[m - 1]}: your matches</header>
-        {inMonth.length === 0 ? (
-          <p className="px-4 py-3 text-sm text-muted">No matches this month.</p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {inMonth.map((f) => <MatchLine key={f.id} f={f} clubId={club.id} />)}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }
@@ -179,22 +167,4 @@ function DayMatch({ f, clubId }: { f: Fixture; clubId: string }) {
       )}
     </span>
   );
-}
-
-function MatchLine({ f, clubId }: { f: Fixture; clubId: string }) {
-  const world = useWorld();
-  const home = world.clubs[f.homeId];
-  const away = world.clubs[f.awayId];
-  const res = outcome(f, clubId);
-  const label = fixtureLabel(world, f);
-  const body = (
-    <div className="grid grid-cols-[7rem_1fr_auto_1fr_auto] items-center gap-3 px-4 py-2 text-sm">
-      <span className="num text-xs text-muted">{formatDate(f.date)}</span>
-      <span className="flex items-center justify-end gap-2 min-w-0"><span className="truncate">{home.name}</span><ClubBadge club={home} size={20} /></span>
-      <span className={`num w-14 text-center rounded py-0.5 ${res ? TONE[res] : "text-muted"}`}>{f.result ? `${f.result.homeGoals} - ${f.result.awayGoals}` : "v"}</span>
-      <span className="flex items-center gap-2 min-w-0"><ClubBadge club={away} size={20} /><span className="truncate">{away.name}</span></span>
-      <span className="label text-[10px] text-accent w-28 truncate text-right" title={label.stage}>{label.comp}</span>
-    </div>
-  );
-  return <li>{f.result && world.results[f.id] ? <Link to={`/match/${f.id}`} className="block hover:bg-card-hover">{body}</Link> : body}</li>;
 }

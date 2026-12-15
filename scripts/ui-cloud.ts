@@ -84,7 +84,7 @@ async function main() {
   // Laptop: sign in, start a save, play a few match days, upload it.
   await signIn(laptop.page);
   await shot(laptop.page, "01-laptop-title");
-  await laptop.page.getByRole("link", { name: "New game" }).click();
+  await laptop.page.getByRole("link", { name: "New game", exact: true }).click();
   await laptop.page.getByText("Pick your club").waitFor();
   for (let i = 0; i < 30 && (await laptop.page.locator(".picker-card").getAttribute("data-club")) !== "Arsenal"; i++) await laptop.page.getByRole("button", { name: "Next club" }).click();
   await laptop.page.getByRole("button", { name: "Take charge" }).click();

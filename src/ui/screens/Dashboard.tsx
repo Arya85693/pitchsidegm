@@ -1,17 +1,27 @@
 /**
- * Home screen of a save: next match, league position, form, news, squad alerts.
+ * Home screen of a save: the next match on a banner in the club's colours, then the league
+ * place, form and team, the board, the league around you, top performers, squad status, the
+ * inbox and the news.
  */
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { formatDate, formatDay } from "../../engine/calendar";
+import { daysBetween, formatDate, formatDay } from "../../engine/calendar";
 import { nextUserFixture } from "../../engine/season";
+import type { Club } from "../../engine/types";
 import { useWorld } from "../../game/GameContext";
 import { KIND_LABEL } from "../lib/inbox";
 import { boardStanding, userManager } from "../../engine/managers";
 import { targetWords } from "../lib/board";
 import { PressPanel } from "../components/Press";
-import { Bar, ClubBadge, ClubLink, Empty, FormDots, Panel, PlayerLink, PosTag } from "../components/bits";
+import { ClubBadge, PosTag } from "../components/bits";
+import { Figure, Meter, Slab, Tile } from "../components/kit";
+import { FormRow, KIND_COLOUR, Ladder, ladderAround, nth } from "../components/HomeBits";
+import { matchRatingTone } from "../lib/format";
 import { clubForm, seasonTotals, squad, table, teamStrength, userClub, userLeague, fixtureLabel } from "../lib/select";
+
+const NEWS_LABEL: Record<string, string> = {
+  results: "Results", transfers: "Transfers", rumours: "Rumours", club: "Club", injuries: "Injuries", board: "Boardroom", "real-world": "Real world",
+};
 
 export function Dashboard() {
   const world = useWorld();
@@ -19,232 +29,292 @@ export function Dashboard() {
   const league = userLeague(world);
   const rows = table(world, league.id);
   const myIndex = rows.findIndex((r) => r.clubId === club.id);
+  const me = rows[myIndex];
   const next = nextUserFixture(world);
-  const players = squad(world, club.id);
-  const injured = players.filter((p) => p.injury && p.injury.until > world.meta.date);
-  const suspended = players.filter((p) => (p.suspendedMatches ?? 0) > 0);
-  const tired = players.filter((p) => p.condition < 75 && !p.injury);
   const lastPlayed = world.fixtures
     .filter((f) => f.result && (f.homeId === club.id || f.awayId === club.id))
     .slice(-1)[0];
-  const scorers = players
-    .map((p) => ({ p, t: seasonTotals(p, world.meta.season) }))
-    .filter((x) => x.t.apps > 0)
-    .sort((a, b) => b.t.goals - a.t.goals || b.t.assists - a.t.assists)
-    .slice(0, 5);
-
-  const windowStart = Math.max(0, Math.min(myIndex - 3, rows.length - 7));
-  const nearby = rows.slice(windowStart, windowStart + 7);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-3">
-      <div className="lg:col-span-2 grid gap-5">
-        <GettingStarted />
-        <PressPanel />
-        {next ? (
-          <NextMatch fixtureId={next.id} />
-        ) : (
-          <Panel title="Season complete">
-            <p className="text-muted">Every fixture has been played. Use “Start next season” to continue.</p>
-          </Panel>
-        )}
+    <div>
+      <NextMatch club={club} fixtureId={next?.id} />
 
-        <div className="grid gap-5 md:grid-cols-2">
-          <Panel title="Form" action={<span className="label">Last 5</span>}>
-            <FormDots results={clubForm(world, club.id)} />
-            {lastPlayed && (
-              <Link to={`/match/${lastPlayed.id}`} className="mt-4 flex items-center gap-2 text-sm hover:text-accent">
-                <span className="label">Last result</span>
-                <span className="num font-semibold">
-                  {world.clubs[lastPlayed.homeId].shortName} {lastPlayed.result!.homeGoals}-{lastPlayed.result!.awayGoals} {world.clubs[lastPlayed.awayId].shortName}
-                </span>
-              </Link>
-            )}
-          </Panel>
-          <Panel
-            title="Squad status"
-            action={injured.length + suspended.length > 0 && <Link to="/injuries" className="link-accent text-sm whitespace-nowrap">Injury report</Link>}
-          >
-            {injured.length + suspended.length + tired.length === 0 ? (
-              <p className="text-pos text-sm">Everyone is fit and available.</p>
-            ) : (
-              <ul className="space-y-1 text-sm">
-                {injured.map((p) => (
-                  <li key={p.id}>
-                    <Link
-                      to={`/injuries#p-${p.id}`}
-                      title="Open the injury report"
-                      className="group -mx-2 flex items-start gap-2 rounded px-2 py-1 hover:bg-white/5"
-                    >
-                      <span className="text-neg font-bold leading-5">+</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline justify-between gap-3">
-                          <span className="truncate whitespace-nowrap group-hover:text-accent">{p.name}</span>
-                          <span className="num shrink-0 whitespace-nowrap text-muted">back {formatDay(p.injury!.until)}</span>
-                        </span>
-                        <span className="block truncate text-xs text-muted">{p.injury!.description}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-                {suspended.map((p) => (
-                  <li key={p.id}>
-                    <Link
-                      to={`/injuries#p-${p.id}`}
-                      className="group -mx-2 flex items-center gap-2 rounded px-2 py-1 hover:bg-white/5"
-                    >
-                      <span className="inline-block h-3 w-2 shrink-0 bg-neg rounded-[1px]" />
-                      <span className="truncate whitespace-nowrap group-hover:text-accent">{p.name}</span>
-                      <span className="ml-auto shrink-0 whitespace-nowrap text-muted">suspended ({p.suspendedMatches})</span>
-                    </Link>
-                  </li>
-                ))}
-                {tired.slice(0, 4).map((p) => (
-                  <li key={p.id} className="flex items-center gap-2">
-                    <span className="text-warn">◐</span>
-                    <PlayerLink player={p} />
-                    <span className="text-muted">condition {p.condition}%</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
+      <ClubBand
+        position={myIndex >= 0 ? nth(myIndex + 1) : "–"}
+        leagueName={league.name}
+        record={me ? `${me.points} pts from ${me.played} games, goal difference ${me.goalsFor - me.goalsAgainst >= 0 ? "+" : ""}${me.goalsFor - me.goalsAgainst}` : undefined}
+        lastPlayedId={lastPlayed?.id}
+        club={club}
+      />
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 grid gap-6 content-start">
+          <GettingStarted />
+          <PressPanel />
+          {club.pointsAdjustment !== 0 && (
+            <Tile tone="neg" className="tile-cut">
+              <Figure size="lg" label="Points adjustment" value={club.pointsAdjustment} />
+            </Tile>
+          )}
+          <InboxBlock />
+          <NewsBlock />
         </div>
-
-
-        <Panel title="Inbox" action={<Link to="/inbox" className="link-accent text-sm">Open inbox</Link>}>
-          {(world.inbox ?? []).length === 0 ? (
-            <Empty>No messages yet.</Empty>
-          ) : (
-            <ul className="divide-y divide-line">
-              {(world.inbox ?? []).slice(0, 5).map((m) => (
-                <li key={m.id}>
-                  <Link to={m.link && m.kind === "season" ? m.link.to : "/inbox"} className="flex items-start gap-3 py-2 hover:text-accent">
-                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${m.read ? "bg-line" : "bg-accent"}`} />
-                    <span className="min-w-0 flex-1">
-                      <span className={`block leading-snug ${m.read ? "" : "font-semibold"}`}>{m.title}</span>
-                      <span className="block text-xs text-muted">{KIND_LABEL[m.kind].text} · {formatDate(m.date)}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
-        <Panel title="Latest news" action={<Link to="/news" className="link-accent text-sm">All news</Link>}>
-          {world.news.length === 0 ? (
-            <Empty>No news yet.</Empty>
-          ) : (
-            <ul className="divide-y divide-line">
-              {world.news.slice(0, 5).map((n) => (
-                <li key={n.id} className="py-2.5">
-                  <p className="label">{n.category.replace("-", " ")} · {formatDate(n.date)}</p>
-                  <p className="font-display text-lg font-semibold leading-snug">{n.headline}</p>
-                  <p className="text-sm text-muted">{n.body}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
-
-      <div className="grid gap-5 content-start">
-        <BoardPanel />
-        <Panel title={league.name} action={<Link to="/table" className="link-accent text-sm">Full table</Link>}>
-          <table className="table-broadcast text-sm">
-            <thead>
-              <tr><th>#</th><th>Club</th><th className="text-right">P</th><th className="text-right">GD</th><th className="text-right">Pts</th></tr>
-            </thead>
-            <tbody>
-              {nearby.map((r) => {
-                const i = rows.indexOf(r);
-                const mine = r.clubId === club.id;
-                return (
-                  <tr key={r.clubId} className={mine ? "bg-accent-soft" : ""}>
-                    <td className="num w-6">{i + 1}</td>
-                    <td><ClubLink club={world.clubs[r.clubId]} short /></td>
-                    <td className="num text-right">{r.played}</td>
-                    <td className="num text-right">{r.goalsFor - r.goalsAgainst}</td>
-                    <td className="num text-right font-bold">{r.points}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </Panel>
-
-        <Panel title="Top performers">
-          {scorers.length === 0 ? (
-            <Empty>No matches played yet this season.</Empty>
-          ) : (
-            <table className="table-broadcast text-sm">
-              <thead><tr><th>Player</th><th className="text-right">G</th><th className="text-right">A</th><th className="text-right">Avg</th></tr></thead>
-              <tbody>
-                {scorers.map(({ p, t }) => (
-                  <tr key={p.id}>
-                    <td className="flex items-center gap-2"><PosTag pos={p.positions[0]} /><PlayerLink player={p} /></td>
-                    <td className="num text-right">{t.goals}</td>
-                    <td className="num text-right">{t.assists}</td>
-                    <td className="num text-right">{t.avgRating.toFixed(2)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </Panel>
-
-        <Panel title="Club">
-          <dl className="grid grid-cols-2 gap-y-2 text-sm">
-            <dt className="text-muted">Team strength</dt><dd className="num text-right font-semibold">{teamStrength(world, club.id)}</dd>
-            <dt className="text-muted">Squad size</dt><dd className="num text-right">{players.length}</dd>
-            <dt className="text-muted">Formation</dt><dd className="num text-right">{club.tactics.formation}</dd>
-            {club.pointsAdjustment !== 0 && (<><dt className="text-neg">Points adjustment</dt><dd className="num text-right text-neg">{club.pointsAdjustment}</dd></>)}
-          </dl>
-        </Panel>
+        <div className="grid gap-6 content-start">
+          <BoardPanel />
+          <section>
+            <div className="mb-2 flex items-baseline justify-between">
+              <h2 className="text-2xl">{league.shortName}</h2>
+              <Link to="/table" className="link-accent text-sm">Full table</Link>
+            </div>
+            <Ladder world={world} leagueId={league.id} focusId={club.id} rows={ladderAround(world, league.id, club.id)} />
+          </section>
+          <TopPerformers clubId={club.id} />
+        </div>
       </div>
     </div>
   );
 }
 
-function NextMatch({ fixtureId }: { fixtureId: string }) {
+/** The banner: home against away, the date and the competition, each side's strength and form. */
+function NextMatch({ club, fixtureId }: { club: Club; fixtureId?: string }) {
   const world = useWorld();
-  const f = world.fixtures.find((x) => x.id === fixtureId)!;
+  const f = fixtureId ? world.fixtures.find((x) => x.id === fixtureId) : undefined;
+  if (!f) {
+    return (
+      <Slab club={club} className="mb-6">
+        <div className="px-6 py-10 sm:px-8">
+          <h1 className="text-5xl uppercase sm:text-7xl leading-none">Season complete</h1>
+          <p className="mt-3 text-lg" style={{ color: "var(--slab-soft)" }}>Every fixture has been played. Use “Start next season” to continue.</p>
+        </div>
+      </Slab>
+    );
+  }
   const home = world.clubs[f.homeId];
   const away = world.clubs[f.awayId];
   const label = fixtureLabel(world, f);
   const isToday = f.date === world.meta.date;
+  const days = daysBetween(world.meta.date, f.date);
   return (
-    <section className="card overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2 bg-raised border-b border-line">
-        <span className="label">{isToday ? "Match day" : "Next match"} · {label.comp} · {label.stage}</span>
-        <span className="num text-sm text-muted">{formatDate(f.date)}</span>
+    <Slab club={club} className="mb-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-6 pt-5 sm:px-8">
+        <h1 className="text-2xl uppercase tracking-wide">{isToday ? "Match day" : "Next match"}</h1>
+        <p className="text-base font-semibold" style={{ color: "var(--slab-soft)" }}>
+          <span>{label.comp}</span><span className="mx-2 opacity-50">/</span><span>{label.stage}</span>
+        </p>
       </div>
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 px-3 sm:px-6 py-6">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pb-9 pt-6 sm:gap-6 sm:px-8">
         <Side club={home} strength={teamStrength(world, home.id)} form={clubForm(world, home.id)} align="right" />
-        <span className="font-display text-2xl sm:text-4xl font-bold text-dim">VS</span>
+        <div className="text-center">
+          <p className="font-display text-3xl font-bold uppercase leading-none sm:text-6xl">{isToday ? "Today" : formatDate(f.date).replace(/,? \d{4}$/, "").replace(",", "")}</p>
+          <p className="num mt-2 text-sm font-semibold" style={{ color: "var(--slab-soft)" }}>{isToday ? formatDate(f.date) : days === 1 ? "Tomorrow" : `In ${days} days`}</p>
+        </div>
         <Side club={away} strength={teamStrength(world, away.id)} form={clubForm(world, away.id)} align="left" />
+      </div>
+    </Slab>
+  );
+}
+
+function Side({ club, strength, form, align }: { club: Club; strength: number; form: ("W" | "D" | "L")[]; align: "left" | "right" }) {
+  return (
+    <Link
+      to={`/club/${club.id}`}
+      className={`flex min-w-0 flex-col items-center gap-3 text-center sm:flex-row sm:gap-5 ${align === "right" ? "sm:flex-row-reverse sm:text-right" : "sm:text-left"}`}
+    >
+      <span className="hidden sm:block"><ClubBadge club={club} size={96} /></span>
+      <span className="sm:hidden"><ClubBadge club={club} size={56} /></span>
+      <span className="min-w-0">
+        <span className="block font-display text-2xl font-bold uppercase leading-none sm:text-4xl lg:text-5xl">
+          <span className="sm:hidden">{club.shortName}</span>
+          <span className="hidden sm:inline">{club.name}</span>
+        </span>
+        <span className="mt-2 block text-sm" style={{ color: "var(--slab-soft)" }}>Strength <span className="num text-lg font-bold" style={{ color: "inherit" }}>{strength}</span></span>
+        <span className="mt-2 hidden sm:block"><FormRow results={form} size={22} /></span>
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * One band under the banner, four readings side by side: league place, form, the team and who
+ * is available. Divided by rules, not boxed.
+ */
+function ClubBand({ position, leagueName, record, lastPlayedId, club }: { position: string; leagueName: string; record?: string; lastPlayedId?: string; club: Club }) {
+  const world = useWorld();
+  const players = squad(world, club.id);
+  const injured = players.filter((p) => p.injury && p.injury.until > world.meta.date);
+  const suspended = players.filter((p) => (p.suspendedMatches ?? 0) > 0);
+  const tired = players.filter((p) => p.condition < 75 && !p.injury);
+  const out = injured.length + suspended.length;
+  const last = lastPlayedId ? world.fixtures.find((f) => f.id === lastPlayedId) : undefined;
+  const cell = "min-w-0 px-5 py-4";
+  const label = "text-sm font-medium text-muted";
+  return (
+    <section aria-label="Your club at a glance" className="mb-6 grid grid-cols-2 border-t-4 bg-card lg:grid-cols-[1fr_1.1fr_0.9fr_1.4fr] [&>*]:border-line max-lg:[&>*:nth-child(n+3)]:border-t lg:[&>*+*]:border-l max-lg:[&>*:nth-child(2)]:border-l" style={{ borderTopColor: "var(--color-accent)" }}>
+      <Link to="/table" className={`${cell} hover:bg-card-hover`}>
+        <p className={label}>{leagueName}</p>
+        <p className="num mt-1 text-5xl font-extrabold leading-none text-accent">{position}</p>
+        {record && <p className="mt-2 text-sm text-muted">{record}</p>}
+      </Link>
+      <div className={cell}>
+        <p className={label}>Last five</p>
+        <div className="mt-2"><FormRow results={clubForm(world, club.id)} size={30} /></div>
+        {last?.result && (
+          <Link to={`/match/${last.id}`} className="mt-2 block text-sm hover:text-accent">
+            <span className="text-muted">Last: </span>
+            <span className="num font-semibold">{world.clubs[last.homeId].shortName} {last.result.homeGoals}-{last.result.awayGoals} {world.clubs[last.awayId].shortName}</span>
+          </Link>
+        )}
+      </div>
+      <div className={cell}>
+        <p className={label}>Team strength</p>
+        <p className="num mt-1 text-5xl font-extrabold leading-none">{teamStrength(world, club.id)}</p>
+        <p className="mt-2 text-sm text-muted"><span className="num font-semibold text-text">{club.tactics.formation}</span>, {players.length} players</p>
+      </div>
+      <div className={`${cell} max-lg:col-span-2`}>
+        <div className="flex items-baseline justify-between gap-3">
+          <p className={label}>Available</p>
+          {out > 0 && <Link to="/injuries" className="link-accent whitespace-nowrap text-sm">Injury report</Link>}
+        </div>
+        <p className="num mt-1 text-5xl font-extrabold leading-none">
+          <span className={out === 0 ? "text-pos" : out >= 4 ? "text-neg" : ""}>{players.length - out}</span>
+          <span className="ml-1 text-lg font-bold text-muted">of {players.length}</span>
+        </p>
+        {out + tired.length === 0 ? (
+          <p className="mt-2 text-sm text-muted">Everyone is fit</p>
+        ) : (
+          <ul className="mt-2 grid gap-0.5 text-sm">
+            {injured.map((p) => (
+              <li key={p.id} className="flex items-baseline gap-2">
+                <span className="h-2.5 w-1.5 shrink-0 bg-neg" aria-label="Injured" />
+                <Link to={`/injuries#p-${p.id}`} className="truncate font-semibold hover:text-accent" title={p.injury!.description}>{p.name}</Link>
+                <span className="num ml-auto shrink-0 whitespace-nowrap text-muted">back {formatDay(p.injury!.until)}</span>
+              </li>
+            ))}
+            {suspended.map((p) => (
+              <li key={p.id} className="flex items-baseline gap-2">
+                <span className="h-2.5 w-1.5 shrink-0 bg-neg" aria-label="Suspended" />
+                <Link to={`/injuries#p-${p.id}`} className="truncate font-semibold hover:text-accent">{p.name}</Link>
+                <span className="ml-auto shrink-0 whitespace-nowrap text-muted">suspended ({p.suspendedMatches})</span>
+              </li>
+            ))}
+            {tired.slice(0, Math.max(0, 3 - out)).map((p) => (
+              <li key={p.id} className="flex items-baseline gap-2">
+                <span className="h-2.5 w-1.5 shrink-0 bg-warn" aria-label="Tired" />
+                <Link to={`/player/${p.id}`} className="truncate hover:text-accent">{p.name}</Link>
+                <span className="num ml-auto shrink-0 text-warn">{p.condition}%</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );
 }
 
-function Side({ club, strength, form, align }: { club: ReturnType<typeof userClub>; strength: number; form: ("W" | "D" | "L")[]; align: "left" | "right" }) {
+function TopPerformers({ clubId }: { clubId: string }) {
+  const world = useWorld();
+  const scorers = squad(world, clubId)
+    .map((p) => ({ p, t: seasonTotals(p, world.meta.season) }))
+    .filter((x) => x.t.apps > 0)
+    .sort((a, b) => b.t.goals - a.t.goals || b.t.assists - a.t.assists)
+    .slice(0, 5);
   return (
-    <Link
-      to={`/club/${club.id}`}
-      className={`flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center ${align === "right" ? "sm:flex-row-reverse sm:text-right" : "sm:text-left"}`}
-    >
-      <ClubBadge club={club} size={64} />
-      <span className="min-w-0">
-        <span className="block font-display text-xl sm:text-2xl md:text-3xl font-bold leading-tight">
-          <span className="sm:hidden">{club.shortName}</span>
-          <span className="hidden sm:inline">{club.name}</span>
-        </span>
-        <span className="block text-sm text-muted">Strength <span className="num text-text">{strength}</span></span>
-        <span className="mt-1 block"><FormDots results={form} /></span>
-      </span>
-    </Link>
+    <section>
+      <h2 className="mb-2 text-2xl">Top performers</h2>
+      {scorers.length === 0 ? (
+        <Tile><p className="text-muted">No matches played yet this season.</p></Tile>
+      ) : (
+        <ol className="grid gap-[3px]">
+          {scorers.map(({ p, t }, i) => (
+            <li key={p.id}>
+              <Link to={`/player/${p.id}`} className={`grid grid-cols-[auto_1fr_auto_auto_auto] items-center gap-3 bg-card px-3 hover:bg-card-hover ${i === 0 ? "py-3" : "py-2"}`}>
+                <PosTag pos={p.positions[0]} />
+                <span className={`truncate font-semibold ${i === 0 ? "font-display text-xl uppercase" : ""}`}>{p.name}</span>
+                <span className="text-center leading-none"><span className={`num block font-extrabold ${i === 0 ? "text-3xl" : "text-xl"}`}>{t.goals}</span><span className="text-[11px] text-muted">goals</span></span>
+                <span className="text-center leading-none"><span className={`num block font-bold ${i === 0 ? "text-2xl" : "text-lg"}`}>{t.assists}</span><span className="text-[11px] text-muted">assists</span></span>
+                <span className={`num inline-block min-w-11 rounded-sm px-1.5 py-1 text-center text-sm font-bold ${matchRatingTone(t.avgRating)}`} title="Average rating">{t.avgRating.toFixed(2)}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function InboxBlock() {
+  const world = useWorld();
+  const inbox = world.inbox ?? [];
+  return (
+    <section>
+      <div className="mb-2 flex items-baseline justify-between">
+        <h2 className="text-2xl">Inbox</h2>
+        <Link to="/inbox" className="link-accent text-sm">Open inbox</Link>
+      </div>
+      {inbox.length === 0 ? (
+        <Tile><p className="text-muted">No messages yet.</p></Tile>
+      ) : (
+        <ul className="grid gap-[3px]">
+          {inbox.slice(0, 5).map((m) => (
+            <li key={m.id}>
+              <Link to={m.link && m.kind === "season" ? m.link.to : "/inbox"} className="flex items-stretch bg-card hover:bg-card-hover">
+                <span className="w-1.5 shrink-0" style={{ background: KIND_COLOUR[m.kind] }} />
+                <span className="min-w-0 flex-1 px-3 py-2.5">
+                  <span className={`block leading-snug ${m.read ? "" : "font-semibold"}`}>{m.title}</span>
+                  <span className="mt-0.5 flex gap-3 text-xs">
+                    <span className="font-semibold" style={{ color: KIND_COLOUR[m.kind] }}>{KIND_LABEL[m.kind].text}</span>
+                    <span className="num text-muted">{formatDate(m.date)}</span>
+                  </span>
+                </span>
+                {!m.read && <span className="self-center pr-3 text-xs font-bold text-accent">New</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function NewsBlock() {
+  const world = useWorld();
+  const items = world.news.slice(0, 5);
+  return (
+    <section>
+      <div className="mb-2 flex items-baseline justify-between">
+        <h2 className="text-2xl">Latest news</h2>
+        <Link to="/news" className="link-accent text-sm">All news</Link>
+      </div>
+      {items.length === 0 ? (
+        <Tile><p className="text-muted">No news yet.</p></Tile>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {items.map((n, i) => {
+            const c = n.clubIds.map((id) => world.clubs[id]).find(Boolean);
+            const body = (
+              <>
+                <p className="text-xs font-semibold" style={{ color: "var(--slab-soft, var(--color-muted))" }}>
+                  <span>{NEWS_LABEL[n.category] ?? n.category}</span><span className="num ml-3">{formatDate(n.date)}</span>
+                </p>
+                <p className={`mt-1 font-display font-bold leading-tight ${i === 0 ? "text-3xl" : "text-xl"}`}>{n.headline}</p>
+                <p className={`mt-1 text-sm ${i === 0 ? "line-clamp-3" : "line-clamp-2"}`} style={{ color: "var(--slab-soft, var(--color-muted))" }}>{n.body}</p>
+              </>
+            );
+            return (
+              <Link key={n.id} to={`/news?story=${n.id}`} className={`block ${i === 0 ? "sm:col-span-2" : ""}`}>
+                {i === 0 && c ? (
+                  <Tile tone="club" club={c} className="tile-cut h-full">
+                    <div className="flex items-start gap-4"><div className="min-w-0 flex-1">{body}</div><ClubBadge club={c} size={56} /></div>
+                  </Tile>
+                ) : (
+                  <Tile className="h-full hover:bg-card-hover">{body}</Tile>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -263,16 +333,28 @@ function GettingStarted() {
     localStorage.setItem(key, "1");
     setHidden(true);
   };
+  const steps = [
+    <><b>Continue</b> (top right) plays on to your next match day. The ▾ next to it skips a day, a week or the whole season.</>,
+    <>On match day, <b>Watch match</b> shows it live: pause, change speed, make substitutions or change tactics. <b>Quick sim</b> plays it instantly.</>,
+    <><Link to="/squad" className="text-accent hover:underline">Squad</Link>: pick your formation and line-up, or leave it to your assistant.</>,
+    <><Link to="/transfers" className="text-accent hover:underline">Transfers</Link> and <Link to="/scout" className="text-accent hover:underline">Scout</Link>: find players (try “young fast winger under €25M”), make bids, answer offers.</>,
+    <><Link to="/news" className="text-accent hover:underline">News</Link> follows your season and real football news. Everything saves automatically.</>,
+  ];
   return (
-    <Panel title="Getting started" action={<button className="text-xs text-muted hover:text-text underline" onClick={dismiss}>Hide</button>}>
-      <ol className="grid gap-2 text-sm list-decimal pl-5 marker:text-accent">
-        <li><span className="text-text font-semibold">Continue</span> (top right) plays on to your next match day. The ▾ next to it skips a day, a week or the whole season.</li>
-        <li>On match day, <span className="text-text font-semibold">Watch match</span> shows it live: pause, change speed, make substitutions or change tactics. <span className="text-text font-semibold">Quick sim</span> plays it instantly.</li>
-        <li><Link to="/squad" className="text-accent hover:underline">Squad</Link>: pick your formation and line-up, or leave it to your assistant.</li>
-        <li><Link to="/transfers" className="text-accent hover:underline">Transfers</Link> and <Link to="/scout" className="text-accent hover:underline">Scout</Link>: find players (try “young fast winger under €25M”), make bids, answer offers.</li>
-        <li><Link to="/news" className="text-accent hover:underline">News</Link> follows your season and real football news. Everything saves automatically.</li>
+    <section>
+      <div className="mb-2 flex items-baseline justify-between">
+        <h2 className="text-2xl">Getting started</h2>
+        <button className="text-sm text-muted underline hover:text-text" onClick={dismiss}>Hide</button>
+      </div>
+      <ol className="grid gap-[3px] sm:grid-cols-2">
+        {steps.map((s, i) => (
+          <li key={i} className={`flex gap-3 bg-card px-4 py-3 text-sm ${i === 0 ? "sm:col-span-2" : ""}`}>
+            <span className="num text-3xl font-extrabold leading-none text-accent">{i + 1}</span>
+            <span className="[&_b]:font-semibold [&_b]:text-text">{s}</span>
+          </li>
+        ))}
       </ol>
-    </Panel>
+    </section>
   );
 }
 
@@ -283,45 +365,57 @@ function BoardPanel() {
   const me = userManager(world);
   // The header's job chip and the board's messages link here.
   const hash = useLocation().hash;
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLElement>(null);
   useEffect(() => { if (hash === "#board") ref.current?.scrollIntoView({ block: "start" }); }, [hash]);
   if (!st || !me) return null;
   const league = world.leagues.find((l) => l.id === world.clubs[world.meta.userClubId].leagueId);
-  const tone = st.tone === "pos" ? "text-pos" : st.tone === "warn" ? "text-warn" : "text-neg";
-  const bar = st.tone === "pos" ? "pos" : st.tone === "warn" ? "accent" : "neg";
-  const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : n % 10 === 1 ? "st" : n % 10 === 2 ? "nd" : n % 10 === 3 ? "rd" : "th"}`;
+  const colour = st.tone === "pos" ? "var(--color-pos)" : st.tone === "warn" ? "var(--color-warn)" : "var(--color-neg)";
   const summer = !world.meta.sackable ? null
     : st.summer < 0.1 ? "Safe: the board is happy with the season so far."
     : st.summer < 0.25 ? `Some doubt: about a ${Math.round(st.summer * 100)}% chance of a change.`
     : `At risk: about a ${Math.round(st.summer * 100)}% chance the board makes a change.`;
   return (
-    <div id="board" ref={ref} className="scroll-mt-28">
-      <Panel title="The board" action={<Link to={`/manager/${me.id}`} className="link-accent text-sm">Your profile</Link>}>
-        <div className="flex items-baseline justify-between gap-3">
-          <span className={`font-display text-xl font-bold uppercase ${tone}`}>{st.label}</span>
-          <span className="num text-sm text-muted">Confidence {st.confidence}/100</span>
-        </div>
-        <div className="mt-2"><Bar value={st.confidence} tone={bar} /></div>
-        <dl className="grid grid-cols-3 gap-3 text-sm mt-4">
+    <section id="board" ref={ref} className="scroll-mt-28">
+      <div className="mb-2 flex items-baseline justify-between">
+        <h2 className="text-2xl">The board</h2>
+        <Link to={`/manager/${me.id}`} className="link-accent text-sm">Your profile</Link>
+      </div>
+      <Tile tone={st.tone === "pos" ? "pos" : st.tone === "warn" ? "warn" : "neg"} className="tile-cut">
+        <div className="flex items-end justify-between gap-3">
           <div>
-            <dt className="label">Target</dt>
-            <dd className="num font-semibold">{st.expected ? `${nth(st.expected)}${st.expected > 1 ? " or higher" : ""}` : "–"}</dd>
-            {st.expected && league ? <dd className="text-xs text-muted">{targetWords(st.expected, league)[0]}</dd> : null}
+            <p className="font-display text-2xl font-bold uppercase leading-none" style={{ color: colour }}>{st.label}</p>
+            <p className="mt-1 text-sm opacity-75">Confidence</p>
           </div>
-          <div><dt className="label">Now</dt><dd className="num font-semibold">{st.position ? `${nth(st.position)} of ${st.n}` : "–"}</dd></div>
-          <div><dt className="label">Form</dt><dd>{st.form.length ? <FormDots results={st.form} /> : <span className="text-muted">–</span>}</dd></div>
-        </dl>
+          <p className="num text-6xl font-extrabold leading-none">{st.confidence}</p>
+        </div>
+        <Meter value={st.confidence} color={colour} className="mt-3" />
+        <div className="mt-4 grid grid-cols-3 gap-3">
+          <div>
+            <p className="text-sm opacity-75">Target</p>
+            <p className="num text-2xl font-extrabold leading-tight">{st.expected ? nth(st.expected) : "–"}</p>
+            {st.expected && league ? <p className="text-xs opacity-75">{st.expected > 1 ? "or higher, " : ""}{targetWords(st.expected, league)[0]}</p> : null}
+          </div>
+          <div>
+            <p className="text-sm opacity-75">Now</p>
+            <p className="num text-2xl font-extrabold leading-tight">{st.position ? nth(st.position) : "–"}</p>
+            {st.position && <p className="text-xs opacity-75">of {st.n}</p>}
+          </div>
+          <div>
+            <p className="text-sm opacity-75">Form</p>
+            <div className="mt-1"><FormRow results={st.form} size={16} /></div>
+          </div>
+        </div>
         {st.reasons.length > 0 && (
-          <ul className="mt-4 space-y-1 text-sm">
-            {st.reasons.slice(0, 3).map((r) => <li key={r} className="flex gap-2"><span className="text-accent">•</span><span>{r}</span></li>)}
+          <ul className="mt-4 grid gap-1 text-sm">
+            {st.reasons.slice(0, 3).map((r) => <li key={r} className="border-l-2 pl-2" style={{ borderColor: colour }}>{r}</li>)}
           </ul>
         )}
-        <p className="mt-2 text-sm"><Link to="/board" className="link-accent">The full picture{st.reasons.length > 3 ? ` (${st.reasons.length - 3} more)` : ""}, the season's chart and the fans</Link></p>
-        {summer && (
-          <p className="mt-3 text-sm"><span className="label mr-2">If the season ended today</span>{summer}</p>
-        )}
-        <p className="mt-3 text-xs text-muted">Your reputation {me.reputation}. The board warns you in your inbox before it acts.</p>
-      </Panel>
-    </div>
+        {summer && <p className="mt-3 text-sm"><span className="font-semibold">If the season ended today:</span> {summer}</p>}
+        <p className="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-sm">
+          <Link to="/board" className="font-semibold underline underline-offset-2 hover:text-accent">The full picture{st.reasons.length > 3 ? ` (${st.reasons.length - 3} more)` : ""}, the season's chart and the fans</Link>
+          <span className="opacity-75">Your reputation <span className="num font-bold">{me.reputation}</span></span>
+        </p>
+      </Tile>
+    </section>
   );
 }

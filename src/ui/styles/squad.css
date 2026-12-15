@@ -1,0 +1,94 @@
+/* The squad screens (components/SquadKit.tsx): player tiles, rating blocks, choice blocks. */
+.rating-block {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+.player-tile {
+  position: relative;
+  border-radius: 3px;
+  padding: 0.75rem 0.85rem 0.8rem 1rem;
+  background: var(--color-card);
+  box-shadow: inset 4px 0 0 var(--group, var(--color-line-strong));
+  transition: background-color 120ms;
+}
+.player-tile:hover { background: var(--color-card-hover); }
+.player-tile.is-dim { opacity: 0.55; }
+.player-tile.is-picked { background: color-mix(in oklab, var(--color-accent) 22%, var(--color-card)); }
+.segment {
+  padding: 0.35rem 0.75rem;
+  border-radius: 2px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  background: var(--color-card);
+  color: var(--color-muted);
+  transition: background-color 120ms, color 120ms;
+}
+.segment:hover { color: var(--color-text); background: var(--color-card-hover); }
+.segment.is-on { background: var(--color-accent); color: var(--color-on-accent); }
+.field {
+  display: block;
+  width: 100%;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--color-line-strong);
+  padding: 0.35rem 0.5rem;
+  font-size: 0.875rem;
+  color: var(--color-text);
+}
+.attr-cell {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.attr-cell:last-child { border-bottom: 0; }
+.mini-pitch {
+  position: relative;
+  aspect-ratio: 68 / 80;
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--color-pitch-line), var(--color-pitch-line)) 50% 50% / 100% 1px no-repeat,
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 10%, transparent 10% 20%),
+    var(--color-pitch);
+}
+.mini-pitch-spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
+  color: #0b0f0c;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.mini-pitch-spot small { font-size: 0.6rem; font-weight: 700; opacity: 0.75; }
+/* Squad stats: one ranking, rows divided by rules. */
+.stat-rank > li + li { border-top: 1px solid var(--color-line); }
+/* Plain sections divided by rules (the player profile, the academy). */
+.rule-list > * + * { border-top: 1px solid var(--color-line); }
+.quiet-btn {
+  padding: 0.25rem 0.6rem;
+  border-radius: 2px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  border: 1px solid var(--color-line-strong);
+  transition: color 120ms, border-color 120ms, background-color 120ms;
+}
+.quiet-btn:hover:not(:disabled) { color: var(--color-text); border-color: var(--color-dim); }
+.quiet-btn.is-main { color: var(--color-text); border-color: var(--color-accent); }
+.quiet-btn.is-danger:hover:not(:disabled) { color: var(--color-neg); border-color: var(--color-neg); }
+.fact-band { display: flex; flex-wrap: wrap; }
+.fact-band > * { padding: 0.5rem 1.25rem; }
+.fact-band > * + * { border-left: 1px solid var(--color-line); }
+@media (max-width: 639px) {
+  .fact-band > * { flex: 1 1 33%; padding: 0.5rem 0.75rem; }
+  .fact-band > * + * { border-left: 0; }
+}

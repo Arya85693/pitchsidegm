@@ -9,6 +9,7 @@ import type { CloudSaveRow } from "../../cloud/backend";
 import { COMPARISON_TEXT, compareCopies, downloadWorld } from "../../cloud/sync";
 import { useCloud } from "../../cloud/useCloud";
 import { formatDate } from "../../engine/calendar";
+import { Tile } from "./kit";
 
 export function CloudPanel({ localSaves, onDownloaded }: { localSaves: SaveIndexRow[]; onDownloaded: (saveId: string) => void }) {
   const { cloud, user, ready } = useCloud();
@@ -64,7 +65,7 @@ export function CloudPanel({ localSaves, onDownloaded }: { localSaves: SaveIndex
   return (
     <section className="mt-10" aria-label="Cloud saves">
       <div className="flex items-baseline justify-between gap-4 mb-4 flex-wrap">
-        <h2 className="text-2xl uppercase tracking-wide">Cloud saves</h2>
+        <h2 className="text-3xl">Cloud saves</h2>
         {user && (
           <p className="text-sm text-muted">
             Signed in as <span className="text-text">{user.email}</span>{" "}
@@ -74,7 +75,7 @@ export function CloudPanel({ localSaves, onDownloaded }: { localSaves: SaveIndex
       </div>
 
       {!user ? (
-        <div className="card p-5 max-w-2xl">
+        <Tile className="max-w-2xl">
           <p className="text-sm text-muted mb-3">
             Sign in to keep your saves in the cloud and carry on from another computer or your phone. No password: we
             email you a link.
@@ -90,22 +91,24 @@ export function CloudPanel({ localSaves, onDownloaded }: { localSaves: SaveIndex
             />
             <button className="btn btn-primary" disabled={working === "signin"}>Email me a sign-in link</button>
           </form>
-        </div>
+        </Tile>
       ) : rows === null ? (
         <p className="text-muted">Loading cloud saves…</p>
       ) : rows.length === 0 ? (
         <p className="text-muted">Nothing in the cloud yet. Open a save and use “Upload to cloud” on its Save page.</p>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-[3px] md:grid-cols-2 md:gap-3">
           {rows.map((row) => {
             const local = localSaves.find((s) => s.id === row.saveId);
             const state = compareCopies(local, row);
             return (
-              <div key={row.saveId} className="card p-4 flex items-center justify-between gap-4" data-cloud-save={row.saveId}>
+              <div key={row.saveId} className="flex items-stretch bg-card" data-cloud-save={row.saveId}>
+                <span className={`w-1.5 shrink-0 ${state === "cloud-ahead" || state === "only-cloud" ? "bg-accent" : "bg-line-strong"}`} />
+                <div className="flex min-w-0 flex-1 items-center justify-between gap-4 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="font-display text-xl font-semibold truncate">{row.clubName}</p>
+                  <p className="font-display text-2xl font-bold uppercase truncate leading-tight">{row.clubName}</p>
                   <p className="text-sm text-muted">{row.season} · {formatDate(row.gameDate)}</p>
-                  <p className={`text-xs mt-1 ${state === "cloud-ahead" || state === "only-cloud" ? "text-accent" : "text-muted"}`}>
+                  <p className={`text-sm font-semibold mt-1 ${state === "cloud-ahead" || state === "only-cloud" ? "text-accent" : "text-muted"}`}>
                     {COMPARISON_TEXT[state]}
                   </p>
                 </div>
@@ -116,6 +119,7 @@ export function CloudPanel({ localSaves, onDownloaded }: { localSaves: SaveIndex
                     </button>
                   )}
                   <button className="btn" onClick={() => remove(row)}>Delete</button>
+                </div>
                 </div>
               </div>
             );

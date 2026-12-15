@@ -1,23 +1,35 @@
 /**
- * Club profile: overview, squad, recent results.
+ * Club profile: a banner in the club's colours with its place, strength, squad value and wages;
+ * then the overview (manager, board and fans, form, tactics, rivals, academy), the squad as
+ * player tiles by line, and its history in this save.
  */
 import { Link, useParams } from "react-router-dom";
 import { useWorld } from "../../game/GameContext";
-import { ClubBadge, Empty, FormDots, Panel, PlayerLink, PosTag, Rating } from "../components/bits";
+import { ClubBadge, Empty } from "../components/bits";
+import { Chip, ClubCard, RatingBlock, clubEdge, ordinal } from "../components/ClubTiles";
+import { Figure, Slab, Tabs, Tile, useTab } from "../components/kit";
 import { money } from "../lib/format";
-import { age, clubForm, ovr, squad, table, teamStrength } from "../lib/select";
-import { clubBand, clubWash, themeVars } from "../lib/theme";
+import { age, clubForm, group, ovr, squad, table, teamStrength } from "../lib/select";
+import { themeVars } from "../lib/theme";
 import { AcademyPanel } from "./Academy";
 import { ManagerPanel } from "./Managers";
 import { formatDay } from "../../engine/calendar";
 import { RIVALRIES } from "../../engine/transfers/rivals";
-import type { Club } from "../../engine/types";
+import type { Club, Player, PositionGroup } from "../../engine/types";
 import type { GameWorld } from "../../engine/world";
 import { targetLine, targetWords } from "../lib/board";
+
+const TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "squad", label: "Squad" },
+  { id: "history", label: "History" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
 
 export function ClubScreen() {
   const world = useWorld();
   const { clubId } = useParams();
+  const [tab, setTab] = useTab(TABS.map((t) => t.id) as Tab[]);
   const club = clubId ? world.clubs[clubId] : undefined;
   if (!club) return <Empty>Club not found.</Empty>;
   const league = world.leagues.find((l) => l.id === club.leagueId);
@@ -27,82 +39,98 @@ export function ClubScreen() {
   const position = league && !guest ? table(world, league.id).findIndex((r) => r.clubId === club.id) + 1 : 0;
   const squadValue = players.reduce((s, p) => s + p.value, 0);
   const wages = players.reduce((s, p) => s + p.contract.wage, 0);
-  const results = world.fixtures.filter((f) => f.result && (f.homeId === club.id || f.awayId === club.id)).slice(-6).reverse();
+  const manager = club.id === world.meta.userClubId ? "You" : club.managerName ?? (world.managers && !guest ? "Caretaker in charge" : null);
 
   return (
-    // The club's own colours on its page: the accent, a band and a wash behind the header.
+    // The club's own colours on its page: the accent too.
     <div style={themeVars(club.colors)}>
-      <div className="card mb-5 overflow-hidden" style={{ backgroundImage: clubWash(club.colors) }}>
-        <div className="h-2" style={{ background: clubBand(club.colors) }} />
-        <div className="flex flex-wrap items-center gap-5 p-5">
-          <ClubBadge club={club} size={88} />
+      <Slab club={club} className="mb-6">
+        <div className="flex flex-wrap items-center gap-4 px-6 pt-5 sm:px-8">
+          <ClubBadge club={club} size={56} />
           <div className="min-w-0">
-            <p className="label">{guest ? `${club.country} · European football only` : league?.name}</p>
-            <h1 className="text-5xl leading-none">{club.name}</h1>
-            <p className="text-muted mt-1">
+            <p className="text-sm font-medium" style={{ color: "var(--slab-soft)" }}>{guest ? `${club.country}, European football only` : league?.name}</p>
+            <h1 className="text-3xl uppercase leading-none tracking-wide sm:text-5xl">{club.name}</h1>
+            <p className="mt-1 text-sm" style={{ color: "var(--slab-soft)" }}>
               {club.stadium ?? "Stadium unknown"}
-              {club.capacity ? ` · ${club.capacity.toLocaleString()} seats` : ""}
-              {club.id === world.meta.userClubId ? " · Manager: You" : club.managerName ? ` · Manager: ${club.managerName}` : world.managers && !guest ? " · Caretaker in charge" : ""}
+              {club.capacity ? `, ${club.capacity.toLocaleString()} seats` : ""}
+              {manager ? <> <span aria-hidden>|</span> Manager: {manager}</> : null}
             </p>
           </div>
-          <dl className="ml-auto grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-1 text-right">
-            <Stat label="Position" value={position ? `${position}` : "–"} />
-            <Stat label="Strength" value={String(teamStrength(world, club.id))} />
-            <Stat label="Squad value" value={money(squadValue)} />
-            <Stat label="Weekly wages" value={money(wages)} />
-          </dl>
         </div>
-      </div>
+        <div className="slab-split grid grid-cols-2 pb-5 pt-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div className="col-span-2 px-6 py-2 sm:px-8 md:col-span-1">
+            <Figure size="lg" label={guest ? "League" : "League position"} value={position ? ordinal(position) : "–"} sub={league && !guest ? `of ${league.clubIds.length}` : undefined} />
+          </div>
+          <div className="px-6 py-2 sm:px-8"><Figure size="sm" label="Strength" value={teamStrength(world, club.id)} sub="Best eleven, average" /></div>
+          <div className="px-6 py-2 sm:px-8"><Figure size="sm" label="Squad value" value={money(squadValue)} sub={`${players.length} players`} /></div>
+          <div className="px-6 py-2 sm:px-8"><Figure size="sm" label="Weekly wages" value={money(wages)} /></div>
+        </div>
+      </Slab>
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Panel title="Squad" className="lg:col-span-2">
-          <table className="table-broadcast text-sm">
-            <thead><tr><th>Pos</th><th>Player</th><th className="text-right">Age</th><th className="text-right">Ovr</th><th className="text-right">Pot</th><th className="text-right">Value</th></tr></thead>
-            <tbody>
-              {players.map((p) => (
-                <tr key={p.id}>
-                  <td><PosTag pos={p.positions[0]} /></td>
-                  <td><PlayerLink player={p} /></td>
-                  <td className="num text-right">{age(world, p)}</td>
-                  <td className="text-right"><Rating value={ovr(p)} size="sm" /></td>
-                  <td className="num text-right text-muted">{p.potential}</td>
-                  <td className="num text-right">{money(p.value)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Panel>
-        <div className="grid gap-5 content-start">
-          {!guest && <ManagerPanel club={club} />}
-          {!guest && <BoardAndFans club={club} />}
-          {!guest && <Rivals club={club} />}
-          {!guest && <Honours club={club} />}
-          {!guest && <ManagerHistory club={club} />}
-          <Panel title="Form"><FormDots results={clubForm(world, club.id, 6)} /></Panel>
-          <Panel title="Recent results">
-            {results.length === 0 ? <Empty>No matches yet.</Empty> : (
-              <ul className="space-y-1.5 text-sm">
-                {results.map((f) => (
-                  <li key={f.id}>
-                    <Link to={world.results[f.id] ? `/match/${f.id}` : "#"} className="flex justify-between hover:text-accent">
-                      <span className="truncate">{world.clubs[f.homeId].shortName} v {world.clubs[f.awayId].shortName}</span>
-                      <span className="num font-semibold">{f.result!.homeGoals}-{f.result!.awayGoals}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-          <AcademyPanel club={club} />
-          <Panel title="Tactics">
-            <p className="num text-2xl font-bold">{club.tactics.formation}</p>
-            <p className="text-sm text-muted capitalize">{club.tactics.mentality} · {club.tactics.pressing} press · {club.tactics.tempo} tempo</p>
-          </Panel>
-        </div>
+      <Tabs label={club.name} tabs={TABS} value={tab} onChange={setTab} />
+      <div className="pt-6" role="tabpanel">
+        {tab === "overview" && <Overview world={world} club={club} guest={guest} />}
+        {tab === "squad" && <SquadTiles world={world} players={players} />}
+        {tab === "history" && <History world={world} club={club} guest={guest} />}
       </div>
     </div>
   );
 }
+
+const RESULT_TONE = { W: "var(--color-pos)", D: "var(--color-line-strong)", L: "var(--color-neg)" } as const;
+
+function Overview({ world, club, guest }: { world: GameWorld; club: Club; guest: boolean }) {
+  const form = clubForm(world, club.id, 6);
+  const results = world.fixtures.filter((f) => f.result && (f.homeId === club.id || f.awayId === club.id)).slice(-6).reverse();
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      {!guest && <div className="lg:col-span-2"><ManagerPanel club={club} /></div>}
+      <Tile tone="raised" className="tile-cut">
+        <p className="text-sm text-muted">Tactics</p>
+        <p className="num mt-1 text-6xl font-extrabold leading-none">{club.tactics.formation}</p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <Chip>{cap(club.tactics.mentality)}</Chip>
+          <Chip>{cap(club.tactics.pressing)} press</Chip>
+          <Chip>{cap(club.tactics.tempo)} tempo</Chip>
+        </div>
+      </Tile>
+      {!guest && <BoardAndFans club={club} />}
+      <Tile className={guest ? "lg:col-span-2" : ""}>
+        <p className="text-sm text-muted">Form</p>
+        {form.length === 0 ? <p className="mt-2 font-display text-xl">No matches yet</p> : (
+          <div className="mt-2 flex gap-1.5" aria-label={`Form: ${form.join(" ")}`}>
+            {form.map((r, i) => (
+              <span key={i} className="num grid h-11 w-11 place-items-center rounded-[3px] text-xl font-extrabold" style={{ background: RESULT_TONE[r], color: r === "D" ? "var(--color-text)" : "#0B1410" }}>{r}</span>
+            ))}
+          </div>
+        )}
+        {results.length > 0 && (
+          <ul className="mt-4 grid gap-1">
+            {results.map((f) => {
+              const home = world.clubs[f.homeId];
+              const away = world.clubs[f.awayId];
+              return (
+                <li key={f.id}>
+                  <Link to={world.results[f.id] ? `/match/${f.id}` : "#"} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-[3px] bg-white/[0.03] px-2 py-1.5 text-sm hover:bg-card-hover">
+                    <span className="flex items-center justify-end gap-1.5 truncate text-right">{home.shortName}<ClubBadge club={home} size={16} /></span>
+                    <span className="num min-w-12 text-center text-base font-bold">{f.result!.homeGoals}-{f.result!.awayGoals}</span>
+                    <span className="flex items-center gap-1.5 truncate"><ClubBadge club={away} size={16} />{away.shortName}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Tile>
+      {!guest && <Rivals club={club} />}
+      <div className="lg:col-span-3"><AcademyPanel club={club} /></div>
+    </div>
+  );
+}
+
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+const TONE_COLOUR = { high: "pos", mid: "surface", low: "neg" } as const;
 
 /** The board's target and patience, and the fans' mood. */
 function BoardAndFans({ club }: { club: Club }) {
@@ -111,22 +139,28 @@ function BoardAndFans({ club }: { club: Club }) {
   const target = club.board?.expected;
   const patience = club.board?.patience ?? 1;
   const fans = club.fans;
+  const mood = fans?.mood ?? 50;
+  const words = target && league ? targetWords(target, league) : null;
   return (
-    <Panel title="Board and fans">
-      <dl className="grid gap-2 text-sm">
-        {target && league ? (
-          <div><dt className="label">The board wants</dt><dd className="font-semibold">{targetLine(target, league)}</dd><dd className="text-xs text-muted">{targetWords(target, league)[0]}</dd></div>
-        ) : null}
-        <div>
-          <dt className="label">The board's patience</dt>
-          <dd>{patience > 1.2 ? "Quick to change manager" : patience < 0.8 ? "More patient than most" : "About average"}</dd>
-          <dd className="text-xs text-muted">From its real record of managerial changes since 2010.</dd>
-        </div>
-        <div><dt className="label">The fans</dt><dd>{fans ? `${fans.label} (${fans.mood}/100)` : "Content"}</dd>
-          {fans?.events[0] && <dd className="text-xs text-muted">{fans.events[0].text}</dd>}
-        </div>
-      </dl>
-    </Panel>
+    <>
+      <Tile tone={words ? TONE_COLOUR[words[1]] : "surface"}>
+        <p className="text-sm opacity-75">The board wants</p>
+        <p className="mt-1 font-display text-3xl font-bold leading-tight">{target && league ? targetLine(target, league) : "No target set"}</p>
+        {words && <p className="mt-1 text-sm opacity-75">{words[0]}</p>}
+        <p className="mt-4 text-sm opacity-75">Patience</p>
+        <p className="font-display text-xl font-bold">{patience > 1.2 ? "Quick to change manager" : patience < 0.8 ? "More patient than most" : "About average"}</p>
+        <p className="text-xs opacity-60">From its real record of managerial changes since 2010</p>
+      </Tile>
+      <Tile tone={mood >= 65 ? "pos" : mood < 40 ? "neg" : "surface"}>
+        <p className="text-sm opacity-75">The fans</p>
+        <p className="mt-1 flex items-baseline gap-3">
+          <span className="num text-6xl font-extrabold leading-none">{mood}</span>
+          <span className="font-display text-2xl font-bold">{fans?.label ?? "Content"}</span>
+        </p>
+        <span className="mt-3 block h-1.5 bg-black/30"><span className="block h-full bg-white/80" style={{ width: `${mood}%` }} /></span>
+        {fans?.events[0] && <p className="mt-3 text-sm opacity-80">{fans.events[0].text}</p>}
+      </Tile>
+    </>
   );
 }
 
@@ -141,40 +175,91 @@ function Rivals({ club }: { club: Club }) {
     .sort((a, b) => a.tier - b.tier);
   if (!rivals.length) return null;
   return (
-    <Panel title="Rivals">
-      <ul className="grid gap-2 text-sm">
+    <section className="lg:col-span-3">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-2xl">Rivals</h2>
+        <p className="text-sm text-muted">Derby results move the fans more than other games, and the board feels a derby defeat.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {rivals.map((r) => {
+          const rc = world.clubs[r.id];
           const derbies = world.fixtures.filter((f) => f.result && ((f.homeId === club.id && f.awayId === r.id) || (f.awayId === club.id && f.homeId === r.id)));
           return (
-            <li key={r.id}>
-              <div className="flex items-center justify-between gap-2">
-                <Link to={`/club/${r.id}`} className="flex items-center gap-2 hover:text-accent"><ClubBadge club={world.clubs[r.id]} size={20} />{world.clubs[r.id].name}</Link>
-                <span className="text-xs text-muted">{RIVAL_WORDS[r.tier]}</span>
-              </div>
-              {derbies.length > 0 && (
-                <p className="text-xs text-muted mt-0.5">This season: {derbies.map((f) => `${world.clubs[f.homeId].shortName} ${f.result!.homeGoals}-${f.result!.awayGoals} ${world.clubs[f.awayId].shortName}`).join(" · ")}</p>
-              )}
-            </li>
+            <Link key={r.id} to={`/club/${r.id}`} className="block hover:brightness-110">
+              <ClubCard club={rc} right={<Chip tone="dark">{RIVAL_WORDS[r.tier]}</Chip>}>
+                {derbies.length > 0 ? (
+                  <ul className="grid gap-1 text-sm">
+                    {derbies.map((f) => (
+                      <li key={f.id} className="num">{world.clubs[f.homeId].shortName} <b>{f.result!.homeGoals}-{f.result!.awayGoals}</b> {world.clubs[f.awayId].shortName}</li>
+                    ))}
+                  </ul>
+                ) : <p className="text-sm text-muted">No derby yet this season</p>}
+              </ClubCard>
+            </Link>
           );
         })}
-      </ul>
-      <p className="mt-2 text-xs text-muted">Derby results move the fans more than other games, and the board feels a derby defeat.</p>
-    </Panel>
+      </div>
+    </section>
   );
 }
 
-/** What it has won since the save began (and promotions, relegations). */
-function Honours({ club }: { club: Club }) {
-  const world = useWorld();
+const GROUPS: [PositionGroup, string][] = [["GK", "Goalkeepers"], ["DEF", "Defenders"], ["MID", "Midfielders"], ["ATT", "Forwards"]];
+
+/** The squad as tiles, line by line, best first. */
+function SquadTiles({ world, players }: { world: GameWorld; players: Player[] }) {
+  return (
+    <div className="space-y-6">
+      {GROUPS.map(([g, label]) => {
+        const list = players.filter((p) => group(p) === g).sort((a, b) => ovr(b) - ovr(a));
+        if (!list.length) return null;
+        return (
+          <section key={g}>
+            <h2 className="mb-2 text-2xl">{label} <span className="num text-lg text-muted">{list.length}</span></h2>
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {list.map((p) => (
+                <li key={p.id}>
+                  <Link to={`/player/${p.id}`} className="flex items-center gap-3 rounded-[3px] bg-card p-2.5 hover:bg-card-hover">
+                    <RatingBlock value={ovr(p)} label="Ovr" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-display text-lg font-bold leading-tight">{p.name}</span>
+                      <span className="num block text-sm text-muted">{p.positions[0]} <span aria-hidden>|</span> {age(world, p)} yrs <span aria-hidden>|</span> pot {p.potential}</span>
+                    </span>
+                    <span className="num text-right text-sm font-semibold">{money(p.value)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function History({ world, club, guest }: { world: GameWorld; club: Club; guest: boolean }) {
+  if (guest) return <Tile className="py-8 text-center"><p className="font-display text-xl">Plays only in Europe in this game: no history kept</p></Tile>;
   const items = honours(world, club);
   return (
-    <Panel title="Honours in this save">
-      {items.length === 0 ? <p className="text-sm text-muted">Nothing yet.</p> : (
-        <ul className="grid gap-1 text-sm">
-          {items.map((h, i) => <li key={i} className="flex justify-between gap-3"><span>{h.what}</span><span className="num text-muted">{h.season}</span></li>)}
-        </ul>
-      )}
-    </Panel>
+    <div className="space-y-8">
+      <section>
+        <h2 className="mb-2 text-2xl">Honours in this save</h2>
+        {items.length === 0 ? (
+          <Tile className="py-8 text-center"><p className="font-display text-xl">Nothing yet</p></Tile>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {items.map((h, i) => (
+              <li key={i}>
+                <Tile tone={h.what === "Relegated" ? "neg" : h.what === "Promoted" ? "surface" : "club"} club={club} className="tile-cut h-full">
+                  <p className="num text-sm opacity-75">{h.season}</p>
+                  <p className="mt-1 font-display text-2xl font-bold leading-tight">{h.what}</p>
+                </Tile>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <ManagerHistory club={club} />
+    </div>
   );
 }
 
@@ -192,29 +277,28 @@ function honours(world: GameWorld, club: Club): { season: string; what: string }
 function ManagerHistory({ club }: { club: Club }) {
   const world = useWorld();
   const moves = (world.managerMoves ?? []).filter((m) => m.clubId === club.id).slice(-6).reverse();
-  if (!moves.length) return null;
   const name = (id: string | null) => (id && world.managers?.[id]?.name) || "—";
   const how: Record<string, string> = { sacked: "Sacked", poached: "Left for another club", retired: "Retired", contract: "Contract not renewed", appointed: "Appointed" };
   return (
-    <Panel title="Managers">
-      <ul className="grid gap-1.5 text-sm">
-        {moves.map((m, i) => (
-          <li key={i} className="flex justify-between gap-3">
-            <span>{m.inId ? <Link to={`/manager/${m.inId}`} className="hover:text-accent">{name(m.inId)}</Link> : m.outId ? <Link to={`/manager/${m.outId}`} className="hover:text-accent">{name(m.outId)}</Link> : "—"} <span className="text-muted">· {how[m.how] ?? m.how}{m.position ? ` (${m.position}${["th", "st", "nd", "rd"][m.position % 10 > 3 || [11, 12, 13].includes(m.position % 100) ? 0 : m.position % 10]})` : ""}</span></span>
-            <span className="num text-xs text-muted">{formatDay(m.date)}</span>
-          </li>
-        ))}
-      </ul>
-    </Panel>
+    <section>
+      <h2 className="mb-2 text-2xl">Managers in this save</h2>
+      {!moves.length ? (
+        <Tile className="py-8 text-center"><p className="font-display text-xl">No changes yet</p></Tile>
+      ) : (
+        <ul className="grid gap-2">
+          {moves.map((m, i) => {
+            const id = m.inId ?? m.outId;
+            return (
+              <li key={i} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[3px] bg-card px-4 py-3" style={clubEdge(club.colors)}>
+                <span className="num w-28 text-sm text-muted">{formatDay(m.date)}</span>
+                <span className="font-display text-xl font-bold">{id ? <Link to={`/manager/${id}`} className="hover:text-accent">{name(id)}</Link> : "—"}</span>
+                <Chip tone={m.how === "sacked" ? "neg" : m.how === "appointed" ? "pos" : "plain"}>{how[m.how] ?? m.how}</Chip>
+                {m.position ? <span className="num ml-auto text-sm text-muted">{ordinal(m.position)} at the time</span> : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="label">{label}</dt>
-      <dd className="num text-2xl font-bold">{value}</dd>
-    </div>
-  );
-}
-

@@ -29,14 +29,14 @@ async function main() {
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
   await page.waitForTimeout(800);
 
-  const status = page.locator("section", { has: page.getByRole("heading", { name: "Squad status" }) });
+  const status = page.getByRole("region", { name: "Your club at a glance" });
   await status.screenshot({ path: `${out}/01-squad-status.png` });
   const rows = status.locator("a[href^='/injuries#']");
   console.log(`squad status rows: ${await rows.count()}`);
   for (const t of await rows.allInnerTexts()) console.log(`  ${t.replace(/\n+/g, " | ")}`);
 
   // Every name sits on one line: its box is one line tall.
-  const tall = await status.locator("a[href^='/injuries#'] span.truncate").evaluateAll((els) =>
+  const tall = await status.locator("a[href^='/injuries#'].truncate").evaluateAll((els) =>
     els.filter((e) => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5).map((e) => e.textContent),
   );
   console.log(`names wrapping onto two lines: ${tall.length ? tall.join(", ") : "none"}`);
@@ -67,7 +67,7 @@ async function main() {
   }
   await page.goto(`${base}/injuries`);
   await page.waitForTimeout(800);
-  console.log(`after matches: ${await page.locator("section.card").first().innerText()}`);
+  console.log(`after matches: ${await page.locator("[data-injury-report] section").first().innerText()}`);
   console.log(`cards with a recovery bar: ${await page.getByText("Recovery").count()}, with a match link: ${await page.locator("section a[href^='/match/']").count()}`);
   await page.screenshot({ path: `${out}/03-report-later.png`, fullPage: true });
 

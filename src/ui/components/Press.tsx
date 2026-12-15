@@ -6,52 +6,56 @@ import { useLocation } from "react-router-dom";
 import { formatDay } from "../../engine/calendar";
 import { pressOpen } from "../../engine/press";
 import { useGame, useWorld } from "../../game/GameContext";
-import { Panel } from "./bits";
+import { Tile } from "./kit";
 
 /** Home: today's press conference, question by question. */
 export function PressPanel() {
   const world = useWorld();
   const { run, busy } = useGame();
   const hash = useLocation().hash;
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLElement>(null);
   useEffect(() => { if (hash === "#press") ref.current?.scrollIntoView({ block: "start" }); }, [hash]);
   const c = world.press?.pending;
   if (!c) return null;
   const open = !!pressOpen(world);
   return (
-    <div id="press" ref={ref} className="scroll-mt-28">
-      <Panel title={c.kind === "pre" ? "Press conference" : "After the game"} action={<span className="label">{open ? "The press are waiting" : "Done"}</span>}>
-        <p className="text-sm text-muted">
-          {c.title.replace(/^Press conference: |^After the game: /, c.kind === "pre" ? "Before " : "After ")}.
-          {" "}What you say reaches the players and the fans{c.kind === "pre" ? "; a bold claim is judged by the result. Skip it and it lapses at kick-off." : "."}
+    <section id="press" ref={ref} className="scroll-mt-28">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h2 className="text-2xl">{c.kind === "pre" ? "Press conference" : "After the game"}</h2>
+        <span className={`text-sm font-semibold ${open ? "text-accent" : "text-muted"}`}>{open ? "The press are waiting" : "Done"}</span>
+      </div>
+      <Tile tone="raised" className="tile-cut">
+        <p className="font-display text-xl font-bold">{c.title.replace(/^Press conference: |^After the game: /, c.kind === "pre" ? "Before " : "After ")}</p>
+        <p className="mt-1 text-sm text-muted">
+          What you say reaches the players and the fans{c.kind === "pre" ? "; a bold claim is judged by the result. Skip it and it lapses at kick-off." : "."}
         </p>
-        <ol className="mt-4 grid gap-5">
+        <ol className="mt-5 grid gap-6">
           {c.questions.map((q, qi) => (
             <li key={qi}>
-              <p className="font-semibold">{q.text}</p>
+              <p className="font-display text-xl font-bold leading-snug">{q.text}</p>
               {q.chosen === undefined ? (
-                <ul className="mt-2 grid gap-2">
+                <ul className="mt-3 grid gap-[3px] sm:grid-cols-2">
                   {q.answers.map((a, ai) => (
-                    <li key={ai} className="flex items-start justify-between gap-3 rounded border border-line px-3 py-2">
+                    <li key={ai} className="flex flex-col justify-between gap-3 bg-card px-3 py-3">
                       <div className="min-w-0">
-                        <div className="text-sm">{a.label}</div>
-                        <div className="text-xs text-muted">{a.hint}</div>
+                        <div className="font-semibold">{a.label}</div>
+                        <div className="mt-0.5 text-xs text-muted">{a.hint}</div>
                       </div>
-                      <button className="btn text-xs shrink-0" disabled={busy} onClick={() => run({ type: "answerPress", question: qi, answer: ai })}>Say it</button>
+                      <button className="btn btn-primary self-start text-xs" disabled={busy} onClick={() => run({ type: "answerPress", question: qi, answer: ai })}>Say it</button>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <div className="mt-1 text-sm">
-                  <span>{q.answers[q.chosen].label}</span>
-                  <span className="text-muted"> {q.answers[q.chosen].reaction}</span>
+                <div className="mt-2 border-l-4 border-accent pl-3">
+                  <p className="font-semibold">{q.answers[q.chosen].label}</p>
+                  <p className="text-sm text-muted">{q.answers[q.chosen].reaction}</p>
                 </div>
               )}
             </li>
           ))}
         </ol>
-      </Panel>
-    </div>
+      </Tile>
+    </section>
   );
 }
 
@@ -62,27 +66,29 @@ export function PressLog() {
   const claims = s?.claims ?? [];
   const log = (s?.log ?? []).slice(0, 6);
   return (
-    <Panel title="In the papers">
+    <section>
+      <h2 className="mb-2 text-2xl">In the papers</h2>
       {!log.length && !claims.length ? (
-        <p className="text-sm text-muted">Nothing yet. The press want you before and after the big games: derbies, the top sides and knockout ties.</p>
+        <p className="text-muted">Nothing yet: the press come for derbies, the top sides and knockout ties.</p>
       ) : (
-        <div className="grid gap-3 text-sm">
+        <div className="grid gap-[3px]">
           {claims.length > 0 && (
-            <div>
-              <div className="label">They'll hold you to it</div>
-              <ul className="mt-1 list-disc pl-5">{claims.map((c, i) => <li key={i}>{c.text}.</li>)}</ul>
-            </div>
+            <Tile tone="warn" className="tile-cut">
+              <p className="font-display text-lg font-bold">They'll hold you to it</p>
+              <ul className="mt-1 grid gap-1 text-sm">{claims.map((c, i) => <li key={i}>{c.text}.</li>)}</ul>
+            </Tile>
           )}
-          <ul className="grid gap-2">
-            {log.map((x, i) => (
-              <li key={i}>
-                <span className="num text-xs text-muted mr-2">{formatDay(x.date)}</span>
-                <span className="font-semibold">{x.title}.</span> <span className="text-muted">{x.text}</span>
-              </li>
-            ))}
-          </ul>
+          {log.map((x, i) => (
+            <div key={i} className="bg-card px-4 py-3">
+              <p className="flex items-baseline justify-between gap-3">
+                <span className="font-semibold">{x.title}</span>
+                <span className="num shrink-0 text-xs text-muted">{formatDay(x.date)}</span>
+              </p>
+              <p className="mt-0.5 text-sm text-muted">{x.text}</p>
+            </div>
+          ))}
         </div>
       )}
-    </Panel>
+    </section>
   );
 }

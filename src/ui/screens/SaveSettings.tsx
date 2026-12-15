@@ -1,12 +1,13 @@
 /**
- * Save management: rename, export to a file, cloud, delete, storage status.
+ * Save management: rename, export to a file, cloud, delete, storage status. The save's name and
+ * where it stands go in the banner; each action is a tile.
  */
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { exportSave, requestPersistentStorage } from "../../db/saves";
 import { formatDate } from "../../engine/calendar";
 import { LAST_SAVE_KEY, useGame, useWorld } from "../../game/GameContext";
-import { PageTitle, Panel } from "../components/bits";
+import { Figure, Slab, Tile } from "../components/kit";
 import type { CloudSaveRow } from "../../cloud/backend";
 import { difficultyOf } from "../../engine/difficulty";
 import { autoSyncKey, COMPARISON_TEXT, compareCopies, uploadWorld } from "../../cloud/sync";
@@ -18,6 +19,7 @@ export function SaveScreen() {
   const { run } = useGame();
   const [name, setName] = useState(world.meta.name);
   const [persisted, setPersisted] = useState<boolean | null>(null);
+  const club = world.clubs[world.meta.userClubId];
 
   useEffect(() => {
     requestPersistentStorage().then(setPersisted);
@@ -34,35 +36,44 @@ export function SaveScreen() {
   };
 
   return (
-    <div className="max-w-3xl">
-      <PageTitle kicker="Save" title={world.meta.name} />
-      <div className="grid gap-5">
-        <Panel title="Name">
+    <div>
+      <Slab club={club} className="mb-6">
+        <div className="flex flex-wrap items-baseline gap-x-4 px-6 pt-4 sm:px-8">
+          <h1 className="text-3xl uppercase leading-none tracking-wide sm:text-4xl">{world.meta.name}</h1>
+          <p className="text-sm" style={{ color: "var(--slab-soft)" }}>{club.name}</p>
+        </div>
+        <div className="slab-split grid grid-cols-2 pb-5 pt-2 md:grid-cols-4">
+          <div className="px-6 py-2 sm:px-8"><Figure size="sm" label="Today" value={formatDate(world.meta.date)} /></div>
+          <div className="px-6 py-2 sm:px-8"><Figure size="sm" label="Seasons completed" value={world.history.length} /></div>
+          <div className="px-6 py-2 sm:px-8"><Figure size="sm" label="Difficulty" value={difficultyOf(world).label} /></div>
+          <div className="px-6 py-2 sm:px-8"><Figure size="sm" label="Started" value={world.meta.startMode === "live" ? "Live" : "Season start"} sub={world.meta.startMode === "live" ? "Point in time" : "Start of season"} /></div>
+        </div>
+      </Slab>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Tile>
+          <h2 className="mb-3 text-2xl">Name</h2>
           <div className="flex gap-2">
-            <input value={name} onChange={(e) => setName(e.target.value)} className="flex-1 rounded-md bg-raised border border-line-strong px-3 py-2" />
+            <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Save name" className="min-w-0 flex-1 rounded-[3px] border border-line-strong bg-raised px-3 py-2 font-display text-xl font-semibold" />
             <button className="btn btn-primary" onClick={() => run({ type: "rename", name })}>Rename</button>
           </div>
-        </Panel>
-        <Panel title="Back up">
-          <p className="text-sm text-muted mb-3">
+        </Tile>
+        <Tile>
+          <h2 className="text-2xl">Back up</h2>
+          <p className="mb-3 mt-1 text-sm text-muted">
             Your save is stored in this browser and saved automatically after every action. Export it to a file to back it
             up or move it to another device, then use “Import save” on the title screen.
           </p>
           <button className="btn btn-primary" onClick={download}>Export save file</button>
-        </Panel>
+        </Tile>
         <CloudSave world={world} />
-        <DeleteSave world={world} />
-        <Panel title="Details">
-          <dl className="grid grid-cols-2 gap-y-2 text-sm">
-            <dt className="text-muted">Started</dt><dd>{world.meta.startMode === "live" ? "Live (point in time)" : "Start of season"}</dd>
-            <dt className="text-muted">Difficulty</dt><dd>{difficultyOf(world).label}</dd>
-            <dt className="text-muted">World snapshot</dt><dd className="num">{formatDate(world.meta.worldVersion)}</dd>
-            <dt className="text-muted">Current date</dt><dd className="num">{formatDate(world.meta.date)}</dd>
-            <dt className="text-muted">Seasons completed</dt><dd className="num">{world.history.length}</dd>
-            <dt className="text-muted">Permanent storage</dt>
-            <dd>{persisted === null ? "Checking…" : persisted ? "Granted: the browser won't clear this save to free space" : "Not granted: export backups now and then"}</dd>
-          </dl>
-        </Panel>
+        <Tile tone={persisted === false ? "warn" : "surface"}>
+          <h2 className="text-2xl">Storage</h2>
+          <p className="mt-1 font-display text-xl font-bold">{persisted === null ? "Checking…" : persisted ? "Permanent storage granted" : "Permanent storage not granted"}</p>
+          <p className="text-sm opacity-80">{persisted === null ? "" : persisted ? "The browser won't clear this save to free space." : "Export backups now and then."}</p>
+          <p className="mt-3 text-sm text-muted">World snapshot <span className="num font-semibold text-text">{formatDate(world.meta.worldVersion)}</span></p>
+        </Tile>
+        <div className="lg:col-span-2"><DeleteSave world={world} /></div>
       </div>
     </div>
   );
@@ -87,22 +98,25 @@ function DeleteSave({ world }: { world: GameWorld }) {
   };
 
   return (
-    <Panel title="Delete save">
-      <p className="text-sm text-muted mb-3">
-        Removes this save from this browser for good. Exported save files and any copy in the cloud are kept.
-      </p>
-      {confirming ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm font-semibold">Delete “{world.meta.name}”? This can't be undone.</span>
-          <button className="btn border-neg bg-neg/15 text-neg hover:bg-neg/25" disabled={working} onClick={remove}>
-            {working ? "Deleting…" : "Yes, delete it"}
-          </button>
-          <button className="btn" disabled={working} onClick={() => setConfirming(false)}>Cancel</button>
+    <Tile tone={confirming ? "neg" : "surface"} className="tile-cut">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl">Delete save</h2>
+          <p className="text-sm text-muted">Removes this save from this browser for good. Exported save files and any copy in the cloud are kept.</p>
         </div>
-      ) : (
-        <button className="btn border-neg text-neg hover:bg-neg/15" onClick={() => setConfirming(true)}>Delete this save</button>
-      )}
-    </Panel>
+        {confirming ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-semibold">Delete “{world.meta.name}”? This can't be undone.</span>
+            <button className="btn border-neg bg-neg/25 text-text hover:bg-neg/40" disabled={working} onClick={remove}>
+              {working ? "Deleting…" : "Yes, delete it"}
+            </button>
+            <button className="btn" disabled={working} onClick={() => setConfirming(false)}>Cancel</button>
+          </div>
+        ) : (
+          <button className="btn border-neg text-neg hover:bg-neg/15" onClick={() => setConfirming(true)}>Delete this save</button>
+        )}
+      </div>
+    </Tile>
   );
 }
 
@@ -122,16 +136,18 @@ function CloudSave({ world }: { world: GameWorld }) {
   if (!ready) return null;
   if (!cloud) {
     return (
-      <Panel title="Cloud">
-        <p className="text-sm text-muted">Cloud saves aren't switched on for this site. Use “Export save file” to move a save between devices.</p>
-      </Panel>
+      <Tile>
+        <h2 className="text-2xl">Cloud</h2>
+        <p className="mt-1 text-sm text-muted">Cloud saves aren't switched on for this site. Use “Export save file” to move a save between devices.</p>
+      </Tile>
     );
   }
   if (!user) {
     return (
-      <Panel title="Cloud">
-        <p className="text-sm text-muted">Sign in under “Cloud saves” on the title screen to keep this save in the cloud and continue it on another device.</p>
-      </Panel>
+      <Tile>
+        <h2 className="text-2xl">Cloud</h2>
+        <p className="mt-1 text-sm text-muted">Sign in under “Cloud saves” on the title screen to keep this save in the cloud and continue it on another device.</p>
+      </Tile>
     );
   }
 
@@ -155,12 +171,11 @@ function CloudSave({ world }: { world: GameWorld }) {
   const state = row === undefined ? null : compareCopies(world.meta, row);
 
   return (
-    <Panel title="Cloud">
-      <p className="text-sm text-muted mb-3">
-        {state === null ? "Checking the cloud…" : COMPARISON_TEXT[state]}
-        {row ? ` · cloud copy from ${formatDate(row.gameDate)}, ${(row.sizeBytes / 1e6).toFixed(1)} MB` : ""}
-      </p>
-      <div className="flex flex-wrap items-center gap-4">
+    <Tile>
+      <h2 className="text-2xl">Cloud</h2>
+      <p className="mt-1 font-display text-xl font-bold">{state === null ? "Checking the cloud…" : COMPARISON_TEXT[state]}</p>
+      {row && <p className="text-sm text-muted">Cloud copy from {formatDate(row.gameDate)}, {(row.sizeBytes / 1e6).toFixed(1)} MB</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-4">
         <button className="btn btn-primary" disabled={working} onClick={upload}>{working ? "Uploading…" : "Upload to cloud"}</button>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={auto} onChange={(e) => toggle(e.target.checked)} />
@@ -168,6 +183,6 @@ function CloudSave({ world }: { world: GameWorld }) {
         </label>
       </div>
       {message && <p className="mt-3 text-sm text-muted">{message}</p>}
-    </Panel>
+    </Tile>
   );
 }

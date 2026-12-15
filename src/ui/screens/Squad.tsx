@@ -1,6 +1,6 @@
 /**
- * Squad: the team sheet (drag players between the pitch, the bench and the reserves), the squad's
- * stats for the season, and the full squad list with contracts and registration.
+ * Squad: the squad's headline numbers, then tabs: the team sheet (drag players between the pitch,
+ * the bench and the reserves), tactics, the dressing room, the season's stats as one ranking, and the squad list as player tiles by position with contracts and registration.
  */
 import { fitLabel, systemFit } from "../../engine/managers";
 import { useMemo, useState, type DragEvent } from "react";
@@ -11,28 +11,124 @@ import { eligible, registrationSummary } from "../../engine/registration";
 import type { Formation, Player, Tactics } from "../../engine/types";
 import type { GameWorld, UserLineup } from "../../engine/world";
 import { useGame, useWorld } from "../../game/GameContext";
-import { Bar, Panel, PlayerLink, PosTag, Rating, StatusTag } from "../components/bits";
+import { Bar, Panel, PosTag, Rating, StatusTag } from "../components/bits";
+import { Tabs, Tile, useTab } from "../components/kit";
+import { attrColour, byGroup, Fact, GroupHeading, PageHead, PlayerTile, Segmented } from "../components/SquadKit";
+import { DEVELOPMENT_TUNING } from "../../engine/development";
+import { Link } from "react-router-dom";
 import { money, shortName, wage } from "../lib/format";
 import { autoLineup, lineupProblems, moveInLineup, spotOf, type Spot } from "../lib/lineup";
 import { benchSize } from "../../engine/matchday";
 import { age, available, outReason, ovr, squad, userClub } from "../lib/select";
-import { DressingRoomView } from "../components/Talk";
+import { DressingRoomTiles } from "../components/TalkTiles";
+import { KitShirt } from "../components/KitShirt";
 
-type Tab = "sheet" | "room" | "stats" | "list";
+const TABS = [
+  { id: "sheet", label: "Team sheet" },
+  { id: "tactics", label: "Tactics" },
+  { id: "room", label: "Dressing room" },
+  { id: "stats", label: "Squad stats" },
+  { id: "list", label: "Squad list" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
 
 export function SquadScreen() {
-  const [tab, setTab] = useState<Tab>("sheet");
+  const world = useWorld();
+  const club = userClub(world);
+  const players = squad(world, club.id);
+  const [tab, setTab] = useTab(TABS.map((t) => t.id) as Tab[]);
+  const best = [...players].sort((a, b) => ovr(b) - ovr(a)).slice(0, 11);
+  const rating = best.length ? Math.round(best.reduce((n, p) => n + ovr(p), 0) / best.length) : 0;
+  const out = players.filter((p) => !available(world, p));
+  const injured = out.filter((p) => p.injury && p.injury.until > world.meta.date).length;
+  const value = players.reduce((n, p) => n + p.value, 0);
+  const avgAge = players.length ? players.reduce((n, p) => n + age(world, p), 0) / players.length : 0;
   return (
     <div>
-      <div className="mb-4 flex flex-wrap gap-2">
-        {([["sheet", "Team sheet"], ["room", "Dressing room"], ["stats", "Squad stats"], ["list", "Squad list"]] as const).map(([id, label]) => (
-          <button key={id} className={`btn text-sm ${tab === id ? "btn-primary" : ""}`} onClick={() => setTab(id)}>{label}</button>
-        ))}
+      <PageHead title="Squad" facts={[
+        ["Team rating", rating, "Your best eleven"],
+        ["Players", players.length, `Room for ${DEVELOPMENT_TUNING.maxSquad}`],
+        ["Available", players.length - out.length, out.length ? `${injured} injured, ${out.length - injured} out` : "Everyone fit"],
+        ["Squad value", money(value), `Average age ${avgAge.toFixed(1)}`],
+      ]} />
+      <Tabs label="Squad" tabs={TABS} value={tab} onChange={setTab} />
+      <div className="pt-6" role="tabpanel">
+        {tab === "sheet" && <TeamSheet />}
+        {tab === "tactics" && <TacticsView />}
+        {tab === "room" && <DressingRoomTiles />}
+        {tab === "stats" && <SquadStats />}
+        {tab === "list" && <SquadList />}
       </div>
-      {tab === "sheet" && <TeamSheet />}
-      {tab === "room" && <DressingRoomView />}
-      {tab === "stats" && <SquadStats />}
-      {tab === "list" && <SquadList />}
+    </div>
+  );
+}
+
+const STYLE: { key: "mentality" | "pressing" | "tempo" | "width"; label: string; options: string[] }[] = [
+  { key: "mentality", label: "Mentality", options: ["defensive", "balanced", "attacking"] },
+  { key: "pressing", label: "Pressing", options: ["low", "medium", "high"] },
+  { key: "tempo", label: "Tempo", options: ["slow", "normal", "fast"] },
+  { key: "width", label: "Width", options: ["narrow", "normal", "wide"] },
+];
+const cap = (w: string) => w[0].toUpperCase() + w.slice(1);
+
+/** A formation's shape as dots on a small pitch. */
+function FormationShape({ formation, className = "" }: { formation: Formation; className?: string }) {
+  return (
+    <svg viewBox="0 0 68 90" className={className} aria-hidden>
+      <rect x="1" y="1" width="66" height="88" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="0.8" />
+      <line x1="1" y1="45" x2="67" y2="45" stroke="currentColor" strokeOpacity="0.25" strokeWidth="0.8" />
+      {FORMATIONS[formation].map((slot, i) => (
+        <circle key={i} cx={1 + (slot.y / 100) * 66} cy={89 - (slot.x / 100) * 84 - 2} r="4.2" fill="currentColor" />
+      ))}
+    </svg>
+  );
+}
+
+/** Tactics: the formation and how the team plays. Changing the formation re-picks the XI for it. */
+function TacticsView() {
+  const world = useWorld();
+  const { run, busy } = useGame();
+  const club = userClub(world);
+  const players = squad(world, club.id);
+  const tactics = club.tactics;
+  const BENCH = benchSize(world, club.leagueId);
+  const setTactic = async (patch: Partial<Tactics>) => {
+    await run({ type: "setTactics", tactics: { ...tactics, ...patch } });
+    if (patch.formation) await run({ type: "setLineup", lineup: autoLineup(players, patch.formation as Formation, world.meta.date, BENCH) });
+  };
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
+      <section>
+        <h2 className="mb-3 text-2xl">Formation</h2>
+        <div role="radiogroup" aria-label="Formation" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {FORMATION_NAMES.map((f) => {
+            const on = tactics.formation === f;
+            return (
+              <button key={f} type="button" role="radio" aria-checked={on} disabled={busy} onClick={() => !on && setTactic({ formation: f })}
+                className={`tile flex flex-col items-center gap-2 transition-colors ${on ? "tile-cut" : "hover:bg-card-hover"}`}
+                style={on ? { background: "var(--color-accent)", color: "var(--color-on-accent)" } : { background: "var(--color-card)" }}>
+                <FormationShape formation={f} className="h-24 w-auto" />
+                <span className="num text-2xl font-extrabold leading-none">{f}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-sm text-muted">A new formation re-picks your starting XI for it; change it after on the team sheet.</p>
+      </section>
+      <section>
+        <h2 className="mb-3 text-2xl">How they play</h2>
+        <div className="grid gap-3">
+          {STYLE.map((st) => (
+            <Tile key={st.key} className="!py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-xl">{st.label}</h3>
+                <Segmented label={st.label} value={tactics[st.key] as string} options={st.options.map((o) => [o, cap(o)] as const)}
+                  onChange={(v) => !busy && setTactic({ [st.key]: v } as Partial<Tactics>)} />
+              </div>
+            </Tile>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
@@ -70,10 +166,7 @@ function TeamSheet() {
   ];
 
   const saveLineup = (l: UserLineup | null) => run({ type: "setLineup", lineup: l });
-  const setTactic = async (patch: Partial<Tactics>) => {
-    await run({ type: "setTactics", tactics: { ...tactics, ...patch } });
-    if (patch.formation) await saveLineup(autoLineup(players, patch.formation as Formation, world.meta.date, BENCH));
-  };
+
   const move = (playerId: string, target: Spot) => {
     const next = moveInLineup(lineup, playerId, target, BENCH);
     setPicked(null);
@@ -113,26 +206,16 @@ function TeamSheet() {
 
   return (
     <div className="grid gap-5">
-      <Panel
-        title="Tactics"
-        action={
-          <span className="flex gap-2">
-            <button className="btn text-xs" disabled={busy} onClick={() => saveLineup(autoLineup(players, tactics.formation, world.meta.date, BENCH))}>Auto pick</button>
-            {world.userLineup && <button className="btn text-xs" disabled={busy} onClick={() => saveLineup(null)}>Assistant picks each match</button>}
-          </span>
-        }
-      >
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-          <Select label="Formation" value={tactics.formation} options={FORMATION_NAMES} onChange={(v) => setTactic({ formation: v as Formation })} />
-          <Select label="Mentality" value={tactics.mentality} options={["defensive", "balanced", "attacking"]} onChange={(v) => setTactic({ mentality: v as Tactics["mentality"] })} />
-          <Select label="Pressing" value={tactics.pressing} options={["low", "medium", "high"]} onChange={(v) => setTactic({ pressing: v as Tactics["pressing"] })} />
-          <Select label="Tempo" value={tactics.tempo} options={["slow", "normal", "fast"]} onChange={(v) => setTactic({ tempo: v as Tactics["tempo"] })} />
-          <Select label="Width" value={tactics.width} options={["narrow", "normal", "wide"]} onChange={(v) => setTactic({ width: v as Tactics["width"] })} />
-        </div>
-      </Panel>
-
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <Panel title="Starting XI">
+        <Panel
+          title="Starting XI"
+          action={
+            <span className="flex gap-2">
+              <button className="btn text-xs" disabled={busy} onClick={() => saveLineup(autoLineup(players, tactics.formation, world.meta.date, BENCH))}>Auto pick</button>
+              {world.userLineup && <button className="btn text-xs" disabled={busy} onClick={() => saveLineup(null)}>Assistant picks each match</button>}
+            </span>
+          }
+        >
           {/* The pitch: own goal at the bottom, attacking upwards. */}
           <div className="relative mx-auto w-full max-w-[640px] aspect-[68/110] sm:aspect-[68/86] rounded-lg overflow-hidden bg-pitch border border-line-strong select-none">
             <PitchLines />
@@ -306,10 +389,12 @@ function PlayerRow({ player, picked, over, drag, drop, onClick }: {
 
 type StatKey = "apps" | "minutes" | "goals" | "assists" | "ga" | "yellow" | "red" | "cleanSheets" | "rating";
 const STAT_COLS: [StatKey, string, string][] = [
-  ["apps", "Apps", "Appearances (starts in brackets)"], ["minutes", "Mins", "Minutes"], ["goals", "Goals", "Goals"],
-  ["assists", "Ast", "Assists"], ["ga", "G+A", "Goals and assists"], ["yellow", "YC", "Yellow cards"], ["red", "RC", "Red cards"],
-  ["cleanSheets", "CS", "Clean sheets (keepers and defenders who played)"], ["rating", "Avg", "Average match rating"],
+  ["apps", "Apps", "Appearances (starts in brackets)"], ["minutes", "Minutes", "Minutes"], ["goals", "Goals", "Goals"],
+  ["assists", "Assists", "Assists"], ["ga", "G+A", "Goals and assists"], ["yellow", "Yellows", "Yellow cards"], ["red", "Reds", "Red cards"],
+  ["cleanSheets", "Clean sheets", "Clean sheets (keepers and defenders who played)"], ["rating", "Rating", "Average match rating"],
 ];
+type StatRow = { p: Player; apps: number; starts: number; minutes: number; goals: number; assists: number; ga: number; yellow: number; red: number; cleanSheets: number; rating: number; here: boolean };
+const statText = (r: StatRow, k: StatKey) => (k === "rating" ? (r.apps ? r.rating.toFixed(2) : "–") : k === "apps" ? `${r.apps}` : `${r[k]}`);
 
 /** Every player's appearances, goals, assists, cards and clean sheets for the club this season. */
 function SquadStats() {
@@ -329,7 +414,7 @@ function SquadStats() {
     return [...set];
   }, [world, club.id, season]);
   const rows = useMemo(() => {
-    const out: { p: Player; apps: number; starts: number; minutes: number; goals: number; assists: number; ga: number; yellow: number; red: number; cleanSheets: number; rating: number; here: boolean }[] = [];
+    const out: StatRow[] = [];
     for (const p of Object.values(world.players)) {
       const st = p.stats.filter((s) => s.clubId === club.id && s.season === season && (comp === "all" || s.competitionId === comp));
       const here = p.clubId === club.id;
@@ -353,71 +438,62 @@ function SquadStats() {
     return { w: n.w + (us > them ? 1 : 0), d: n.d + (us === them ? 1 : 0), l: n.l + (us < them ? 1 : 0), gf: n.gf + us, ga: n.ga + them };
   }, { w: 0, d: 0, l: 0, gf: 0, ga: 0 });
   const label = (id: string) => world.leagues.find((l) => l.id === id)?.name ?? competitionName(world, id);
+  const sortName = STAT_COLS.find(([k]) => k === sort)![1];
+  const second = (r: StatRow) => sort === "apps" ? `${r.starts} starts` : `${r.apps} ${r.apps === 1 ? "app" : "apps"}`;
 
   return (
-    <Panel title={`Squad stats · ${season}`}>
-      <div className="mb-3 flex flex-wrap items-end gap-3 text-sm">
-        <label className="block">
-          <span className="label">Season</span>
-          <select className="mt-0.5 block rounded-md bg-raised border border-line-strong px-2 py-1.5" value={season} onChange={(e) => { setSeason(e.target.value); setComp("all"); }}>
-            {seasons.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-        <label className="block">
-          <span className="label">Competition</span>
-          <select className="mt-0.5 block rounded-md bg-raised border border-line-strong px-2 py-1.5" value={comp} onChange={(e) => setComp(e.target.value)}>
-            <option value="all">All competitions</option>
-            {comps.map((c) => <option key={c} value={c}>{label(c)}</option>)}
-          </select>
-        </label>
-        <span className="text-muted">
-          {games} {games === 1 ? "match" : "matches"}: won {record.w}, drew {record.d}, lost {record.l} · scored {record.gf}, conceded {record.ga} · {teamCleanSheets} clean {teamCleanSheets === 1 ? "sheet" : "sheets"}
-        </span>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="block">
+            <span className="text-sm text-muted">Season</span>
+            <select className="field mt-0.5 !w-auto" value={season} onChange={(e) => { setSeason(e.target.value); setComp("all"); }}>
+              {seasons.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="text-sm text-muted">Competition</span>
+            <select className="field mt-0.5 !w-auto" value={comp} onChange={(e) => setComp(e.target.value)}>
+              <option value="all">All competitions</option>
+              {comps.map((c) => <option key={c} value={c}>{label(c)}</option>)}
+            </select>
+          </label>
+        </div>
+        <p className="text-sm text-muted">
+          {games} {games === 1 ? "match" : "matches"}: <span className="num font-semibold text-text">{record.w}-{record.d}-{record.l}</span>,
+          scored <span className="num font-semibold text-text">{record.gf}</span>, conceded <span className="num font-semibold text-text">{record.ga}</span>,
+          {" "}<span className="num font-semibold text-text">{teamCleanSheets}</span> {teamCleanSheets === 1 ? "clean sheet" : "clean sheets"}
+        </p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="table-broadcast text-sm min-w-[820px]">
-          <thead>
-            <tr>
-              <th>Pos</th><th>Player</th>
-              {STAT_COLS.map(([k, short, title]) => (
-                <th key={k} title={title} className={`text-right cursor-pointer select-none ${sort === k ? "text-accent" : ""}`} onClick={() => setSort(k)}>
-                  {short}{sort === k ? " ▾" : ""}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.p.id} className={r.here ? "" : "opacity-60"}>
-                <td><PosTag pos={r.p.positions[0]} /></td>
-                <td><PlayerLink player={r.p} />{!r.here && <span className="ml-1 text-xs text-muted">(left)</span>}</td>
-                <td className="num text-right">{r.apps} <span className="text-muted">({r.starts})</span></td>
-                <td className="num text-right text-muted">{r.minutes}</td>
-                <td className="num text-right">{r.goals}</td>
-                <td className="num text-right">{r.assists}</td>
-                <td className="num text-right font-semibold">{r.ga}</td>
-                <td className="num text-right">{r.yellow ? <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-2 rounded-[1px] bg-warn" />{r.yellow}</span> : 0}</td>
-                <td className="num text-right">{r.red ? <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-2 rounded-[1px] bg-neg" />{r.red}</span> : 0}</td>
-                <td className="num text-right">{r.cleanSheets}</td>
-                <td className="num text-right">{r.apps ? r.rating.toFixed(2) : "–"}</td>
-              </tr>
-            ))}
-            <tr className="font-semibold border-t-2 border-line-strong">
-              <td /><td>Total</td>
-              <td className="num text-right">{total("apps")}</td>
-              <td className="num text-right text-muted">{total("minutes")}</td>
-              <td className="num text-right">{total("goals")}</td>
-              <td className="num text-right">{total("assists")}</td>
-              <td className="num text-right">{total("ga")}</td>
-              <td className="num text-right">{total("yellow")}</td>
-              <td className="num text-right">{total("red")}</td>
-              <td className="num text-right">{total("cleanSheets")}</td>
-              <td />
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </Panel>
+
+      <Segmented label="Rank players by" value={sort} onChange={setSort} options={STAT_COLS.map(([k, t, title]) => [k, t, title] as const)} />
+
+      <ol className="stat-rank max-w-3xl">
+        {rows.map((r, i) => {
+          const v = statText(r, sort);
+          const zero = v === "0" || v === "–";
+          return (
+            <li key={r.p.id} className={`flex items-center gap-3 py-2 ${r.here ? "" : "opacity-55"}`}>
+              <span className={`num w-7 text-right text-lg font-bold ${i < 3 && !zero ? "text-accent" : "text-dim"}`}>{i + 1}</span>
+              <KitShirt player={r.p} club={r.p.clubId ? world.clubs[r.p.clubId] ?? null : null} size={30} />
+              <PosTag pos={r.p.positions[0]} />
+              <div className="min-w-0 flex-1">
+                <Link to={`/player/${r.p.id}`} className="block truncate font-semibold hover:text-accent">{r.p.name}</Link>
+                <span className="text-xs text-muted">{second(r)}{!r.here && ", left the club"}</span>
+              </div>
+              <span className={`num w-16 text-right text-3xl font-extrabold leading-none ${zero ? "text-dim" : ""}`} title={sortName}>{v}</span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <p className="max-w-3xl border-t border-line pt-3 text-sm text-muted">
+        Squad totals:{" "}
+        {STAT_COLS.filter(([k]) => k !== "rating").map(([k, t], i) => (
+          <span key={k}>{i ? ", " : ""}{t.toLowerCase()} <span className="num font-semibold text-text">{total(k)}</span></span>
+        ))}
+      </p>
+    </div>
   );
 }
 
@@ -428,62 +504,52 @@ function SquadList() {
   const players = squad(world, club.id);
   const registration = registrationSummary(world, club);
   return (
-    <div className="grid gap-5">
+    <div className="space-y-6" data-squad-list>
       {registration.length > 0 && (
-        <Panel title="Registration">
-          <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+        <section>
+          <h2 className="mb-3 text-2xl">Registration</h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {registration.map((r) => (
-              <div key={r.label} className="contents">
-                <dt className="text-muted">{r.label}</dt>
-                <dd className={r.ok ? "" : "text-neg"}>{r.value}</dd>
-              </div>
+              <Tile key={r.label} tone={r.ok ? "surface" : "neg"} className="!py-3">
+                <p className="text-sm text-muted">{r.label}</p>
+                <p className="mt-1 font-display text-xl font-bold leading-tight">{r.value}</p>
+              </Tile>
             ))}
-          </dl>
-          <p className="mt-2 text-xs text-muted">
-            Lists are redrawn while a transfer window is open (best players first) and fixed in between. Players left off can't play in
-            that competition; under-age players don't need a place.
-          </p>
-        </Panel>
+          </div>
+          <p className="mt-2 text-xs text-muted">Lists are redrawn while a window is open and fixed in between; players left off can't play in that competition.</p>
+        </section>
       )}
-      <Panel title={`Squad · ${players.length} players`}>
-        <div className="overflow-x-auto">
-          <table className="table-broadcast text-sm min-w-[820px]">
-            <thead>
-              <tr>
-                <th>Pos</th><th>Player</th><th className="text-right">Age</th><th className="text-right">Ovr</th>
-                <th className="text-right">Pot</th><th className="text-right" title="How well he suits your tactics: formation, press and tempo">Fit</th><th className="w-24">Condition</th><th className="text-right">Morale</th>
-                <th className="text-right">Value</th><th className="text-right">Wage</th><th className="text-right">Contract</th>
-              </tr>
-            </thead>
-            <tbody>
-              {players.map((p) => (
-                <tr key={p.id} className={!available(world, p) ? "opacity-60" : ""}>
-                  <td><PosTag pos={p.positions[0]} /></td>
-                  <td>
-                    <span className="flex items-center gap-1.5">
-                      <PlayerLink player={p} />
-                      {p.captain && <span className="text-[10px] font-bold text-accent border border-accent rounded px-0.5">C</span>}
-                      {p.dual && <span className="text-[10px] text-muted border border-line-strong rounded px-0.5" title="Also plays for the academy">ACADEMY</span>}
-                      {p.injury && p.injury.until > world.meta.date && <span className="text-neg font-bold" title={p.injury.description}>+</span>}
-                      {(p.suspendedMatches ?? 0) > 0 && <span className="inline-block h-3 w-2 bg-neg rounded-[1px]" title="Suspended" />}
-                      <StatusTag player={p} />
-                    </span>
-                  </td>
-                  <td className="num text-right">{age(world, p)}</td>
-                  <td className="text-right"><Rating value={ovr(p)} size="sm" /></td>
-                  <td className="num text-right text-muted">{p.potential}</td>
-                  <td className="text-right"><FitTag world={world} player={p} /></td>
-                  <td><Bar value={p.condition} /></td>
-                  <td className="num text-right">{moraleWord(p.morale)}</td>
-                  <td className="num text-right">{money(p.value)}</td>
-                  <td className="num text-right text-muted">{wage(p.contract.wage)}</td>
-                  <td className="num text-right text-muted">{p.contract.expires}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
+      {byGroup(players).map((g) => (
+        <section key={g.id}>
+          <GroupHeading label={g.label} colour={g.colour} count={g.players.length} />
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {g.players.map((p) => (
+              <PlayerTile key={p.id} player={p} rating={ovr(p)} dim={!available(world, p)}
+                top={<>
+                  {p.captain && <span className="rounded-sm bg-accent px-1 font-bold text-on-accent">C</span>}
+                  {p.dual && <span className="rounded-sm bg-white/10 px-1 text-muted" title="Also plays for the academy">Academy</span>}
+                  {p.injury && p.injury.until > world.meta.date && <span className="font-bold text-neg" title={p.injury.description}>Injured</span>}
+                  {(p.suspendedMatches ?? 0) > 0 && <span className="inline-block h-3 w-2 rounded-[1px] bg-neg" title="Suspended" />}
+                  <StatusTag player={p} />
+                </>}
+                facts={<>
+                  <Fact label="Age">{age(world, p)}</Fact>
+                  <Fact label="Pot">{p.potential}</Fact>
+                  <Fact label="Fit" title="How well he suits your tactics: formation, press and tempo"><FitTag world={world} player={p} /></Fact>
+                  <Fact label="Fitness"><span style={{ color: attrColour(p.condition) }}>{p.condition}%</span></Fact>
+                  <Fact label="Morale">{moraleWord(p.morale)}</Fact>
+                </>}
+              >
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-2 text-sm">
+                  <Fact label="Value">{money(p.value)}</Fact>
+                  <Fact label="Wage">{wage(p.contract.wage)}</Fact>
+                  <Fact label="Until">{p.contract.expires}</Fact>
+                </div>
+              </PlayerTile>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
@@ -494,21 +560,6 @@ function moraleWord(m: number): string {
   if (m >= 50) return "Okay";
   if (m >= 35) return "Low";
   return "Poor";
-}
-
-function Select({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {
-  return (
-    <label className="block">
-      <span className="label">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="mt-0.5 w-full rounded-md bg-raised border border-line-strong px-2 py-1.5 text-sm capitalize"
-      >
-        {options.map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
-    </label>
-  );
 }
 
 export function PitchLines() {

@@ -42,6 +42,7 @@ async function main() {
 
   // Own player: contract panel.
   await openTab(page, "Squad");
+  await page.getByRole("tab", { name: "Squad list" }).click();
   await page.locator('a[href^="/player/"]').first().click();
   await shot("05-own-player-contract");
 

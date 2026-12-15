@@ -1,6 +1,6 @@
 /**
- * Injury report: everyone at the user's club who is injured or suspended, what is wrong,
- * when they are due back and which matches they will miss.
+ * Injury report: a banner with who is out, then a card for everyone injured (what is wrong,
+ * how long, recovery so far and the matches he misses) and the suspended players.
  */
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -8,7 +8,10 @@ import { daysBetween, formatDay } from "../../engine/calendar";
 import type { Fixture, Player } from "../../engine/types";
 import type { GameWorld } from "../../engine/world";
 import { useWorld } from "../../game/GameContext";
-import { ClubBadge, Empty, Panel, PlayerLink, PosTag, Rating } from "../components/bits";
+import { ClubBadge, PlayerLink, PosTag } from "../components/bits";
+import { Tile } from "../components/kit";
+import { PageHead, RatingBlock } from "../components/SquadKit";
+import { KitShirt } from "../components/KitShirt";
 import { fixtureLabel, ovr, squad, userClub } from "../lib/select";
 
 /** How bad an injury is, from its total length in days. */
@@ -42,6 +45,8 @@ export function InjuriesScreen() {
     .sort((a, b) => (a.injury!.until < b.injury!.until ? -1 : 1));
   const suspended = players.filter((p) => (p.suspendedMatches ?? 0) > 0);
   const keyPlayers = new Set([...players].sort((a, b) => ovr(b) - ovr(a)).slice(0, 3).map((p) => p.id));
+  const keyOut = injured.filter((p) => keyPlayers.has(p.id)).length;
+  const longest = injured.length ? daysBetween(world.meta.date, injured[injured.length - 1].injury!.until) : 0;
 
   // Arriving from the dashboard: bring the chosen player's card into view.
   useEffect(() => {
@@ -49,20 +54,16 @@ export function InjuriesScreen() {
   }, [hash]);
 
   return (
-    <div className="grid gap-5">
-      <Panel title="Injury report">
-        <p className="text-sm text-muted">
-          {injured.length === 0 && suspended.length === 0
-            ? "Everyone is fit and available."
-            : [
-                injured.length && `${injured.length} injured`,
-                suspended.length && `${suspended.length} suspended`,
-              ].filter(Boolean).join(" · ")}
-        </p>
-      </Panel>
+    <div data-injury-report>
+      <PageHead title="Injury report" facts={[
+        ["Injured", injured.length, injured.length || suspended.length ? `${players.length - injured.length - suspended.length} of ${players.length} available` : "Everyone is fit and available"],
+        ["Suspended", suspended.length],
+        ["Key players out", keyOut, "Of your best three"],
+        ["Longest out", injured.length ? duration(longest) : "–", injured.length ? injured[injured.length - 1].name : undefined],
+      ]} />
 
       {injured.length > 0 && (
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2">
           {injured.map((p) => (
             <InjuryCard key={p.id} player={p} key3={keyPlayers.has(p.id)} highlighted={hash === `#p-${p.id}`} />
           ))}
@@ -70,26 +71,34 @@ export function InjuriesScreen() {
       )}
 
       {suspended.length > 0 && (
-        <Panel title="Suspended">
-          <ul className="space-y-2 text-sm">
+        <section className="mt-8">
+          <h2 className="mb-3 text-2xl">Suspended</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {suspended.map((p) => (
-              <li key={p.id} id={`p-${p.id}`} className="flex items-center gap-2">
-                <span className="inline-block h-3 w-2 bg-neg rounded-[1px] shrink-0" />
-                <PosTag pos={p.positions[0]} />
-                <span className="whitespace-nowrap font-semibold"><PlayerLink player={p} /></span>
-                <span className="text-muted">
-                  out for the next {p.suspendedMatches} match{p.suspendedMatches === 1 ? "" : "es"}
+              <div key={p.id} id={`p-${p.id}`} className={`player-tile flex items-center gap-3 ${hash === `#p-${p.id}` ? "ring-2 ring-accent" : ""}`} style={{ "--group": "var(--color-neg)" } as React.CSSProperties}>
+                <KitShirt player={p} club={club} size={40} />
+                <div className="min-w-0 flex-1">
+                  <PosTag pos={p.positions[0]} />
+                  <span className="ml-2 font-semibold"><PlayerLink player={p} /></span>
+                </div>
+                <span className="text-right">
+                  <span className="num block text-3xl font-extrabold leading-none text-neg">{p.suspendedMatches}</span>
+                  <span className="text-xs text-muted">match{p.suspendedMatches === 1 ? "" : "es"} out</span>
                 </span>
-              </li>
+              </div>
             ))}
-          </ul>
-        </Panel>
+          </div>
+        </section>
       )}
 
-      {injured.length === 0 && suspended.length === 0 && <Empty>No injuries or suspensions.</Empty>}
+      {injured.length === 0 && suspended.length === 0 && (
+        <Tile className="py-10 text-center"><p className="font-display text-2xl">No injuries or suspensions</p></Tile>
+      )}
     </div>
   );
 }
+
+const SEVERITY_TONE = { Minor: "var(--color-warn)", Moderate: "#F08A4B", Serious: "var(--color-neg)" } as Record<string, string>;
 
 function InjuryCard({ player: p, key3, highlighted }: { player: Player; key3: boolean; highlighted: boolean }) {
   const world = useWorld();
@@ -102,77 +111,79 @@ function InjuryCard({ player: p, key3, highlighted }: { player: Player; key3: bo
   const missing = fixturesBefore(world, p.clubId!, injury.until);
   const origin = injury.fixtureId ? world.fixtures.find((f) => f.id === injury.fixtureId) : undefined;
   const originOpponent = origin ? world.clubs[origin.homeId === p.clubId ? origin.awayId : origin.homeId] : undefined;
+  const club = p.clubId ? world.clubs[p.clubId] : null;
 
   return (
-    <section id={`p-${p.id}`} className={`card ${highlighted ? "ring-2 ring-accent" : ""}`}>
-      <header className="flex items-center gap-3 px-4 pt-3 pb-2 border-b border-line">
-        <PosTag pos={p.positions[0]} />
-        <h2 className="text-lg font-semibold whitespace-nowrap truncate min-w-0"><PlayerLink player={p} /></h2>
-        {key3 && <span className="label text-accent shrink-0">Key player</span>}
-        <span className="ml-auto shrink-0"><Rating value={ovr(p)} size="sm" /></span>
-      </header>
+    <section id={`p-${p.id}`} className={`tile overflow-hidden !p-0 ${highlighted ? "ring-2 ring-accent" : ""}`} style={{ background: "var(--color-card)" }}>
+      <div className="flex items-center gap-3 px-4 py-3" style={{ background: `color-mix(in oklab, ${SEVERITY_TONE[sev.label]} 26%, var(--color-card))` }}>
+        <KitShirt player={p} club={club} size={44} />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 text-xs">
+            <PosTag pos={p.positions[0]} />
+            {key3 && <span className="font-bold text-accent">Key player</span>}
+          </p>
+          <h2 className="truncate font-display text-2xl font-bold uppercase leading-tight"><PlayerLink player={p} /></h2>
+        </div>
+        <RatingBlock value={ovr(p)} size="sm" />
+      </div>
 
-      <div className="p-4 grid gap-4">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-          <div>
-            <dt className="label">Injury</dt>
-            <dd className="font-semibold">{injury.description}</dd>
+      <div className="grid gap-4 p-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="font-display text-2xl font-bold leading-tight">{injury.description}</p>
+            <p className="text-sm font-semibold" style={{ color: SEVERITY_TONE[sev.label] }}>{sev.label}{total ? `, ${duration(total)}` : ""}</p>
           </div>
-          <div>
-            <dt className="label">Severity</dt>
-            <dd className={`font-semibold ${sev.tone}`}>{sev.label}{total ? ` (${duration(total)})` : ""}</dd>
+          <div className="text-right">
+            <p className="text-sm text-muted">Back in</p>
+            <p className="num text-4xl font-extrabold leading-none">{duration(left)}</p>
+            <p className="text-sm text-muted">{formatDay(injury.until)}</p>
           </div>
-          <div>
-            <dt className="label">Injured</dt>
-            <dd>
-              {injury.since ? formatDay(injury.since) : "Before the save began"}
-              {origin && originOpponent && (
-                <span className="block text-muted">
-                  <Link to={`/match/${origin.id}`} className="hover:text-accent">
-                    vs {originOpponent.shortName}, {fixtureLabel(world, origin).short}
-                  </Link>
-                </span>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="label">Expected back</dt>
-            <dd className="font-semibold">{formatDay(injury.until)}</dd>
-            <dd className="text-muted">in {duration(left)}</dd>
-          </div>
-        </dl>
+        </div>
 
         {progress !== null && (
           <div>
-            <div className="flex justify-between text-xs text-muted mb-1">
-              <span>Recovery</span>
-              <span className="num">{progress}%</span>
+            <div className="mb-1 flex justify-between text-sm">
+              <span className="text-muted">Recovery</span>
+              <span className="num font-semibold">{progress}%</span>
             </div>
-            <div className="h-1.5 rounded bg-line overflow-hidden">
+            <div className="h-2 overflow-hidden bg-line">
               <div className="h-full bg-pos" style={{ width: `${progress}%` }} />
             </div>
           </div>
         )}
 
+        <p className="text-sm text-muted">
+          Injured {injury.since ? formatDay(injury.since) : "before the save began"}
+          {origin && originOpponent && (
+            <>
+              {", "}
+              <Link to={`/match/${origin.id}`} className="text-text hover:text-accent">
+                vs {originOpponent.shortName}, {fixtureLabel(world, origin).short}
+              </Link>
+            </>
+          )}
+        </p>
+
         <div>
-          <p className="label mb-1.5">
+          <p className="mb-2 font-display text-lg font-bold">
             {missing.length === 0 ? "Misses no matches" : `Will miss ${missing.length} match${missing.length === 1 ? "" : "es"}`}
           </p>
           {missing.length > 0 && (
-            <ul className="divide-y divide-line text-sm">
+            <ul className="flex flex-wrap gap-2">
               {missing.slice(0, 6).map((f) => {
                 const home = f.homeId === p.clubId;
                 const opp = world.clubs[home ? f.awayId : f.homeId];
                 return (
-                  <li key={f.id} className="flex items-center gap-2 py-1.5">
-                    <span className="num text-muted w-24 shrink-0">{formatDay(f.date)}</span>
-                    <ClubBadge club={opp} size={18} />
-                    <span className="truncate min-w-0">{opp.shortName} ({home ? "H" : "A"})</span>
-                    <span className="ml-auto text-muted shrink-0">{fixtureLabel(world, f).short}</span>
+                  <li key={f.id} className="flex items-center gap-2 rounded-sm bg-raised px-2 py-1.5 text-sm" title={`${formatDay(f.date)}, ${fixtureLabel(world, f).short}`}>
+                    <ClubBadge club={opp} size={20} />
+                    <span>
+                      <span className="block leading-tight">{opp.shortName} ({home ? "H" : "A"})</span>
+                      <span className="num block text-xs text-muted">{formatDay(f.date)}</span>
+                    </span>
                   </li>
                 );
               })}
-              {missing.length > 6 && <li className="py-1.5 text-muted">and {missing.length - 6} more</li>}
+              {missing.length > 6 && <li className="self-center text-sm text-muted">and {missing.length - 6} more</li>}
             </ul>
           )}
         </div>

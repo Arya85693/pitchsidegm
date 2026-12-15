@@ -9,7 +9,7 @@ import { boardConfidence } from "../../engine/managers";
 import type { Club } from "../../engine/types";
 import type { GameWorld } from "../../engine/world";
 import { useGame } from "../../game/GameContext";
-import { Panel } from "./bits";
+import { Figure, Tile } from "./kit";
 import { money } from "../lib/format";
 
 const field = "w-full rounded-md bg-raised border border-line-strong px-2 py-1.5 num";
@@ -44,21 +44,21 @@ export function BudgetPanel({ world, club }: { world: GameWorld; club: Club }) {
   const n = world.notice?.budget ? world.notice : null;
   const amount = kind === "transfer" ? Number(ask || 0) * 1_000_000 : Number(ask || 0) * 1000;
   return (
-    <Panel title="Budgets" className="mt-5">
-      <p className="text-sm">
-        The board lets you spend <span className="num font-semibold text-accent">{Math.round(share * 100)}%</span> of every sale fee again: {reinvestReason(world, club)}.
-      </p>
-      <div className="grid gap-6 md:grid-cols-2 mt-4">
-        <div>
-          <p className="label mb-2">Move money</p>
+    <section className="grid gap-4 lg:grid-cols-[1fr_1.4fr_1.4fr]">
+      <h2 className="sr-only">Budgets</h2>
+      <Tile tone="club" club={club} className="tile-cut">
+        <Figure size="xl" label="Of every sale fee you can spend again" value={`${Math.round(share * 100)}%`} sub={reinvestReason(world, club).replace(/^./, (c) => c.toUpperCase()) + "."} />
+      </Tile>
+      <Tile>
+          <h3 className="text-2xl mb-3">Move money</h3>
           <div className="grid grid-cols-2 gap-2">
-            <label className="block"><span className="label">Into</span>
+            <label className="block"><span className="text-sm text-muted">Into</span>
               <select className={field} value={dir} onChange={(e) => setDir(e.target.value as "wages" | "transfers")}>
                 <option value="wages">Wages</option>
                 <option value="transfers">Transfers</option>
               </select>
             </label>
-            <label className="block"><span className="label">Wages (€K a week)</span><input className={field} value={weekly} onChange={(e) => setWeekly(onlyNumber(e.target.value))} /></label>
+            <label className="block"><span className="text-sm text-muted">Wages (€K a week)</span><input className={field} value={weekly} onChange={(e) => setWeekly(onlyNumber(e.target.value))} /></label>
           </div>
           <p className="text-xs text-muted mt-2">
             A year of wages: {money(perWeek)} a week is {money(perWeek * BUDGET_TUNING.weeks)} of transfer budget.
@@ -66,17 +66,17 @@ export function BudgetPanel({ world, club }: { world: GameWorld; club: Club }) {
           <button className="btn btn-primary mt-2 text-sm" disabled={busy || perWeek <= 0} onClick={() => run({ type: "moveBudget", weekly: dir === "wages" ? perWeek : -perWeek })}>
             Move {dir === "wages" ? `${money(perWeek * BUDGET_TUNING.weeks)} into wages` : `${money(perWeek)} a week into transfers`}
           </button>
-        </div>
-        <div>
-          <p className="label mb-2">Ask the board for more</p>
+      </Tile>
+      <Tile>
+          <h3 className="text-2xl mb-3">Ask the board for more</h3>
           <div className="grid grid-cols-2 gap-2">
-            <label className="block"><span className="label">For</span>
+            <label className="block"><span className="text-sm text-muted">For</span>
               <select className={field} value={kind} onChange={(e) => { setKind(e.target.value as "transfer" | "wage"); setAsk(e.target.value === "transfer" ? "5" : "10"); }}>
                 <option value="transfer">Transfers</option>
                 <option value="wage">Wages</option>
               </select>
             </label>
-            <label className="block"><span className="label">{kind === "transfer" ? "Amount (€M)" : "Amount (€K a week)"}</span><input className={field} value={ask} onChange={(e) => setAsk(onlyNumber(e.target.value))} /></label>
+            <label className="block"><span className="text-sm text-muted">{kind === "transfer" ? "Amount (€M)" : "Amount (€K a week)"}</span><input className={field} value={ask} onChange={(e) => setAsk(onlyNumber(e.target.value))} /></label>
           </div>
           <p className="text-xs text-muted mt-2">
             {room.nextOn ? room.why : `The board's mood: ${conf?.label ?? "Secure"}. One request every ${BUDGET_TUNING.requestGap} days; it weighs the club's spare cash, the owners and your results.`}
@@ -84,9 +84,8 @@ export function BudgetPanel({ world, club }: { world: GameWorld; club: Club }) {
           <button className="btn btn-primary mt-2 text-sm" disabled={busy || amount <= 0 || !!room.nextOn} onClick={() => run({ type: "askBoard", kind, amount })}>
             Ask for {kind === "transfer" ? money(amount) : `${money(amount)} a week`}
           </button>
-        </div>
-      </div>
-      {n && <p className={`mt-4 text-sm ${n.ok ? "text-pos" : "text-neg"}`}>{n.text}</p>}
-    </Panel>
+      </Tile>
+      {n && <Tile tone={n.ok ? "pos" : "neg"} className="lg:col-span-3 !py-3"><p className="font-semibold">{n.text}</p></Tile>}
+    </section>
   );
 }

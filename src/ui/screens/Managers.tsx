@@ -1,6 +1,7 @@
 /**
  * Managers: who is in charge where, the free agents, this season's sackings and appointments,
- * and each manager's page (style, ability, career).
+ * and each manager's page (style, ability, career). Also the manager card on a club's page and
+ * the Jobs screen.
  */
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -13,8 +14,12 @@ import { ageOn } from "../../engine/ratings";
 import type { Club } from "../../engine/types";
 import type { GameWorld } from "../../engine/world";
 import { useGame, useWorld } from "../../game/GameContext";
-import { Bar, ClubBadge, Empty, PageTitle, Panel } from "../components/bits";
+import { ClubBadge, Empty } from "../components/bits";
+import { Chip, ClubCard, PlainHeader, RatingBlock, clubEdge, ordinal } from "../components/ClubTiles";
+import { Figure, Slab, Tabs, Tile, useTab } from "../components/kit";
 import { playedLeagues } from "../../engine/world";
+
+const NO_CLUB = { colors: { primary: "#2B3138", secondary: "#8A949E" }, badgeUrl: null, abbrev: "", name: "" };
 
 function age(world: GameWorld, m: Manager): string {
   return m.birthDate ? String(ageOn(m.birthDate, world.meta.date)) : "–";
@@ -28,11 +33,24 @@ function winRate(r: { p: number; w: number }): string {
   return r.p ? `${Math.round((r.w / r.p) * 100)}%` : "–";
 }
 
+/** Won, drawn, lost as three coloured numbers. */
+function Record({ r, size = "md" }: { r: { p: number; w: number; d: number; l: number } | null; size?: "md" | "lg" }) {
+  if (!r || !r.p) return <span className="num text-muted">–</span>;
+  const cls = size === "lg" ? "text-4xl" : "text-2xl";
+  return (
+    <span className={`num inline-flex items-baseline gap-2 font-extrabold leading-none ${cls}`} title={`Won ${r.w}, drawn ${r.d}, lost ${r.l}`}>
+      <span className="text-pos">{r.w}<small className="ml-0.5 text-[0.55em] font-bold opacity-80">W</small></span>
+      <span className="text-muted">{r.d}<small className="ml-0.5 text-[0.55em] font-bold opacity-80">D</small></span>
+      <span className="text-neg">{r.l}<small className="ml-0.5 text-[0.55em] font-bold opacity-80">L</small></span>
+    </span>
+  );
+}
+
 export function ManagerLink({ m }: { m: Manager }) {
   return <Link to={`/manager/${m.id}`} className="hover:text-accent">{m.name}</Link>;
 }
 
-/** Style in four short words for tables. */
+/** Style in a few short words for cards. */
 function styleTags(m: Manager): string[] {
   const s = m.style;
   const tags: string[] = [s.formation];
@@ -44,33 +62,55 @@ function styleTags(m: Manager): string[] {
   return tags;
 }
 
-type Tab = "jobs" | "free" | "changes";
+const TABS = [
+  { id: "jobs", label: "In charge" },
+  { id: "free", label: "Free agents" },
+  { id: "changes", label: "Sackings & appointments" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
 
 export function ManagersScreen() {
   const world = useWorld();
-  const [tab, setTab] = useState<Tab>("jobs");
+  const [tab, setTab] = useTab(TABS.map((t) => t.id) as Tab[]);
   const [league, setLeague] = useState(world.clubs[world.meta.userClubId]?.leagueId ?? world.leagues[0].id);
   if (!world.managers) return <Empty>Managers arrive with the next update of this save.</Empty>;
-  const tabs: [Tab, string][] = [["jobs", "In charge"], ["free", "Free agents"], ["changes", "Sackings & appointments"]];
+  const club = world.clubs[world.meta.userClubId];
+  const moves = world.managerMoves ?? [];
+  const sacked = moves.filter((m) => m.how === "sacked").length;
+  const appointed = moves.filter((m) => m.how === "appointed").length;
+  const free = Object.values(world.managers).filter((m) => !m.clubId && !m.retired).length;
+  // The longest-serving manager in your league.
+  const lg = world.leagues.find((l) => l.id === club.leagueId);
+  const longest = lg?.clubIds.map((id) => managerOf(world, id)).filter((m): m is Manager => !!m && !!m.since && !m.user)
+    .sort((a, b) => (a.since! < b.since! ? -1 : 1))[0];
   return (
     <>
-      <PageTitle kicker="Around the leagues" title="Managers" />
-      <div className="flex flex-wrap gap-1 mb-4">
-        {tabs.map(([id, label]) => (
-          <button key={id} onClick={() => setTab(id)}
-            className={`font-display uppercase tracking-wide text-sm px-3 py-1.5 rounded border ${tab === id ? "border-accent text-text bg-accent-soft" : "border-line text-muted hover:text-text"}`}>
-            {label}
-          </button>
-        ))}
+      <PlainHeader
+        kicker="Around the leagues"
+        title="Managers"
+        stats={[
+          ["Sacked so far", sacked],
+          ["Appointed", appointed],
+          ["Out of work", free],
+          [`Longest in a job, ${lg?.name ?? "your league"}`, longest ? <>{longest.name}{longest.since ? <span className="ml-2 text-sm font-normal text-muted">since {formatDay(longest.since)}</span> : null}</> : "–"],
+        ]}
+      />
+      <Tabs label="Managers" tabs={TABS} value={tab} onChange={setTab} />
+      <div className="pt-6" role="tabpanel">
         {tab === "jobs" && (
-          <select className="ml-auto rounded-md bg-raised border border-line-strong px-2 py-1.5 text-sm" value={league} onChange={(e) => setLeague(e.target.value)}>
-            {playedLeagues(world).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
+          <>
+            <label className="mb-4 flex items-center gap-3">
+              <span className="text-sm text-muted">League</span>
+              <select className="rounded-[3px] border border-line-strong bg-raised px-3 py-2 font-display text-lg font-semibold" value={league} onChange={(e) => setLeague(e.target.value)}>
+                {playedLeagues(world).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              </select>
+            </label>
+            <InCharge world={world} leagueId={league} />
+          </>
         )}
+        {tab === "free" && <FreeAgents world={world} />}
+        {tab === "changes" && <Changes world={world} />}
       </div>
-      {tab === "jobs" && <InCharge world={world} leagueId={league} />}
-      {tab === "free" && <FreeAgents world={world} />}
-      {tab === "changes" && <Changes world={world} />}
     </>
   );
 }
@@ -79,133 +119,140 @@ function InCharge({ world, leagueId }: { world: GameWorld; leagueId: string }) {
   const league = world.leagues.find((l) => l.id === leagueId)!;
   const clubs = league.clubIds.map((id) => world.clubs[id]).sort((a, b) => b.reputation - a.reputation);
   return (
-    <section className="card overflow-x-auto">
-      <table className="table-broadcast text-sm min-w-[720px]">
-        <thead>
-          <tr><th>Club</th><th>Manager</th><th className="text-right">Age</th><th className="text-right">Ability</th><th>Style</th><th>Since</th><th className="text-right">Record</th><th className="text-right">Target</th></tr>
-        </thead>
-        <tbody>
-          {clubs.map((c) => <JobRow key={c.id} world={world} club={c} />)}
-        </tbody>
-      </table>
-    </section>
+    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {clubs.map((c) => <li key={c.id}><JobCard world={world} club={c} /></li>)}
+    </ul>
   );
 }
 
-function JobRow({ world, club }: { world: GameWorld; club: Club }) {
+function JobCard({ world, club }: { world: GameWorld; club: Club }) {
   const m = managerOf(world, club.id);
   const user = club.id === world.meta.userClubId;
   const spell = m ? [...m.career].reverse().find((s) => s.clubId === club.id && !s.to) : undefined;
   const r = spell ? record([spell]) : null;
   return (
-    <tr>
-      <td><Link to={`/club/${club.id}`} className="flex items-center gap-2 hover:text-accent"><ClubBadge club={club} size={20} />{club.shortName}</Link></td>
-      <td>{user ? (m ? <span className="text-accent"><ManagerLink m={m} /> (you)</span> : <span className="text-accent">You</span>) : m ? <ManagerLink m={m} /> : <span className="text-muted">Caretaker</span>}</td>
-      <td className="num text-right">{m ? age(world, m) : ""}</td>
-      <td className="num text-right">{m ? (m.user ? userAbility(world) : Math.round(m.ability)) : ""}</td>
-      <td className="text-xs text-muted">{m ? styleTags(m).join(" · ") : ""}</td>
-      <td className="num text-xs text-muted whitespace-nowrap">{m?.since ? formatDay(m.since) : ""}</td>
-      <td className="num text-right whitespace-nowrap">{r && r.p ? `${r.w}-${r.d}-${r.l}` : ""}</td>
-      <td className="num text-right text-muted">{club.board?.expected ? ordinalShort(club.board.expected) : ""}</td>
-    </tr>
+    <ClubCard
+      club={club}
+      highlight={user}
+      title={<Link to={`/club/${club.id}`} className="hover:underline">{club.shortName}</Link>}
+      right={club.board?.expected ? <Chip tone="dark">Target {ordinal(club.board.expected)}</Chip> : undefined}
+    >
+      <div className="flex items-start gap-3">
+        {m ? <RatingBlock value={m.user ? userAbility(world) : Math.round(m.ability)} label="Ability" /> : <RatingBlock value="–" label="Ability" />}
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display text-2xl font-bold leading-tight">
+            {user ? (m ? <span className="text-accent"><ManagerLink m={m} /> (you)</span> : <span className="text-accent">You</span>) : m ? <ManagerLink m={m} /> : <span className="text-muted">Caretaker</span>}
+          </p>
+          {m && <p className="num text-sm text-muted">{age(world, m)} yrs{m.since ? <> <span aria-hidden>|</span> since {formatDay(m.since)}</> : null}</p>}
+        </div>
+        {r && r.p ? <Record r={r} /> : null}
+      </div>
+      {m && <div className="mt-3 flex flex-wrap gap-1.5">{styleTags(m).map((t) => <Chip key={t}>{t}</Chip>)}</div>}
+    </ClubCard>
   );
-}
-
-function ordinalShort(n: number): string {
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]);
 }
 
 function FreeAgents({ world }: { world: GameWorld }) {
   const free = Object.values(world.managers ?? {}).filter((m) => !m.clubId && !m.retired).sort((a, b) => b.reputation - a.reputation);
-  if (free.length === 0) return <Panel><Empty>Nobody is out of work.</Empty></Panel>;
+  if (free.length === 0) return <Tile className="py-8 text-center"><p className="font-display text-xl">Nobody is out of work</p></Tile>;
   return (
-    <section className="card overflow-x-auto">
-      <table className="table-broadcast text-sm min-w-[640px]">
-        <thead><tr><th>Manager</th><th className="text-right">Age</th><th>Nation</th><th className="text-right">Ability</th><th className="text-right">Standing</th><th>Style</th><th>Last job</th></tr></thead>
-        <tbody>
-          {free.map((m) => {
-            const last = [...m.career].reverse().find((s) => s.to && !s.nationalTeam) ?? m.career.at(-1);
-            return (
-              <tr key={m.id}>
-                <td><ManagerLink m={m} />{!m.real && <span className="ml-2 text-[11px] text-muted">new coach</span>}</td>
-                <td className="num text-right">{age(world, m)}</td>
-                <td className="text-muted">{m.nationality}</td>
-                <td className="num text-right">{Math.round(m.ability)}</td>
-                <td className="num text-right">{Math.round(m.reputation)}</td>
-                <td className="text-xs text-muted">{m.style.known ? styleTags(m).join(" · ") : "Not enough data"}</td>
-                <td className="text-xs text-muted">{last ? `${last.club}${last.to ? `, until ${last.to.slice(0, 4)}` : ""}` : "–"}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </section>
+    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {free.map((m) => {
+        const last = [...m.career].reverse().find((s) => s.to && !s.nationalTeam) ?? m.career.at(-1);
+        return (
+          <li key={m.id} className="rounded-[3px] bg-card p-3">
+            <div className="flex items-start gap-3">
+              <RatingBlock value={Math.round(m.ability)} label="Ability" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-display text-2xl font-bold leading-tight"><ManagerLink m={m} /></p>
+                <p className="text-sm text-muted">{m.nationality} <span aria-hidden>|</span> <span className="num">{age(world, m)} yrs</span></p>
+              </div>
+              <div className="text-right">
+                <p className="num text-2xl font-extrabold leading-none">{Math.round(m.reputation)}</p>
+                <p className="text-xs text-muted">Standing</p>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {!m.real && <Chip tone="warn">New coach</Chip>}
+              {m.style.known ? styleTags(m).map((t) => <Chip key={t}>{t}</Chip>) : <Chip>Style not known yet</Chip>}
+            </div>
+            <p className="mt-2 text-sm text-muted">{last ? `Last job: ${last.club}${last.to ? `, until ${last.to.slice(0, 4)}` : ""}` : "No job before"}</p>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 function Changes({ world }: { world: GameWorld }) {
   const moves = [...(world.managerMoves ?? [])].reverse();
-  if (moves.length === 0) return <Panel><Empty>No changes yet this season.</Empty></Panel>;
+  if (moves.length === 0) return <Tile className="py-8 text-center"><p className="font-display text-xl">No changes yet this season</p></Tile>;
   return (
-    <section className="card overflow-x-auto">
-      <table className="table-broadcast text-sm min-w-[560px]">
-        <thead><tr><th>Date</th><th>Club</th><th>What happened</th><th className="text-right">Position</th></tr></thead>
-        <tbody>
-          {moves.map((mv, i) => {
-            const club = world.clubs[mv.clubId];
-            const who = world.managers?.[mv.inId ?? mv.outId ?? ""];
-            const text = mv.how === "appointed" ? "appointed" : mv.how === "sacked" ? "sacked" : mv.how === "poached" ? "left for another club" : mv.how === "contract" ? "contract not renewed" : "retired";
-            return (
-              <tr key={i}>
-                <td className="num text-muted whitespace-nowrap">{formatDay(mv.date)}</td>
-                <td>{club && <Link to={`/club/${club.id}`} className="flex items-center gap-2 hover:text-accent"><ClubBadge club={club} size={18} />{club.shortName}</Link>}</td>
-                <td>{who ? <ManagerLink m={who} /> : "?"} <span className={mv.how === "sacked" ? "text-neg" : "text-muted"}>{text}</span></td>
-                <td className="num text-right text-muted">{mv.position ? ordinalShort(mv.position) : ""}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </section>
+    <ul className="grid gap-2">
+      {moves.map((mv, i) => {
+        const club = world.clubs[mv.clubId];
+        const who = world.managers?.[mv.inId ?? mv.outId ?? ""];
+        const text = mv.how === "appointed" ? "Appointed" : mv.how === "sacked" ? "Sacked" : mv.how === "poached" ? "Left for another club" : mv.how === "contract" ? "Contract not renewed" : "Retired";
+        return (
+          <li key={i} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[3px] bg-card px-4 py-3" style={club ? clubEdge(club.colors) : undefined}>
+            <span className="num w-24 text-sm text-muted">{formatDay(mv.date)}</span>
+            {club && <Link to={`/club/${club.id}`} className="flex min-w-40 items-center gap-2 font-semibold hover:text-accent"><ClubBadge club={club} size={24} />{club.shortName}</Link>}
+            <span className="font-display text-xl font-bold">{who ? <ManagerLink m={who} /> : "?"}</span>
+            <Chip tone={mv.how === "sacked" ? "neg" : mv.how === "appointed" ? "pos" : "plain"}>{text}</Chip>
+            {mv.position ? <span className="num ml-auto text-sm text-muted">{ordinal(mv.position)} in the table</span> : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-/** The manager box on a club page. */
+/** The manager card on a club page. */
 export function ManagerPanel({ club }: { club: Club }) {
   const world = useWorld();
   if (!world.managers) return null;
   if (club.id === world.meta.userClubId) {
     return (
-      <Panel title="Manager">
-        <p className="text-sm">You. System fit at your club follows your tactics: the formation, the press and the tempo you pick.</p>
-      </Panel>
+      <Tile className="h-full">
+        <p className="text-sm text-muted">Manager</p>
+        <p className="mt-1 font-display text-4xl font-bold leading-none">You</p>
+        <p className="mt-3 text-sm text-muted">System fit at your club follows your tactics: the formation, the press and the tempo you pick.</p>
+      </Tile>
     );
   }
   const m = managerOf(world, club.id);
   if (!m) {
     return (
-      <Panel title="Manager">
-        <p className="text-sm text-muted">A caretaker is in charge{club.vacancy ? ` since ${formatDay(club.vacancy.since)}` : ""} while the club looks for a new manager.</p>
-      </Panel>
+      <Tile tone="warn" className="h-full">
+        <p className="text-sm opacity-75">Manager</p>
+        <p className="mt-1 font-display text-4xl font-bold leading-none">Caretaker</p>
+        <p className="mt-3 text-sm opacity-80">In charge{club.vacancy ? ` since ${formatDay(club.vacancy.since)}` : ""} while the club looks for a new manager.</p>
+      </Tile>
     );
   }
   const spell = [...m.career].reverse().find((s) => s.clubId === club.id && !s.to);
   const r = spell ? record([spell]) : null;
   return (
-    <Panel title="Manager" action={<Link to={`/manager/${m.id}`} className="link-accent text-sm">Profile</Link>}>
-      <p className="font-display text-xl font-semibold leading-tight"><ManagerLink m={m} /></p>
-      <p className="text-xs text-muted">{m.nationality} · {age(world, m)} · since {m.since ? formatDay(m.since) : "–"}{m.contract ? ` · contract to ${m.contract.until.slice(0, 4)}` : ""}</p>
-      <p className="text-sm mt-2">{styleLine(m)}</p>
-      <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
-        <div><dt className="label">Ability</dt><dd className="num text-lg">{m.user ? userAbility(world) : Math.round(m.ability)}</dd></div>
-        <div><dt className="label">Record</dt><dd className="num text-lg">{r && r.p ? `${r.w}-${r.d}-${r.l}` : "–"}</dd></div>
-        <div><dt className="label">Board target</dt><dd className="num text-lg">{club.board?.expected ? ordinalShort(club.board.expected) : "–"}</dd></div>
-      </dl>
-    </Panel>
+    <Tile className="h-full">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-muted">Manager</p>
+          <p className="mt-1 font-display text-4xl font-bold leading-none"><ManagerLink m={m} /></p>
+          <p className="mt-1.5 text-sm text-muted">{m.nationality} <span aria-hidden>|</span> <span className="num">{age(world, m)} yrs</span> <span aria-hidden>|</span> since {m.since ? formatDay(m.since) : "–"}{m.contract ? `, contract to ${m.contract.until.slice(0, 4)}` : ""}</p>
+        </div>
+        <Link to={`/manager/${m.id}`} className="btn text-sm">Profile</Link>
+      </div>
+      <p className="mt-3">{styleLine(m)}</p>
+      <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
+        <RatingBlock value={m.user ? userAbility(world) : Math.round(m.ability)} label="Ability" size="lg" />
+        <div><p className="text-sm text-muted">Record here</p><Record r={r} size="lg" /></div>
+        <div><p className="text-sm text-muted">Board target</p><p className="num text-4xl font-extrabold leading-none">{club.board?.expected ? ordinal(club.board.expected) : "–"}</p></div>
+      </div>
+    </Tile>
   );
 }
+
+const STYLE_WORD = (v: number) => (v >= 0.65 ? "High" : v <= 0.3 ? "Low" : "Middling");
 
 export function ManagerScreen() {
   const world = useWorld();
@@ -220,61 +267,76 @@ export function ManagerScreen() {
   const bars: [string, number][] = [["Pressing", s.pressing], ["Possession", s.possession], ["Directness", s.directness], ["Trust in youth", s.youth]];
   return (
     <>
-      <PageTitle
-        kicker={m.retired ? `Retired ${m.retired}` : club ? `Manager of ${club.name}` : "Out of work"}
-        title={m.name}
-        right={club && <Link to={`/club/${club.id}`} className="flex items-center gap-2"><ClubBadge club={club} size={48} /></Link>}
-      />
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="grid gap-5 content-start">
-          <Panel title="Profile">
-            <dl className="grid grid-cols-2 gap-y-2 text-sm">
-              <dt className="text-muted">Age</dt><dd className="num">{age(world, m)}</dd>
-              <dt className="text-muted">Nationality</dt><dd>{m.nationality}</dd>
-              <dt className="text-muted">Ability</dt><dd className="num">{m.user ? userAbility(world) : Math.round(m.ability)}</dd>
-              <dt className="text-muted">Standing</dt><dd className="num">{Math.round(m.reputation)}</dd>
-              {m.contract && <><dt className="text-muted">Contract</dt><dd className="num">To June {m.contract.until.slice(0, 4)} · {money(m.contract.wage)} a year</dd></>}
-              <dt className="text-muted">In this game</dt><dd className="num">{inGame.p ? `${inGame.w}-${inGame.d}-${inGame.l} (${winRate(inGame)} won)` : "–"}</dd>
-            </dl>
-            {m.user && <p className="text-xs text-muted mt-3">That's you. Your ability is how boards rate you: where you started (65 for a new manager, the real man's own if you play as him), moved by your last two seasons against your boards' targets and the trophies you won. Your standing rises and falls with the same results.</p>}
-            {!m.real && !m.user && <p className="text-xs text-muted mt-3">A new coach, made up for the game{m.playerId ? " (a former player)" : ""}.</p>}
-          </Panel>
-          <Panel title="Philosophy">
-            <p className="text-sm mb-3">{styleLine({ ...m, style: s })}</p>
-            <ul className="grid gap-2 text-sm">
-              {bars.map(([label, v]) => (
-                <li key={label}>
-                  <span className="flex justify-between"><span>{label}</span><span className="num text-muted">{Math.round(v * 100)}</span></span>
-                  <Bar value={v * 100} tone="accent" />
-                </li>
-              ))}
-            </ul>
-            {!s.known && <p className="text-xs text-muted mt-3">He hasn't coached in these leagues lately, so there are no games to measure his style from yet.</p>}
-            {s.known && s.basis === "club" && <p className="text-xs text-muted mt-3">Too new in the job for games of his own: his side plays the club's way, measured from its recent seasons.</p>}
-            {s.known && s.basis === "model" && <p className="text-xs text-muted mt-3">A new coach: his style follows a real coach's, measured from that coach's games.</p>}
-          </Panel>
+      <Slab club={club ?? { ...NO_CLUB, name: m.name, abbrev: m.name.slice(0, 3).toUpperCase() }} className="mb-6">
+        <div className="flex flex-wrap items-center gap-4 px-6 pt-6 sm:px-8">
+          {club && <Link to={`/club/${club.id}`} aria-label={club.name}><ClubBadge club={club} size={64} /></Link>}
+          <div className="min-w-0">
+            <p className="text-sm font-medium" style={{ color: "var(--slab-soft)" }}>{m.retired ? `Retired ${m.retired}` : club ? `Manager of ${club.name}` : "Out of work"}</p>
+            <h1 className="text-4xl uppercase leading-none tracking-wide sm:text-6xl">{m.name}</h1>
+            <p className="mt-1.5 text-sm" style={{ color: "var(--slab-soft)" }}>{m.nationality} <span aria-hidden>|</span> <span className="num">{age(world, m)} yrs</span></p>
+          </div>
         </div>
-        <Panel title="Career" className="lg:col-span-2">
-          {career.length === 0 ? <Empty>No jobs yet.</Empty> : (
-            <table className="table-broadcast text-sm">
-              <thead><tr><th>Club</th><th>From</th><th>To</th><th className="text-right">Record</th><th>How it ended</th></tr></thead>
-              <tbody>
-                {career.map((sp, i) => {
-                  const c = sp.clubId ? world.clubs[sp.clubId] : null;
-                  return (
-                    <tr key={i}>
-                      <td>{c ? <Link to={`/club/${c.id}`} className="hover:text-accent">{c.name}</Link> : sp.club}{sp.caretaker ? <span className="text-muted"> (caretaker)</span> : ""}</td>
-                      <td className="num text-muted whitespace-nowrap">{sp.from.length > 4 ? formatDay(sp.from) : sp.from}</td>
-                      <td className="num text-muted whitespace-nowrap">{sp.to ? (sp.to.length > 4 ? formatDay(sp.to) : sp.to) : "now"}</td>
-                      <td className="num text-right">{sp.p ? `${sp.w ?? 0}-${sp.d ?? 0}-${sp.l ?? 0}` : ""}</td>
-                      <td className={sp.left === "sacked" ? "text-neg" : "text-muted"}>{sp.left ?? ""}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+        <div className="slab-split grid grid-cols-2 pb-8 pt-5 md:grid-cols-[1.2fr_1fr_1.2fr_1.2fr]">
+          <div className="col-span-2 px-6 py-3 sm:px-8 md:col-span-1"><Figure size="xl" label="Ability" value={m.user ? userAbility(world) : Math.round(m.ability)} /></div>
+          <div className="px-6 py-3 sm:px-8"><Figure size="lg" label="Standing" value={Math.round(m.reputation)} /></div>
+          <div className="px-6 py-3 sm:px-8"><Figure size="lg" label="In this game" value={inGame.p ? `${inGame.w}-${inGame.d}-${inGame.l}` : "–"} sub={inGame.p ? `${winRate(inGame)} won` : undefined} /></div>
+          <div className="col-span-2 px-6 py-3 sm:px-8 md:col-span-1">
+            <Figure size="lg" label="Contract" value={m.contract ? `June ${m.contract.until.slice(0, 4)}` : "–"} sub={m.contract ? `${money(m.contract.wage)} a year` : undefined} />
+          </div>
+        </div>
+      </Slab>
+      {(m.user || (!m.real && !m.user)) && (
+        <p className="mb-4 max-w-3xl text-sm text-muted">
+          {m.user
+            ? "That's you. Your ability is how boards rate you: where you started (65 for a new manager, the real man's own if you play as him), moved by your last two seasons against your boards' targets and the trophies you won. Your standing rises and falls with the same results."
+            : `A new coach, made up for the game${m.playerId ? " (a former player)" : ""}.`}
+        </p>
+      )}
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.6fr]">
+        <section>
+          <h2 className="mb-2 text-2xl">Philosophy</h2>
+          <Tile tone="raised" className="tile-cut">
+            <p className="font-display text-2xl font-bold leading-tight">{styleLine({ ...m, style: s })}</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {bars.map(([label, v]) => (
+                <div key={label} className="rounded-[3px] bg-black/25 p-3">
+                  <p className="text-sm text-muted">{label}</p>
+                  <p className="num text-4xl font-extrabold leading-none">{Math.round(v * 100)}</p>
+                  <p className={`text-sm font-semibold ${v >= 0.65 ? "text-accent" : "text-muted"}`}>{STYLE_WORD(v)}</p>
+                </div>
+              ))}
+            </div>
+            {!s.known && <p className="mt-3 text-xs text-muted">He hasn't coached in these leagues lately, so there are no games to measure his style from yet.</p>}
+            {s.known && s.basis === "club" && <p className="mt-3 text-xs text-muted">Too new in the job for games of his own: his side plays the club's way, measured from its recent seasons.</p>}
+            {s.known && s.basis === "model" && <p className="mt-3 text-xs text-muted">A new coach: his style follows a real coach's, measured from that coach's games.</p>}
+          </Tile>
+        </section>
+        <section>
+          <h2 className="mb-2 text-2xl">Career</h2>
+          {career.length === 0 ? <Tile className="py-8 text-center"><p className="font-display text-xl">No jobs yet</p></Tile> : (
+            <ol className="grid gap-2">
+              {career.map((sp, i) => {
+                const c = sp.clubId ? world.clubs[sp.clubId] : null;
+                return (
+                  <li key={i} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[3px] bg-card px-4 py-3" style={c ? clubEdge(c.colors) : { boxShadow: "inset 5px 0 0 var(--color-line-strong)" }}>
+                    {c && <ClubBadge club={c} size={28} />}
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-display text-xl font-bold leading-tight">
+                        {c ? <Link to={`/club/${c.id}`} className="hover:text-accent">{c.name}</Link> : sp.club}
+                        {sp.caretaker ? <span className="text-base font-normal text-muted"> (caretaker)</span> : ""}
+                      </span>
+                      <span className="num block text-sm text-muted">
+                        {sp.from.length > 4 ? formatDay(sp.from) : sp.from} to {sp.to ? (sp.to.length > 4 ? formatDay(sp.to) : sp.to) : "now"}
+                      </span>
+                    </span>
+                    {sp.p ? <Record r={{ p: sp.p, w: sp.w ?? 0, d: sp.d ?? 0, l: sp.l ?? 0 }} /> : null}
+                    {sp.left && <Chip tone={sp.left === "sacked" ? "neg" : "plain"}>{sp.left[0].toUpperCase() + sp.left.slice(1)}</Chip>}
+                  </li>
+                );
+              })}
+            </ol>
           )}
-        </Panel>
+        </section>
       </div>
     </>
   );
@@ -288,18 +350,19 @@ export function JobOffersScreen() {
   const s = world.meta.sacked;
   const me = userManager(world);
   if (!me) {
-    return <Panel title="Jobs"><p className="text-sm text-muted">Start a new game with your own manager to move between clubs.</p></Panel>;
+    return <Tile className="py-8 text-center"><p className="font-display text-xl">Start a new game with your own manager to move between clubs</p></Tile>;
   }
   if (!s) return <JobMarket />;
   const old = world.clubs[s.clubId];
   return (
-    <div className="grid gap-5">
-      <PageTitle kicker="Out of work" title="You've been sacked" />
-      <p className="text-sm">{old.name} let you go on {formatDay(s.date)}. Your reputation: <span className="num font-semibold">{me.reputation}</span>.</p>
-      <p className="text-sm text-muted">
-        These clubs want to talk to you: some have a vacancy, others would replace their manager to bring you in. Choose one to carry on.
-      </p>
-      <div className="grid gap-3 md:grid-cols-2">
+    <div>
+      <PlainHeader
+        kicker={<>Out of work: {old.name} let you go on {formatDay(s.date)}</>}
+        title="You've been sacked"
+        stats={[["Your reputation", me.reputation], ["Clubs want to talk", s.offers.length]]}
+      />
+      <p className="mb-3 text-muted">Some have a vacancy, others would replace their manager to bring you in. Choose one to carry on.</p>
+      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {s.offers.map((id) => {
           const club = world.clubs[id];
           const league = world.leagues.find((l) => l.id === club.leagueId);
@@ -307,33 +370,33 @@ export function JobOffersScreen() {
           const pos = table.findIndex((r) => r.clubId === id) + 1;
           const now = managerOf(world, id);
           return (
-            <div key={id} className="card p-4 flex items-start gap-3">
-              <ClubBadge club={club} size={44} />
-              <div className="min-w-0 flex-1">
-                <p className="font-display text-xl font-semibold leading-tight">{club.name}</p>
-                <p className="text-xs text-muted">
-                  {league?.name}{pos ? ` · ${pos}${["th", "st", "nd", "rd"][(pos % 100 - 20) % 10] || ["th", "st", "nd", "rd"][pos % 100] || "th"}` : ""} · reputation {club.reputation}
-                  {club.board?.expected ? ` · the board expects ${club.board.expected}${club.board.expected === 1 ? "st" : club.board.expected === 2 ? "nd" : club.board.expected === 3 ? "rd" : "th"}` : ""}
-                </p>
-                <p className="mt-1 text-xs">{now ? `${now.name} would make way.` : "The job is vacant."}</p>
-                <button className="btn btn-primary mt-3 text-sm" disabled={busy}
+            <li key={id}>
+              <ClubCard club={club}>
+                <p className="text-sm text-muted">{league?.name}</p>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  <div><p className="text-xs text-muted">Now</p><p className="num text-2xl font-extrabold">{pos ? ordinal(pos) : "–"}</p></div>
+                  <div><p className="text-xs text-muted">Board expects</p><p className="num text-2xl font-extrabold">{club.board?.expected ? ordinal(club.board.expected) : "–"}</p></div>
+                  <div><p className="text-xs text-muted">Reputation</p><p className="num text-2xl font-extrabold">{club.reputation}</p></div>
+                </div>
+                <p className="mt-2 text-sm">{now ? `${now.name} would make way.` : "The job is vacant."}</p>
+                <button className="btn btn-primary mt-3 w-full justify-center" disabled={busy}
                   onClick={async () => { await run({ type: "takeJob", clubId: id }); navigate("/dashboard"); }}>
                   Take the job
                 </button>
-              </div>
-            </div>
+              </ClubCard>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }
 
-const LABEL_TONE: Record<JobLabel, string> = {
-  "Strong candidate": "bg-pos/20 text-pos",
-  "In the running": "bg-accent/20 text-accent",
-  "Outside chance": "bg-warn/20 text-warn",
-  "No chance": "bg-white/10 text-muted",
+const LABEL_TONE: Record<JobLabel, "pos" | "accent" | "warn" | "plain"> = {
+  "Strong candidate": "pos",
+  "In the running": "accent",
+  "Outside chance": "warn",
+  "No chance": "plain",
 };
 
 /** In work: the open jobs with your chances, offers to answer, and jobs that may open soon. */
@@ -348,71 +411,76 @@ function JobMarket() {
   const record = trackRecord(world);
   const pending = (world.jobLeads ?? []).filter((l) => l.status === "pending");
   return (
-    <div className="grid gap-5">
-      <PageTitle kicker="Your career" title="Jobs" />
-      <Panel title="Your standing">
-        <p className="text-sm">
-          Manager of <span className="font-semibold">{club.name}</span> · reputation <span className="num font-semibold">{me.reputation}</span>
-          {me.contract && <> · contract to June <span className="num">{me.contract.until.slice(0, 4)}</span> ({money(me.contract.wage)} a year)</>}
-        </p>
-        <dl className="mt-3 grid grid-cols-2 gap-2 text-sm max-w-xs">
-          <div><dt className="label">Ability</dt><dd className="num text-lg">{userAbility(world)}</dd></div>
-          <div><dt className="label">Reputation</dt><dd className="num text-lg">{me.reputation}</dd></div>
-        </dl>
-        <p className="text-sm text-muted mt-2">
-          {record.line ? `Recent seasons: ${record.line}.` : me.real ? "No full season in charge yet: boards rate you on the real man's ability until your results move it." : "No full season in charge yet: your ability is the average manager's, 65, until your results move it."}
-          {" "}A board looks only at managers whose reputation is close to its club's, then rates them mostly on ability (70%) and partly on name (30%), against the other managers it could get.
-        </p>
-        {world.notice && <p className="text-sm mt-2">{world.notice.text}</p>}
-      </Panel>
+    <div>
+      <PlainHeader
+        kicker={`Manager of ${club.name}`}
+        title="Jobs"
+        stats={[
+          ["Ability", userAbility(world)],
+          ["Reputation", me.reputation],
+          ["Contract", me.contract ? <>June {me.contract.until.slice(0, 4)}<span className="ml-2 text-sm font-normal text-muted">{money(me.contract.wage)} a year</span></> : "–"],
+          ["Open jobs", <>{market.open.length}{offers.length ? <span className="ml-2 text-sm font-normal text-muted">{offers.length} offer{offers.length === 1 ? "" : "s"} waiting</span> : null}</>],
+        ]}
+      />
+      <div className="mb-6 grid max-w-4xl gap-1 text-sm text-muted">
+        <p>{record.line ? `Recent seasons: ${record.line}.` : me.real ? "No full season in charge yet: boards rate you on the real man's ability until your results move it." : "No full season in charge yet: your ability is the average manager's, 65, until your results move it."}</p>
+        <p>A board looks only at managers whose reputation is close to its club's, then rates them mostly on ability (70%) and partly on name (30%), against the other managers it could get.</p>
+      </div>
+      {world.notice && <Tile tone="raised" className="mb-6 !py-3"><p className="font-semibold">{world.notice.text}</p></Tile>}
 
       {offers.length > 0 && (
-        <Panel title="Offers">
-          <div className="grid gap-3 md:grid-cols-2">
+        <section className="mb-8">
+          <h2 className="mb-2 text-2xl">Offers</h2>
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {offers.map((l) => {
               const c = world.clubs[l.clubId];
               return (
-                <div key={l.clubId} className="card p-4 flex items-start gap-3 border-accent">
-                  <ClubBadge club={c} size={44} />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-display text-xl font-semibold leading-tight">{c.name}</p>
-                    <p className="text-xs text-muted">
-                      {l.kind === "approach" ? "They came to you" : "You applied"} · open until {l.expires ? formatDay(l.expires) : "–"} · reputation {c.reputation}
-                    </p>
-                    <p className="text-xs mt-1">
-                      {money(managerWage(c, me.reputation))} a year{me.contract && poachFee(me, world.meta.date) > 0 ? ` · they pay ${club.shortName} ${money(poachFee(me, world.meta.date))} for your contract` : ""}
+                <li key={l.clubId}>
+                  <ClubCard club={c} highlight right={<Chip tone="dark">{l.kind === "approach" ? "They came to you" : "You applied"}</Chip>}>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div><p className="text-xs text-muted">Wage</p><p className="num text-2xl font-extrabold">{money(managerWage(c, me.reputation))}</p><p className="text-xs text-muted">a year</p></div>
+                      <div><p className="text-xs text-muted">Reputation</p><p className="num text-2xl font-extrabold">{c.reputation}</p></div>
+                    </div>
+                    <p className="mt-2 text-sm text-muted">
+                      Open until {l.expires ? formatDay(l.expires) : "–"}
+                      {me.contract && poachFee(me, world.meta.date) > 0 ? `. They pay ${club.shortName} ${money(poachFee(me, world.meta.date))} for your contract` : ""}
                     </p>
                     <div className="mt-3 flex gap-2">
-                      <button className="btn btn-primary text-sm" disabled={busy}
+                      <button className="btn btn-primary flex-1 justify-center" disabled={busy}
                         onClick={async () => { await run({ type: "answerJob", clubId: l.clubId, accept: true }); navigate("/dashboard"); }}>
                         Take the job
                       </button>
-                      <button className="btn text-sm" disabled={busy} onClick={() => run({ type: "answerJob", clubId: l.clubId, accept: false })}>
+                      <button className="btn" disabled={busy} onClick={() => run({ type: "answerJob", clubId: l.clubId, accept: false })}>
                         Turn it down
                       </button>
                     </div>
-                  </div>
-                </div>
+                  </ClubCard>
+                </li>
               );
             })}
-          </div>
-          <p className="text-xs text-muted mt-2">Taking a job moves you there at once: your old club puts a caretaker in. Turning one down costs you nothing.</p>
-        </Panel>
+          </ul>
+          <p className="mt-2 text-sm text-muted">Taking a job moves you there at once: your old club puts a caretaker in. Turning one down costs you nothing.</p>
+        </section>
       )}
 
-      <Panel title="Open jobs">
+      <section className="mb-8">
+        <h2 className="mb-2 text-2xl">Open jobs</h2>
         {market.open.length === 0 ? (
-          <Empty>No club is looking for a manager right now. Vacancies open when boards sack or lose their managers, most of all in the summer.</Empty>
+          <Tile className="py-8 text-center">
+            <p className="font-display text-xl">No club is looking for a manager right now</p>
+            <p className="mt-1 text-sm text-muted">Vacancies open when boards sack or lose their managers, most of all in the summer.</p>
+          </Tile>
         ) : (
-          <div className="grid gap-2">{market.open.map((j) => <OpenJobRow key={j.clubId} job={j} canApply busy={busy} pending={pending.some((l) => l.clubId === j.clubId)} onApply={() => run({ type: "applyJob", clubId: j.clubId })} />)}</div>
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{market.open.map((j) => <li key={j.clubId}><OpenJobCard job={j} canApply busy={busy} pending={pending.some((l) => l.clubId === j.clubId)} onApply={() => run({ type: "applyJob", clubId: j.clubId })} /></li>)}</ul>
         )}
-      </Panel>
+      </section>
 
       {market.shaky.length > 0 && (
-        <Panel title="Jobs that may open soon">
-          <p className="text-xs text-muted mb-2">Boards running out of patience. Your chances if the job opens:</p>
-          <div className="grid gap-2">{market.shaky.map((j) => <OpenJobRow key={j.clubId} job={j} />)}</div>
-        </Panel>
+        <section>
+          <h2 className="text-2xl">Jobs that may open soon</h2>
+          <p className="mb-2 text-sm text-muted">Boards running out of patience. Your chances if the job opens:</p>
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{market.shaky.map((j) => <li key={j.clubId}><OpenJobCard job={j} /></li>)}</ul>
+        </section>
       )}
     </div>
   );
@@ -424,14 +492,22 @@ function Criteria({ job }: { job: Job }) {
   const repOk = you.reputation >= needs;
   const ahead = rival ? you.ability - Math.round(rival.ability) : null;
   return (
-    <p className="text-xs text-muted mt-1 num">
-      Reputation <span className={repOk ? "text-text" : "text-neg"}>{you.reputation}</span> (they need {needs}+) · Ability <span className="text-text">{you.ability}</span>
-      {rival && <> against {rival.name}'s {Math.round(rival.ability)} (reputation {rival.reputation}){ahead !== null && ahead !== 0 ? `, ${Math.abs(ahead)} ${ahead > 0 ? "ahead" : "behind"}` : ", level"}</>}
-    </p>
+    <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="rounded-[3px] bg-black/20 p-2">
+        <p className="text-xs text-muted">Your reputation</p>
+        <p className={`num text-2xl font-extrabold leading-none ${repOk ? "text-pos" : "text-neg"}`}>{you.reputation}</p>
+        <p className="text-xs text-muted">they need {needs}+</p>
+      </div>
+      <div className="rounded-[3px] bg-black/20 p-2">
+        <p className="text-xs text-muted">Your ability</p>
+        <p className={`num text-2xl font-extrabold leading-none ${ahead === null ? "" : ahead > 0 ? "text-pos" : ahead < 0 ? "text-neg" : ""}`}>{you.ability}</p>
+        {rival && <p className="text-xs text-muted">{rival.name}: {Math.round(rival.ability)} (rep {rival.reputation}){ahead !== null && ahead !== 0 ? `, ${Math.abs(ahead)} ${ahead > 0 ? "ahead" : "behind"}` : ", level"}</p>}
+      </div>
+    </div>
   );
 }
 
-function OpenJobRow({ job, canApply, busy, pending, onApply }: { job: Job; canApply?: boolean; busy?: boolean; pending?: boolean; onApply?: () => void }) {
+function OpenJobCard({ job, canApply, busy, pending, onApply }: { job: Job; canApply?: boolean; busy?: boolean; pending?: boolean; onApply?: () => void }) {
   const world = useWorld();
   const c = world.clubs[job.clubId];
   const league = world.leagues.find((l) => l.id === c.leagueId);
@@ -444,33 +520,19 @@ function OpenJobRow({ job, canApply, busy, pending, onApply }: { job: Job; canAp
     : lead?.status === "declined" ? "You turned them down"
     : lead?.status === "offered" ? "They've offered you the job" : null;
   return (
-    <div className="flex items-start gap-3 rounded border border-line p-3">
-      <ClubBadge club={c} size={36} />
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2">
-          <Link to={`/club/${c.id}`} className="font-semibold hover:text-accent">{c.name}</Link>
-          <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${LABEL_TONE[job.candidacy.label]}`}>{job.candidacy.label}</span>
-        </p>
-        <p className="text-xs text-muted">
-          {league?.name}{pos ? ` · ${pos}${ordinalSuffix(pos)}` : ""} · reputation {c.reputation}
-          {c.board?.expected ? ` · target ${c.board.expected}${ordinalSuffix(c.board.expected)}` : ""}
-          {now ? ` · ${now.name} in charge` : " · caretaker in charge"}
-        </p>
-        <p className="text-xs mt-1">{job.candidacy.reason}</p>
-        <Criteria job={job} />
-        {status && <p className="text-xs text-accent mt-1">{status}</p>}
-      </div>
+    <ClubCard club={c} title={<Link to={`/club/${c.id}`} className="hover:underline">{c.name}</Link>}>
+      <p className="mb-2"><Chip tone={LABEL_TONE[job.candidacy.label]}>{job.candidacy.label}</Chip></p>
+      <p className="text-sm text-muted">
+        {league?.name}{pos ? `, ${ordinal(pos)}` : ""}{c.board?.expected ? `, target ${ordinal(c.board.expected)}` : ""}. Reputation {c.reputation}. {now ? `${now.name} in charge` : "Caretaker in charge"}.
+      </p>
+      <p className="mt-2">{job.candidacy.reason}</p>
+      <Criteria job={job} />
+      {status && <p className="mt-2 text-sm font-semibold text-accent">{status}</p>}
       {canApply && (
-        <button className="btn text-sm shrink-0" disabled={busy || !!pending || !!lead && lead.status !== "expired"} onClick={onApply}>
+        <button className="btn mt-3 w-full justify-center" disabled={busy || !!pending || !!lead && lead.status !== "expired"} onClick={onApply}>
           Apply
         </button>
       )}
-    </div>
+    </ClubCard>
   );
-}
-
-function ordinalSuffix(n: number): string {
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return s[(v - 20) % 10] || s[v] || s[0];
 }

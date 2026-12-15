@@ -21,6 +21,7 @@ const ClubScreen = lazy(() => import("./screens/Club").then((m) => ({ default: m
 const PlayerScreen = lazy(() => import("./screens/Player").then((m) => ({ default: m.PlayerScreen })));
 const LeadersScreen = lazy(() => import("./screens/Leaders").then((m) => ({ default: m.LeadersScreen })));
 const InjuriesScreen = lazy(() => import("./screens/Injuries").then((m) => ({ default: m.InjuriesScreen })));
+const ContractsScreen = lazy(() => import("./screens/Contracts").then((m) => ({ default: m.ContractsScreen })));
 const ManagersScreen = lazy(() => import("./screens/Managers").then((m) => ({ default: m.ManagersScreen })));
 const InternationalScreen = lazy(() => import("./screens/International").then((m) => ({ default: m.InternationalScreen })));
 const JobOffersScreen = lazy(() => import("./screens/Managers").then((m) => ({ default: m.JobOffersScreen })));
@@ -74,6 +75,7 @@ export function App() {
               <Route path="/transfers/loan/:playerId" element={<DealScreen kind="loan" />} />
               <Route path="/news" element={<NewsScreen />} />
               <Route path="/injuries" element={<InjuriesScreen />} />
+              <Route path="/contracts" element={<ContractsScreen />} />
               <Route path="/inbox" element={<InboxScreen />} />
               <Route path="/managers" element={<ManagersScreen />} />
               <Route path="/manager/:managerId" element={<ManagerScreen />} />

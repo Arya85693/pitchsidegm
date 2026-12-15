@@ -16,7 +16,19 @@ import { activeTalks } from "../../engine/transfers/negotiation";
 import type { Player } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { money, wage } from "../lib/format";
-import { Panel, StatusTag } from "./bits";
+import type { ReactNode } from "react";
+import { StatusTag } from "./bits";
+import { Figure } from "./kit";
+
+/** A plain section with a heading, for each part of the transfer business (the page draws rules between them). */
+function Box({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="py-5 first:pt-0">
+      <h2 className="mb-3 text-xl">{title}</h2>
+      {children}
+    </section>
+  );
+}
 
 export function TransferPanel({ player }: { player: Player }) {
   const world = useWorld();
@@ -43,19 +55,21 @@ function Market({ player }: { player: Player }) {
   const lending = activeTalks(world, player.id, true);
   const free = !player.clubId;
   return (
-    <Panel title={free ? "Free agent" : "Transfer"}>
-      <dl className="grid grid-cols-2 gap-y-2 text-sm">
-        {!free && (<><dt className="text-muted">Asking price</dt><dd className="num text-right font-semibold">{terms.blocked ? "Not for sale" : money(terms.asking)}</dd></>)}
-        <dt className="text-muted">Wants to earn</dt><dd className="num text-right">{wage(terms.wage)}</dd>
-        {player.contract.releaseClause && (<><dt className="text-muted">Release clause</dt><dd className="num text-right">{money(player.contract.releaseClause)}</dd></>)}
-        {!free && (<><dt className="text-muted">Window</dt><dd className={`text-right text-xs ${win.open ? "text-pos" : "text-muted"}`}>{win.label}</dd></>)}
-        {(buying || lending) && (<><dt className="text-muted">Your talks</dt><dd className="text-right text-xs text-warn">{buying ? (buying.stage === "fee" ? "Agreeing a fee" : "Agreeing terms") : "Agreeing a loan"}</dd></>)}
-      </dl>
+    <Box title={free ? "Free agent" : "Transfer"}>
+      <div className="grid grid-cols-2 gap-4">
+        {!free && <Figure size="lg" label="Asking price" value={terms.blocked ? "Not for sale" : money(terms.asking)} />}
+        <Figure size="lg" label="Wants to earn" value={wage(terms.wage)} />
+        {player.contract.releaseClause && <Figure size="sm" label="Release clause" value={money(player.contract.releaseClause)} />}
+      </div>
+      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {!free && <span className={win.open ? "font-semibold text-pos" : "text-muted"}>{win.label}</span>}
+        {(buying || lending) && <span className="font-semibold text-warn">{buying ? (buying.stage === "fee" ? "Agreeing a fee" : "Agreeing terms") : "Agreeing a loan"}</span>}
+      </p>
       {terms.refuses && <p className="mt-3 text-sm text-muted">{terms.refuses}</p>}
       {terms.blocked && <p className="mt-3 text-sm text-muted">{terms.blocked}</p>}
       <div className="mt-4"><DealButtons player={player} /></div>
       <Notice playerId={player.id} />
-    </Panel>
+    </Box>
   );
 }
 
@@ -68,7 +82,7 @@ function OnLoan({ player }: { player: Player }) {
   const share = player.loan?.wageShare ?? 1;
   const until = player.loan ? formatDay(player.loan.until) : "the end of the season";
   return (
-    <Panel title="On loan">
+    <Box title="On loan">
       <p className="text-sm">
         {player.clubId === me
           ? <>On loan from <span className="font-semibold">{parent.name}</span> until {until}. You pay {Math.round(share * 100)}% of his {wage(player.contract.wage)} wage.</>
@@ -78,7 +92,7 @@ function OnLoan({ player }: { player: Player }) {
       </p>
       {player.loan?.buy && (player.clubId === me || player.loanFrom === me) && <BuyClause player={player} />}
       <Notice playerId={player.id} />
-    </Panel>
+    </Box>
   );
 }
 
@@ -102,11 +116,11 @@ function OwnPlayer({ player }: { player: Player }) {
   const pending = (world.offers ?? []).filter((o) => o.playerId === player.id && o.status === "pending");
 
   return (
-    <Panel title="Contract">
+    <Box title="Contract">
       {expiring && <p className="mb-3 text-sm text-warn font-semibold">Contract ends this summer. Renew or lose them for nothing.</p>}
       {player.transferStatus !== "none" && <p className="mb-3"><StatusTag player={player} withReason /></p>}
       {pending.map((o) => (
-        <div key={o.id} className="mb-3 rounded-md border border-accent p-3 text-sm">
+        <div key={o.id} className="mb-3 rounded-sm bg-accent-soft p-3 text-sm" style={{ boxShadow: "inset 4px 0 0 var(--color-accent)" }}>
           <p>
             <span className="font-semibold">{world.clubs[o.buyerId].name}</span>{" "}
             {o.loan ? `want him on loan, paying ${Math.round(o.loan.wageShare * 100)}% of his wages.` : `offer ${money(o.fee)}.`}
@@ -136,7 +150,7 @@ function OwnPlayer({ player }: { player: Player }) {
         )}
       </div>
       <Notice playerId={player.id} />
-    </Panel>
+    </Box>
   );
 }
 
@@ -147,7 +161,7 @@ function BuyClause({ player }: { player: Player }) {
   const buy = player.loan!.buy!;
   const mine = player.clubId === world.meta.userClubId;
   return (
-    <div className="mt-3 rounded-md border border-line-strong p-3 text-sm">
+    <div className="mt-3 rounded-sm bg-raised p-3 text-sm">
       {buy.obligation
         ? <p>{mine ? "You must" : `${world.clubs[player.clubId!].shortName} must`} buy him for {money(buy.fee)} when the loan ends.</p>
         : buy.exercised

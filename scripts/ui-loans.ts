@@ -105,8 +105,9 @@ async function main() {
 
   // Loan-list one of your own young players.
   await openTab(page, "Squad");
+  await page.getByRole("tab", { name: "Squad list" }).click();
   await page.waitForTimeout(600);
-  const own = await page.locator('tbody a[href^="/player/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
+  const own = await page.locator('[data-squad-list] a[href^="/player/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
   await page.goto(`${base}${own[own.length - 1]}`);
   await page.getByRole("button", { name: "Loan list" }).click();
   await idle(page);
@@ -115,6 +116,7 @@ async function main() {
   await page.screenshot({ path: `${out}/03-own-loan-listed.png`, fullPage: true });
 
   await openTab(page, "Squad");
+  await page.getByRole("tab", { name: "Squad list" }).click();
   await page.waitForTimeout(600);
   check("squad page shows status tags", (await page.getByText(/Loan listed|On loan/).count()) > 0);
   await page.screenshot({ path: `${out}/04-squad.png`, fullPage: true });
@@ -128,7 +130,7 @@ async function main() {
   await page.getByRole("tab", { name: "Done deals" }).click();
   await page.getByRole("button", { name: "All leagues", exact: true }).click();
   await page.waitForTimeout(400);
-  const loanRows = await page.locator("tbody tr td:last-child", { hasText: "Loan" }).count();
+  const loanRows = await page.locator("tbody tr td:nth-last-child(2)", { hasText: "Loan" }).count();
   console.log(`loans among the latest done deals: ${loanRows}`);
   check("done deals show loans", loanRows > 0);
   await page.screenshot({ path: `${out}/06-deals.png`, fullPage: true });

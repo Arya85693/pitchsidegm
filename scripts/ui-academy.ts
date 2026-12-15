@@ -38,18 +38,18 @@ async function main() {
 
   await openTab(page, "Academy");
   await page.getByRole("heading", { name: /Prospects/ }).waitFor();
-  const rows = () => page.locator("tbody tr").count();
+  const rows = () => page.locator("[data-prospects] > li").count();
   const before = await rows();
   const panel = await page.locator("section", { has: page.getByRole("heading", { name: "Academy", exact: true }) }).innerText();
   console.log(`prospects: ${before}; academy panel: ${panel.replace(/\n/g, " | ")}`);
   check("the academy has prospects", before >= 8);
   check("the rating is shown with a label", /\b\d{2}\b\s*\|?\s*(Elite|Excellent|Good|Average|Basic)/.test(panel));
   check("real graduates are listed", /Rashford|Mainoo|McTominay|Garner|Carreras/.test(panel));
-  check("potential is shown as a range", (await page.locator("tbody tr td:nth-child(5)").allInnerTexts()).every((t) => /^\d+–\d+$/.test(t.trim())));
+  check("potential is shown as a range", (await page.locator("[data-prospects] [data-potential]").allInnerTexts()).every((t) => /^\d+–\d+$/.test(t.trim())));
   await page.screenshot({ path: `${out}/01-academy.png`, fullPage: true });
 
-  const first = (await page.locator("tbody tr td:nth-child(2) span.font-semibold").first().innerText()).trim();
-  await page.locator("tbody tr").first().getByRole("button", { name: "Promote" }).click();
+  const first = (await page.locator("[data-prospects] .line-name").first().innerText()).trim();
+  await page.locator("[data-prospects] > li").first().getByRole("button", { name: "Promote" }).click();
   await idle(page);
   const promoted = await page.getByText(/joins the first-team squad/).count();
   check(`promoting ${first} moves him to the first team`, promoted > 0 && (await rows()) === before - 1);
@@ -60,7 +60,7 @@ async function main() {
   await openTab(page, "Academy");
   await page.getByRole("heading", { name: /Prospects/ }).waitFor();
   const n = await rows();
-  await page.locator("tbody tr").last().getByRole("button", { name: "Release" }).click();
+  await page.locator("[data-prospects] > li").last().getByRole("button", { name: "Release" }).click();
   await idle(page);
   check("releasing a prospect removes him", (await rows()) === n - 1 && (await page.getByText(/leaves the academy/).count()) > 0);
   await page.screenshot({ path: `${out}/02-after-actions.png`, fullPage: true });

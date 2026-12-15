@@ -987,3 +987,12 @@ Russia is suspended.
     - **His contract:** his position, the fee (with add-ons, instalments and a sell-on clause), his wage a week, how long it runs and any release clause.
     - **A loan:** when it ends, the share of his wage you pay, and any option or obligation to buy.
   - Each is shown once; a save from before unveilings doesn't replay old signings.
+- **Screens.** Every screen uses one kit: club-colour banners only on Home's next match, Finances, Board (shorter), Club (shorter), Save and the player's own page; plain headings everywhere else.
+  - **Players** are shown by the back of their shirt in their club's colours, with surname and number, instead of photos. Very dark shirts get a light edge.
+  - **Squad:** Team sheet, Tactics, Dressing room, Squad stats (one ranked list by the stat you pick) and Squad list; Training, Academy, Injuries and Contracts (ending this summer, next summer, later) are their own pages.
+  - **Player page:** every attribute, goalkeeping included (first for keepers); best positions; one band of value, wage, contract, condition and morale; then Contract and transfer, Talk to him and Career.
+  - **Inbox** holds only messages, opened beside the list (full screen on a phone). **Negotiations** list every talk and bid on the left and the conversation with your next step on the right.
+  - **Fixtures** show one month at a time with ‹ › to move between months.
+  - **Board notes** come marked good, bad or neutral by the engine itself.
+- **Formations.** 16: 4-3-3, 4-2-3-1, 4-4-2, 4-1-4-1, 4-4-1-1, 4-5-1, 4-3-2-1, 4-1-2-1-2, 4-2-2-2, 4-2-4, 3-5-2, 3-4-3, 3-4-2-1, 3-4-1-2, 5-3-2, 5-4-1. In 120 matches each against 4-3-3, every shape scores 0.8 to 1.6 a game and concedes 0.8 to 1.0, so none is a cheat code.
+- **Scout search** reads position, age and value from the words ("left back under 23 under €20M") and fills the filters with them; an empty or zero box means no limit, and the filters apply to name searches too.

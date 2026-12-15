@@ -1,6 +1,6 @@
 /**
  * A player's card in his club's colours, like the club card on the club select screen: rating and
- * potential, positions, name, nationality, age, the club's crest, and six headline numbers drawn
+ * potential, positions, name, nationality, age, his shirt, the club's crest, and six headline numbers drawn
  * from his attributes. Used by the quick view and the Buy and Loan screens.
  */
 import type { Attributes, Player } from "../../engine/types";
@@ -9,6 +9,7 @@ import { age, ovr } from "../lib/select";
 import { inkOn, rgba } from "../lib/theme";
 import { ClubBadge } from "./bits";
 import { Flag } from "./Flag";
+import { KitShirt } from "./KitShirt";
 
 const FREE = { primary: "#2B3138", secondary: "#8A949E" };
 const mean = (a: Attributes, keys: (keyof Attributes)[]) => Math.round(keys.reduce((n, k) => n + a[k], 0) / keys.length);
@@ -62,13 +63,11 @@ export function PlayerCard({ player: p, className = "" }: { player: Player; clas
             <span>{p.nationalityName}</span>
             <span>{age(world, p)} yrs{p.height ? ` · ${p.height} cm` : ""}</span>
           </p>
-          <p className="mt-1 text-sm opacity-85">{club ? club.name : "Free agent"}</p>
+          <p className="mt-1 flex items-center gap-1.5 text-sm opacity-85">{club && <ClubBadge club={club} size={16} />}{club ? club.name : "Free agent"}</p>
         </div>
-        {club && (
-          <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full" style={{ background: soft }}>
-            <ClubBadge club={club} size={48} />
-          </div>
-        )}
+        <div className="grid h-24 w-24 shrink-0 place-items-center rounded-full" style={{ background: "rgba(0, 0, 0, 0.28)" }}>
+          <KitShirt player={p} club={club} size={84} className="drop-shadow-lg" />
+        </div>
       </div>
       <dl className="mt-4 grid grid-cols-3 gap-2">
         {cardStats(p).map(([label, v]) => (

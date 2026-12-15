@@ -1,6 +1,6 @@
 /**
  * Fixtures and results: the user's season, or any league round by round, picked from one
- * dropdown with the leagues grouped by country.
+ * dropdown with the leagues grouped by country, a month at a time (arrows step month to month).
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -18,9 +18,17 @@ export function FixturesScreen() {
   const club = userClub(world);
   const [view, setView] = useState<"mine" | string>("mine");
   const leagueId = view === "mine" ? null : view;
-  const fixtures = leagueId
+  const all = leagueId
     ? world.fixtures.filter((f) => f.competitionId === leagueId)
     : world.fixtures.filter((f) => f.homeId === club.id || f.awayId === club.id);
+
+  // The months with matches; the one shown is the one picked, else today's, else the next with matches.
+  const months = [...new Set(all.map((f) => f.date.slice(0, 7)))].sort();
+  const [picked, setPicked] = useState<string | null>(null);
+  const today = world.meta.date.slice(0, 7);
+  const month = picked && months.includes(picked) ? picked : months.find((m) => m >= today) ?? months[months.length - 1];
+  const at = month ? months.indexOf(month) : -1;
+  const fixtures = all.filter((f) => f.date.slice(0, 7) === month);
 
   const rounds = new Map<number, Fixture[]>();
   for (const f of fixtures) (rounds.get(f.round) ?? rounds.set(f.round, []).get(f.round)!).push(f);
@@ -31,7 +39,8 @@ export function FixturesScreen() {
   return (
     <div>
       <PageTitle kicker={world.meta.season} title="Fixtures & results" />
-      <label className="inline-flex items-center gap-2 mb-5 text-sm">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <label className="inline-flex items-center gap-2 text-sm">
         <span className="label">Fixtures</span>
         <select value={view} onChange={(e) => setView(e.target.value)}
           className="rounded-md bg-raised border border-line-strong px-2 py-1.5 min-w-56">
@@ -43,6 +52,14 @@ export function FixturesScreen() {
           ))}
         </select>
       </label>
+      {month && (
+        <div className="flex items-center gap-2" role="group" aria-label="Month">
+          <button className="btn px-3 text-base" disabled={at <= 0} onClick={() => setPicked(months[at - 1])} aria-label="Previous month">‹</button>
+          <span className="min-w-44 text-center font-display text-2xl font-bold" aria-live="polite">{monthName(month)}</span>
+          <button className="btn px-3 text-base" disabled={at >= months.length - 1} onClick={() => setPicked(months[at + 1])} aria-label="Next month">›</button>
+        </div>
+      )}
+      </div>
 
       {leagueId ? (
         <div className="grid gap-4 md:grid-cols-2">
@@ -69,6 +86,13 @@ export function FixturesScreen() {
   );
 }
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "2026-12" as "December 2026". */
+function monthName(ym: string): string {
+  const [y, m] = ym.split("-").map(Number);
+  return `${MONTHS[m - 1]} ${y}`;
+}
+
 function FixtureRow({ f, showDate, showComp, highlight }: { f: Fixture; showDate?: boolean; showComp?: boolean; highlight?: string }) {
   const world = useWorld();
   const home = world.clubs[f.homeId];
@@ -82,8 +106,9 @@ function FixtureRow({ f, showDate, showComp, highlight }: { f: Fixture; showDate
     outcome = us > them ? "bg-pos" : us === them ? "bg-line-strong" : "bg-neg";
   }
   const content = (
-    <div className={`grid grid-cols-[auto_1fr_auto_1fr] items-center gap-3 px-4 py-2.5 ${isToday ? "bg-accent-soft" : ""}`}>
-      <span className="w-28 text-xs text-muted num leading-tight">
+    // On a phone an empty date column would squeeze the team names, so it only shows when it says something.
+    <div className={`grid ${showDate || showComp ? "grid-cols-[auto_1fr_auto_1fr]" : "grid-cols-[1fr_auto_1fr] sm:grid-cols-[auto_1fr_auto_1fr]"} items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 ${isToday ? "bg-accent-soft" : ""}`}>
+      <span className={`${showDate || showComp ? "" : "hidden sm:block "}w-14 sm:w-28 text-xs text-muted num leading-tight`}>
         {showDate ? formatDate(f.date) : ""}
         {showComp && <span className="block label text-[10px] text-accent truncate" title={fixtureLabel(world, f).stage}>{fixtureLabel(world, f).short}</span>}
       </span>
@@ -91,7 +116,7 @@ function FixtureRow({ f, showDate, showComp, highlight }: { f: Fixture; showDate
         <span className="truncate">{home.name}</span>
         <ClubBadge club={home} size={22} />
       </span>
-      <span className={`num w-16 text-center rounded py-0.5 font-bold ${f.result ? (outcome || "bg-raised") + (outcome && outcome !== "bg-line-strong" ? " text-bg" : "") : "text-muted"}`}>
+      <span className={`num w-12 sm:w-16 text-center rounded py-0.5 font-bold ${f.result ? (outcome || "bg-raised") + (outcome && outcome !== "bg-line-strong" ? " text-bg" : "") : "text-muted"}`}>
         {f.result ? `${f.result.homeGoals} - ${f.result.awayGoals}` : isToday ? "TODAY" : "v"}
       </span>
       <span className="flex items-center gap-2 min-w-0">

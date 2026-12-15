@@ -41,6 +41,7 @@ async function main() {
   }
 
   await openTab(page, "Finances");
+  await page.getByRole("tab", { name: "Rules" }).click();
   const panel = page.locator("section", { has: page.getByRole("heading", { name: "Financial rules" }) });
   await panel.waitFor();
   await panel.scrollIntoViewIfNeeded();

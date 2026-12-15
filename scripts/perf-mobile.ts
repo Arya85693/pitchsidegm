@@ -41,12 +41,12 @@ async function main() {
 
   await time("1. title screen ready", async () => {
     await page.goto(base);
-    await page.getByRole("link", { name: "New game" }).waitFor();
+    await page.getByRole("link", { name: "New game", exact: true }).waitFor();
   });
   const fcp = await page.evaluate(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0);
   console.log(`   first contentful paint            ${(fcp / 1000).toFixed(1)} s`);
   await time("2. club list on new-game page", async () => {
-    await page.getByRole("link", { name: "New game" }).click();
+    await page.getByRole("link", { name: "New game", exact: true }).click();
     try {
       await page.locator("button", { hasText: "Arsenal" }).first().waitFor({ timeout: 120_000 });
     } catch (e) {
