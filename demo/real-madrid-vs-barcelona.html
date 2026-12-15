@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Real Madrid v Barcelona: 3D match demo</title>
+<meta name="claude:search" content="A 3D match demo for a football manager game: Real Madrid v Barcelona, played from this season's La Liga data. Each side plays its real style and each starter his real tendencies, with broadcast, tactical, behind-the-goal and top-down cameras and a full-screen view.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#08140e;--band:#0d2016;--ink:#eef3ee;--soft:#a9bcae;--line:#1f3a2a;--red:#c70101;--sky:#69a8d8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:0 auto;padding:28px 20px 16px}
+h1{font:700 clamp(32px,5vw,50px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 8px}
+header p{margin:0;color:var(--soft);max-width:68ch}
+.stage{position:relative;max-width:1240px;margin:0 auto;padding:0 20px}
+.view{position:relative;height:min(62vh,600px);min-height:340px;border-radius:14px;overflow:hidden;background:#050b08}
+canvas{display:block;width:100%;height:100%}
+.score{position:absolute;top:14px;left:14px;display:flex;align-items:center;gap:10px;background:rgba(5,12,9,.82);padding:7px 12px;border-radius:8px;font:700 20px "Barlow Condensed",sans-serif;letter-spacing:.02em}
+.kit{width:12px;height:12px;border-radius:3px;display:inline-block}
+.clock{color:var(--soft);font-weight:600;margin-left:4px}
+.poss{font:600 16px Barlow,sans-serif;color:var(--soft);margin-left:6px}
+.flash{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(48px,11vw,120px) "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6);opacity:0;transition:opacity .3s;pointer-events:none}
+.flash.on{opacity:1}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 0 4px}
+.cams,.ctl{display:flex;flex-wrap:wrap;gap:6px}
+button{font:600 16px Barlow,sans-serif;color:var(--ink);background:var(--band);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.views{max-width:1240px;margin:0 auto;padding:22px 20px 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:22px}
+.views h2,.fit h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0 0 4px}
+.views p{margin:0;color:var(--soft)}
+.fit{background:var(--band);margin-top:26px}
+.fit div{max-width:1240px;margin:0 auto;padding:24px 20px 34px}
+.fit ul{margin:8px 0 0;padding-left:20px;max-width:75ch}
+.fit li{margin:4px 0}
+.note{color:var(--soft);font-size:14px;margin:6px 0 0}
+.live{display:grid;grid-template-columns:auto 120px 120px;gap:2px 14px;justify-content:start;font-size:15px;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.live span{color:var(--soft)}.live b{font-weight:600;text-align:right}
+.data{max-width:1240px;margin:0 auto;padding:22px 20px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px}
+.data h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0;display:flex;align-items:center;gap:8px}
+.data h3{font:600 15px Barlow,sans-serif;color:var(--soft);margin:16px 0 6px}
+.data .mgr{margin:2px 0 0;color:var(--soft)}
+.data ul{list-style:none;margin:0;padding:0}
+.bars li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0 0 7px;font-size:15px}
+.bars b{font-weight:600;font-variant-numeric:tabular-nums}
+.bars i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.bars i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--sky);border-radius:3px}
+.xi li{display:grid;grid-template-columns:28px 170px 1fr;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:15px}
+.xi .n{color:var(--soft);font-variant-numeric:tabular-nums;text-align:right}.xi .nm{font-weight:600}.xi .tg{color:var(--soft)}
+.xi small{color:var(--ink);font-weight:600}
+.stage.full{position:fixed;inset:0;z-index:50;max-width:none;margin:0;padding:10px 14px;background:var(--bg);display:flex;flex-direction:column}
+.stage:fullscreen{max-width:none;margin:0;padding:10px 14px;background:var(--bg);display:flex;flex-direction:column}
+.stage.full .view,.stage:fullscreen .view{flex:1;height:auto;max-height:none;border-radius:10px}
+.stage.full .live,.stage.full .note,.stage:fullscreen .live,.stage:fullscreen .note{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>Real Madrid v Barcelona</h1>
+<p>The game's live 2D view already moves 22 players and the ball every few game-seconds. A 3D view draws those same positions with simple players, a lit pitch and cameras, in the browser.</p>
+</header>
+<section class="stage">
+<div class="view">
+<canvas id="c" aria-label="3D football pitch with two teams playing"></canvas>
+<div class="score"><span class="kit" style="background:#FFFFFF"></span>REAL MADRID <span id="hs">0</span>–<span id="as">0</span> BARCELONA<span class="kit" style="background:#971E48"></span><span class="clock" id="clock">0'</span><span class="poss" id="poss">Kick-off</span></div>
+<div class="flash" id="flash">GOAL</div>
+</div>
+<div class="bar">
+<div class="cams" id="cams"></div>
+<div class="ctl"><button id="names" type="button" aria-pressed="true">Name on ball</button><button id="play" type="button">Pause</button><button id="fs" type="button" aria-pressed="false">Full screen</button><button id="speed" type="button">Speed 1×</button></div>
+</div>
+<div class="live" id="live" aria-live="off"></div>
+<p class="note">Real Madrid against Barcelona, with the players the game's data has at each club. Both sides play from this season's La Liga data: each club's style and each starter's tendencies, shown below, and each player is calibrated so his shots, take-ons, passes and tackles come out like his real numbers. A stand-in for the match engine plays it; 90 minutes take about five.</p>
+</section>
+<section class="data" id="data"></section>
+<section class="views" id="views"></section>
+<section class="fit"><div>
+<h2>How it would fit the game</h2>
+<ul>
+<li>Same engine, same steps: the 3D view reads the positions the 2D view already draws, so results don't change with the view.</li>
+<li>A 2D / 3D switch on the match screen; 2D stays the default on slow phones.</li>
+<li>Three.js (about 600 KB) loads only when you watch a match in 3D, so the rest of the game stays fast.</li>
+<li>Kits in each club's two colours, the goal flash, crowd and commentary the game already has.</li>
+</ul>
+</div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const VIEWS=[
+ {id:"broadcast",name:"Broadcast",text:"Side-on from the stand, following the ball, like TV. The everyday view."},
+ {id:"tactical",name:"Tactical",text:"High behind your goal: shape, lines and spaces at a glance."},
+ {id:"goal",name:"Behind the goal",text:"Low behind the goal being attacked, for chances and finishes."},
+ {id:"top",name:"Top-down",text:"Straight down, like the 2D view the game has now, but lit and in 3D."}];
+document.getElementById("views").innerHTML=VIEWS.map(v=>`<div><h2>${v.name}</h2><p>${v.text}</p></div>`).join("");
+const cams=document.getElementById("cams");
+cams.innerHTML=VIEWS.map(v=>`<button type="button" data-v="${v.id}" aria-pressed="${v.id==="broadcast"}">${v.name}</button>`).join("");
+let view="broadcast";
+cams.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;for(const x of cams.children)x.setAttribute("aria-pressed",x===b)});
+
+const canvas=document.getElementById("c");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x050b08);
+scene.fog=new THREE.Fog(0x050b08,140,260);
+const camera=new THREE.PerspectiveCamera(40,1,0.5,500);
+
+scene.add(new THREE.HemisphereLight(0xdfe9ff,0x1d3324,0.75));
+const sun=new THREE.DirectionalLight(0xffffff,0.85);
+sun.position.set(-30,70,40);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-65,right:65,top:45,bottom:-45,near:10,far:200});
+scene.add(sun);
+
+// Pitch: stripes and lines on a canvas, 10 px a metre.
+const pc=document.createElement("canvas");pc.width=1250;pc.height=880;
+const g=pc.getContext("2d");
+for(let i=0;i<24;i++){g.fillStyle=i%2?"#2f7a3c":"#36893f";g.fillRect(i*1250/24,0,1250/24+1,880)}
+g.translate(100,100);g.strokeStyle="rgba(255,255,255,.92)";g.lineWidth=2.4;
+const rect=(x,y,w,h)=>g.strokeRect(x*10,y*10,w*10,h*10);
+rect(0,0,105,68);g.beginPath();g.moveTo(525,0);g.lineTo(525,680);g.stroke();
+g.beginPath();g.arc(525,340,91.5,0,7);g.stroke();
+for(const s of[0,1]){const x=s?105-16.5:0;rect(x,13.84,16.5,40.32);rect(s?105-5.5:0,24.84,5.5,18.32);
+ g.beginPath();g.arc((s?94:11)*10,340,91.5,s?Math.PI-0.93:-0.93,s?Math.PI+0.93:0.93);g.stroke();
+ g.fillStyle="#fff";g.beginPath();g.arc((s?94:11)*10,340,3,0,7);g.fill()}
+g.beginPath();g.arc(525,340,3,0,7);g.fill();
+const tex=new THREE.CanvasTexture(pc);tex.anisotropy=8;
+const pitch=new THREE.Mesh(new THREE.PlaneGeometry(125,88),new THREE.MeshLambertMaterial({map:tex}));
+pitch.rotation.x=-Math.PI/2;pitch.receiveShadow=true;scene.add(pitch);
+
+// Stands with a crowd of coloured dots.
+const cc=document.createElement("canvas");cc.width=512;cc.height=128;
+const cg=cc.getContext("2d");cg.fillStyle="#141c24";cg.fillRect(0,0,512,128);
+const crowd=["#e2383f","#7cc0ec","#f1f1f1","#2a3440","#c9a227","#e2383f","#7cc0ec"];
+for(let i=0;i<2600;i++){cg.fillStyle=crowd[i%crowd.length];cg.globalAlpha=.35+Math.random()*.5;cg.fillRect(Math.random()*512,Math.random()*128,2,2)}
+const ctex=new THREE.CanvasTexture(cc);ctex.wrapS=THREE.RepeatWrapping;
+function stand(w,x,z,ry){const t=ctex.clone();t.needsUpdate=true;t.repeat.set(w/40,1);
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,14,10),[0,0,0,0,new THREE.MeshLambertMaterial({map:t}),0].map(x=>x||new THREE.MeshLambertMaterial({color:0x0c1218})));
+ m.position.set(x,4,z);m.rotation.set(-0.45,ry,0,"YXZ");scene.add(m)}
+stand(130,0,-52,0);stand(130,0,52,Math.PI);stand(92,-70,0,Math.PI/2);stand(92,70,0,-Math.PI/2);
+
+// Goals.
+const white=new THREE.MeshLambertMaterial({color:0xffffff});
+const net=new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.25});
+for(const s of[-1,1]){const x=52.5*s;
+ for(const z of[-3.66,3.66]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.44,8),white);p.position.set(x,1.22,z);p.castShadow=true;scene.add(p)}
+ const bar=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,7.32,8),white);bar.rotation.x=Math.PI/2;bar.position.set(x,2.44,0);scene.add(bar);
+ const n=new THREE.Mesh(new THREE.BoxGeometry(2,2.44,7.32,3,3,8),net);n.position.set(x+s,1.22,0);scene.add(n)}
+
+// Players: a body, shorts and a head in the team's colours.
+const skin=[0xf1c9a5,0xc68863,0x8d5a3b,0xe0ac69];
+// The shirt carries his number on the back and the front. The body turns so that the front (+z)
+// faces where he runs; with the seam at the side, a quarter of the way round is his back.
+function shirtTexture(shirt,ink,num){const c=document.createElement("canvas");c.width=512;c.height=256;const x=c.getContext("2d");
+ const t=new THREE.CanvasTexture(c);t.anisotropy=8;
+ const draw=()=>{x.fillStyle=shirt;x.fillRect(0,0,512,256);x.fillStyle=ink;x.textAlign="center";x.textBaseline="middle";
+  x.font="700 210px 'Barlow Condensed',sans-serif";x.fillText(num,128,136);x.font="700 120px 'Barlow Condensed',sans-serif";x.fillText(num,384,110);t.needsUpdate=true};
+ draw();document.fonts.ready.then(draw);return t}
+function player(shirt,shorts,i,num,ink){const o=new THREE.Group();
+ const hex="#"+shirt.toString(16).padStart(6,"0");
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(.32,.26,.85,24,1,false,Math.PI/2),new THREE.MeshLambertMaterial({map:shirtTexture(hex,ink,num)}));body.position.y=1.2;
+ const legs=new THREE.Mesh(new THREE.CylinderGeometry(.27,.22,.75,12),new THREE.MeshLambertMaterial({color:shorts}));legs.position.y=.45;
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),new THREE.MeshLambertMaterial({color:skin[i%4]}));head.position.y=1.85;
+ for(const m of[body,legs,head]){m.castShadow=true;o.add(m)}
+ o.scale.setScalar(1.25);scene.add(o);return o}
+// The two sides from the game's data: this season's league numbers for each club (ranked
+// 0-1 against the other 19) and each starter's tendencies (ranked 0-1 against players in his position).
+const DATA={"season":"2026/27","league":"La Liga","match":"real-madrid-vs-barcelona","teams":[{"id":"c8633","name":"Real Madrid","short":"Real Madrid","colors":{"primary":"#085098","secondary":"#FFFFFF"},"kit":{"shirt":"#FFFFFF","shorts":"#FFFFFF","number":"#0b2545"},"manager":"José Mourinho","managerStyle":{"pressing":0.858,"possession":0.836,"directness":0.455,"youth":0.383,"rotation":0.013,"known":true,"basis":"manager","formation":"4-2-3-1"},"formation":"4-2-3-1","identity":{"name":"Real Madrid","possession":54.6,"passes":460.134,"longShare":0.058,"lineBreaks":85.705,"dribbles":13.181,"shots":16.895,"chances":15.508,"highRegains":3.886,"midRegains":15.669,"tacklesInts":26.201,"fouls":8.476,"xgAgainst":0.963,"pct":{"possession":0.84,"passes":0.89,"longShare":0.74,"lineBreaks":0.95,"dribbles":0.95,"shots":0.95,"chances":0.95,"highRegains":0.68,"midRegains":0.68,"tacklesInts":0.79,"fouls":0.05,"xgAgainst":0.0}},"xi":[{"slot":"GK","id":"p170323","name":"Thibaut Courtois","short":"Courtois","num":1,"group":"GK","season":"2026-2027","minutes":1350.0,"raw":{"create":0,"passVolume":24.3,"passSafe":82.9,"tackle":0.0,"intercept":0.1,"recover":6.6,"foul":0.0},"tend":{"shoot":0.5,"dribble":0.5,"dribbleWin":0.5,"create":0.0,"longBall":0.5,"lineBreak":0.5,"passVolume":0.74,"passSafe":0.91,"tackle":0.0,"intercept":0.78,"press":0.5,"recover":0.13,"foul":0.0,"sprint":0.5,"xg":0.5,"range":0.5},"missing":["shoot","dribble","dribbleWin","longBall","lineBreak","press","sprint","xg","range"],"attrs":{"pace":25,"finishing":28,"longShots":34,"passing":73,"vision":41,"crossing":26,"dribbling":29,"tackling":29,"positioning":70,"aerial":83,"strength":82,"stamina":58,"goalkeeping":88},"calib":null},{"slot":"RB","id":"p743533","name":"Federico Valverde","short":"Valverde","num":8,"group":"FB","season":"2026-2027","minutes":1194.0,"raw":{"shoot":1.0,"dribble":0.53,"dribbleWin":57.1,"create":0.9,"longBall":3.5,"lineBreak":11.8,"passVolume":48.7,"passSafe":90.3,"tackle":1.3,"intercept":1.4,"press":0.3,"recover":3.9,"foul":0.6,"xg":0.04,"range":0.21},"tend":{"shoot":0.82,"dribble":0.25,"dribbleWin":0.64,"create":0.52,"longBall":0.96,"lineBreak":0.89,"passVolume":0.79,"passSafe":0.89,"tackle":0.18,"intercept":0.73,"press":0.46,"recover":0.46,"foul":0.14,"sprint":0.5,"xg":0.62,"range":0.66},"missing":["sprint"],"attrs":{"pace":82,"finishing":74,"longShots":85,"passing":99,"vision":86,"crossing":99,"dribbling":90,"tackling":97,"positioning":86,"aerial":67,"strength":75,"stamina":93,"goalkeeping":5},"calib":{"shoot":5,"drib":9.754,"pull":1.336,"bite":0.748}},{"slot":"RCB","id":"p1367619","name":"Dean Huijsen","short":"Huijsen","num":4,"group":"CB","season":"2026-2027","minutes":1214.0,"raw":{"shoot":0.7,"dribble":0.2,"dribbleWin":50.0,"create":0.3,"longBall":4.1,"lineBreak":11.2,"passVolume":63.3,"passSafe":94.4,"tackle":1.5,"intercept":1.8,"press":0.0,"recover":3.4,"foul":0.7,"xg":0.07,"range":0.15},"tend":{"shoot":0.75,"dribble":0.47,"dribbleWin":0.51,"create":0.52,"longBall":0.88,"lineBreak":0.87,"passVolume":0.84,"passSafe":0.95,"tackle":0.63,"intercept":0.95,"press":0.0,"recover":0.55,"foul":0.45,"sprint":0.5,"xg":0.83,"range":0.19},"missing":["sprint"],"attrs":{"pace":76,"finishing":61,"longShots":64,"passing":91,"vision":63,"crossing":58,"dribbling":59,"tackling":79,"positioning":93,"aerial":92,"strength":80,"stamina":82,"goalkeeping":5},"calib":{"shoot":5,"drib":10,"pull":1.439,"bite":1.168}},{"slot":"LCB","id":"p820140","name":"Ibrahima Konaté","short":"Konaté","num":16,"group":"CB","season":"2026-2027","minutes":1170.0,"raw":{"shoot":0.5,"dribble":0.14,"dribbleWin":71.4,"create":0.2,"longBall":3.1,"lineBreak":10.2,"passVolume":51.5,"passSafe":93.2,"tackle":1.5,"intercept":0.5,"press":0.2,"recover":3.6,"foul":1.1,"sprint":8.6,"xg":0.03,"range":0.19},"tend":{"shoot":0.57,"dribble":0.47,"dribbleWin":0.76,"create":0.33,"longBall":0.73,"lineBreak":0.84,"passVolume":0.68,"passSafe":0.91,"tackle":0.63,"intercept":0.29,"press":0.87,"recover":0.57,"foul":0.71,"sprint":1.0,"xg":0.45,"range":0.66},"missing":[],"attrs":{"pace":79,"finishing":45,"longShots":56,"passing":86,"vision":59,"crossing":51,"dribbling":57,"tackling":81,"positioning":86,"aerial":96,"strength":96,"stamina":75,"goalkeeping":8},"calib":{"shoot":5,"drib":8.54,"pull":1.136,"bite":1.231}},{"slot":"LB","id":"p873289","name":"Marc Cucurella","short":"Cucurella","num":17,"group":"FB","season":"2026-2027","minutes":1130.0,"raw":{"shoot":0.1,"dribble":0.5,"dribbleWin":12.5,"create":0.4,"longBall":1.3,"lineBreak":12.2,"passVolume":51.4,"passSafe":90.0,"tackle":3.3,"intercept":1.3,"press":0.2,"recover":5.8,"foul":1.1,"sprint":11.3,"xg":0.0,"range":0.14},"tend":{"shoot":0.12,"dribble":0.21,"dribbleWin":0.11,"create":0.16,"longBall":0.41,"lineBreak":0.91,"passVolume":0.86,"passSafe":0.86,"tackle":0.86,"intercept":0.68,"press":0.36,"recover":0.95,"foul":0.46,"sprint":1.0,"xg":0.0,"range":0.16},"missing":[],"attrs":{"pace":68,"finishing":47,"longShots":60,"passing":88,"vision":84,"crossing":94,"dribbling":65,"tackling":99,"positioning":99,"aerial":62,"strength":65,"stamina":91,"goalkeeping":6},"calib":{"shoot":5,"drib":10,"pull":1.091,"bite":4.052}},{"slot":"RDM","id":"p914458","name":"Aurélien Tchouaméni","short":"Tchouaméni","num":14,"group":"CM","season":"2026-2027","minutes":796.0,"raw":{"shoot":1.2,"dribble":0.1,"dribbleWin":100.0,"create":0.7,"longBall":2.9,"lineBreak":9.2,"passVolume":50.7,"passSafe":93.1,"tackle":2.3,"intercept":2.5,"press":0.3,"recover":6.0,"foul":0.7,"xg":0.04,"range":0.22},"tend":{"shoot":0.71,"dribble":0.11,"dribbleWin":0.85,"create":0.42,"longBall":0.71,"lineBreak":0.71,"passVolume":0.71,"passSafe":0.96,"tackle":0.61,"intercept":0.97,"press":0.41,"recover":0.81,"foul":0.16,"sprint":0.5,"xg":0.42,"range":0.88},"missing":["sprint"],"attrs":{"pace":54,"finishing":56,"longShots":81,"passing":95,"vision":72,"crossing":74,"dribbling":64,"tackling":94,"positioning":95,"aerial":76,"strength":81,"stamina":92,"goalkeeping":12},"calib":{"shoot":5,"drib":4.54,"pull":1.289,"bite":1.827}},{"slot":"LDM","id":"p488139","name":"Bernardo Silva","short":"Silva","num":20,"group":"CM","season":"2026-2027","minutes":656.0,"raw":{"shoot":0.7,"dribble":1.0,"dribbleWin":50.0,"create":1.5,"longBall":3.3,"lineBreak":8.4,"passVolume":56.8,"passSafe":91.4,"tackle":1.8,"intercept":0.8,"press":0.3,"recover":3.6,"foul":1.4,"sprint":6.8,"xg":0.11,"range":0.09},"tend":{"shoot":0.46,"dribble":0.57,"dribbleWin":0.37,"create":0.78,"longBall":0.8,"lineBreak":0.61,"passVolume":0.82,"passSafe":0.82,"tackle":0.41,"intercept":0.37,"press":0.41,"recover":0.23,"foul":0.56,"sprint":1.0,"xg":0.73,"range":0.09},"missing":[],"attrs":{"pace":61,"finishing":58,"longShots":71,"passing":99,"vision":91,"crossing":88,"dribbling":88,"tackling":95,"positioning":95,"aerial":52,"strength":50,"stamina":92,"goalkeeping":8},"calib":{"shoot":5,"drib":8.078,"pull":1.223,"bite":0.588}},{"slot":"RW","id":"p750027","name":"Brahim Díaz","short":"Díaz","num":21,"group":"W","season":"2025-2026","minutes":1252.0,"raw":{"shoot":1.1,"dribble":3.17,"dribbleWin":56.8,"create":2.2,"longBall":0.6,"lineBreak":0.2,"passVolume":34.6,"passSafe":90.6,"tackle":1.1,"intercept":0.1,"press":0.6,"recover":4.2,"foul":1.4,"xg":0.13,"range":0.13},"tend":{"shoot":0.31,"dribble":0.67,"dribbleWin":0.96,"create":0.88,"longBall":0.54,"lineBreak":0.36,"passVolume":0.88,"passSafe":0.98,"tackle":0.4,"intercept":0.21,"press":0.55,"recover":0.77,"foul":0.79,"sprint":0.5,"xg":0.4,"range":0.32},"missing":["sprint"],"attrs":{"pace":75,"finishing":76,"longShots":76,"passing":85,"vision":85,"crossing":89,"dribbling":93,"tackling":58,"positioning":44,"aerial":50,"strength":53,"stamina":70,"goalkeeping":11},"calib":{"shoot":5,"drib":3.139,"pull":0.838,"bite":1.053}},{"slot":"AM","id":"p1077894","name":"Jude Bellingham","short":"Bellingham","num":5,"group":"AM","season":"2026-2027","minutes":1225.0,"raw":{"shoot":2.7,"dribble":3.57,"dribbleWin":72.9,"create":2.3,"longBall":2.9,"lineBreak":8.3,"passVolume":39.4,"passSafe":88.0,"tackle":2.1,"intercept":0.8,"press":0.7,"recover":5.1,"foul":0.8,"xg":0.28,"range":0.15},"tend":{"shoot":0.56,"dribble":0.89,"dribbleWin":0.94,"create":0.61,"longBall":0.67,"lineBreak":0.61,"passVolume":0.44,"passSafe":0.61,"tackle":0.78,"intercept":0.78,"press":0.39,"recover":0.83,"foul":0.22,"sprint":0.5,"xg":0.61,"range":0.29},"missing":["sprint"],"attrs":{"pace":83,"finishing":87,"longShots":78,"passing":95,"vision":95,"crossing":90,"dribbling":95,"tackling":82,"positioning":70,"aerial":70,"strength":71,"stamina":94,"goalkeeping":6},"calib":{"shoot":5,"drib":1.278,"pull":0.837,"bite":0.762}},{"slot":"LW","id":"p1735453","name":"Yan Diomande","short":"Diomande","num":25,"group":"W","season":"2026-2027","minutes":998.0,"raw":{"shoot":1.5,"dribble":6.66,"dribbleWin":67.6,"create":1.9,"longBall":1.2,"lineBreak":5.3,"passVolume":38.0,"passSafe":84.9,"tackle":2.1,"intercept":0.9,"press":0.5,"recover":4.3,"foul":1.4,"xg":0.11,"range":0.18},"tend":{"shoot":0.29,"dribble":0.89,"dribbleWin":0.97,"create":0.65,"longBall":0.73,"lineBreak":0.77,"passVolume":0.86,"passSafe":0.85,"tackle":0.88,"intercept":0.71,"press":0.26,"recover":0.65,"foul":0.74,"sprint":0.5,"xg":0.29,"range":0.62},"missing":["sprint"],"attrs":{"pace":98,"finishing":85,"longShots":73,"passing":85,"vision":89,"crossing":88,"dribbling":89,"tackling":71,"positioning":61,"aerial":59,"strength":55,"stamina":84,"goalkeeping":5},"calib":{"shoot":5,"drib":2.59,"pull":0.829,"bite":0.515}},{"slot":"ST","id":"p701154","name":"Kylian Mbappé","short":"Mbappé","num":10,"group":"ST","season":"2026-2027","minutes":1355.0,"raw":{"shoot":5.3,"dribble":5.39,"dribbleWin":51.9,"create":1.9,"longBall":1.4,"lineBreak":5.5,"passVolume":27.0,"passSafe":87.2,"tackle":0.3,"intercept":0.2,"press":0.4,"recover":1.4,"foul":0.7,"xg":1.09,"range":0.04},"tend":{"shoot":0.98,"dribble":0.98,"dribbleWin":0.72,"create":0.83,"longBall":0.89,"lineBreak":0.91,"passVolume":0.89,"passSafe":0.96,"tackle":0.09,"intercept":0.32,"press":0.21,"recover":0.15,"foul":0.13,"sprint":0.5,"xg":0.96,"range":0.24},"missing":["sprint"],"attrs":{"pace":96,"finishing":98,"longShots":83,"passing":94,"vision":95,"crossing":85,"dribbling":98,"tackling":47,"positioning":46,"aerial":62,"strength":70,"stamina":84,"goalkeeping":4},"calib":{"shoot":0.535,"drib":0.683,"pull":0.458,"bite":0.517}}],"patience":0.236},{"id":"c8634","name":"Barcelona","short":"Barcelona","colors":{"primary":"#971E48","secondary":"#1F4FA3"},"kit":{"shirt":"#971E48","shorts":"#1F4FA3","number":"#ffffff"},"manager":"Hans-Dieter Flick","managerStyle":{"pressing":0.807,"possession":0.988,"directness":0.127,"youth":0.841,"rotation":0.023,"known":true,"basis":"club","formation":"4-3-3"},"formation":"4-3-3","identity":{"name":"Barcelona","possession":68.7,"passes":652.685,"longShare":0.028,"lineBreaks":106.183,"dribbles":13.487,"shots":22.467,"chances":18.423,"highRegains":6.432,"midRegains":21.752,"tacklesInts":24.284,"fouls":11.212,"xgAgainst":1.044,"pct":{"possession":1.0,"passes":1.0,"longShare":0.0,"lineBreaks":1.0,"dribbles":1.0,"shots":1.0,"chances":1.0,"highRegains":1.0,"midRegains":1.0,"tacklesInts":0.47,"fouls":0.53,"xgAgainst":0.05}},"xi":[{"slot":"GK","id":"p1167220","name":"Joan García","short":"García","num":1,"group":"GK","season":"2026-2027","minutes":1305.0,"raw":{"dribble":0.0,"dribbleWin":100.0,"create":0.1,"passVolume":21.7,"passSafe":89.5,"tackle":0.2,"intercept":0.1,"recover":9.6},"tend":{"shoot":0.5,"dribble":0.0,"dribbleWin":0.74,"create":0.61,"longBall":0.5,"lineBreak":0.5,"passVolume":0.57,"passSafe":0.96,"tackle":0.96,"intercept":0.78,"press":0.5,"recover":0.83,"foul":0.5,"sprint":0.5,"xg":0.5,"range":0.5},"missing":["shoot","longBall","lineBreak","press","foul","sprint","xg","range"],"attrs":{"pace":24,"finishing":34,"longShots":37,"passing":64,"vision":49,"crossing":30,"dribbling":36,"tackling":54,"positioning":88,"aerial":89,"strength":84,"stamina":70,"goalkeeping":89},"calib":null},{"slot":"RB","id":"p705450","name":"Jules Koundé","short":"Koundé","num":23,"group":"FB","season":"2026-2027","minutes":558.0,"raw":{"shoot":0.3,"dribble":1.33,"dribbleWin":75.0,"create":1.1,"longBall":1.5,"lineBreak":15.8,"passVolume":79.0,"passSafe":93.2,"tackle":1.0,"intercept":0.6,"press":0.5,"recover":3.5,"foul":1.0,"xg":0.13,"range":0.13},"tend":{"shoot":0.25,"dribble":0.55,"dribbleWin":0.86,"create":0.62,"longBall":0.48,"lineBreak":0.98,"passVolume":0.98,"passSafe":0.96,"tackle":0.14,"intercept":0.16,"press":0.88,"recover":0.36,"foul":0.39,"sprint":0.5,"xg":0.96,"range":0.12},"missing":["sprint"],"attrs":{"pace":74,"finishing":58,"longShots":61,"passing":95,"vision":81,"crossing":90,"dribbling":90,"tackling":99,"positioning":93,"aerial":69,"strength":74,"stamina":85,"goalkeeping":8},"calib":{"shoot":5,"drib":10,"pull":1.85,"bite":2.323}},{"slot":"RCB","id":"p1532137","name":"Pau Cubarsí","short":"Cubarsí","num":5,"group":"CB","season":"2026-2027","minutes":1052.0,"raw":{"shoot":0.4,"dribble":0.0,"dribbleWin":100.0,"create":0.3,"longBall":2.3,"lineBreak":12.1,"passVolume":94.0,"passSafe":95.4,"tackle":1.2,"intercept":1.5,"press":0.1,"recover":3.1,"foul":0.7,"xg":0.06},"tend":{"shoot":0.49,"dribble":0.0,"dribbleWin":0.81,"create":0.52,"longBall":0.59,"lineBreak":0.88,"passVolume":0.99,"passSafe":0.97,"tackle":0.41,"intercept":0.77,"press":0.65,"recover":0.51,"foul":0.45,"sprint":0.5,"xg":0.75,"range":0.5},"missing":["sprint","range"],"attrs":{"pace":65,"finishing":43,"longShots":57,"passing":99,"vision":55,"crossing":57,"dribbling":52,"tackling":95,"positioning":99,"aerial":83,"strength":66,"stamina":87,"goalkeeping":4},"calib":{"shoot":5,"drib":1,"pull":1.839,"bite":1.143}},{"slot":"LCB","id":"p1598982","name":"Gerard Martín","short":"Martín","num":18,"group":"CB","season":"2026-2027","minutes":1047.0,"raw":{"shoot":0.3,"dribble":0.3,"dribbleWin":66.7,"create":0.3,"longBall":1.1,"lineBreak":14.0,"passVolume":70.8,"passSafe":91.7,"tackle":1.4,"intercept":0.9,"press":0.1,"recover":2.8,"foul":1.0,"xg":0.03},"tend":{"shoot":0.37,"dribble":0.64,"dribbleWin":0.68,"create":0.52,"longBall":0.35,"lineBreak":0.93,"passVolume":0.91,"passSafe":0.8,"tackle":0.53,"intercept":0.41,"press":0.65,"recover":0.4,"foul":0.68,"sprint":0.5,"xg":0.45,"range":0.5},"missing":["sprint","range"],"attrs":{"pace":71,"finishing":48,"longShots":59,"passing":84,"vision":62,"crossing":57,"dribbling":61,"tackling":82,"positioning":94,"aerial":83,"strength":73,"stamina":88,"goalkeeping":6},"calib":{"shoot":5,"drib":10,"pull":1.649,"bite":0.916}},{"slot":"LB","id":"p361757","name":"João Cancelo","short":"Cancelo","num":2,"group":"FB","season":"2026-2027","minutes":659.0,"raw":{"shoot":1.4,"dribble":2.0,"dribbleWin":18.8,"create":1.8,"longBall":2.6,"lineBreak":14.3,"passVolume":55.0,"passSafe":89.2,"tackle":1.6,"intercept":0.7,"press":0.5,"recover":4.8,"foul":1.5,"xg":0.04,"range":0.22},"tend":{"shoot":0.95,"dribble":0.8,"dribbleWin":0.14,"create":0.96,"longBall":0.93,"lineBreak":0.96,"passVolume":0.91,"passSafe":0.79,"tackle":0.27,"intercept":0.23,"press":0.88,"recover":0.7,"foul":0.71,"sprint":0.5,"xg":0.62,"range":0.91},"missing":["sprint"],"attrs":{"pace":64,"finishing":61,"longShots":77,"passing":92,"vision":83,"crossing":97,"dribbling":84,"tackling":99,"positioning":87,"aerial":67,"strength":68,"stamina":74,"goalkeeping":5},"calib":{"shoot":5,"drib":10,"pull":1.207,"bite":2.663}},{"slot":"DM","id":"p675088","name":"Rodri","short":"Rodri","num":16,"group":"CM","season":"2026-2027","minutes":882.0,"raw":{"shoot":0.8,"dribble":0.5,"dribbleWin":40.0,"create":1.3,"longBall":7.1,"lineBreak":17.4,"passVolume":104.4,"passSafe":94.9,"tackle":2.7,"intercept":1.3,"press":0.5,"recover":6.2,"foul":0.9,"sprint":6.5,"xg":0.11,"range":0.11},"tend":{"shoot":0.52,"dribble":0.28,"dribbleWin":0.27,"create":0.71,"longBall":0.99,"lineBreak":0.97,"passVolume":0.99,"passSafe":0.99,"tackle":0.77,"intercept":0.65,"press":0.68,"recover":0.86,"foul":0.25,"sprint":1.0,"xg":0.73,"range":0.14},"missing":[],"attrs":{"pace":60,"finishing":63,"longShots":72,"passing":97,"vision":88,"crossing":89,"dribbling":76,"tackling":97,"positioning":97,"aerial":76,"strength":84,"stamina":82,"goalkeeping":5},"calib":{"shoot":5,"drib":10,"pull":1.992,"bite":0.335}},{"slot":"RCM","id":"p1404415","name":"Fermín López","short":"López","num":7,"group":"AM","season":"2026-2027","minutes":934.0,"raw":{"shoot":2.9,"dribble":2.16,"dribbleWin":69.6,"create":2.4,"longBall":1.4,"lineBreak":6.2,"passVolume":41.4,"passSafe":85.8,"tackle":1.4,"intercept":0.3,"press":0.9,"recover":2.8,"foul":2.3,"xg":0.44,"range":0.1},"tend":{"shoot":0.83,"dribble":0.5,"dribbleWin":0.83,"create":0.67,"longBall":0.33,"lineBreak":0.39,"passVolume":0.56,"passSafe":0.39,"tackle":0.5,"intercept":0.11,"press":0.72,"recover":0.11,"foul":0.83,"sprint":0.5,"xg":0.89,"range":0.06},"missing":["sprint"],"attrs":{"pace":78,"finishing":89,"longShots":79,"passing":87,"vision":97,"crossing":90,"dribbling":97,"tackling":80,"positioning":60,"aerial":54,"strength":53,"stamina":87,"goalkeeping":6},"calib":{"shoot":5,"drib":5.411,"pull":0.746,"bite":1.376}},{"slot":"LCM","id":"p614834","name":"Dani Olmo","short":"Olmo","num":20,"group":"AM","season":"2026-2027","minutes":525.0,"raw":{"shoot":3.6,"dribble":2.16,"dribbleWin":46.2,"create":3.8,"longBall":2.2,"lineBreak":11.7,"passVolume":54.5,"passSafe":92.4,"tackle":1.5,"intercept":0.3,"press":0.9,"recover":3.4,"foul":0.5,"xg":0.32,"range":0.16},"tend":{"shoot":0.94,"dribble":0.56,"dribbleWin":0.17,"create":0.89,"longBall":0.61,"lineBreak":0.72,"passVolume":0.89,"passSafe":0.94,"tackle":0.61,"intercept":0.11,"press":0.72,"recover":0.22,"foul":0.06,"sprint":0.5,"xg":0.72,"range":0.35},"missing":["sprint"],"attrs":{"pace":69,"finishing":82,"longShots":82,"passing":91,"vision":98,"crossing":93,"dribbling":87,"tackling":73,"positioning":64,"aerial":62,"strength":74,"stamina":85,"goalkeeping":8},"calib":{"shoot":5,"drib":10,"pull":0.917,"bite":0.929}},{"slot":"RW","id":"p959594","name":"Karim Adeyemi","short":"Adeyemi","num":14,"group":"W","season":"2026-2027","minutes":614.0,"raw":{"shoot":3.8,"dribble":6.4,"dribbleWin":50.0,"create":2.6,"longBall":0.4,"lineBreak":3.5,"passVolume":31.5,"passSafe":84.3,"tackle":0.7,"intercept":0.1,"press":0.9,"recover":3.5,"foul":0.7,"xg":0.93,"range":0.01},"tend":{"shoot":0.94,"dribble":0.88,"dribbleWin":0.65,"create":0.91,"longBall":0.23,"lineBreak":0.44,"passVolume":0.82,"passSafe":0.82,"tackle":0.14,"intercept":0.15,"press":0.77,"recover":0.39,"foul":0.17,"sprint":0.5,"xg":0.98,"range":0.0},"missing":["sprint"],"attrs":{"pace":90,"finishing":86,"longShots":67,"passing":67,"vision":80,"crossing":80,"dribbling":90,"tackling":56,"positioning":52,"aerial":58,"strength":62,"stamina":77,"goalkeeping":4},"calib":{"shoot":5,"drib":10,"pull":0.451,"bite":0.601}},{"slot":"ST","id":"p696679","name":"Raphinha","short":"Raphinha","num":11,"group":"ST","season":"2026-2027","minutes":1117.0,"raw":{"shoot":4.1,"dribble":2.68,"dribbleWin":55.9,"create":2.3,"longBall":0.4,"lineBreak":2.6,"passVolume":25.1,"passSafe":85.5,"tackle":0.5,"intercept":0.1,"press":0.6,"recover":1.5,"foul":0.7,"xg":1.24,"range":-0.05},"tend":{"shoot":0.91,"dribble":0.68,"dribbleWin":0.81,"create":0.91,"longBall":0.45,"lineBreak":0.68,"passVolume":0.87,"passSafe":0.94,"tackle":0.23,"intercept":0.15,"press":0.47,"recover":0.17,"foul":0.13,"sprint":0.5,"xg":0.98,"range":0.0},"missing":["sprint"],"attrs":{"pace":86,"finishing":99,"longShots":85,"passing":87,"vision":98,"crossing":88,"dribbling":96,"tackling":61,"positioning":58,"aerial":63,"strength":68,"stamina":76,"goalkeeping":9},"calib":{"shoot":0.781,"drib":0.746,"pull":0.372,"bite":0.708}},{"slot":"LW","id":"p906937","name":"Anthony Gordon","short":"Gordon","num":17,"group":"W","season":"2026-2027","minutes":947.0,"raw":{"shoot":3.2,"dribble":4.22,"dribbleWin":54.5,"create":2.1,"longBall":0.5,"lineBreak":3.7,"passVolume":31.3,"passSafe":87.0,"tackle":1.0,"intercept":0.3,"press":0.6,"recover":2.8,"foul":1.0,"sprint":20.8,"xg":0.4,"range":0.12},"tend":{"shoot":0.88,"dribble":0.71,"dribbleWin":0.77,"create":0.77,"longBall":0.27,"lineBreak":0.5,"passVolume":0.8,"passSafe":0.98,"tackle":0.32,"intercept":0.27,"press":0.44,"recover":0.21,"foul":0.48,"sprint":1.0,"xg":0.92,"range":0.27},"missing":[],"attrs":{"pace":90,"finishing":81,"longShots":74,"passing":85,"vision":86,"crossing":90,"dribbling":97,"tackling":64,"positioning":61,"aerial":60,"strength":62,"stamina":76,"goalkeeping":5},"calib":{"shoot":5,"drib":6.809,"pull":0.645,"bite":0.848}}],"patience":3.251}]};
+const V=THREE.Vector3,DIR=[1,-1];
+// Where each slot stands in its side's own frame: x up the pitch (own goal line at -52.5), z to its right.
+const BASE={GK:[-50,0],RB:[-31,21],RCB:[-35,8],LCB:[-35,-8],LB:[-31,-21],DM:[-24,0],RCM:[-18,11],LCM:[-18,-11],
+ RDM:[-23,7],LDM:[-23,-7],AM:[-12,0],RW:[-9,23],LW:[-9,-23],ST:[-5,0]};
+// With the ball: how far each slot moves up and across. Full-backs push on, wingers hold the width,
+// the centre-backs split.
+const ATT={GK:[0,0],RB:[16,5],LB:[16,-5],RCB:[3,6],LCB:[3,-6],DM:[6,0],RCM:[14,-2],LCM:[14,2],RDM:[5,0],LDM:[5,0],AM:[14,0],RW:[14,5],LW:[14,-5],ST:[12,0]};
+
+// A side's style, from its numbers: patience on the ball, dribbling, shooting, pressing, duels.
+const TM=DATA.teams.map((t,i)=>{const q=t.identity.pct;return{side:i,short:t.short,keep:(q.possession+q.passes)/2,drib:q.dribbles,
+ shots:q.shots,press:q.highRegains,duel:q.tacklesInts,long:q.longShare,open:q.xgAgainst,vertical:q.lineBreaks,
+ invert:(q.possession+q.passes)/2>.85}});
+
+// Calibration at team level: a side's patience (how much it values just keeping the ball) fitted so
+// its share of the passes, i.e. possession, comes out at its real level against this opponent.
+const TCAL=DATA.teams.map(t=>t.patience??1);window.simTCal=TCAL;
+const GKKITS=[[0xf28c28,0x111111],[0xf5d90a,0x111111]];
+const hexNum=h=>parseInt(h.slice(1),16);
+function mk(T){const t=DATA.teams[T],kit=[hexNum(t.kit.shirt),hexNum(t.kit.shorts)],ink=t.kit.number;
+ return t.xi.map((s,i)=>{const gk=s.slot==="GK";
+  const mesh=player(gk?GKKITS[T][0]:kit[0],gk?GKKITS[T][1]:kit[1],i+T*5,s.num??"",gk?"#111":ink);mesh.rotation.order="YXZ";
+  const tag=label(s.short);mesh.add(tag);
+  const tend=s.tend||{};for(const k of["shoot","range","dribble","dribbleWin","create","longBall","lineBreak","passVolume","passSafe","tackle","intercept","press","recover","foul","sprint","xg"])if(tend[k]==null)tend[k]=.5;
+  const[fx,fz]=BASE[s.slot],raw=s.raw||{};
+  // How often he takes a man on rather than passing, from his real per-90 numbers.
+  const a=raw.dribble,P=raw.passVolume&&raw.passSafe?raw.passVolume/(raw.passSafe/100):null;
+  const takeOn=a!=null&&P?a/(a+P):.02+.1*tend.dribble;
+  // How readily he pulls the trigger, from his real shots per 90 (a midfielder who shoots 3 a game
+  // shoots when he gets a sight of goal; a centre-back who shoots .5 doesn't).
+  const trigger=Math.min(1.5,Math.max(.5,Math.sqrt((raw.shoot??1.2)/1.6)));
+  // Calibration (demo/calibrate.ts): small per-player factors fitted so that, over many simulated
+  // matches, his shots, take-ons, passes and tackles come out at his real numbers.
+  const cal=Object.assign({shoot:1,drib:1,pull:1,bite:1},s.calib||{});
+  // His ratings in the game (0-100): pace, passing, dribbling, finishing, tackling, goalkeeping...
+  const attrs=s.attrs||{},at=k=>attrs[k]??70;
+  return{team:T,idx:gk?0:i,slot:s.slot,name:s.short,id:s.id,tend,takeOn,trigger,cal,st:{sh:0,dr:0,ps:0,tk:0,ch:0},at,pos:new V(fx*DIR[T],0,fz*DIR[T]),tgt:new V(),mesh,tag,ph:Math.random()*6,
+   face:0,sp:6.4,stun:0,down:0,downKind:"",cool:0,dive:0,diveTo:null,diveSide:0,slide:0,slideDir:new V()}})}
+// A name tag, shown only on the man on the ball (and, once it's passed, the man it's meant for).
+function label(name){const c=document.createElement("canvas");c.width=256;c.height=64;const x=c.getContext("2d");
+ const t=new THREE.CanvasTexture(c);
+ const draw=()=>{x.clearRect(0,0,256,64);x.font="600 32px 'Barlow Condensed',sans-serif";const w=Math.min(244,x.measureText(name).width+28);
+  x.fillStyle="rgba(5,12,9,.75)";x.beginPath();x.roundRect((256-w)/2,8,w,48,12);x.fill();
+  x.fillStyle="#fff";x.textAlign="center";x.textBaseline="middle";x.fillText(name,128,33,232);t.needsUpdate=true};
+ draw();document.fonts.ready.then(draw);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,depthTest:false,sizeAttenuation:false}));
+ sp.scale.set(.12,.03,1);sp.center.set(.5,0);sp.position.y=2.1;sp.renderOrder=10;sp.visible=false;return sp}
+const home=mk(0),away=mk(1),teams=[home,away],all=[...home,...away];
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.24,16,12),new THREE.MeshLambertMaterial({color:0xffffff}));
+ball.castShadow=true;scene.add(ball);
+
+const SPEED={dribble:6.2,burst:7.8,run:8.4,press:7.6,jog:6.4,keeper:11};
+const goalX=t=>52.5*DIR[t];
+const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const clampPitch=v=>{v.x=clamp(v.x,-50.5,50.5);v.z=clamp(v.z,-32.5,32.5);return v};
+function nearest(list,pos,skip){let best=null,bd=1e9;for(const p of list){if(skip&&skip(p))continue;const d=flat(p.pos,pos);if(d<bd){bd=d;best=p}}return[best,bd]}
+const outfield=q=>q.idx===0||q.stun>0; // skips keepers and anyone on the floor
+const fx=(p,T)=>p.x*DIR[T]; // how far up the pitch, for side T
+const best=(T,k,skip)=>teams[T].filter(p=>p.idx!==0&&!(skip&&skip(p))).sort((a,b)=>b.tend[k]-a.tend[k])[0];
+const blank=()=>({xg:0,passes:0,shots:0,onTarget:0,goals:0,tackles:0,intercepts:0,fouls:0,corners:0,offsides:0,dribbles:0,poss:0});
+const stats=window.stats=[blank(),blank()];
+let kp=null,att=0,carrier=null,lastTouch=null,named=null,ballState="held",think=0,burst=0,phase="play",wait=0,afterDead=null,
+ score=[0,0],clock=0,pressers=[],counter=0,setPiece=null;
+const dir=new V(1,0,0),hold=new V();
+const fly={from:new V(),to:new V(),t:0,dur:1,loft:0,recv:null,kind:"",outcome:"",steal:false,cross:false,offside:false,header:false};
+const poss=document.getElementById("poss"),hs=document.getElementById("hs"),as=document.getElementById("as"),flash=document.getElementById("flash"),clk=document.getElementById("clock");
+const say=t=>{poss.textContent=t};
+
+// The score and the clock change a side: a lead late on means keep the ball and sit deeper; behind,
+// press and push up. (A default for now: the game-state data per club isn't in yet.)
+function mood(T){const d=score[T]-score[1-T],late=clock>60,s=TM[T];
+ if(late&&d>0)return{keep:Math.min(1,s.keep+.15),press:s.press*.6,push:-5};
+ if(late&&d<0)return{keep:s.keep*.75,press:Math.min(1,s.press+.25),push:7};
+ return{keep:s.keep,press:s.press,push:0}}
+
+function give(p,why){const changed=p.team!==att,prev=lastTouch;
+ if(changed){for(const q of teams[1-p.team])q.cool=Math.max(q.cool,.7);if(TM[1-p.team].press>.5)counter=3}
+ carrier=p;att=p.team;lastTouch=named=p;ballState="held";burst=0;
+ think=p.idx===0?rnd(1,1.6):rnd(.35,.8)*(1.2-.5*TM[att].keep);dir.set(DIR[att],0,0);
+ if(why)say(why);else if(changed&&p!==prev)say(`${p.name} wins it`)}
+function launch(kind,to,recv,loft){
+ fly.from.copy(ball.position).setY(ball.position.y-.24);fly.to.copy(to);fly.recv=recv;fly.kind=kind;fly.t=0;
+ fly.steal=fly.cross=fly.offside=fly.header=false;
+ const d=flat(fly.from,to),sp=kind==="shot"?27:kind==="loose"?11:(d>26?21:17);
+ fly.dur=Math.max(.3,d/sp);fly.loft=loft||0;ballState=kind;carrier=null}
+const loose=to=>launch("loose",to.setY(0),null,rnd(0,1.2));
+function dead(t,fn){phase="dead";ballState="dead";carrier=null;wait=t;afterDead=fn}
+
+// ---- How the man on the ball weighs his options ----
+// Every option is worth what it adds to the chance of scoring: a shot its xG; a pass, a carry or a
+// take-on the threat of where the ball ends up, if it gets there, less the cost of losing it there.
+// The side's style and the player's tendencies tilt the choice; a little noise keeps it human.
+const POST=3.66;
+// A rating as a multiplier on mistakes: 75 is 1, 90 is .7, 60 is 1.3.
+const err=v=>clamp(1+(75-v)/50,.6,1.5);
+// Frame of side T: X up the pitch towards the goal it attacks (52.5), Z across.
+const AX=(p,T)=>p.x*DIR[T];
+// xG from a spot: the angle the goal makes and the distance (a standard open-play model).
+function xgAt(p,T){const X=AX(p,T),dx=Math.max(.5,52.5-X),d=Math.hypot(dx,p.z);
+ const ang=Math.abs(Math.atan2(p.z+POST,dx)-Math.atan2(p.z-POST,dx));
+ return 1/(1+Math.exp(.11*d-1.25*ang+1.2))}
+// How dangerous it is to have the ball at a spot (an expected-threat curve: about .01 at halfway,
+// .04 at 25 m, .08 at 18 m, .15 at 12 m, less out wide), and what losing it there costs.
+function threat(p,T){const X=AX(p,T),d=Math.hypot(Math.max(.5,52.5-X),p.z);
+ return .008+.5*Math.exp(-d/10)*(.45+.55*(1-Math.min(1,Math.abs(p.z)/d)))}
+const lossCost=(p,T)=>(.006+.8*threat(p,1-T))*(.5+1.2*mood(T).keep);
+// Opponents between the ball and the goal mouth (keeper left out: he's always there).
+function inLane(from,T){const X=AX(from,T),a1=Math.atan2(-POST-from.z,52.5-X),a2=Math.atan2(POST-from.z,52.5-X);
+ return teams[1-T].filter(q=>{if(q.idx===0)return false;const qx=AX(q.pos,T);if(qx<=X)return false;
+  const a=Math.atan2(q.pos.z-from.z,qx-X);return a>a1-.07&&a<a2+.07})}
+// The shot as he'd see it: xG, less with men in the way or one on him.
+// How much room a man has at a spot: a marker tight on him means he has to hold it up, not turn and go.
+function freeAt(p,T,skip){let dm=99;for(const q of teams[1-T]){if(!outfield(q)||q===skip)continue;dm=Math.min(dm,flat(q.pos,p))}
+ return .4+.6*clamp((dm-1)/6,0,1)}
+const goalDist=(p,T)=>Math.hypot(Math.max(.5,52.5-AX(p,T)),p.z);
+function shotXg(c,T){const lane=inLane(c.pos,T),[,pd]=nearest(teams[1-T],c.pos,outfield);
+ let x=xgAt(c.pos,T)*(lane.length===0?1.6:lane.length===1?.8:.55)*(pd<1.5?.7:1);
+ return Math.min(.75,x)}
+// Chance a carry of a few metres towards goal keeps the ball: men in front, close, take it off him.
+function carryKeep(c,T,ahead){let risk=0;
+ for(const q of teams[1-T]){if(q.stun>0)continue;const v=q.pos.clone().sub(c.pos).setY(0),d=v.length();if(d>14)continue;
+  const cos=v.dot(ahead)/(d||1);if(cos<.45)continue;risk+=(q.idx===0?.3:.65*q.at("tackling")/75)*Math.exp(-d/5)}
+ return clamp(1-risk*err(c.at("dribbling")),.1,.98)}
+// Where to play a team-mate in: ahead of him along his run, so he meets it at full speed.
+function passSpot(c,q){const d=flat(c.pos,q.pos),t=d/(d>26?21:17),run=q.tgt.clone().sub(q.pos).setY(0),rl=run.length();
+ const to=q.pos.clone().setY(0);
+ if(rl>1)to.addScaledVector(run.normalize(),Math.min(rl,8.4*t*.9));else to.x+=DIR[q.team]*1;
+ return clampPitch(to)}
+// The risk on a pass: cut out by a man near its line (a lofted ball goes over), beaten to it at the
+// far end, or simply astray.
+function passRisk(c,to,lofted,rc){const T=c.team,tn=c.tend,ax=to.x-c.pos.x,az=to.z-c.pos.z,L=ax*ax+az*az||1;let cut=0,who=null,wv=0;
+ for(const q of teams[1-T]){if(outfield(q))continue;
+  if(!lofted){const u=((q.pos.x-c.pos.x)*ax+(q.pos.z-c.pos.z)*az)/L;
+   if(u>.12&&u<.95){const dp=Math.hypot(q.pos.x-(c.pos.x+ax*u),q.pos.z-(c.pos.z+az*u)),v=(.25+.5*q.tend.intercept)*Math.exp(-dp*dp/2.4);cut+=v;if(v>wv){wv=v;who=q}}}
+  // At the far end: a ball in the air is a header to win (his aerial rating against the receiver's).
+  const de=flat(q.pos,to),air=lofted&&rc?clamp(1+(q.at("aerial")-rc.at("aerial"))/60,.6,1.5):1,
+   v2=(lofted?.45*air:.42)*Math.exp(-de*de/(lofted?10:6));cut+=v2;if(v2>wv){wv=v2;who=q}}
+ const gain=clamp((AX(to,T)-AX(c.pos,T))/20,0,1);
+ const e=err(c.at("passing"));
+ return{cut:clamp(cut*(1.1-.3*tn.passSafe)*(.5+.5*err(c.at("vision"))),0,.9),astray:((1-tn.passSafe)*(.07+.06*gain)+(lofted?.15*(1.25-tn.longBall):0))*e,who}}
+function options(){const c=carrier,T=att,tn=c.tend,m=mood(T),keeper=c.idx===0,opts=[];
+ const toG=new V(goalX(T),0,0).sub(c.pos).setY(0).normalize();
+ if(!keeper){
+  // Shoot.
+  // From outside the box, whether he hits it is his range (from how little xG his shots carry: Valverde
+  // shoots from 25 yards, a poacher doesn't) and his long-shot rating.
+  const x=shotXg(c,T),gd=goalDist(c.pos,T),far=gd>18?(.2+1.7*tn.range)*(.6+.8*c.at("longShots")/100):1;
+  // A shot is worth a bit more than its xG: saves and blocks win corners and rebounds.
+  if(x>.004)opts.push({k:"shoot",v:(x*(.85+.6*tn.shoot)*c.trigger*c.cal.shoot+.007)*far-.006*m.keep*TCAL[T],x});
+  // Carry it on, or take the man in front on.
+  const keep=carryKeep(c,T,toG),next=clampPitch(c.pos.clone().addScaledVector(toG,4+8*keep));
+  opts.push({k:"carry",v:(keep*threat(next,T)-(1-keep)*lossCost(c.pos,T))*(.85+.3*tn.dribble),keep});
+  const[nd,pd]=nearest(teams[1-T],c.pos,outfield);
+  if(nd&&pd<3.5&&(nd.pos.clone().sub(c.pos).setY(0).dot(toG))>0){const beat=clamp(.3+.45*tn.dribbleWin+.25*(c.at("dribbling")-nd.at("tackling"))/30,.1,.9),past=clampPitch(c.pos.clone().addScaledVector(toG,8));
+   opts.push({k:"takeOn",v:(beat*threat(past,T)*freeAt(past,T,nd)-(1-beat)*lossCost(c.pos,T))*(.5+.6*tn.dribble)*(.7+3*c.takeOn)*c.cal.drib,nd})}
+  // Cross from wide in the last third.
+  // A cross also has value when it's cleared: corners and second balls.
+  if(Math.abs(c.pos.z)>13&&AX(c.pos,T)>22){const box=teams[T].filter(q=>q!==c&&q.idx!==0&&AX(q.pos,T)>33&&Math.abs(q.pos.z)<14);
+   if(box.length){const best=Math.max(...box.map(q=>xgAt(q.pos,T)));const win=clamp(.3+.07*box.length,0,.6)*(.8+.4*c.at("crossing")/100);
+    opts.push({k:"cross",v:(win*.9*best+.012-(1-win)*.006)*(.7+.6*tn.create)*(.6+.8*c.at("crossing")/100)})}}}
+ // Every pass on.
+ const maxD=keeper?55:34+14*tn.longBall;
+ for(const q of teams[T]){if(q===c||q.stun>0)continue;const d=flat(c.pos,q.pos);if(d<5||d>maxD)continue;
+  const to=passSpot(c,q),lofted=flat(c.pos,to)>26,r=passRisk(c,to,lofted,q);
+  let ok=(1-r.cut)*(1-r.astray);const line=offsideLine(T);if(AX(q.pos,T)>line+.5&&AX(q.pos,T)>AX(c.pos,T))ok*=.3;
+  // In behind the line: the weight has to be perfect, defenders turn and chase, the keeper sweeps.
+  // About a third come off; better for a line-breaking passer with vision.
+  else if(AX(to,T)>line+1)ok*=clamp(.3+.25*tn.lineBreak+.15*(c.at("vision")-75)/25-(goalDist(to,T)<17?.1:0),.15,.6);
+  const fwd=AX(to,T)-AX(c.pos,T);
+  let v=ok*threat(to,T)*freeAt(to,T)*q.cal.pull-(1-ok)*lossCost(to,T)+ok*.008*m.keep*TCAL[T];
+  // A creative passer looks forward; a direct side likes it long; nobody plays it back to the keeper lightly.
+  if(fwd>8)v*=.85+.35*tn.create+.15*TM[T].vertical;if(lofted)v*=.8+.4*Math.max(TM[T].long,tn.longBall);if(q.idx===0)v-=.01;
+  opts.push({k:"pass",v,q,to,lofted,r})}
+ return opts}
+function decide(){const c=carrier,opts=options();
+ if(!opts.length){think=.3;return}
+ // Pick the best, with a little noise: the same player won't always see the same thing.
+ let best=null,bv=-1e9;for(const o of opts){const v=o.v+Math.abs(o.v)*normalish(.18)+normalish(.003);if(v>bv){bv=v;best=o}}
+ if(window.onDecide)window.onDecide(c,best,opts);
+ if(best.k==="shoot")return shoot(flat(c.pos,new V(goalX(att),0,0)),null,best.x);
+ if(best.k==="carry"){think=AX(c.pos,att)>25?rnd(.25,.45):rnd(.45,.8);burst=0;return}
+ if(best.k==="takeOn")return takeOn(best.nd);
+ if(best.k==="cross"){if(!cross())think=.3;return}
+ playPass(best)}
+const normalish=sd=>(Math.random()+Math.random()+Math.random()-1.5)*sd*2;
+function takeOn(nd){const c=carrier;stats[att].dribbles++;c.st.dr++;
+ const toG=new V(goalX(att),0,0).sub(c.pos).setY(0).normalize(),side=new V(-toG.z,0,toG.x);
+ if(side.dot(nd.pos.clone().sub(c.pos))>0)side.negate();
+ dir.copy(toG).multiplyScalar(.6).addScaledVector(side,.8).normalize();burst=.8;think=.9}
+// The second-last defender (keeper included) sets the offside line.
+function offsideLine(T){const xs=teams[1-T].map(p=>fx(p.pos,T)).sort((a,b)=>b-a);return Math.max(xs[1],0)}
+// To the best-placed team-mate. A patient side is happy to go sideways or back; a creative passer looks
+// forward. Played ahead of him; a loose pass can go astray, and a ground pass can be cut out.
+// Play the chosen pass: it may go astray, be cut out by the man who threatened it, or arrive.
+function playPass(o){const c=carrier,T=att,{q,lofted,r}=o,to=o.to.clone();let recv=q,steal=false;
+ const roll=Math.random();
+ if(roll<r.astray){recv=null;to.add(new V(rnd(-8,8),0,rnd(-8,8)))}
+ else if(roll<r.astray+r.cut*(1-r.astray)&&r.who){const w=r.who,ax=to.x-c.pos.x,az=to.z-c.pos.z,u=clamp(((w.pos.x-c.pos.x)*ax+(w.pos.z-c.pos.z)*az)/(ax*ax+az*az||1),.15,1);
+  to.set(c.pos.x+ax*u,0,c.pos.z+az*u);recv=w;steal=true}
+ const off=!steal&&recv&&AX(q.pos,T)>offsideLine(T)+.8&&AX(q.pos,T)>AX(c.pos,T);
+ lastTouch=c;launch("pass",to,recv,lofted?flat(c.pos,to)*.11:0);fly.steal=steal;fly.offside=off&&Math.random()<.8;named=q;stats[T].passes++;c.st.ps++;kp=c;return true}
+// For restarts and the keeper: the best pass by the same reckoning.
+function pass(){const ps=options().filter(o=>o.k==="pass");if(!ps.length)return false;
+ let best=ps[0];for(const o of ps)if(o.v+Math.abs(o.v)*normalish(.18)>best.v)best=o;return playPass(best)}
+// A cross: to a runner in the box, lofted.
+function cross(){const c=carrier,box=teams[att].filter(q=>q!==c&&q.idx!==0&&fx(q.pos,att)>30&&Math.abs(q.pos.z)<14);
+ if(!box.length)return false;const r=box.sort((a,b)=>xgAt(b.pos,att)-xgAt(a.pos,att))[Math.random()<.7?0:Math.floor(Math.random()*box.length)];
+ const to=new V(goalX(att)-DIR[att]*rnd(6,11),0,rnd(-5,5));
+ lastTouch=c;launch("pass",to,r,rnd(3,4.5));fly.cross=true;named=r;stats[att].passes++;c.st.ps++;kp=c;say(`${c.name} crosses`);return true}
+function shoot(dg,kind,xg){const c=carrier||lastTouch,gx=goalX(att),d=DIR[att],k=teams[1-att][0];stats[att].shots++;
+ c.st.sh++;if(kp&&kp!==c&&kp.team===c.team)kp.st.ch++;kp=null;
+ if(xg==null)xg=kind==="header"?Math.min(.5,.5*xgAt(c.pos,att)):kind==="fk"?.07:shotXg(c,att);stats[att].xg+=xg;
+ // A defender in the way can block it: off him and behind for a corner, or loose in the box.
+ const[bl,bd]=nearest(teams[1-att],c.pos,outfield);
+ if(kind!=="fk"&&kind!=="header"&&bl&&bd<4&&inLane(c.pos,att).includes(bl)&&Math.random()<.4){lastTouch=named=bl;say(`${c.name}'s shot is blocked by ${bl.name}`);
+  const s=Math.sign(c.pos.z)||1;loose(Math.random()<.4?new V(gx+d*2,0,s*rnd(5,16)):c.pos.clone().add(new V(d*rnd(2,6),0,rnd(-6,6))));return}
+ // Scored at the rate of its xG, a good finisher a little more; of the rest, the better the chance
+ // the likelier it's on target.
+ const fin=goalDist(c.pos,att)>18?c.at("longShots"):c.at("finishing"),
+  pg=clamp(xg*(1+(fin-75)/90)*(1-(k.at("goalkeeping")-78)/100),.005,.9),r=Math.random(),out=r<pg?"goal":r<pg+(1-pg)*(.32+.4*xg)?"save":"miss",s=Math.random()<.5?-1:1;
+ let to;
+ if(out==="goal")to=new V(gx+d*.9,rnd(.2,1.9),s*rnd(1.3,3.2));
+ else if(out==="save")to=new V(gx-d*.9,rnd(.2,1.6),s*rnd(.4,2.8));
+ else to=Math.random()<.6?new V(gx+d*4,rnd(.1,1.4),s*rnd(4.4,8)):new V(gx+d*4,rnd(2.9,4.2),rnd(-3,3));
+ if(out!=="miss")stats[att].onTarget++;
+ lastTouch=named=c;launch("shot",to,null,0);fly.outcome=out;
+ // The keeper goes for it: gets there on a save, a fraction short on a goal, nowhere near a miss.
+ const kz=out==="save"?to.z:out==="goal"?to.z*.45:clamp(to.z*.4,-3,3),dz=kz-k.pos.z;
+ k.diveTo=new V(gx-d*1.1,0,kz);k.dive=fly.dur+.6;k.diveSide=Math.abs(dz)>1.2?Math.sign(dz)*-d:0;
+ const xs=` (${xg.toFixed(2)} xG)`;say((kind==="header"?`${c.name} heads at goal`:kind==="fk"?`${c.name} goes for goal from the free kick`:`${c.name} shoots`)+xs)}
+function tackle(c,pr){pr.cool=2;pr.slideDir.copy(c.pos).sub(pr.pos).setY(0).normalize();
+ // A foul gives a free kick; close enough and central, a shot at goal.
+ if(Math.random()<.12+.3*pr.tend.foul){stats[pr.team].fouls++;pr.slide=.3;pr.down=.6;pr.downKind="slide";c.stun=.9;c.down=.8;c.downKind="fall";
+  const spot=c.pos.clone(),T=c.team;say(`Foul by ${pr.name}`);dead(1.6,()=>freeKick(T,spot));setPiece={kind:"fk",team:T,spot};return}
+ const win=clamp(.35+.35*pr.tend.tackle-.3*c.tend.dribbleWin*(burst>0?1:.5)+.25*(pr.at("tackling")-c.at("dribbling"))/30,.05,.9);
+ if(Math.random()<win){stats[pr.team].tackles++;pr.st.tk++;c.stun=.9;c.down=.6;c.downKind="fall";
+  if(Math.random()<.35){pr.slide=.35;pr.down=.7;pr.downKind="slide";say(`Tackle by ${pr.name}`);lastTouch=named=pr;loose(c.pos.clone().add(new V(rnd(-5,5),0,rnd(-5,5))))}
+  else{pr.slide=.15;give(pr,`Tackle by ${pr.name}`)}}
+ else{pr.slide=.35;pr.stun=1.2;pr.down=1.1;pr.downKind="slide";say(`${c.name} skips past ${pr.name}`);burst=.7;think=Math.max(think,.5)}}
+
+// Restarts. Each puts the ball down, picks the taker and lines everyone up (see roles()).
+function restartTo(p,spot,why,t){ball.position.set(spot.x,.24,spot.z);p.pos.set(spot.x-DIR[p.team]*.6,0,spot.z);att=p.team;give(p,why);think=t}
+function freeKick(T,spot){setPiece=null;const dg=flat(spot,new V(goalX(T),0,0));
+ if(dg<28&&Math.abs(spot.z)<20){const tk=best(T,"shoot");restartTo(tk,spot,"Free kick",.1);shoot(dg,"fk")}
+ else{const[tk]=nearest(teams[T],spot,q=>q.idx===0);restartTo(tk,spot,"Free kick",.9)}}
+function throwIn(T,spot){setPiece=null;const[tk]=nearest(teams[T],spot,q=>q.idx===0);restartTo(tk,spot,"Throw-in",.8);hold.copy(spot)}
+function corner(T,side){setPiece=null;const spot=new V(goalX(T)-DIR[T]*.5,0,side*33.5),tk=best(T,"create");stats[T].corners++;
+ restartTo(tk,spot,"Corner",.2);if(!cross())think=.4}
+function goalKick(T){setPiece=null;const k=teams[T][0];ball.position.set(k.pos.x,.24,k.pos.z);att=T;give(k,"Goal kick");think=1.3}
+function kickoff(T){setPiece=null;for(const tm of teams)for(const p of tm){const[bx,bz]=BASE[p.slot];p.pos.set(bx*DIR[p.team],0,bz*DIR[p.team]);p.stun=p.down=p.dive=p.slide=0}
+ for(const p of teams[1-T]){const r=Math.hypot(p.pos.x,p.pos.z);if(r<9.5)p.pos.multiplyScalar(9.5/Math.max(r,.1))}
+ const s=teams[T].find(p=>p.slot==="ST");s.pos.set(-DIR[T]*.6,0,0);ball.position.set(0,.24,0);att=T;give(s,"Kick-off");think=.7}
+// The ball out of play: a throw-in, a corner or a goal kick, against the side that touched it last.
+function outOfPlay(){const b=ball.position,last=lastTouch?lastTouch.team:att;
+ if(Math.abs(b.z)>34){const T=1-last,spot=new V(clamp(b.x,-50,50),0,Math.sign(b.z)*33.8);say("Throw-in");setPiece={kind:"throw",team:T,spot};dead(1.3,()=>throwIn(T,spot));return true}
+ if(Math.abs(b.x)>52.5){const end=Math.sign(b.x),T=end===DIR[0]?0:1; // T attacks this end
+  if(last!==T){say("Corner");const side=Math.sign(b.z)||1;setPiece={kind:"corner",team:T,side};dead(1.8,()=>corner(T,side))}
+  else{say("Goal kick");dead(1.5,()=>goalKick(1-T))}return true}
+ return false}
+
+function arrive(){
+ if(ballState==="pass"){const r=fly.recv;
+  if(fly.offside&&r){stats[r.team].offsides++;say(`Offside: ${r.name}`);const T=1-r.team,spot=fly.to.clone();setPiece={kind:"fk",team:T,spot};dead(1.4,()=>freeKick(T,spot));return}
+  if(r&&r.stun<=0&&flat(r.pos,fly.to)<2.6){
+   const[q,qd]=nearest(teams[1-r.team],fly.to,outfield);
+   if(fly.cross){// In the air: the defender may clear it; otherwise a header at goal.
+    if(q&&qd<2.4&&Math.random()<.45+.2*q.tend.intercept){lastTouch=named=q;say(`Cleared by ${q.name}`);loose(Math.random()<.3?new V(goalX(r.team)+DIR[r.team]*2,0,(Math.sign(fly.to.z)||1)*rnd(4,14)):fly.to.clone().add(new V(-DIR[r.team]*rnd(12,22),0,rnd(-10,10))));return}
+    carrier=null;lastTouch=named=r;att=r.team;return shoot(flat(r.pos,new V(goalX(att),0,0)),"header")}
+   if(!fly.steal&&q&&qd<1.4&&qd<flat(r.pos,fly.to)+.5&&Math.random()<.45){stats[q.team].intercepts++;give(q,`${q.name} gets there first`);return}
+   if(fly.steal){stats[r.team].intercepts++;give(r,`Intercepted by ${r.name}`)}else give(r)}
+  else{const v=fly.to.clone().sub(fly.from).setY(0).normalize();loose(fly.to.clone().addScaledVector(v,4))}
+  return}
+ const sh=lastTouch,k=teams[1-att][0],d=DIR[att];
+ if(fly.outcome==="goal"){stats[att].goals++;score[att]++;hs.textContent=score[0];as.textContent=score[1];
+  flash.textContent="GOAL";flash.classList.add("on");say(`GOAL! ${sh.name}`);const t=1-att;dead(2.8,()=>kickoff(t))}
+ else if(fly.outcome==="save"){
+  if(Math.random()<.5)give(k,`Saved by ${k.name}`);
+  else{say(`Parried by ${k.name}`);lastTouch=named=k;const s=Math.sign(fly.to.z)||1;
+   // Half the parries go behind for a corner.
+   loose(Math.random()<.5?new V(goalX(att)+d*2,0,s*rnd(6,14)):new V(goalX(att)-d*rnd(5,11),0,s*rnd(4,13)))}}
+ else{say(fly.to.y>2.5?`${sh.name} fires over`:`${sh.name} shoots wide`);const t=1-att;dead(1.8,()=>goalKick(t))}}
+
+// Everyone's place in the shape. With the ball: full-backs on, wingers wide, centre-backs split (a side
+// that keeps the ball tucks its right-back into midfield). Without: back into a block that shifts to
+// the ball, higher for a pressing side, looser for one that leaves gaps.
+function shape(dt){const b=ball.position;
+ teams.forEach((tm,T)=>{const d=DIR[T],s=TM[T],m=mood(T),attacking=T===att,bfx=b.x*d,bfz=b.z*d;
+  let shift=clamp(bfx*.5,-14,22)+(attacking?6+m.push:-5+9*m.press+m.push*.4);
+  for(const p of tm){p.sp=SPEED.jog;
+   if(p.idx===0){p.tgt.set(-50.5*d,0,clamp(b.z*.15,-3,3));
+    // Through on goal: the keeper comes out along the line to the ball to narrow the angle.
+    const own=new V(-52.5*d,0,0),dist=flat(b,own);
+    if(!attacking&&carrier&&carrier.team!==T&&dist<24&&inLane(carrier.pos,carrier.team).length===0){
+     p.tgt.copy(own).addScaledVector(b.clone().sub(own).setY(0).normalize(),Math.min(.3*dist,6));p.sp=6.5}
+    continue}
+   let[x,z]=BASE[p.slot];
+   if(attacking){let[ox,oz]=ATT[p.slot];if(s.invert&&p.slot==="RB"){ox=9;oz=-13}x+=ox;z+=oz;z+=(bfz-z)*.1}
+   else z+=(bfz-z)*.32*(1-.45*s.open);
+   x=clamp(x+shift,-49,47);
+   // Beaten: the ball is nearer his goal than he is. He sprints back to get goal-side of it.
+   if(!attacking&&ballState!=="dead"&&p.pos.x*d>bfx-1){x=Math.min(x,bfx-4);z+=(bfz-z)*.3;p.sp=SPEED.run}
+   // In the final third: the No. 10 pushes up to the edge of the box, the eights arrive late, the
+   // far winger tucks in; with the ball out wide near the box, runners attack near post, back post and
+   // the penalty spot. Everyone but a man timing his run holds the line.
+   if(attacking&&bfx>8){const sl=p.slot,wide=Math.abs(bfz)>14&&bfx>24,bs=Math.sign(bfz)||1;
+    // The No. 10 lives between the lines; with the ball wide he holds the edge of the box for the
+    // cut-back. An eight (or the far-side holding man in a 4-2-3-1) arrives late outside the box.
+    if(sl==="AM"){x=Math.max(x,Math.min(bfx+4,35+4*p.tend.shoot));z+=(bfz*.35-z)*.4;if(wide){x=35+6*p.tend.shoot;z=-bs*3}}
+    // Eights who score (Olmo, Fermín) arrive in the box: how far up comes from how much they shoot.
+    else if(sl==="RCM"||sl==="LCM"){x=Math.max(x,Math.min(bfx-3,30+6*p.tend.shoot));z*=.7;if(wide&&Math.sign(z)!==bs){x=33+8*p.tend.shoot;z=-bs*(9-5*p.tend.shoot)}}
+    else if((sl==="RDM"||sl==="LDM")&&Math.sign(z||1)!==bs){x=Math.max(x,Math.min(bfx-6,27));z*=.6}
+    else if(sl.endsWith("W")){const near=Math.sign(z)===bs;x=Math.max(x,Math.min(bfx+5,41));
+     if(!near){z=Math.sign(z)*(wide?5:12);if(wide)x=44}else z=Math.sign(z)*Math.min(Math.abs(z),wide&&Math.abs(bfz)<26?18:23)}
+    else if(sl==="ST"&&wide){x=45;z=bs*2.5}
+    if(sl!=="ST")x=Math.min(x,offsideLine(T)-.8);x=clamp(x,-49,47)}
+   // Strikers and quick wingers play on the last defender, and every few seconds run in behind:
+   // sometimes a beat too early.
+   if(attacking&&(p.slot==="ST"||(p.slot.endsWith("W")&&p.tend.sprint>.5))){const line=offsideLine(T);
+    p.runT=(p.runT??rnd(0,6))-dt;if(p.runT<0)p.runT=rnd(4.5,9);const running=p.runT<1.6;
+    x=Math.max(x,running?line+1.5+3*(1.6-p.runT):line-1.2)}
+   p.tgt.set(x*d,0,z*d)}
+  // Near his own box a back four marks: the most dangerous runners each get the nearest defender,
+  // goal-side and touch-tight, the rest hold the zone.
+  if(!attacking&&bfx<12){const used=new Set();
+   const runners=teams[1-T].filter(q=>q.idx!==0&&q!==carrier&&q.pos.x*d<-14).sort((a,b)=>a.pos.x*d-b.pos.x*d).slice(0,4);
+   for(const q of runners){let best=null,bd=13;
+    for(const p of tm){if(p.idx===0||used.has(p)||!/CB|B$|DM/.test(p.slot))continue;const dd=flat(p.pos,q.pos);if(dd<bd){bd=dd;best=p}}
+    if(!best)continue;used.add(best);const sk=.8+.4*best.at("positioning")/100;
+    best.tgt.set(q.pos.x-d*1.6/sk,0,q.pos.z*.92);best.sp=SPEED.run}}})}
+// The jobs on top of the shape: press the man on the ball (two at a pressing side, more just after
+// losing it), run onto passes, mark the receiver, chase a loose ball, line up for set pieces, keepers' dives.
+function roles(dt){pressers=[];counter=Math.max(0,counter-dt);
+ if(ballState==="held"&&carrier&&carrier.idx!==0){const T=1-att,c=carrier,g=DIR[att],m=mood(T);
+  // A side only goes to the ball inside its pressing zone (how far up it presses comes from its ball
+  // wins high up the pitch); outside it the nearest man stands off and screens.
+  const engage=fx(c.pos,T)<45*m.press||counter>0;
+  const n=engage?(m.press>.6?2:1)+(counter>0?1:0):1,used=new Set();
+  for(let i=0;i<n;i++){const[p]=nearest(teams[T],c.pos,q=>outfield(q)||used.has(q));if(!p)break;used.add(p);
+   if(i===0){if(engage)pressers.push(p);p.tgt.set(c.pos.x+g*(engage?2.2:7),0,c.pos.z*(engage?1:.8));p.sp=SPEED.press*(.9+.2*p.tend.press)}
+   else{p.tgt.set(c.pos.x+g*(i===1&&n>2?1.5:5),0,c.pos.z+(i%2?3:-3));p.sp=SPEED.run-1}}}
+ if(ballState==="pass"&&fly.recv){fly.recv.tgt.copy(fly.to);fly.recv.sp=SPEED.run*(.95+.1*fly.recv.tend.sprint);
+  if(!fly.steal){const[m]=nearest(teams[1-fly.recv.team],fly.to,outfield);if(m){m.tgt.set(fly.to.x+DIR[fly.recv.team]*1.2,0,fly.to.z);m.sp=SPEED.press}}}
+ if(ballState==="loose")for(const tm of teams){const[c]=nearest(tm,fly.to,outfield);if(c){c.tgt.set(ball.position.x,0,ball.position.z);if(fly.t<1)c.tgt.copy(fly.to);c.sp=SPEED.run}}
+ if(setPiece)lineUp(setPiece);
+ for(const tm of teams){const k=tm[0];if(k!==carrier&&k.dive>0&&k.diveTo){k.tgt.copy(k.diveTo);k.sp=SPEED.keeper}}}
+function lineUp(sp){const T=sp.team,d=DIR[T];
+ if(sp.kind==="corner"){// The big men and runners into the box, each with a marker goal-side; a couple stay back.
+  const atk=teams[T].filter(p=>p.idx!==0).sort((a,b)=>(b.slot.includes("CB")||b.slot==="ST"?1:0)-(a.slot.includes("CB")||a.slot==="ST"?1:0)).slice(0,5);
+  atk.forEach((p,i)=>{p.tgt.set((52.5-rnd(6,11))*d,0,(i-2)*2.6);p.sp=SPEED.run});
+  const def=teams[1-T].filter(p=>p.idx!==0);
+  atk.forEach((a,i)=>{const m=def[i+3];if(m){m.tgt.set(a.tgt.x+d*1,0,a.tgt.z+.6);m.sp=SPEED.run}});
+  for(const m of def.slice(0,3))m.tgt.set((52.5-5)*d,0,rnd(-3,3));
+  return}
+ if(sp.kind==="fk"){// The other side stand 9 m off, the nearest few in a wall between the ball and the goal.
+  const toG=new V(goalX(T),0,0).sub(sp.spot).setY(0).normalize(),wall=sp.spot.clone().addScaledVector(toG,9.15),side=new V(-toG.z,0,toG.x);
+  const dg=flat(sp.spot,new V(goalX(T),0,0)),def=teams[1-T].filter(p=>p.idx!==0).sort((a,b)=>flat(a.pos,sp.spot)-flat(b.pos,sp.spot));
+  def.forEach((p,i)=>{if(i<(dg<28?4:0)){p.tgt.copy(wall).addScaledVector(side,(i-1.5)*.7);p.sp=SPEED.run}
+   else if(flat(p.tgt,sp.spot)<9.15)p.tgt.copy(sp.spot).addScaledVector(p.tgt.clone().sub(sp.spot).setY(0).normalize(),9.5)})}}
+function carry(dt){const c=carrier;
+ if(c.idx===0){c.tgt.copy(c.pos);hold.set(c.pos.x+DIR[att]*.45,1,c.pos.z)}
+ else{
+  if(burst>0)burst-=dt;
+  else{const toG=new V(goalX(att),0,0).sub(c.pos).setY(0).normalize(),[nd,pd]=nearest(teams[1-att],c.pos,outfield);
+   if(nd&&pd<6)toG.addScaledVector(c.pos.clone().sub(nd.pos).setY(0).normalize(),.7*(1-pd/6)).normalize();
+   dir.lerp(toG,Math.min(1,dt*2.5)).normalize()}
+  c.tgt.copy(c.pos).addScaledVector(dir,3);clampPitch(c.tgt);// In space a quick man runs with it nearly flat out; tight to a defender he slows to keep it close.
+  const[,near]=nearest(teams[1-att],c.pos,outfield);
+  c.sp=burst>0?SPEED.burst:near>5?SPEED.dribble+1.4*c.tend.sprint:SPEED.dribble;
+  hold.set(c.pos.x+dir.x*.8,.24,c.pos.z+dir.z*.8);
+  // A presser goes in now and then: a side that wins its duels does so more, a tackler more again.
+  const pr=pressers[0],rate=(.25+.2*TM[1-att].duel)*(.6+.8*(pr?pr.tend.tackle:0));
+  if(pr&&pr.cool<=0&&flat(pr.pos,c.pos)<2.6&&Math.random()<dt*rate*pr.cal.bite){tackle(c,pr);if(ballState!=="held")return}}
+ // Under pressure a side that keeps the ball moves it on quicker.
+ const pr=pressers[0],hot=pr&&flat(pr.pos,c.pos)<3.5?1+2*mood(att).keep:1;
+ ball.position.lerp(hold,Math.min(1,dt*14));think-=dt*hot;if(think<=0)decide()}
+function move(dt){const b=ball.position;
+ for(const p of all){p.stun-=dt;p.down-=dt;p.cool-=dt;p.dive-=dt;p.slide-=dt;let moving=false;
+  if(p.slide>0){p.pos.addScaledVector(p.slideDir,9*dt);moving=true}
+  else if(p.stun<=0){const d=p.tgt.clone().sub(p.pos).setY(0),len=d.length();
+   const pace=p.idx===0?1:clamp(.88+.24*(p.at("pace")-50)/50,.85,1.15);
+   if(len>.05){p.pos.addScaledVector(d,Math.min(1,p.sp*pace*dt/len));moving=len>.3;if(moving)p.face=Math.atan2(d.x,d.z)}}
+  if(p.idx===0&&p.dive>0)p.face=Math.atan2(DIR[p.team],0);
+  else if(!moving&&p.stun<=0)p.face=Math.atan2(b.x-p.pos.x,b.z-p.pos.z);
+  const r=p.mesh.rotation;let a=p.face-r.y;a=Math.atan2(Math.sin(a),Math.cos(a));r.y+=a*Math.min(1,dt*12);
+  const rx=p.down>0?(p.downKind==="slide"?-1.25:1):0,rz=p.dive>0?p.diveSide*1.25:0,e=Math.min(1,dt*10);
+  r.x+=(rx-r.x)*e;r.z+=(rz-r.z)*e;
+  p.ph+=dt*(moving?11:2);p.mesh.position.set(p.pos.x,moving&&p.down<=0?Math.abs(Math.sin(p.ph))*.12:0,p.pos.z)}}
+
+let running=!matchMedia("(prefers-reduced-motion: reduce)").matches,speed=1,namesOn=true;
+const playB=document.getElementById("play"),speedB=document.getElementById("speed"),namesB=document.getElementById("names");
+namesB.addEventListener("click",()=>{namesOn=!namesOn;namesB.setAttribute("aria-pressed",namesOn)});
+playB.textContent=running?"Pause":"Play";
+playB.addEventListener("click",()=>{running=!running;playB.textContent=running?"Pause":"Play"});
+speedB.addEventListener("click",()=>{speed=speed===1?2:1;speedB.textContent=`Speed ${speed}×`});
+kickoff(0);
+// For checking: play whole matches without drawing.
+window.simTeams=()=>teams;window.simData=DATA;
+window.simFast=n=>{const start=(window.results||[]).length;let guard=0;while((window.results||[]).length<start+n&&guard++<5e6)update(1/30)};
+
+const live=document.getElementById("live");let liveT=0;
+// Possession as Opta and FotMob count it: each side's share of the passes.
+function showLive(){const a=stats[0],b=stats[1],tot=a.passes+b.passes||1,p0=Math.round(a.passes/tot*100);
+ const row=(k,l)=>`<span>${l}</span><b>${a[k]}</b><b>${b[k]}</b>`;
+ live.innerHTML=`<span></span><b>${DATA.teams[0].short}</b><b>${DATA.teams[1].short}</b><span>Possession</span><b>${p0}%</b><b>${100-p0}%</b>`+
+  `<span>xG</span><b>${a.xg.toFixed(2)}</b><b>${b.xg.toFixed(2)}</b>`+row("shots","Shots")+row("onTarget","On target")+row("passes","Passes")+row("dribbles","Take-ons")+row("tackles","Tackles won")+
+  row("intercepts","Interceptions")+row("fouls","Fouls")+row("corners","Corners")+row("offsides","Offsides")}
+function update(dt){
+ if(phase==="play"){clock+=dt*18/60;
+  if(ballState==="held"||ballState==="pass")stats[att].poss+=dt;
+  if(clock>=90&&ballState!=="shot"){clock=90;flash.textContent="FULL TIME";flash.classList.add("on");say("Full time");
+   (window.results=window.results||[]).push({score:[...score],stats:JSON.parse(JSON.stringify(stats))});
+   dead(4,()=>{score=[0,0];hs.textContent=as.textContent="0";clock=0;stats[0]=blank();stats[1]=blank();kickoff(0)})}}
+ else{wait-=dt;if(wait<=0){phase="play";flash.classList.remove("on");afterDead()}}
+ clk.textContent=`${Math.min(90,Math.floor(clock))}'`;
+ if(ballState==="pass"||ballState==="shot"||ballState==="loose"){
+  if(fly.t<1){fly.t=Math.min(1,fly.t+dt/fly.dur);const k=ballState==="loose"?1-(1-fly.t)**2:fly.t;
+   ball.position.lerpVectors(fly.from,fly.to,k);ball.position.y=fly.from.y*(1-k)+fly.to.y*k+fly.loft*4*k*(1-k)+.24;
+   if(fly.t>=1&&ballState!=="loose")arrive()}
+  if(ballState==="loose"){
+   if(!outOfPlay()&&fly.t>.25&&ball.position.y<1.2){const[p,d]=nearest(all,ball.position,q=>q.stun>0);if(p&&d<1.1)give(p)}}}
+ shape(dt);roles(dt);
+ if(ballState==="held"&&carrier)carry(dt);
+ move(dt);
+ if((liveT-=dt)<=0){liveT=.5;showLive()}
+ // The name over the man on the ball; once it's passed, over the man it's meant for.
+ for(const p of all)p.tag.visible=namesOn&&p===named}
+
+// Why each side plays the way it does: its numbers and each starter's strongest tendencies.
+const TLABEL={shoot:"Shoots on sight",range:"Shoots from distance",dribble:"Takes men on",dribbleWin:"Beats his man",create:"Creates chances",longBall:"Long passer",
+ lineBreak:"Breaks lines",passVolume:"Always on the ball",passSafe:"Safe passer",tackle:"Tackler",intercept:"Reads the game",
+ press:"Presses high",recover:"Ball winner",foul:"Fouls a lot",sprint:"Sprinter",xg:"Finds scoring spots"};
+const ILABEL=[["possession","Possession","%"],["passes","Accurate passes a match",""],["lineBreaks","Line-breaking passes a match",""],
+ ["dribbles","Dribbles won a match",""],["shots","Shots a match",""],["chances","Chances created a match",""],
+ ["highRegains","Ball wins in the final third",""],["tacklesInts","Tackles + interceptions a match",""],["xgAgainst","xG conceded a match",""]];
+document.getElementById("data").innerHTML=DATA.teams.map((t,T)=>{const id=t.identity;
+ const bars=ILABEL.map(([k,l,u])=>`<li><span>${l}</span><b>${(+id[k]).toFixed(k==="xgAgainst"?2:k==="possession"?1:1)}${u}</b><i style="--w:${Math.round(id.pct[k]*100)}%"></i></li>`).join("");
+ const xi=t.xi.map(s=>{const top=s.tend?Object.entries(s.tend).filter(([k])=>!(s.missing||[]).includes(k)&&(s.slot!=="GK"||k==="passSafe"||k==="longBall")).sort((a,b)=>b[1]-a[1]).slice(0,2):[];
+  return`<li><span class="n">${s.num??""}</span><span class="nm">${s.name}</span><span class="tg">${top.map(([k,v])=>`${TLABEL[k]} <small>${Math.round(v*100)}</small>`).join(" · ")||"Few league minutes: average"}</span></li>`}).join("");
+ return`<div class="team"><h2><span class="kit" style="background:${t.colors.primary}"></span>${t.name}</h2>
+ <p class="mgr">${t.manager} · ${t.formation}${t.managerStyle&&!t.managerStyle.known?" · manager style still being worked out from his record":""}</p>
+ <h3>How they play (bar = rank among the 20 clubs, fuller = more)</h3><ul class="bars">${bars}</ul><h3>Starting XI and tendencies (vs players in his position)</h3><ul class="xi">${xi}</ul></div>`}).join("");
+
+
+// Full screen, with a window-filling fallback where the browser or embed refuses it. Esc leaves both.
+{const st=document.querySelector(".stage"),fb=document.getElementById("fs");
+ const sync=()=>{const on=!!document.fullscreenElement||st.classList.contains("full");fb.setAttribute("aria-pressed",on);fb.textContent=on?"Exit full screen":"Full screen"};
+ const css=on=>{st.classList.toggle("full",on);document.body.style.overflow=on?"hidden":"";sync()};
+ fb.addEventListener("click",()=>{
+  if(document.fullscreenElement){document.exitFullscreen();return}
+  if(st.classList.contains("full")){css(false);return}
+  const r=st.requestFullscreen?st.requestFullscreen():null;
+  if(r&&r.catch)r.catch(()=>css(true));else if(!r)css(true)});
+ document.addEventListener("fullscreenchange",sync);
+ addEventListener("keydown",e=>{if(e.key==="Escape"&&st.classList.contains("full"))css(false)})}
+const camPos=new THREE.Vector3(0,30,70),camLook=new THREE.Vector3();
+// Tactical sits behind the attacking side's own goal; behind the goal looks into the goal being attacked.
+function target(){const b=ball.position,d=DIR[att];
+ if(view==="broadcast")return[new THREE.Vector3(b.x*.85,24,58),new THREE.Vector3(b.x,0,b.z*.35)];
+ if(view==="tactical")return[new THREE.Vector3(-80*d,52,0),new THREE.Vector3(b.x*.45+8*d,0,b.z*.2)];
+ if(view==="goal"){const over=camPos.x*d<55;return[new THREE.Vector3(68*d,over?34:7,b.z*.3),new THREE.Vector3(b.x,1,b.z)]}
+ return[new THREE.Vector3(b.x*.6,74,b.z*.25+.01),new THREE.Vector3(b.x*.6,0,b.z*.25)]}
+function size(){const w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}}
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;size();
+ if(running)update(dt*speed);
+ const[p,l]=target();const k=1-Math.exp(-dt*3.2);camPos.lerp(p,k);camLook.lerp(l,k);camera.position.copy(camPos);camera.lookAt(camLook);
+ renderer.render(scene,camera);requestAnimationFrame(frame)}
+const[p0,l0]=target();camPos.copy(p0);camLook.copy(l0);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

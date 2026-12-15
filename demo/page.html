@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>%%TITLE%%</title>
+<meta name="claude:search" content="%%SEARCH%%">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#08140e;--band:#0d2016;--ink:#eef3ee;--soft:#a9bcae;--line:#1f3a2a;--red:#c70101;--sky:#69a8d8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:0 auto;padding:28px 20px 16px}
+h1{font:700 clamp(32px,5vw,50px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 8px}
+header p{margin:0;color:var(--soft);max-width:68ch}
+.stage{position:relative;max-width:1240px;margin:0 auto;padding:0 20px}
+.view{position:relative;height:min(62vh,600px);min-height:340px;border-radius:14px;overflow:hidden;background:#050b08}
+canvas{display:block;width:100%;height:100%}
+.score{position:absolute;top:14px;left:14px;display:flex;align-items:center;gap:10px;background:rgba(5,12,9,.82);padding:7px 12px;border-radius:8px;font:700 20px "Barlow Condensed",sans-serif;letter-spacing:.02em}
+.kit{width:12px;height:12px;border-radius:3px;display:inline-block}
+.clock{color:var(--soft);font-weight:600;margin-left:4px}
+.poss{font:600 16px Barlow,sans-serif;color:var(--soft);margin-left:6px}
+.flash{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(48px,11vw,120px) "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6);opacity:0;transition:opacity .3s;pointer-events:none}
+.flash.on{opacity:1}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 0 4px}
+.cams,.ctl{display:flex;flex-wrap:wrap;gap:6px}
+button{font:600 16px Barlow,sans-serif;color:var(--ink);background:var(--band);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.views{max-width:1240px;margin:0 auto;padding:22px 20px 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:22px}
+.views h2,.fit h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0 0 4px}
+.views p{margin:0;color:var(--soft)}
+.fit{background:var(--band);margin-top:26px}
+.fit div{max-width:1240px;margin:0 auto;padding:24px 20px 34px}
+.fit ul{margin:8px 0 0;padding-left:20px;max-width:75ch}
+.fit li{margin:4px 0}
+.note{color:var(--soft);font-size:14px;margin:6px 0 0}
+.live{display:grid;grid-template-columns:auto 120px 120px;gap:2px 14px;justify-content:start;font-size:15px;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.live span{color:var(--soft)}.live b{font-weight:600;text-align:right}
+.data{max-width:1240px;margin:0 auto;padding:22px 20px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px}
+.data h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0;display:flex;align-items:center;gap:8px}
+.data h3{font:600 15px Barlow,sans-serif;color:var(--soft);margin:16px 0 6px}
+.data .mgr{margin:2px 0 0;color:var(--soft)}
+.data ul{list-style:none;margin:0;padding:0}
+.bars li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0 0 7px;font-size:15px}
+.bars b{font-weight:600;font-variant-numeric:tabular-nums}
+.bars i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.bars i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--sky);border-radius:3px}
+.xi li{display:grid;grid-template-columns:28px 170px 1fr;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:15px}
+.xi .n{color:var(--soft);font-variant-numeric:tabular-nums;text-align:right}.xi .nm{font-weight:600}.xi .tg{color:var(--soft)}
+.xi small{color:var(--ink);font-weight:600}
+.stage.full{position:fixed;inset:0;z-index:50;max-width:none;margin:0;padding:10px 14px;background:var(--bg);display:flex;flex-direction:column}
+.stage:fullscreen{max-width:none;margin:0;padding:10px 14px;background:var(--bg);display:flex;flex-direction:column}
+.stage.full .view,.stage:fullscreen .view{flex:1;height:auto;max-height:none;border-radius:10px}
+.stage.full .live,.stage.full .note,.stage:fullscreen .live,.stage:fullscreen .note{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>%%H1%%</h1>
+<p>The game's live 2D view already moves 22 players and the ball every few game-seconds. A 3D view draws those same positions with simple players, a lit pitch and cameras, in the browser.</p>
+</header>
+<section class="stage">
+<div class="view">
+<canvas id="c" aria-label="3D football pitch with two teams playing"></canvas>
+<div class="score"><span class="kit" style="background:%%K0%%"></span>%%S0%% <span id="hs">0</span>–<span id="as">0</span> %%S1%%<span class="kit" style="background:%%K1%%"></span><span class="clock" id="clock">0'</span><span class="poss" id="poss">Kick-off</span></div>
+<div class="flash" id="flash">GOAL</div>
+</div>
+<div class="bar">
+<div class="cams" id="cams"></div>
+<div class="ctl"><button id="names" type="button" aria-pressed="true">Name on ball</button><button id="play" type="button">Pause</button><button id="fs" type="button" aria-pressed="false">Full screen</button><button id="speed" type="button">Speed 1×</button></div>
+</div>
+<div class="live" id="live" aria-live="off"></div>
+<p class="note">%%NOTE%%</p>
+</section>
+<section class="data" id="data"></section>
+<section class="views" id="views"></section>
+<section class="fit"><div>
+<h2>How it would fit the game</h2>
+<ul>
+<li>Same engine, same steps: the 3D view reads the positions the 2D view already draws, so results don't change with the view.</li>
+<li>A 2D / 3D switch on the match screen; 2D stays the default on slow phones.</li>
+<li>Three.js (about 600 KB) loads only when you watch a match in 3D, so the rest of the game stays fast.</li>
+<li>Kits in each club's two colours, the goal flash, crowd and commentary the game already has.</li>
+</ul>
+</div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const VIEWS=[
+ {id:"broadcast",name:"Broadcast",text:"Side-on from the stand, following the ball, like TV. The everyday view."},
+ {id:"tactical",name:"Tactical",text:"High behind your goal: shape, lines and spaces at a glance."},
+ {id:"goal",name:"Behind the goal",text:"Low behind the goal being attacked, for chances and finishes."},
+ {id:"top",name:"Top-down",text:"Straight down, like the 2D view the game has now, but lit and in 3D."}];
+document.getElementById("views").innerHTML=VIEWS.map(v=>`<div><h2>${v.name}</h2><p>${v.text}</p></div>`).join("");
+const cams=document.getElementById("cams");
+cams.innerHTML=VIEWS.map(v=>`<button type="button" data-v="${v.id}" aria-pressed="${v.id==="broadcast"}">${v.name}</button>`).join("");
+let view="broadcast";
+cams.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;for(const x of cams.children)x.setAttribute("aria-pressed",x===b)});
+
+const canvas=document.getElementById("c");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x050b08);
+scene.fog=new THREE.Fog(0x050b08,140,260);
+const camera=new THREE.PerspectiveCamera(40,1,0.5,500);
+
+scene.add(new THREE.HemisphereLight(0xdfe9ff,0x1d3324,0.75));
+const sun=new THREE.DirectionalLight(0xffffff,0.85);
+sun.position.set(-30,70,40);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-65,right:65,top:45,bottom:-45,near:10,far:200});
+scene.add(sun);
+
+// Pitch: stripes and lines on a canvas, 10 px a metre.
+const pc=document.createElement("canvas");pc.width=1250;pc.height=880;
+const g=pc.getContext("2d");
+for(let i=0;i<24;i++){g.fillStyle=i%2?"#2f7a3c":"#36893f";g.fillRect(i*1250/24,0,1250/24+1,880)}
+g.translate(100,100);g.strokeStyle="rgba(255,255,255,.92)";g.lineWidth=2.4;
+const rect=(x,y,w,h)=>g.strokeRect(x*10,y*10,w*10,h*10);
+rect(0,0,105,68);g.beginPath();g.moveTo(525,0);g.lineTo(525,680);g.stroke();
+g.beginPath();g.arc(525,340,91.5,0,7);g.stroke();
+for(const s of[0,1]){const x=s?105-16.5:0;rect(x,13.84,16.5,40.32);rect(s?105-5.5:0,24.84,5.5,18.32);
+ g.beginPath();g.arc((s?94:11)*10,340,91.5,s?Math.PI-0.93:-0.93,s?Math.PI+0.93:0.93);g.stroke();
+ g.fillStyle="#fff";g.beginPath();g.arc((s?94:11)*10,340,3,0,7);g.fill()}
+g.beginPath();g.arc(525,340,3,0,7);g.fill();
+const tex=new THREE.CanvasTexture(pc);tex.anisotropy=8;
+const pitch=new THREE.Mesh(new THREE.PlaneGeometry(125,88),new THREE.MeshLambertMaterial({map:tex}));
+pitch.rotation.x=-Math.PI/2;pitch.receiveShadow=true;scene.add(pitch);
+
+// Stands with a crowd of coloured dots.
+const cc=document.createElement("canvas");cc.width=512;cc.height=128;
+const cg=cc.getContext("2d");cg.fillStyle="#141c24";cg.fillRect(0,0,512,128);
+const crowd=["#e2383f","#7cc0ec","#f1f1f1","#2a3440","#c9a227","#e2383f","#7cc0ec"];
+for(let i=0;i<2600;i++){cg.fillStyle=crowd[i%crowd.length];cg.globalAlpha=.35+Math.random()*.5;cg.fillRect(Math.random()*512,Math.random()*128,2,2)}
+const ctex=new THREE.CanvasTexture(cc);ctex.wrapS=THREE.RepeatWrapping;
+function stand(w,x,z,ry){const t=ctex.clone();t.needsUpdate=true;t.repeat.set(w/40,1);
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,14,10),[0,0,0,0,new THREE.MeshLambertMaterial({map:t}),0].map(x=>x||new THREE.MeshLambertMaterial({color:0x0c1218})));
+ m.position.set(x,4,z);m.rotation.set(-0.45,ry,0,"YXZ");scene.add(m)}
+stand(130,0,-52,0);stand(130,0,52,Math.PI);stand(92,-70,0,Math.PI/2);stand(92,70,0,-Math.PI/2);
+
+// Goals.
+const white=new THREE.MeshLambertMaterial({color:0xffffff});
+const net=new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.25});
+for(const s of[-1,1]){const x=52.5*s;
+ for(const z of[-3.66,3.66]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.44,8),white);p.position.set(x,1.22,z);p.castShadow=true;scene.add(p)}
+ const bar=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,7.32,8),white);bar.rotation.x=Math.PI/2;bar.position.set(x,2.44,0);scene.add(bar);
+ const n=new THREE.Mesh(new THREE.BoxGeometry(2,2.44,7.32,3,3,8),net);n.position.set(x+s,1.22,0);scene.add(n)}
+
+// Players: a body, shorts and a head in the team's colours.
+const skin=[0xf1c9a5,0xc68863,0x8d5a3b,0xe0ac69];
+// The shirt carries his number on the back and the front. The body turns so that the front (+z)
+// faces where he runs; with the seam at the side, a quarter of the way round is his back.
+function shirtTexture(shirt,ink,num){const c=document.createElement("canvas");c.width=512;c.height=256;const x=c.getContext("2d");
+ const t=new THREE.CanvasTexture(c);t.anisotropy=8;
+ const draw=()=>{x.fillStyle=shirt;x.fillRect(0,0,512,256);x.fillStyle=ink;x.textAlign="center";x.textBaseline="middle";
+  x.font="700 210px 'Barlow Condensed',sans-serif";x.fillText(num,128,136);x.font="700 120px 'Barlow Condensed',sans-serif";x.fillText(num,384,110);t.needsUpdate=true};
+ draw();document.fonts.ready.then(draw);return t}
+function player(shirt,shorts,i,num,ink){const o=new THREE.Group();
+ const hex="#"+shirt.toString(16).padStart(6,"0");
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(.32,.26,.85,24,1,false,Math.PI/2),new THREE.MeshLambertMaterial({map:shirtTexture(hex,ink,num)}));body.position.y=1.2;
+ const legs=new THREE.Mesh(new THREE.CylinderGeometry(.27,.22,.75,12),new THREE.MeshLambertMaterial({color:shorts}));legs.position.y=.45;
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),new THREE.MeshLambertMaterial({color:skin[i%4]}));head.position.y=1.85;
+ for(const m of[body,legs,head]){m.castShadow=true;o.add(m)}
+ o.scale.setScalar(1.25);scene.add(o);return o}
+/*SIM*/
+
+// Full screen, with a window-filling fallback where the browser or embed refuses it. Esc leaves both.
+{const st=document.querySelector(".stage"),fb=document.getElementById("fs");
+ const sync=()=>{const on=!!document.fullscreenElement||st.classList.contains("full");fb.setAttribute("aria-pressed",on);fb.textContent=on?"Exit full screen":"Full screen"};
+ const css=on=>{st.classList.toggle("full",on);document.body.style.overflow=on?"hidden":"";sync()};
+ fb.addEventListener("click",()=>{
+  if(document.fullscreenElement){document.exitFullscreen();return}
+  if(st.classList.contains("full")){css(false);return}
+  const r=st.requestFullscreen?st.requestFullscreen():null;
+  if(r&&r.catch)r.catch(()=>css(true));else if(!r)css(true)});
+ document.addEventListener("fullscreenchange",sync);
+ addEventListener("keydown",e=>{if(e.key==="Escape"&&st.classList.contains("full"))css(false)})}
+const camPos=new THREE.Vector3(0,30,70),camLook=new THREE.Vector3();
+// Tactical sits behind the attacking side's own goal; behind the goal looks into the goal being attacked.
+function target(){const b=ball.position,d=DIR[att];
+ if(view==="broadcast")return[new THREE.Vector3(b.x*.85,24,58),new THREE.Vector3(b.x,0,b.z*.35)];
+ if(view==="tactical")return[new THREE.Vector3(-80*d,52,0),new THREE.Vector3(b.x*.45+8*d,0,b.z*.2)];
+ if(view==="goal"){const over=camPos.x*d<55;return[new THREE.Vector3(68*d,over?34:7,b.z*.3),new THREE.Vector3(b.x,1,b.z)]}
+ return[new THREE.Vector3(b.x*.6,74,b.z*.25+.01),new THREE.Vector3(b.x*.6,0,b.z*.25)]}
+function size(){const w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}}
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;size();
+ if(running)update(dt*speed);
+ const[p,l]=target();const k=1-Math.exp(-dt*3.2);camPos.lerp(p,k);camLook.lerp(l,k);camera.position.copy(camPos);camera.lookAt(camLook);
+ renderer.render(scene,camera);requestAnimationFrame(frame)}
+const[p0,l0]=target();camPos.copy(p0);camLook.copy(l0);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

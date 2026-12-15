@@ -165,6 +165,15 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - **Formation:** change it mid-match on the team screen (the players move to their best spots in the new shape, then make your swaps and substitutions; it all happens when you confirm and costs no substitution) or in Tactics (straight away). Mentality, pressing, tempo and width change in Tactics.
   - **The match report** rates every player who played: the starters (with the minute a substituted player went off) and then the substitutes, with the minute each came on.
 
+### Player tendencies and the 3D match demos (new, not in the engine yet)
+
+- **Every player with league minutes has tendencies** (`demo/player-tendencies.json`, about 7,900 players): how often he shoots, takes men on, creates, passes long, breaks lines, tackles, intercepts, presses, fouls and sprints, and how far out he shoots from. Each is a percentile against his position group in his league, from this season's FotMob numbers (last season's when he has few minutes).
+- **Shooting range** comes from how little xG his shots carry: Valverde's are worth about 0.05 each, from distance; a poacher's about 0.2.
+- **Tendencies say how often; ratings say how well.** In the demos pace sets speed, passing and vision set misplaced and cut-out passes, dribbling against tackling settles take-ons, finishing (long shots from outside the box) and goalkeeping settle shots, crossing and aerial settle crosses and headers.
+- **Two demos** (`demo/`): Manchester United v Manchester City and Real Madrid v Barcelona, each side with its real style, formation and XI, in 3D with a full-screen view. `python demo/build.py` builds them.
+- **Calibrated to the real players** (`npx tsx demo/calibrate.ts`): each starter's shots and take-ons per match aim at his real per-90 numbers, his share of his side's passes and tackles at his real share, and each side's patience on the ball at its real possession against that opponent (possession counted as a share of the passes, as Opta does).
+- **Where it stands:** pass shares and possession match (Madrid 42% v Barcelona, real level 43%); strikers' shots match (Haaland 3.5 a game, Mbappé about 5); other players still shoot too little and set pieces are too rare, so a side has about 7 shots a match against 15 in real games.
+
 ## 4. How tables come out: strength, luck and recruitment
 
 The table mostly follows squad strength, but not exactly. In real football (2012/13 to 2025/26):
