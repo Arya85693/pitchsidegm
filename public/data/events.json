@@ -1,7 +1,7 @@
 {
- "version": "2026-12-12",
- "generatedAt": "2026-12-12T22:09:49+00:00",
- "worldVersion": "2026-12-12",
+ "version": "2026-12-15",
+ "generatedAt": "2026-12-15T10:05:03+00:00",
+ "worldVersion": "2026-12-14",
  "rules": {
   "minOutlets": 2,
   "matchWindowDays": 4
