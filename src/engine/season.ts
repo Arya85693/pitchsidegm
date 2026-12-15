@@ -32,7 +32,7 @@ import { developWorld, ratingScale, retirementAnnouncements } from "./developmen
 import { rankPrestige, updateLegacies } from "./legacy";
 import { playingTimeMorale } from "./morale";
 import { closeSeasonFinances, financeDay, initFinances } from "./finance";
-import { generatePlayer, marketDay } from "./transfers/ai";
+import { generatePlayer, marketDay, openingSquadReview } from "./transfers/ai";
 import { addGuestClubs, europeEntrants, refreshGuests, setEuropePlaces } from "./europe";
 import { rumourDay } from "./rumours";
 import { anyWindowOpen, endLoans, expireContracts, windowOpen } from "./transfers/market";
@@ -255,6 +255,8 @@ export function newGame(snapshot: WorldSnapshot, opts: NewGameOptions): GameWorl
   for (const p of Object.values(world.players)) {
     if (p.clubId && p.joined >= `${startYear}-06-01` && p.joined <= `${startYear + 1}-05-31`) settleSigning(world, p, world.clubs[p.clubId], `${startYear + 1}-06-30`);
   }
+  // The computer clubs' transfer and loan lists, so the market has them from the first day.
+  openingSquadReview(world);
   if (opts.manager) postBoardBriefing(world, predecessor);
   return world;
 }

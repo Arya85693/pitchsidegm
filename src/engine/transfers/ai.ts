@@ -44,6 +44,8 @@ import { askingPrice, contractYears, refusesToJoin, startersByGroup, wageDemand 
 import { agreedFee, buyerLimit, releaseClauseOf, stance } from "./negotiation";
 import { RUMOUR_TUNING, rumouredTargets } from "../rumours";
 import { isExternalClub } from "../world";
+import { LISTING_TUNING, playingShare, recentSigning, shareContext } from "./listing";
+import { seasonStartYear } from "../calendar";
 
 export const AI_TUNING = {
   /** Chance a computer club looks at the market on a given window day. */
@@ -531,19 +533,24 @@ function isProspect(p: Player, age: number): boolean {
  * from the last window are reviewed afresh. In January, clubs heading for relegation
  * see their best ambitious players ask to leave (the user's club included).
  */
-function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng: Rng, kind: "summer" | "winter"): void {
+function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng: Rng, kind: "summer" | "winter", opening = false): void {
   const t = AI_TUNING;
   const user = world.meta.userClubId;
   const date = ctx.date;
+  const sc = shareContext(world, ctx.played);
   for (const club of Object.values(world.clubs)) {
     if (isExternalClub(world, club.id)) continue;
     const squad = (cache.squads.get(club.id) ?? []).filter((p) => !p.loanFrom);
     if (club.id !== user) {
       for (const p of squad) if (p.transferStatus === "listed" || p.transferStatus === "loanListed") { p.transferStatus = "none"; p.statusReason = undefined; }
       const keep = { squad, club, date };
+      // Playing time (listing.ts): a regular is never surplus, whatever the ratings say.
+      const shares = new Map(squad.map((p) => [p.id, playingShare(world, p, date, sc)]));
+      const regular = (p: Player) => (shares.get(p.id) ?? 0) >= LISTING_TUNING.regularShare;
       // Too many players in an area: the least wanted go (young ones on loan).
       for (const area of ["GK", "DEF", "FRONT"] as Area[]) {
         for (const p of surplusIn(squad, area, date)) {
+          if (regular(p)) continue;
           const age = ageOn(p.birthDate, date);
           if (isProspect(p, age)) list(p, "loanListed", "Needs first-team football", keep);
           else list(p, "listed", `Surplus at ${AREA_NAME[area]}`, keep);
@@ -556,24 +563,50 @@ function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng
         if (ageOn(p.birthDate, date) <= 23) list(p, "loanListed", "Left off the squad list");
         else list(p, "listed", "Left off the squad list");
       }
+      // Playing time (listing.ts): players who barely play go, the young and those the club owns
+      // for a while yet on loan, the rest for sale; a few of the most surplus each window.
+      const lt = LISTING_TUNING;
       const starters = startersByGroup(club.tactics.formation);
+      const endYear = seasonStartYear(world.meta.season) + 1;
+      const toLoan: { p: Player; score: number; reason: string }[] = [];
+      const toSell: { p: Player; score: number }[] = [];
       for (const p of squad) {
-        if (p.transferStatus !== "none") continue;
+        if (p.transferStatus !== "none" || p.captain || recentSigning(p, date)) continue;
         const age = ageOn(p.birthDate, date);
         const firstTeam = isFirstTeam(p, squad);
         const g = POSITION_GROUP[p.positions[0]];
         const rank = squad.filter((q) => POSITION_GROUP[q.positions[0]] === g && overall(q) > overall(p)).length + 1;
-        const loanOut = loanOutChance(club.leagueId);
-        if (!firstTeam && age <= t.loanOutMaxAge && rank > starters[g] + 1 && next(rng) < loanOut) {
-          list(p, "loanListed", "Needs first-team football", keep);
-        } else if (!firstTeam && age <= 23 && p.potential >= overall(p) + 6 && rank > starters[g] + 2 && next(rng) < loanOut / 2) {
-          list(p, "loanListed", "Needs first-team football", keep);
+        // Behind the starters and the first cover at his position.
+        const behind = rank > starters[g] + 1;
+        const share = shares.get(p.id) ?? null;
+        // Frozen out: barely used though he'd rank higher (never the reserve keeper, who rarely plays).
+        // Unknown (back from a loan, say): outside the first team is enough. Not while injured.
+        const fringe = !p.injury && (share === null ? !firstTeam : share < lt.fringeShare && (behind || (g !== "GK" && share < lt.outShare)));
+        const seasonsLeft = p.contract.expires - endYear;
+        if (fringe) {
+          const score = (share ?? lt.fringeShare) - rank * 0.01;
+          const prospect = age <= lt.prospectAge && p.potential >= overall(p) + 3;
+          if (age <= lt.youngAge || prospect) {
+            // Barely playing at all: nearly every club sends him out.
+            const chance = share !== null && share < lt.outShare ? Math.max(lt.unusedLoanChance, loanOutChance(club.leagueId)) : loanOutChance(club.leagueId);
+            if (next(rng) < chance * (kind === "winter" ? lt.winterLoanFactor : 1)) toLoan.push({ p, score, reason: "Needs first-team football" });
+          } else if (next(rng) < lt.listChance[kind]) {
+            if (age < 30 && seasonsLeft >= lt.loanSeasonsLeft) toLoan.push({ p, score, reason: "Not in the manager's plans: loan" });
+            else toSell.push({ p, score });
+          }
         } else if (p.injury && daysUntil(date, p.injury.until) >= t.longInjuryDays && age >= 28 && squadRankOf(p, squad) > 3 && next(rng) < t.longInjuryChance) {
           list(p, "listed", "Long-term injury");
-        } else if (age >= t.windDownAge && !firstTeam && next(rng) < t.windDownChance) {
+        } else if (age >= t.windDownAge && !firstTeam && !regular(p) && next(rng) < t.windDownChance) {
           list(p, "listed", "Winding down his career", keep);
+        } else if (seasonsLeft <= 0 && age >= 22 && share !== null && share < lt.regularShare && (kind === "summer" || !firstTeam) && next(rng) < lt.expiringChance[kind]) {
+          // Clubs cash in rather than lose him for nothing (in January he can agree a free move
+          // abroad), though mid-season they keep the players they'd struggle to replace.
+          list(p, "listed", kind === "winter" ? "Six months left on his contract" : "Into the last year of his contract", keep);
         }
       }
+      const loanCap = Math.min(8, Math.max(1, Math.round((lt.maxLoan[kind] * (t.loanRates[club.leagueId] ?? t.loanRateOther)) / t.loanRateAverage)));
+      for (const c of toLoan.sort((a, b) => a.score - b.score).slice(0, loanCap)) list(c.p, "loanListed", c.reason, keep);
+      for (const c of toSell.sort((a, b) => a.score - b.score).slice(0, lt.maxListed[kind])) list(c.p, "listed", "Not in the manager's plans", keep);
       // Financial rules: a club heading for a breach sells in the summer, starting with the
       // players whose sale books the most profit (academy players and cheap buys).
       const toRaise = club.fairPlay?.sell ?? 0;
@@ -653,7 +686,7 @@ function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng
       }
     }
     // January at a club heading down: good, ambitious players want out; the club cashes in on expiring deals.
-    if (kind === "winter" && ctx.doomed.has(club.id)) {
+    if (kind === "winter" && !opening && ctx.doomed.has(club.id)) {
       const endYear = Number(date.slice(0, 4));
       const leaving: Player[] = [];
       for (const p of squad) {
@@ -681,6 +714,21 @@ function reviewSquads(world: GameWorld, cache: DayCache, ctx: MarketContext, rng
       }
     }
   }
+}
+
+/**
+ * A new save: the computer clubs make their lists at once, so the market has players listed for
+ * sale and for loan from the first day (in a Live save, from their real minutes this season).
+ * Mid-season it is the January review, without its relegation requests; in a window it counts as
+ * that window's review.
+ */
+export function openingSquadReview(world: GameWorld): void {
+  const date = world.meta.date;
+  const month = Number(date.slice(5, 7));
+  const kind = month >= 6 && month <= 8 ? "summer" : "winter";
+  const rng = createRng(hashSeed(world.meta.seed, "opening-review", date));
+  reviewSquads(world, buildCache(world), marketContext(world, date), rng, kind, true);
+  if (windowOpen(date)) world.lastSquadReview = windowStart(date);
 }
 
 /** How readily a league's clubs loan out young players outside the first team. */

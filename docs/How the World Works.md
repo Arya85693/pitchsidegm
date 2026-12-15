@@ -239,6 +239,13 @@ Players can also be:
 - **loan-listed:** the club wants him playing elsewhere;
 - **unsettled or requesting a move:** the player wants out.
 
+**Who clubs list.** Computer clubs make their lists when a save starts and again each time a window opens (your club never lists anyone itself):
+- **Playing time is the main sign.** His share of the league minutes his club played while he was fit. In a Live save, this season's minutes; at the start of a season, last season's at the same club (this season's take over after 8 games). A player who joined during last season is judged on the games after he arrived. Clubs whose minutes we don't have (promoted from outside the game's leagues) are judged on ratings alone.
+- **Fringe:** under 30% of the minutes and behind the starters and first cover at his position, or under 12% whatever his rating (not the reserve keeper). Regulars (half the minutes or more) are never listed for squad reasons, and injured players aren't judged.
+- **Loan or sale:** 21 or under, or a 23-or-under prospect: loan list (by the league's loan habit; 85% if he barely plays). Older and under 30 with a year or more left after this season: loan list ("Not in the manager's plans"). Otherwise transfer list. Each club lists a handful a window: up to 6 for loan in summer (more in England and Italy, fewer in France), 3 in January; up to 4 for sale (3 in January).
+- **Contract running out:** a non-regular 22 or older in his last year is listed 45% of the time in summer; in January, with six months left, 55% (first-team players are kept mid-season).
+- **Why:** of the players really loaned out in summer 2026 (478, from their careers), 40% were 21 or under and 39% 24 or older, as CIES finds worldwide; three in four who'd played for their club had under half its minutes. Put back at their clubs, the rules list 56% of them; most of the rest were regulars, moved for reasons minutes can't show.
+
 **Rivals** almost never deal with each other. Whether a sale between rivals can happen at all is rolled once per player per season:
 
 | Rivalry | Examples | Chance |
@@ -331,7 +338,7 @@ The selling club's valuation is the market value adjusted for age (above), contr
 **Deal grades.** Every transfer is graded A+ to F: what was paid (the fee, half of any add-on, a signing-on fee, and wages more than 10% above the market rate over the contract) against what such a player usually costs. That is the fees paid in the game for similar players (same position group, overall and age within 2, last three seasons, on the selling league's price level) blended with his value adjusted as above. Paid ÷ usual: 0.55 or under A+, 0.70 A, 0.85 A-, 1.00 B+, 1.15 B, 1.30 B-, 1.50 C+, 1.75 C, 2.10 D, above that F. The grade shows as you bid, in the news and in Done deals.
 
 **Loans:**
-- A young player outside the first team is loan-listed (60% chance at age 21 or under).
+- Who is loan-listed: see **Who clubs list** above.
 - Borrowers pay about half his wages if he's loan-listed, about three quarters otherwise.
 - **Smaller clubs lend to bigger ones.** When the borrower has more pull, the lending club's position in its league doesn't matter. It lends any player but its best three, at any age, and wants about 90% of the wage for a first-team player. Rivals don't lend first-team players.
 - A club can have at most 3 players in on loan.
