@@ -2,7 +2,35 @@
 
 A free soccer management game that runs in your browser. Play as a club's real manager or create your own, and take charge of a real club from Europe's top five leagues, their second divisions, or the Eredivisie, Liga Portugal, Süper Lig and Pro League, play for the Champions League, Europa League, Conference League and Super Cup while your players go off to the Nations League, the Euros, the Copa América, the Africa Cup of Nations and the World Cup, alongside the real managers of every other club, with player ratings calculated from real match statistics and a world that keeps reacting to real football news.
 
-**Start with [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md).** It covers the full design, every phase, and the decisions behind them. Each finished phase has a detailed report in [`docs/`](docs/).
+**Start with [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md).** It covers the full design, every phase, and the decisions behind them. Each finished phase has a detailed report in [`docs/`](docs/), and [How the World Works](docs/How%20the%20World%20Works.md) explains every rule in the game.
+
+## What's built
+
+- **A real world:** 21 leagues, 364 clubs and about 10,300 real players with their contracts, values, injuries and this season's fixtures, built from public match data (`pipeline/`).
+- **Ratings from real statistics:** 13 attributes per player from per-90 numbers, adjusted for possession and position, then fitted to how good each player really is. Aerial ability follows the headers a player really wins.
+- **A match engine:** a seeded simulation of every match with a live 2D view, substitutions, tactics, cards, injuries and added time, tuned against real league averages.
+- **A full career:** seasons with promotion and relegation, domestic cups, the Champions League, Europa League, Conference League and Super Cup, and international tournaments.
+- **Real managers:** every club plays the way its real manager's sides do, measured from real games.
+- **The squad side:**
+  - transfers and loans with negotiation, AI clubs, real loans, and January recalls;
+  - youth academies rated from real records;
+  - player development and aging;
+  - morale, and injuries from each player's real medical record.
+- **The club side:**
+  - finances and budgets, with financial rules;
+  - club prestige and the pull it gives in transfers;
+  - a board with expectations;
+  - press conferences.
+- **Presentation:** a news centre, a game world that reacts to real football news, scouting with a plain-English search, your club's colours across the game, trophy celebrations, and contract signings.
+- **Saves:** saves stay in the browser, can be exported and imported, and can sync to the cloud (optional).
+- **3D match demos** (`demo/`): Manchester United v Manchester City and Real Madrid v Barcelona in 3D, with figures, kits, lighting and goal replays all drawn in code.
+  - Every player is calibrated to his real passing, shooting, take-ons and tackling.
+  - Each side is fitted to its real possession, chances, fouls and cards.
+  - A full match day runs on the website engine's own numbers: home advantage, form, tiredness, substitutions, injuries and saves.
+
+## Next
+
+Check the engine's league scoring, connect the 3D view to the website's matches, add a tutorial, then a final pre-launch pass before going live. Spoken commentary comes after.
 
 ## Run it
 
