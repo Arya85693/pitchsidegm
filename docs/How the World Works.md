@@ -172,7 +172,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
 - **Tendencies say how often; ratings say how well.** In the demos pace sets speed, passing and vision set misplaced and cut-out passes, dribbling against tackling settles take-ons, finishing (long shots from outside the box) and goalkeeping settle shots, crossing and aerial settle crosses and headers.
 - **Two demos** (`demo/`): Manchester United v Manchester City and Real Madrid v Barcelona, each side with its real style, formation and XI, in 3D with a full-screen view. `python demo/build.py` builds them.
 - **Each side's best XI** for its formation, picked by the game's own position ratings (a player is placed where he rates highest, his main position first).
-- **A full match:** 90 minutes, added time shown on the board (1 to 4 minutes before half time, 3 to 8 after it, more with goals), half time, and the sides change ends. The match waits for the viewer at kick-off, half time (score, xG, shots and a button to start the second half) and full time (a button to play again). It takes about 15 minutes at normal speed: the minutes are squeezed, but the match totals (shots, take-ons, throw-ins, goals) are a real game's.
+- **A full match:** 90 minutes, added time shown on the board (1 to 5 minutes before half time, 3 to 10 after it, more with goals, substitutions and injuries), half time, and the sides change ends. The match waits for the viewer at kick-off, half time (score, xG, shots and a button to start the second half) and full time (a button to play again). It takes about 15 minutes at normal speed: the minutes are squeezed, but the match totals (shots, take-ons, throw-ins, goals) are a real game's.
 - **Dead balls:**
   - **Set pieces:** the taker walks to the ball, and corners are aimed at the best headers.
   - **Cleared crosses and blocked shots:** a cleared cross goes behind for a corner, out for a throw, or drops for a second ball. A blocked shot deflects off the blocker.
@@ -186,6 +186,18 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - about 1 cross in 4 finds a team-mate;
   - passes up to 34 m are driven along the grass, and only longer balls go up in an arc.
 - **Big moments:** play slows to about 0.4× for big chances (shots worth about 0.3 xG or more, as Opta counts them, about 4 to 5 a match in real games) and for every goal, and the camera eases in. After a goal, the last six seconds replay at half speed from behind the goal (Skip button; replays can be turned off). This happens at 1× and 2× only, and changes only the watching, never the match.
+- **Match day, as on the website:** the demo takes the website engine's own numbers (`demo/engine-numbers.ts`), so both work the same way.
+  - **Home advantage:** the home side's ratings are 4.5% higher, as in the engine. Its chances are fitted about 9% above its level and the away side's 9% below (home sides make about a fifth more in real leagues).
+  - **Form:** each side's last five real league results set its morale (+3 a win, -3 a defeat, from 65, as on the website). Morale moves ratings by up to 3%. Shown on the kick-off card.
+  - **The manager's way:** his style measured from real games (possession, pressing, directness) is blended half and half with the club's numbers this season. His tactics as the website sets them (high, medium or low press; fast, normal or slow tempo) set how quickly the ball moves and how fast legs tire.
+  - **The score:** a side in front eases off and a side behind pushes (3% either way), and late on a lead sits deeper.
+  - **Tiredness:** condition falls every minute (less for high stamina, more for pressing and a fast tempo), and ratings fall with it.
+  - **Substitutions:** nine on the bench, picked as the website picks them. Tired players come off at 58, 68, 76 and 84 minutes (two at a time at most), up to five in three stoppages, always when the ball is dead. The substitute comes on from the touchline at halfway.
+  - **Fouls and cards:** fouls come from tackles and from pressing (tugs, clips and pushes). Each side is fitted to its real fouls a match (about 10), and books at its real cards per foul (1.4 times as likely in the box, a fifth as likely once on a yellow). A second yellow, or rarely a straight red, sends a man off, and his side plays on with ten.
+  - **Injuries:** contact injuries in tackles and fouls, and muscle injuries that come more as a player tires. Each player's risk comes from his real medical record and his age. The injury and its length come from the website's catalogue of real injuries; minor knocks are often played through. A man down stops play, comes off if a change is left, and his side restarts with the ball.
+  - **Saves:** about three in ten are tipped behind for a corner and some are parried back into the box, where a follow-up comes with the keeper still on the floor; the rest are held. About 6% of misses hit the woodwork and stay in play.
+  - **Headers** are counted apart from shots with the foot (in real football about 1 goal in 7 is a header).
+  - **Under the score:** goals, cards, substitutions and injuries are listed with the minute. The live stats add yellow and red cards, headed shots and saves.
 - **The players look like footballers:** they are drawn from shapes in code, with no models to install.
   - Shaped bodies: chest, thighs and calves swell and taper, and the joints are rounded.
   - Kits: name and number on the back, collar, cuffs and sock bands.

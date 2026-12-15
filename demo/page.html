@@ -48,6 +48,11 @@ button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 .note{color:var(--soft);font-size:14px;margin:6px 0 0}
 .live{display:grid;grid-template-columns:auto 120px 120px;gap:2px 14px;justify-content:start;font-size:15px;margin:10px 0 4px;font-variant-numeric:tabular-nums}
 .live span{color:var(--soft)}.live b{font-weight:600;text-align:right}
+.events{list-style:none;margin:8px 0 4px;padding:0;display:grid;gap:4px;font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums}
+.events li{display:flex;gap:8px;align-items:center}.events span{min-width:46px;color:var(--ink)}.events b{color:var(--ink);font-weight:600}
+.events i{display:inline-block;width:11px;height:15px;border-radius:2px;flex:none;font-style:normal}
+.e-yellow i{background:#ffd21f}.e-red i{background:#e5262b}.e-goal i{width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 3px #1d2330}
+.e-sub i,.e-inj i{width:auto;height:auto;font-weight:700}.e-sub i::before{content:"\21C4";color:#3ccf6e}.e-inj i::before{content:"+";color:#ff5a5a;font-size:18px}
 .data{max-width:1240px;margin:0 auto;padding:22px 20px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px}
 .data h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0;display:flex;align-items:center;gap:8px}
 .data h3{font:600 15px Barlow,sans-serif;color:var(--soft);margin:16px 0 6px}
@@ -84,6 +89,7 @@ button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 <div class="ctl"><button id="names" type="button" aria-pressed="true">Name on ball</button><button id="play" type="button">Pause</button><button id="fs" type="button" aria-pressed="false">Full screen</button><button id="replays" type="button" aria-pressed="true">Replays</button><button id="speed" type="button">Speed 1×</button></div>
 </div>
 <div class="live" id="live" aria-live="off"></div>
+<ul class="events" id="events" aria-label="Goals, cards, substitutions and injuries"></ul>
 <p class="note">%%NOTE%%</p>
 </section>
 <section class="data" id="data"></section>
@@ -284,12 +290,13 @@ const replaysB=document.getElementById("replays"),rpEl=document.getElementById("
 replaysB.addEventListener("click",()=>{replaysOn=!replaysOn;replaysB.setAttribute("aria-pressed",replaysOn)});
 document.getElementById("rpSkip").addEventListener("click",()=>endReplay());
 const JOINTS=u=>[u.body.rotation,u.armL.rotation,u.armR.rotation,u.legL.hip.rotation,u.legL.knee.rotation,u.legR.hip.rotation,u.legR.knee.rotation];
-function snap(){const all=window.simTeams().flat(),f=new Float32Array(all.length*20+3);let i=0;
+// Each frame keeps which figures it holds, so a substitution or a red card can't mix them up.
+function snap(){const all=window.simTeams().flat(),f=new Float32Array(all.length*20+3);f.ms=all.map(p=>p.mesh);let i=0;
  for(const p of all){const m=p.mesh;f[i++]=m.position.x;f[i++]=m.position.y;f[i++]=m.position.z;f[i++]=m.rotation.x;f[i++]=m.rotation.y;f[i++]=m.rotation.z;
   for(const r of JOINTS(m.userData)){f[i++]=r.x;f[i++]=r.z}}
  f[i++]=ball.position.x;f[i++]=ball.position.y;f[i++]=ball.position.z;return f}
-function apply(f){const all=window.simTeams().flat();let i=0;
- for(const p of all){const m=p.mesh;m.position.set(f[i],f[i+1],f[i+2]);m.rotation.set(f[i+3],f[i+4],f[i+5]);i+=6;
+function apply(f){let i=0;
+ for(const m of f.ms){m.position.set(f[i],f[i+1],f[i+2]);m.rotation.set(f[i+3],f[i+4],f[i+5]);i+=6;
   for(const r of JOINTS(m.userData)){r.x=f[i++];r.z=f[i++]}}
  ball.position.set(f[i],f[i+1],f[i+2])}
 window.onGoal=gx=>{if(!replaysOn||speed>2)return;const tGoal=simT;

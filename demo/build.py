@@ -4,7 +4,8 @@ Also writes demo/player-tendencies.json: the same tendencies for every player th
 
   python demo/build.py
 """
-import json, sys
+import json, shutil, subprocess, sys
+from datetime import date
 from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 HERE = Path(__file__).resolve().parent
@@ -43,6 +44,11 @@ mgr_by_name = {m["name"]: m for m in mdata["managers"]}
 club_styles = mdata.get("clubStyles", {})
 calib_path = HERE / "calibration.json"
 CALIB = json.loads(calib_path.read_text(encoding="utf-8")) if calib_path.exists() else {}
+# The website engine's own numbers (demo/engine-numbers.ts): home advantage, morale, tiredness, cards,
+# saves, injuries and substitutions work the same way in the demo.
+ENGINE = json.loads(subprocess.run([shutil.which("npx"), "tsx", str(HERE / "engine-numbers.ts")], cwd=REPO,
+                                   capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+TODAY = date.fromisoformat(world["version"])
 
 def group(pos):
     p = pos[0] if pos else "CM"
@@ -201,16 +207,45 @@ def xi(cid, form, name):
     slots_ = [sl for sl, _ in FORMS[form]]
     best = assign([[-val(p, sl) for p in squad] for sl in slots_])
     picked = {sl: squad[j] for sl, j in zip(slots_, best)}
-    out = []
-    for slot, _ in FORMS[form]:
-        p = picked[slot]; t = tendencies(p) or {}
-        nm = p["name"].split()
-        if len(nm) > 1 and nm[-1] in ("Júnior", "Junior", "Jr.", "Filho", "Neto"): nm = nm[:1]
-        out.append({"slot": slot, "id": p["id"], "rating": rating(p, SLOT_POS[slot]), "name": p["name"], "short": (nm[-2] + " " + nm[-1] if len(nm) > 2 and nm[-2] in ("de", "van", "da", "dos", "di", "le", "ten") else nm[-1]) if len(nm) > 1 else nm[0],
-                    "num": p.get("shirtNumber"), "group": t.get("group", group(p.get("positions"))), "season": t.get("season"),
-                    "minutes": t.get("minutes", 0), "raw": t.get("raw"), "tend": t.get("tend"), "missing": t.get("missing", []),
-                    "attrs": p.get("attrs"), "calib": CALIB.get(name, {}).get(p["id"])})
-    return out
+    xi_ = [entry(picked[slot], slot, name) for slot, _ in FORMS[form]]
+    return xi_, bench(squad, {p["id"] for p in picked.values()}, name)
+
+def age_on(p):
+    b = date.fromisoformat(p["birthDate"]) if p.get("birthDate") else None
+    return (TODAY - b).days / 365.25 if b else 27
+
+def risk(p):
+    """Injury risk as the website works it out (src/engine/injuries.ts injuryRisk): how injury-prone he
+    is, his recent injuries and his age."""
+    m = p.get("medical") or {}; t = ENGINE["injury"]; f = m.get("fragility", 1)
+    recent = 1 + t["recentWeight"] * min(t["recentCap"], (m.get("recent") or 0) / 100)
+    return {"contact": round(f ** 0.5, 3), "muscle": round(f * recent * (1 + t["agePerYear"] * max(0, age_on(p) - 29)), 3),
+            "layoff": round(1 + t["ageLayoffPerYear"] * max(0, age_on(p) - 28), 3)}
+
+def entry(p, slot, name):
+    t = tendencies(p) or {}
+    nm = p["name"].split()
+    if len(nm) > 1 and nm[-1] in ("Júnior", "Junior", "Jr.", "Filho", "Neto"): nm = nm[:1]
+    pos = p.get("positions") or ["CM"]
+    return {"slot": slot, "id": p["id"], "rating": rating(p, SLOT_POS[slot] if slot else pos[0]), "name": p["name"], "short": (nm[-2] + " " + nm[-1] if len(nm) > 2 and nm[-2] in ("de", "van", "da", "dos", "di", "le", "ten") else nm[-1]) if len(nm) > 1 else nm[0],
+            "num": p.get("shirtNumber"), "group": t.get("group", group(pos)), "season": t.get("season"),
+            "minutes": t.get("minutes", 0), "raw": t.get("raw"), "tend": t.get("tend"), "missing": t.get("missing", []),
+            "attrs": p.get("attrs"), "positions": pos, "cond": p.get("condition", 100), "risk": risk(p),
+            "calib": CALIB.get(name, {}).get(p["id"])}
+
+def bench(squad, used, name):
+    """Nine on the bench as the website picks them (src/engine/match/lineup.ts): a spare keeper, then the
+    best of the rest in their own positions."""
+    rest = sorted((p for p in squad if p["id"] not in used), key=lambda p: -rating(p, (p.get("positions") or ["CM"])[0]))
+    keeper = next((p for p in rest if (p.get("positions") or [""])[0] == "GK"), None)
+    out = [keeper] if keeper else []
+    for p in rest:
+        if len(out) >= 9: break
+        if p is keeper or (p.get("positions") or [""])[0] == "GK": continue
+        out.append(p)
+    rows = [entry(p, None, name) for p in out]
+    for r, p in zip(rows, out): r["ratings"] = {pos: rating(p, pos) for pos in set(SLOT_POS.values())}
+    return rows
 
 # Team identity: totals summed from the player lists, per match, ranked against the league.
 def team_stats(key):
@@ -226,6 +261,9 @@ def team_stats(key):
         t["high"] += g("poss_won_att_3rd"); t["mid"] += g("poss_won_att_3rd", sub)
         t["tackles"] += g("total_tackle"); t["inter"] += g("interception"); t["fouls"] += g("fouls"); t["xg"] += g("expected_goals_per_90")
         t["att"] += g("accurate_pass", lambda r: r["StatValue"] / (sub(r) / 100) if sub(r) else 0)
+    for f, k in (("yellow_card", "yellows"), ("red_card", "reds")):
+        for r in l.get(f, {}).values():
+            if r["TeamId"] in teams: teams[r["TeamId"]][k] = teams[r["TeamId"]].get(k, 0) + r["StatValue"]
     poss = {r["TeamId"]: r["StatValue"] for r in l["possession_percentage_team"].values()}
     xgc = {r["TeamId"]: r["StatValue"] / max(r.get("MatchesPlayed") or 1, 1) for r in l.get("expected_goals_conceded_team", {}).values()}
     played = {r["TeamId"]: r.get("MatchesPlayed") for r in l.get("expected_goals_conceded_team", {}).values()}
@@ -236,7 +274,7 @@ def team_stats(key):
         rows[tid] = {"name": t["name"], "possession": poss[tid], "passes": t["passes"] / games, "longShare": t["long"] / max(t["passes"], 1),
                      "lineBreaks": t["lbp"] / games, "dribbles": t["drib"] / games, "shots": t["shots"] / games, "chances": t["chances"] / games,
                      "highRegains": t["high"] / games, "midRegains": t["mid"] / games, "tacklesInts": (t["tackles"] + t["inter"]) / games,
-                     "fouls": t["fouls"] / games, "xgFor": t["xg"] / games, "passAttempts": t["att"] / games, "passAcc": t["passes"] / max(t["att"], 1), "xgAgainst": xgc.get(tid, 0)}
+                     "fouls": t["fouls"] / games, "yellows": t.get("yellows", 0) / games, "reds": t.get("reds", 0) / games, "xgFor": t["xg"] / games, "passAttempts": t["att"] / games, "passAcc": t["passes"] / max(t["att"], 1), "xgAgainst": xgc.get(tid, 0)}
     keys = [k for k in next(iter(rows.values())) if k != "name"]
     for tid, r in rows.items():
         r["pct"] = {k: round(sum(1 for o in rows.values() if o[k] < r[k]) / (len(rows) - 1), 2) for k in keys}
@@ -254,10 +292,26 @@ def team(cid, name):
     if form not in FORMS: form = "4-2-3-1"
     shirt, shorts = SHIRTS.get(cid, (c["colors"]["primary"], c["colors"].get("secondary") or "#FFFFFF"))
     ident = team_stats((lid, SEASONS[0]))[int(cid[1:])]
+    # Form: the last five real league results. Morale moves with results as on the website
+    # (src/engine/season.ts: +3 a win, -3 a defeat, from 65).
+    res = sorted((f for f in world["fixtures"] if f.get("result") and f.get("competitionId") == c["leagueId"] and cid in (f["homeId"], f["awayId"])), key=lambda f: f["date"])
+    def wdl(f):
+        us, them = (f["result"]["homeGoals"], f["result"]["awayGoals"]) if f["homeId"] == cid else (f["result"]["awayGoals"], f["result"]["homeGoals"])
+        return "W" if us > them else "D" if us == them else "L"
+    last5 = [wdl(f) for f in res[-5:]]
+    mo = ENGINE["morale"]
+    morale = max(0, min(100, 65 + sum(mo["win"] if r == "W" else mo["loss"] if r == "L" else mo["draw"] for r in last5)))
+    # The manager's tactics as the website sets them (src/engine/managers.ts managerTactics).
+    tac = dict(c["tactics"])
+    if style:
+        tac["pressing"] = "high" if style["pressing"] >= .65 else "low" if style["pressing"] <= .3 else "medium"
+        tac["tempo"] = "fast" if style["directness"] >= .65 else "slow" if style["possession"] >= .65 and style["directness"] <= .45 else "normal"
+    xi_, bench_ = xi(cid, form, name)
     return {"id": cid, "name": c["name"], "short": c["shortName"], "colors": c["colors"],
             "kit": {"shirt": shirt, "shorts": shorts, "number": ink(shirt)},
             "manager": c["managerName"], "managerStyle": style, "formation": form,
-            "identity": {k: (round(v, 3) if isinstance(v, float) else v) for k, v in ident.items()}, "xi": xi(cid, form, name),
+            "identity": {k: (round(v, 3) if isinstance(v, float) else v) for k, v in ident.items()}, "xi": xi_, "bench": bench_,
+            "form": last5, "morale": morale, "tactics": tac, "fouls": CALIB.get(name, {}).get("_fouls", {}).get(cid, 1),
             "patience": CALIB.get(name, {}).get("_teams", {}).get(cid, 1),
             "cover": CALIB.get(name, {}).get("_cover", {}).get(cid, 1)}
 
@@ -268,7 +322,7 @@ sim = (HERE / "sim.js").read_text(encoding="utf-8")
 # Or one fixture from the command line: python demo/build.py <home club id> <away club id> <name>
 for home, away, name in ([tuple(sys.argv[1:4])] if len(sys.argv) == 4 else MATCHES):
     lg = clubs[home]["leagueId"]
-    data = {"season": "2026/27", "league": LEAGUE_NAMES.get(lg, lg), "match": name, "teams": [team(home, name), team(away, name)]}
+    data = {"season": "2026/27", "league": LEAGUE_NAMES.get(lg, lg), "match": name, "teams": [team(home, name), team(away, name)], "engine": ENGINE}
     h, a = data["teams"]
     fixture = f"{h['name']} v {a['name']}"
     html = (page.replace("/*SIM*/", sim.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False, separators=(",", ":"))))
@@ -285,7 +339,8 @@ for home, away, name in ([tuple(sys.argv[1:4])] if len(sys.argv) == 4 else MATCH
     (HERE / f"{name}.html").write_text(html, encoding="utf-8")
     print(name, "|", fixture, "|", data["league"])
     for t in data["teams"]:
-        print(f"  {t['name']}: {t['manager']}, {t['formation']}, kit {t['kit']}")
+        print(f"  {t['name']}: {t['manager']}, {t['formation']}, {t['tactics']['pressing']} press, {t['tactics']['tempo']} tempo, form {''.join(t['form'])} (morale {t['morale']}), fouls {t['identity']['fouls']:.1f} yellows {t['identity']['yellows']:.2f} a game")
+        print("    bench:", ", ".join(f"{p['positions'][0]} {p['short']}" for p in t["bench"]))
         print("   ", ", ".join(f"{p['slot']} {p['short']}" for p in t["xi"]))
 
 # Every player's tendencies, for the engine to use later: one row per player, the percentiles

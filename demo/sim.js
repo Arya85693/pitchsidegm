@@ -10,24 +10,35 @@ const BASE={GK:[-50,0],RB:[-31,21],RCB:[-35,8],LCB:[-35,-8],LB:[-31,-21],DM:[-24
 const ATT={GK:[0,0],RB:[16,5],LB:[16,-5],RCB:[3,6],LCB:[3,-6],DM:[6,0],RCM:[14,-2],LCM:[14,2],RDM:[5,0],LDM:[5,0],AM:[14,0],RW:[14,5],LW:[14,-5],ST:[12,0]};
 
 // A side's style, from its numbers: patience on the ball, dribbling, shooting, pressing, duels.
-const TM=DATA.teams.map((t,i)=>{const q=t.identity.pct;return{side:i,short:t.short,keep:(q.possession+q.passes)/2,drib:q.dribbles,
- shots:q.shots,press:q.highRegains,duel:q.tacklesInts,long:q.longShare,open:q.xgAgainst,vertical:q.lineBreaks,
- invert:(q.possession+q.passes)/2>.85}});
+// The manager's own style, measured from his real games (public/data/managers.json), is blended in half and
+// half: how much his sides keep the ball, how high they press and how direct they are. His tactics as the
+// website sets them (tempo and press) set how quickly the ball moves and how fast legs tire.
+const ENG=DATA.engine;
+const TM=DATA.teams.map((t,i)=>{const q=t.identity.pct,m=t.managerStyle,b=(a,k)=>m&&m[k]!=null?(a+m[k])/2:a,keep0=(q.possession+q.passes)/2,tc=t.tactics||{};
+ return{side:i,short:t.short,keep:b(keep0,"possession"),drib:q.dribbles,shots:q.shots,press:b(q.highRegains,"pressing"),duel:q.tacklesInts,long:b(q.longShare,"directness"),
+  open:q.xgAgainst,vertical:b(q.lineBreaks,"directness"),invert:keep0>.85,
+  tempo:tc.tempo==="fast"?1.15:tc.tempo==="slow"?.9:1,pressT:tc.pressing==="high"?1.2:tc.pressing==="low"?.9:1,pace:tc.tempo==="fast"?.85:tc.tempo==="slow"?1.12:1}});
 
-// Calibration at team level: a side's patience (how much it values just keeping the ball) fitted so
-// its share of the passes, i.e. possession, comes out at its real level against this opponent.
+// Calibration at team level: a side's patience (how much it values just keeping the ball, and how quickly
+// it moves it on) fitted so its share of the passes, i.e. possession, comes out at its real level against
+// this opponent.
 const TCAL=DATA.teams.map(t=>t.patience??1);window.simTCal=TCAL;
 // Cover: how much a side's defending takes off the chances it gives up, fitted so the xG it concedes
 // here comes out at its real level against this opponent.
 const TDEF=DATA.teams.map(t=>t.cover??1);window.simTDef=TDEF;
+// Fouls: how readily a side's tacklers foul, fitted so its fouls a match come out at its real number.
+const TFOUL=DATA.teams.map(t=>t.fouls??1);window.simTFoul=TFOUL;
 const GKKITS=[[0xf28c28,0x111111],[0xf5d90a,0x111111]];
 const hexNum=h=>parseInt(h.slice(1),16);
-function mk(T){const t=DATA.teams[T],kit=[hexNum(t.kit.shirt),hexNum(t.kit.shorts)],ink=t.kit.number;
- return t.xi.map((s,i)=>{const gk=s.slot==="GK";
-  const mesh=player(gk?GKKITS[T][0]:kit[0],gk?GKKITS[T][1]:kit[1],i+T*5,s.num??"",gk?"#111":ink,s.short);mesh.rotation.order="YXZ";
-  const tag=label(s.short);mesh.add(tag);
+function mk(T){return DATA.teams[T].xi.map((s,i)=>mkPlayer(s,T,i))}
+// One player, starter or substitute. His figure is made the first time he plays and kept for the next match;
+// his calibration and his running numbers live on his data, so they carry across matches.
+function mkPlayer(s,T,i){const t=DATA.teams[T],kit=[hexNum(t.kit.shirt),hexNum(t.kit.shorts)],ink=t.kit.number,gk=s.slot?s.slot==="GK":(s.positions||[])[0]==="GK";
+  if(!s._mesh){s._mesh=player(gk?GKKITS[T][0]:kit[0],gk?GKKITS[T][1]:kit[1],i+T*5,s.num??"",gk?"#111":ink,s.short);s._mesh.rotation.order="YXZ";
+   s._tag=label(s.short);s._mesh.add(s._tag)}
+  const mesh=s._mesh,tag=s._tag;mesh.visible=true;mesh.rotation.set(0,0,0);
   const tend=s.tend||{};for(const k of["shoot","range","dribble","dribbleWin","create","longBall","lineBreak","passVolume","passSafe","tackle","intercept","press","recover","foul","sprint","xg"])if(tend[k]==null)tend[k]=.5;
-  const[fx,fz]=BASE[s.slot],raw=s.raw||{};
+  const[fx,fz]=s.slot?BASE[s.slot]:[0,0],raw=s.raw||{};
   // How often he takes a man on rather than passing, from his real per-90 numbers.
   const a=raw.dribble,P=raw.passVolume&&raw.passSafe?raw.passVolume/(raw.passSafe/100):null;
   const takeOn=a!=null&&P?a/(a+P):.02+.1*tend.dribble;
@@ -36,11 +47,16 @@ function mk(T){const t=DATA.teams[T],kit=[hexNum(t.kit.shirt),hexNum(t.kit.short
   const trigger=Math.min(1.5,Math.max(.5,Math.sqrt((raw.shoot??1.2)/1.6)));
   // Calibration (demo/calibrate.ts): small per-player factors fitted so that, over many simulated
   // matches, his shots, take-ons, passes and tackles come out at his real numbers.
-  const cal=Object.assign({shoot:1,drib:1,pull:1,bite:1,acc:1},s.calib||{});
+  const cal=s._cal||(s._cal=Object.assign({shoot:1,drib:1,pull:1,bite:1,acc:1},s.calib||{}));
+  const st=s._st||(s._st={sh:0,dr:0,ps:0,pc:0,tk:0,ch:0,min:0});
   // His ratings in the game (0-100): pace, passing, dribbling, finishing, tackling, goalkeeping...
-  const attrs=s.attrs||{},at=k=>attrs[k]??70;
-  return{team:T,idx:gk?0:i,slot:s.slot,name:s.short,id:s.id,tend,takeOn,trigger,cal,st:{sh:0,dr:0,ps:0,pc:0,tk:0,ch:0},at,pos:new V(fx*DIR[T],0,fz*DIR[T]),tgt:new V(),mesh,tag,ph:Math.random()*6,
-   face:0,sp:6.4,stun:0,down:0,downKind:"",cool:0,dive:0,diveTo:null,diveSide:0,slide:0,slideDir:new V()}})}
+  // His ratings in play: scaled by how fresh he is, morale, home advantage, the score and any knock (mult),
+  // as the website's engine does.
+  const attrs=s.attrs||{};
+  const p={team:T,idx:gk?0:i,slot:s.slot,name:s.short,id:s.id,data:s,attrs,tend,takeOn,trigger,cal,st,pos:new V(fx*DIR[T],0,fz*DIR[T]),tgt:new V(),mesh,tag,ph:Math.random()*6,
+   face:0,sp:6.4,stun:0,down:0,downKind:"",cool:0,dive:0,diveTo:null,diveSide:0,slide:0,slideDir:new V(),
+   cond:s.cond??100,risk:s.risk||{contact:1,muscle:1,layoff:1},mult:1,yellow:0,injured:null};
+  p.at=k=>(attrs[k]??70)*p.mult;return p}
 // A name tag, shown only on the man on the ball (and, once it's passed, the man it's meant for).
 function label(name){const c=document.createElement("canvas");c.width=256;c.height=64;const x=c.getContext("2d");
  const t=new THREE.CanvasTexture(c);
@@ -50,7 +66,10 @@ function label(name){const c=document.createElement("canvas");c.width=256;c.heig
  draw();document.fonts.ready.then(draw);
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,depthTest:false,sizeAttenuation:false}));
  sp.scale.set(.12,.03,1);sp.center.set(.5,0);sp.position.y=2.1;sp.renderOrder=10;sp.visible=false;return sp}
-const home=mk(0),away=mk(1),teams=[home,away],all=[...home,...away];
+const teams=[mk(0),mk(1)],all=[...teams[0],...teams[1]];
+// Players walking off (substituted, sent off): still drawn, no longer in the game.
+const extras=[];
+const refreshAll=()=>{all.length=0;all.push(...teams[0],...teams[1])};
 // The ball: 0.29 m across, a little over a real one's 0.22 so it reads from the wide cameras.
 const BR=.145;
 // A white ball with dark panels, so you can see it spin.
@@ -70,12 +89,13 @@ function nearest(list,pos,skip){let best=null,bd=1e9;for(const p of list){if(ski
 const outfield=q=>q.idx===0||q.stun>0; // skips keepers and anyone on the floor
 const fx=(p,T)=>p.x*DIR[T]; // how far up the pitch, for side T
 const best=(T,k,skip)=>teams[T].filter(p=>p.idx!==0&&!(skip&&skip(p))).sort((a,b)=>b.tend[k]-a.tend[k])[0];
-const blank=()=>({xg:0,passes:0,shots:0,onTarget:0,goals:0,tackles:0,intercepts:0,fouls:0,corners:0,offsides:0,dribbles:0,throws:0,pens:0,passOk:0,big:0,poss:0});
+const blank=()=>({xg:0,passes:0,shots:0,onTarget:0,goals:0,tackles:0,intercepts:0,fouls:0,corners:0,offsides:0,dribbles:0,throws:0,pens:0,passOk:0,big:0,poss:0,
+ yellow:0,red:0,subs:0,injuries:0,headers:0,headGoals:0,headXg:0,saves:0,woodwork:0});
 const stats=window.stats=[blank(),blank()];
 // Big moments (a chance in the box, a shot worth something, a cross, a penalty) play out slower;
 // only the watching slows, never the sim. slowHold: sim-seconds the slow-down lasts.
 let slowHold=0;const bigMoment=t=>{slowHold=Math.max(slowHold,t)};window.simSlow=()=>slowHold>0;
-let throwing=false,groundKick=false,half=1,added=[null,null],goalsAtHT=0,boardT=0,kp=null,att=0,carrier=null,lastTouch=null,named=null,ballState="held",think=0,burst=0,phase="play",wait=0,afterDead=null,
+let simTime=0,credit=0,hurtWait=[],stopT=0,throwing=false,groundKick=false,half=1,added=[null,null],goalsAtHT=0,boardT=0,kp=null,att=0,carrier=null,lastTouch=null,named=null,ballState="held",think=0,burst=0,phase="play",wait=0,afterDead=null,
  score=[0,0],clock=0,pressers=[],counter=0,setPiece=null;
 const dir=new V(1,0,0),hold=new V();
 const fly={from:new V(),to:new V(),t:0,dur:1,loft:0,recv:null,kind:"",outcome:"",steal:false,cross:false,offside:false,header:false};
@@ -95,11 +115,11 @@ function passDone(ok){if(!pend)return;if(ok){stats[pend.T].passOk++;pend.c.st.pc
 function give(p,why){if(pend&&ballState==="pass")passDone(p.team===pend.T&&!fly.steal&&!fly.offside);throwing=false;groundKick=false;const changed=p.team!==att,prev=lastTouch;
  if(changed){for(const q of teams[1-p.team])q.cool=Math.max(q.cool,.7);if(TM[1-p.team].press>.5)counter=3}
  carrier=p;att=p.team;lastTouch=named=p;ballState="held";burst=0;
- think=p.idx===0?rnd(.8,1.3):rnd(.25,.6)*(1.2-.5*TM[att].keep);dir.set(DIR[att],0,0);
+ think=(p.idx===0?rnd(.8,1.3):rnd(.25,.6)*(1.2-.5*TM[att].keep)*TCAL[att]**-.3)*TM[att].pace;dir.set(DIR[att],0,0);
  if(why)say(why);else if(changed&&p!==prev)say(`${p.name} wins it`)}
 function launch(kind,to,recv,loft){passDone(false);
  fly.from.copy(ball.position).setY(ball.position.y-BR);fly.to.copy(to);fly.recv=recv;fly.kind=kind;fly.t=0;
- fly.steal=fly.cross=fly.offside=fly.header=false;fly.ch=null;
+ fly.steal=fly.cross=fly.offside=fly.header=fly.rebound=false;fly.ch=null;fly.shotKind=null;
  fly.goingOut=kind==="loose"&&Math.abs(to.z)>34&&Math.random()<.85;
  const d=flat(fly.from,to),sp=kind==="shot"?27:kind==="loose"?11:(d>26?23:19);
  fly.dur=Math.max(.3,d/sp);fly.loft=loft||0;ballState=kind;carrier=null}
@@ -107,7 +127,7 @@ const loose=to=>launch("loose",to.setY(0),null,rnd(0,1.2));
 // Where a ball knocked away ends up: a few metres off, and from near the touchline often over it.
 function knock(from,r1,r2){const a=rnd(0,Math.PI*2),d=rnd(r1,r2),to=from.clone().add(new V(Math.cos(a)*d,0,Math.sin(a)*d));
  if(Math.random()<clamp((Math.abs(from.z)-6)/20,0,.8))to.z=Math.sign(from.z)*rnd(34.5,37);return to}
-function dead(t,fn){passDone(false);phase="dead";ballState="dead";carrier=null;wait=t;afterDead=fn}
+function dead(t,fn){passDone(false);phase="dead";ballState="dead";carrier=null;wait=t;afterDead=fn;hurtWait=[];if(typeof runSubs==="function")runSubs()}
 
 // ---- How the man on the ball weighs his options ----
 // Every option is worth what it adds to the chance of scoring: a shot its xG; a pass, a carry or a
@@ -138,6 +158,8 @@ function freeAt(p,T,skip){let dm=99;for(const q of teams[1-T]){if(outfield(q)||q
 const goalDist=(p,T)=>Math.hypot(Math.max(.5,52.5-AX(p,T)),p.z);
 function shotXg(c,T){const lane=inLane(c.pos,T),[,pd]=nearest(teams[1-T],c.pos,outfield);
  let x=xgAt(c.pos,T)*(lane.length===0?1.6:lane.length===1?.8:.55)*(pd<1.5?.7:1);
+ // Following up a parry or a ball off the post: the keeper is still getting up.
+ if(c.rebound>simTime)x*=1.6;
  return Math.min(.75,x*TDEF[1-T])}
 // Chance a carry of a few metres towards goal keeps the ball: men in front, close, take it off him.
 function carryKeep(c,T,ahead){let risk=0;
@@ -248,9 +270,9 @@ function cross(){const c=carrier,box=teams[att].filter(q=>q!==c&&q.idx!==0&&fx(q
  const miss=clamp(.55-.4*(c.at("crossing")-60)/40,.22,.6)*c.cal.acc;
  if(Math.random()<miss){r=null;to.set(goalX(att)-DIR[att]*rnd(1,17),0,rnd(-17,17))}
  lastTouch=c;launch("pass",to,r,rnd(3,4.5));fly.cross=true;named=r||c;pend={c,T:att};stats[att].passes++;c.st.ps++;kp=c;c.kick=.35;say(`${c.name} crosses`);return true}
-function shoot(dg,kind,xg){if(ballState==="pass")passDone(true);const c=carrier||lastTouch,gx=goalX(att),d=DIR[att],k=teams[1-att][0];stats[att].shots++;
+function shoot(dg,kind,xg){if(ballState==="pass")passDone(true);const c=carrier||lastTouch,gx=goalX(att),d=DIR[att],k=teams[1-att][0];stats[att].shots++;if(kind==="header")stats[att].headers++;
  c.st.sh++;if(kp&&kp!==c&&kp.team===c.team)kp.st.ch++;kp=null;if(kind==="header")c.jump=.6;else c.kick=.35;
- if(xg==null)xg=kind==="pen"?.76:kind==="header"?Math.min(.5,.5*xgAt(c.pos,att)*TDEF[1-att]):kind==="fk"?.07:shotXg(c,att);stats[att].xg+=xg;
+ if(xg==null)xg=kind==="pen"?.76:kind==="header"?Math.min(.5,.85*xgAt(c.pos,att)*TDEF[1-att]):kind==="fk"?.07:shotXg(c,att);stats[att].xg+=xg;if(kind==="header")stats[att].headXg+=xg;
  // A defender in the way can block it: off him and behind for a corner, or loose in the box.
  const[bl,bd]=nearest(teams[1-att],c.pos,outfield);
  if(kind!=="fk"&&kind!=="header"&&kind!=="pen"&&bl&&bd<4&&inLane(c.pos,att).includes(bl)&&Math.random()<.4){lastTouch=named=bl;say(`${c.name}'s shot is blocked by ${bl.name}`);
@@ -259,32 +281,109 @@ function shoot(dg,kind,xg){if(ballState==="pass")passDone(true);const c=carrier|
  // Scored at the rate of its xG, a good finisher a little more; of the rest, the better the chance
  // the likelier it's on target.
  const fin=goalDist(c.pos,att)>18?c.at("longShots"):c.at("finishing"),
-  pg=kind==="pen"?clamp(.76*(1+(c.at("finishing")-75)/250)*(1-(k.at("goalkeeping")-78)/200),.6,.9):clamp(xg*(1+(fin-75)/90)*(1-(k.at("goalkeeping")-78)/100),.005,.9),r=Math.random(),out=r<pg?"goal":r<pg+(1-pg)*(.32+.4*xg)?"save":"miss",s=Math.random()<.5?-1:1;
+  pg=kind==="pen"?clamp(.76*(1+(c.at("finishing")-75)/250)*(1-(k.at("goalkeeping")-78)/200),.6,.9):clamp(xg*(1+(fin-75)/90)*(1-(k.at("goalkeeping")-78)/100),.005,.9),r=Math.random(),s=Math.random()<.5?-1:1;
+ let out=r<pg?"goal":r<pg+(1-pg)*(.32+.4*xg)?"save":"miss";
+ // Of the misses, some hit the woodwork and come back into play: half the website's share per miss, as the
+ // demo misses more often; about one every two matches, as in real games.
+ if(out==="miss"&&Math.random()<ENG.woodwork*.5)out="post";
  let to;
  if(out==="goal")to=new V(gx+d*.9,rnd(.2,1.9),s*rnd(1.3,3.2));
  else if(out==="save")to=new V(gx-d*.9,rnd(.2,1.6),s*rnd(.4,2.8));
+ else if(out==="post")to=new V(gx,rnd(.4,2.2),s*3.66);
  else to=Math.random()<.6?new V(gx+d*4,rnd(.1,1.4),s*rnd(4.4,8)):new V(gx+d*4,rnd(2.9,4.2),rnd(-3,3));
- if(out!=="miss")stats[att].onTarget++;
- lastTouch=named=c;launch("shot",to,null,0);fly.outcome=out;const big=xg>=.3||kind==="pen";if(big)stats[att].big++;if(big||out==="goal")bigMoment(fly.dur+1.3);
+ if(out==="goal"||out==="save")stats[att].onTarget++;
+ lastTouch=named=c;launch("shot",to,null,0);fly.outcome=out;fly.shotKind=kind;const big=xg>=.3||kind==="pen";if(big)stats[att].big++;if(big||out==="goal")bigMoment(fly.dur+1.3);
  // The keeper goes for it: gets there on a save, a fraction short on a goal, nowhere near a miss.
  const kz=out==="save"?to.z:out==="goal"?to.z*.45:clamp(to.z*.4,-3,3),dz=kz-k.pos.z;
- k.diveTo=new V(gx-d*1.1,0,kz);k.diveY=out==="miss"?.2:to.y;k.dive=fly.dur+.7;k.diveWait=Math.max(0,fly.dur-.4);k.diveSide=Math.abs(dz)>1.2?Math.sign(dz)*-d:0;
+ k.diveTo=new V(gx-d*1.1,0,kz);k.diveY=out==="miss"||out==="post"?.2:to.y;k.dive=fly.dur+.7;k.diveWait=Math.max(0,fly.dur-.4);k.diveSide=Math.abs(dz)>1.2?Math.sign(dz)*-d:0;
  // He sets himself on the line of the shot first, then goes.
  k.setTo=new V(gx-d*1.1,0,k.pos.z+(kz-k.pos.z)*.25);
  const xs=` (${xg.toFixed(2)} xG)`;say((kind==="pen"?`${c.name} takes the penalty`:kind==="header"?`${c.name} heads at goal`:kind==="fk"?`${c.name} goes for goal from the free kick`:`${c.name} shoots`)+xs)}
+// A foul gives a free kick; close enough and central, a shot at goal. In his own box a defender is far
+// more careful: about one penalty in seven matches a side, as in real games.
+const inBoxAt=c=>AX(c.pos,c.team)>36&&Math.abs(c.pos.z)<20.16;
+function foul(c,pr,slide){stats[pr.team].fouls++;pr.st.fl=(pr.st.fl||0)+1;if(slide){pr.slide=.3;pr.down=.6;pr.downKind="slide"}c.stun=.9;c.down=.8;c.downKind="fall";
+ const spot=c.pos.clone(),T=c.team,inBox=inBoxAt(c);knockChance(c);booking(pr,inBox);if(inBox)return awardPen(T,pr);say(`Foul by ${pr.name}`);dead(1.6,()=>freeKick(T,spot));setPiece={kind:"fk",team:T,spot}}
 function tackle(c,pr){pr.cool=2;pr.slideDir.copy(c.pos).sub(pr.pos).setY(0).normalize();
- // A foul gives a free kick; close enough and central, a shot at goal.
- // In his own box a defender is far more careful: about one penalty in seven matches a side, as in real games.
- const inBox=AX(c.pos,c.team)>36&&Math.abs(c.pos.z)<20.16;
- if(Math.random()<(.12+.3*pr.tend.foul)*(inBox?.12:1)){stats[pr.team].fouls++;pr.slide=.3;pr.down=.6;pr.downKind="slide";c.stun=.9;c.down=.8;c.downKind="fall";
-  const spot=c.pos.clone(),T=c.team;if(AX(spot,T)>36&&Math.abs(spot.z)<20.16)return awardPen(T,pr);say(`Foul by ${pr.name}`);dead(1.6,()=>freeKick(T,spot));setPiece={kind:"fk",team:T,spot};return}
+ if(Math.random()<Math.min(.9,(.12+.3*pr.tend.foul)*(inBoxAt(c)?.04:1)*TFOUL[pr.team]))return foul(c,pr,true);
  const win=clamp(.35+.35*pr.tend.tackle-.3*c.tend.dribbleWin*(burst>0?1:.5)+.25*(pr.at("tackling")-c.at("dribbling"))/30,.05,.9);
- if(Math.random()<win){stats[pr.team].tackles++;pr.st.tk++;c.stun=.9;c.down=.6;c.downKind="fall";
+ if(Math.random()<win){stats[pr.team].tackles++;pr.st.tk++;c.stun=.9;c.down=.6;c.downKind="fall";knockChance(c);
   if(Math.random()<.45){pr.slide=.35;pr.down=.7;pr.downKind="slide";say(`Tackle by ${pr.name}`);lastTouch=named=pr;loose(knock(c.pos,3,8))}
   else if(Math.abs(c.pos.z)>18&&Math.random()<.4){pr.slide=.2;say(`${pr.name} pokes it away`);lastTouch=named=pr;
    loose(new V(c.pos.x+rnd(-4,4),0,Math.sign(c.pos.z)*rnd(34.5,36)))}
   else{pr.slide=.15;give(pr,`Tackle by ${pr.name}`)}}
  else{pr.slide=.35;pr.stun=1.2;pr.down=1.1;pr.downKind="slide";say(`${c.name} skips past ${pr.name}`);burst=.7;think=Math.max(think,.5)}}
+
+// ---- Cards, injuries and substitutions, as the website's engine has them (demo/engine-numbers.ts) ----
+// A foul may be a booking: each side at its real cards per foul (the engine's 1.4 times in the box, a
+// fifth as likely once he's on a yellow); a second yellow, or rarely a straight red, sends him off.
+const evEl=document.getElementById("events"),events=[];
+function log(T,kind,text){events.push({m:clk.textContent,T,kind,text});if(!fast)drawEvents()}
+function drawEvents(){if(evEl)evEl.innerHTML=events.map(e=>`<li class="e-${e.kind}"><span>${e.m}</span><i aria-hidden="true"></i><b>${DATA.teams[e.T].short}</b> ${e.text}</li>`).join("")}
+function cardFlash(t,col){flash.textContent=t;flash.style.color=col;flash.classList.add("on");boardT=1.6}
+function booking(p,inBox){const I=DATA.teams[p.team].identity,y=clamp(I.fouls?I.yellows/I.fouls:ENG.card.yellow,.08,.35);
+ if(Math.random()<ENG.card.red)return sendOff(p,"Straight red");
+ if(Math.random()<y*(inBox?1.4:1)*(p.yellow?.2:1)){p.yellow++;stats[p.team].yellow++;
+  if(p.yellow>=2)return sendOff(p,"Second yellow");
+  cardFlash("YELLOW CARD","#ffd21f");log(p.team,"yellow",p.name)}}
+function sendOff(p,why){stats[p.team].red++;cardFlash("RED CARD","#ff3b30");log(p.team,"red",`${p.name}${why==="Second yellow"?" (second yellow)":""}`);
+ leave(p,new V(clamp(p.pos.x,-20,20),0,-36));setTimeout(()=>say(`${why}: ${p.name} is sent off`),0)}
+// Off the pitch: out of the side, walking to the touchline, then gone.
+function leave(p,to){const tm=teams[p.team],i=tm.indexOf(p);if(i>=0)tm.splice(i,1);refreshAll();
+ p.leaving=true;p.stun=0;p.down=0;p.tgt.copy(to);p.sp=p.injured?2.2:3.6;p.tag.visible=false;extras.push(p);
+ pressers=pressers.filter(q=>q!==p);fly.ch=null;if(fly.recv===p)fly.recv=null;if(named===p)named=null;showers=showers.filter(w=>w.q!==p);
+ if(setPiece){if(setPiece.taker===p)setPiece.taker=null;if(setPiece.spots instanceof Map)setPiece.spots.delete(p)}
+ hurtWait=hurtWait.filter(q=>q!==p)}
+// Injuries: a contact injury in a tackle or foul, a muscle giving way (more as he tires). Type and length
+// from the website's catalogue of real injuries; a minor knock he often plays through.
+const CAT=ENG.catalogue,CW={contact:CAT.map(k=>k.share*k.contact),muscle:CAT.map(k=>k.share*(1-k.contact))};
+const wpick=w=>{let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){r-=w[i];if(r<=0)return i}return w.length-1};
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+function rollInjury(cause,risk){const kind=CAT[wpick(CW[cause])],v=kind.variants.length===1?kind.variants[0]:kind.variants[wpick(kind.variants.map(x=>x.weight))];
+ let days=Math.random()<v.minor?clamp(Math.round(Math.exp(Math.log(3.5)+.5*gauss())),1,7):clamp(Math.round(Math.exp(Math.log(v.median)+v.spread*gauss())),8,450);
+ days=Math.max(1,Math.round(days*(risk.layoff||1)));
+ const name=v.grades?(days<=7?v.grades[0]:days>=(v.severeFrom??42)?v.grades[2]:v.grades[1]):v.names?v.names[Math.floor(Math.random()*v.names.length)]:v.name;
+ return{name,days}}
+const outFor=d=>d<=7?"a few days":d<=12?"about a week and a half":d<=45?`about ${Math.round(d/7)} weeks`:d<=300?`about ${Math.round(d/30)} months`:"most of a year";
+function knockChance(c){if(Math.random()<ENG.injury.contactPerDuel*(c.risk.contact||1))hurt(c,"contact")}
+function hurt(p,cause){if(p.injured||p.leaving)return;const inj=rollInjury(cause,p.risk);
+ if(inj.days<=10&&Math.random()<(inj.days<=7?ENG.injury.playThrough:ENG.injury.playThroughShort)){if(cause==="contact")say(`${p.name} takes a knock but carries on`);return}
+ p.injured=inj;stats[p.team].injuries++;p.stun=1e6;p.down=1e6;p.downKind="fall";
+ if(carrier===p){lastTouch=p;loose(knock(p.pos,1,3))}
+ log(p.team,"inj",`${p.name}: ${inj.name.toLowerCase()}, out ${outFor(inj.days)}`);say(`${p.name} is down injured`);hurtWait.push(p);stopT=0}
+// The referee stops play for a man down: the side that had the ball gets it back where it was.
+function stopPlay(){const T=carrier?carrier.team:att,spot=clampPitch(ball.position.clone().setY(0));spot.z=clamp(spot.z,-33,33);
+ say("Play is stopped for the injury");credit+=1;setPiece={kind:"drop",team:T,spot};dead(4,()=>{const tk=setPiece?.taker||nearest(teams[T],spot,q=>q.idx===0||q.stun>0)[0];setPiece=null;restartTo(tk,spot,"Play restarts",.8)})}
+// Substitutions as the website makes them: in the second half, at 58, 68, 76 and 84 minutes, up to two of
+// the most tired at a time (below 74 condition, 82 from the 76th), five in all in three stoppages, each for
+// the best man on the bench in that position; an injured man off at once if there are changes left.
+const subState=[0,1].map(()=>({used:0,windows:0,lastMin:-1,cp:0,queue:[],gone:new Set()}));
+const SLOTPOS={GK:"GK",RB:"RB",LB:"LB",RCB:"CB",LCB:"CB",DM:"DM",RDM:"DM",LDM:"DM",RCM:"CM",LCM:"CM",AM:"AM",RW:"RW",LW:"LW",ST:"ST"};
+function bestBench(T,slot){const S=subState[T],role=SLOTPOS[slot];let best=null,br=-1;
+ for(const s of DATA.teams[T].bench){if(S.gone.has(s)||S.queue.some(q=>q.inn===s))continue;if((role==="GK")!==((s.positions||[])[0]==="GK"))continue;
+  const r=(s.ratings?.[role]??s.rating)*(.85+.15*(s.cond??100)/100);if(r>br){br=r;best=s}}return best}
+function subCheck(T){const S=subState[T];if(half!==2||S.used+S.queue.length>=ENG.maxSubs)return;let cp=0;for(const c of ENG.subCheckpoints)if(clock>=c)cp=c;
+ if(!cp||S.cp>=cp)return;S.cp=cp;if(S.windows>=ENG.maxStoppages)return;const th=cp>=76?ENG.subThreshold[1]:ENG.subThreshold[0];
+ let budget=Math.min(2,ENG.maxSubs-S.used-S.queue.length);
+ for(const out of teams[T].filter(p=>p.idx!==0&&p.cond<th&&!S.queue.some(q=>q.out===p)).sort((a,b)=>a.cond-b.cond)){if(budget<=0)break;const inn=bestBench(T,out.slot);if(inn){S.queue.push({out,inn});budget--}}}
+function runSubs(){for(const T of[0,1]){const S=subState[T];
+  for(const p of teams[T])if(p.injured&&p.stun>1e5&&!S.queue.some(q=>q.out===p)){const inn=S.used+S.queue.length<ENG.maxSubs?bestBench(T,p.slot):null;
+   if(inn)S.queue.unshift({out:p,inn});else{p.stun=0;p.down=0;hurtWait=hurtWait.filter(q=>q!==p)}}
+  if(!S.queue.length)continue;const m=Math.floor(clock);if(m!==S.lastMin){S.windows++;S.lastMin=m}
+  for(const{out,inn}of S.queue.splice(0))if(teams[T].includes(out))substitute(T,out,inn);
+  wait=Math.max(wait,2.4)}}
+function substitute(T,out,inn){const S=subState[T];S.used++;S.gone.add(inn);stats[T].subs++;credit+=.5;
+ const i=teams[T].indexOf(out),p=mkPlayer(inn,T,10+S.used);p.slot=out.slot;p.idx=out.idx;p.pos.set(clamp(out.pos.x,-8,8),0,-34.6);p.face=0;
+ teams[T][i]=p;refreshAll();if(carrier===out)carrier=null;leave(out,new V(out.pos.x,0,-36));
+ log(T,"sub",`${inn.short} on for ${out.name}${out.injured?" (injured)":""}`);say(`Substitution, ${DATA.teams[T].short}: ${inn.short} on for ${out.name}`)}
+// Fitness and form each moment: condition falls with every minute (less for a high-stamina man, more for
+// a side that presses and plays fast), muscles give way more as he tires, and his ratings follow.
+function upkeep(dt){const gm=dt*.1;
+ for(const p of all){const tm=TM[p.team],sF=p.idx===0?.25:1.35-(p.attrs.stamina??65)/100;
+  p.cond=Math.max(0,p.cond-gm*ENG.fatiguePerMin*sF*tm.tempo*tm.pressT/.7);p.st.min+=gm;
+  if(!p.injured&&Math.random()<ENG.injury.musclePerMinute*(p.risk.muscle||1)*(1+ENG.injury.fatiguePer10*Math.max(0,75-p.cond)/10)*(p.idx===0?.2:1)*gm)hurt(p,"muscle")}
+ for(const T of[0,1]){const home=T===0?1+ENG.homeAdvantage:1,sc=1-Math.sign(score[T]-score[1-T])*ENG.gameState,mo=1+ENG.moraleWeight*(DATA.teams[T].morale/100-.5);
+  for(const p of teams[T])p.mult=(.8+.2*p.cond/100)*mo*home*sc*(p.injured?.85:1);subCheck(T)}}
 
 // Restarts. Each puts the ball down, picks the taker and lines everyone up (see roles()).
 function restartTo(p,spot,why,t){ball.position.set(spot.x,BR,spot.z);p.pos.set(spot.x-DIR[p.team]*.6,0,spot.z);att=p.team;give(p,why);think=t}
@@ -292,7 +391,7 @@ function restartTo(p,spot,why,t){ball.position.set(spot.x,BR,spot.z);p.pos.set(s
 // keeper on his line; everyone else waits outside the box and the arc, behind the ball.
 const penTaker=T=>teams[T].filter(p=>p.idx!==0&&p.stun<=0).sort((a,b)=>(b.at("finishing")+10*b.tend.shoot)-(a.at("finishing")+10*a.tend.shoot))[0];
 function awardPen(T,pr){const spot=new V(goalX(T)-DIR[T]*11,0,0);say(`Penalty! Foul by ${pr.name}`);stats[T].pens++;
- flash.textContent="PENALTY";flash.classList.add("on");boardT=2;setPiece={kind:"pen",team:T,spot};dead(3,()=>penalty(T,spot))}
+ flash.style.color="";flash.textContent="PENALTY";flash.classList.add("on");boardT=2;setPiece={kind:"pen",team:T,spot};dead(3,()=>penalty(T,spot))}
 function penalty(T,spot){const tk=setPiece?.taker||penTaker(T);setPiece=null;restartTo(tk,spot,"Penalty",.1);tk.pos.set(spot.x-DIR[T]*1.2,0,spot.z);shoot(11,"pen")}
 function freeKick(T,spot){const pre=setPiece?.taker;setPiece=null;const dg=flat(spot,new V(goalX(T),0,0));
  if(dg<28&&Math.abs(spot.z)<20){const tk=pre||best(T,"shoot");restartTo(tk,spot,"Free kick",.1);shoot(dg,"fk")}
@@ -318,7 +417,7 @@ function goalKick(T){const sp=setPiece,k=teams[T][0],spot=sp?.spot||gkPiece(T,k.
  restartTo(k,spot,"Goal kick",rnd(.6,1.1));k.pos.set(spot.x-DIR[T]*1.4,0,spot.z);groundKick=true}
 function kickoff(T){setPiece=null;for(const tm of teams)for(const p of tm){const[bx,bz]=BASE[p.slot];p.pos.set(bx*DIR[p.team],0,bz*DIR[p.team]);p.stun=p.down=p.dive=p.slide=0}
  for(const p of teams[1-T]){const r=Math.hypot(p.pos.x,p.pos.z);if(r<9.5)p.pos.multiplyScalar(9.5/Math.max(r,.1))}
- const s=teams[T].find(p=>p.slot==="ST");s.pos.set(-DIR[T]*.6,0,0);ball.position.set(0,BR,0);att=T;give(s,"Kick-off");think=.7}
+ const s=teams[T].find(p=>p.slot==="ST")||teams[T].filter(p=>p.idx!==0).sort((a,b)=>BASE[b.slot][0]-BASE[a.slot][0])[0];s.pos.set(-DIR[T]*.6,0,0);ball.position.set(0,BR,0);att=T;give(s,"Kick-off");think=.7}
 // The ball out of play: a throw-in, a corner or a goal kick, against the side that touched it last.
 function outOfPlay(){const b=ball.position,last=lastTouch?lastTouch.team:att;
  if(Math.abs(b.z)>34){const T=1-last,spot=new V(clamp(b.x,-50,50),0,Math.sign(b.z)*33.8);say("Throw-in");stats[T].throws++;setPiece={kind:"throw",team:T,spot};dead(1.3,()=>throwIn(T,spot));return true}
@@ -349,13 +448,19 @@ function arrive(){
   return}
  const sh=lastTouch,k=teams[1-att][0],d=DIR[att];
  if(fly.outcome==="block"){loose(fly.defl);return}
+ if(fly.outcome==="post"){stats[att].woodwork++;say(`${sh.name} hits the post!`);lastTouch=named=sh;const s=Math.sign(fly.to.z)||1;
+  loose(new V(goalX(att)-d*rnd(3,12),0,s*rnd(-2,10)));fly.rebound=true;return}
  if(fly.outcome==="goal"){if(!fast&&window.onGoal)window.onGoal(fly.to.x);stats[att].goals++;score[att]++;hs.textContent=score[0];as.textContent=score[1];
-  flash.textContent="GOAL";flash.classList.add("on");say(`GOAL! ${sh.name}`);const t=1-att;dead(2.8,()=>kickoff(t))}
+  if(fly.shotKind==="header")stats[att].headGoals++;log(att,"goal",`${sh.name}${fly.shotKind==="header"?" (header)":fly.shotKind==="pen"?" (pen)":fly.shotKind==="fk"?" (free kick)":""}`);
+  flash.style.color="";flash.textContent="GOAL";flash.classList.add("on");say(`GOAL! ${sh.name}`);const t=1-att;dead(2.8,()=>kickoff(t))}
  else if(fly.outcome==="save"){
-  if(Math.random()<.5)give(k,`Saved by ${k.name}`);
-  else{say(`Parried by ${k.name}`);lastTouch=named=k;const s=Math.sign(fly.to.z)||1;
-   // Half the parries go behind for a corner.
-   loose(Math.random()<.5?new V(goalX(att)+d*2,0,s*rnd(6,14)):new V(goalX(att)-d*rnd(5,11),0,s*rnd(4,13)))}}
+  // As on the website: about three saves in ten are tipped behind for a corner, some are parried back
+  // into the box for whoever gets there first (the keeper still on the floor), the rest held.
+  stats[1-att].saves++;const r=Math.random(),s=Math.sign(fly.to.z)||1;
+  if(r<ENG.parryCorner){say(`${k.name} tips it round the post`);lastTouch=named=k;loose(new V(goalX(att)+d*2,0,s*rnd(5,12)))}
+  else if(r<ENG.parryCorner+2*ENG.rebound){say(`${k.name} parries it`);lastTouch=named=k;k.stun=Math.max(k.stun,1);k.down=Math.max(k.down,1);k.downKind="fall";
+   loose(new V(goalX(att)-d*rnd(4,10),0,s*rnd(1,9)));fly.rebound=true}
+  else give(k,`Saved by ${k.name}`)}
  else{say(fly.to.y>2.5?`${sh.name} fires over`:`${sh.name} shoots wide`);const t=1-att;setPiece=gkPiece(t,fly.to.z);dead(1.8,()=>goalKick(t))}}
 
 // Everyone's place in the shape. With the ball: full-backs on, wingers wide, centre-backs split (a side
@@ -489,12 +594,16 @@ function carry(dt){const c=carrier;
   hold.set(c.pos.x+dir.x*.8,BR,c.pos.z+dir.z*.8);
   // A presser goes in now and then: a side that wins its duels does so more, a tackler more again.
   const pr=pressers[0],rate=(.25+.2*TM[1-att].duel)*(.6+.8*(pr?pr.tend.tackle:0));
-  if(pr&&pr.cool<=0&&flat(pr.pos,c.pos)<2.6&&Math.random()<dt*rate*pr.cal.bite){tackle(c,pr);if(ballState!=="held")return}}
+  if(pr&&pr.cool<=0&&flat(pr.pos,c.pos)<2.6&&Math.random()<dt*rate*pr.cal.bite){tackle(c,pr);if(ballState!=="held")return}
+  // Tight on him, a presser also fouls without going to ground: a tug, a clip, a push. A man who fouls a
+  // lot does it more; each side is fitted to its real fouls a match. In the box hardly ever: a tug there is a penalty.
+  if(pr&&pr.cool<=0&&flat(pr.pos,c.pos)<2.2&&Math.random()<dt*.3*TFOUL[pr.team]*(.4+1.2*pr.tend.foul)*(inBoxAt(c)?.02:1)){pr.cool=2;foul(c,pr,false);return}}
  // Under pressure a side that keeps the ball moves it on quicker.
  const pr=pressers[0],hot=pr&&flat(pr.pos,c.pos)<3.5?1+2*mood(att).keep:1;
  ball.position.lerp(hold,Math.min(1,dt*14));think-=dt*hot;if(think<=0)decide()}
 function move(dt){const b=ball.position;
- for(const p of all){p.stun-=dt;p.down-=dt;p.cool-=dt;p.toCool=(p.toCool||0)-dt;p.dive-=dt;p.diveWait=(p.diveWait||0)-dt;p.slide-=dt;let moving=false;
+ for(let i=extras.length-1;i>=0;i--){const p=extras[i];if(flat(p.pos,p.tgt)<.8){p.mesh.visible=false;extras.splice(i,1)}}
+ for(const p of all.length&&extras.length?all.concat(extras):all){p.stun-=dt;p.down-=dt;p.cool-=dt;p.toCool=(p.toCool||0)-dt;p.dive-=dt;p.diveWait=(p.diveWait||0)-dt;p.slide-=dt;let moving=false;
   p.v=0;if(p.slide>0){p.pos.addScaledVector(p.slideDir,9*dt);moving=true;p.v=9}
   else if(p.stun<=0){const d=p.tgt.clone().sub(p.pos).setY(0),len=d.length();
    const pace=p.idx===0?1:clamp(.88+.24*(p.at("pace")-50)/50,.85,1.15);
@@ -551,9 +660,15 @@ function gate(k,sub,btn,fn){if(fast)return fn();gateFn=fn;gateK.textContent=k;ga
  flash.classList.remove("on");gateEl.hidden=false;window.simGate=true;gateB.focus({preventScroll:true})}
 function openGate(){gateEl.hidden=true;window.simGate=false;const f=gateFn;gateFn=null;if(f)f()}
 gateB.addEventListener("click",openGate);
-kickoff(0);gate(`${DATA.teams[0].short} v ${DATA.teams[1].short}`,"90 minutes, about 15 at normal speed","Kick off",()=>{});
+kickoff(0);gate(`${DATA.teams[0].short} v ${DATA.teams[1].short}`,`Form, last five: ${DATA.teams.map(t=>`${t.short} ${t.form.join("")}`).join("  ·  ")}  ·  90 minutes, about 15 at normal speed`,"Kick off",()=>{});
+// A new match: the starting elevens again, fresh legs, no cards, the bench back on the bench.
+function resetSides(){for(const p of extras)p.mesh.visible=false;extras.length=0;for(const p of all)p.mesh.visible=false;
+ teams[0]=mk(0);teams[1]=mk(1);refreshAll();for(const S of subState){S.used=S.windows=S.cp=0;S.lastMin=-1;S.queue=[];S.gone.clear()}
+ pressers=[];showers=[];hurtWait=[];credit=0;carrier=null;named=null;lastTouch=null;events.length=0;drawEvents()}
 // For checking: play whole matches without drawing.
 window.simTeams=()=>teams;window.simData=DATA;
+window.simPlay=secs=>{if(gateFn)openGate();for(let t=0;t<secs;t+=1/30)update(1/30)};
+window.simRoster=()=>DATA.teams.flatMap((t,T)=>[...t.xi,...t.bench].map(s=>({T,s,gk:(s.slot||(s.positions||[])[0])==="GK",bench:!s.slot})));
 window.simFast=n=>{fast=true;if(gateFn)openGate();const start=(window.results||[]).length;let guard=0;while((window.results||[]).length<start+n&&guard++<5e6)update(1/30);fast=false};
 
 const live=document.getElementById("live");let liveT=0;
@@ -562,30 +677,32 @@ function showLive(){const a=stats[0],b=stats[1],tot=a.passes+b.passes||1,p0=Math
  const row=(k,l)=>`<span>${l}</span><b>${a[k]}</b><b>${b[k]}</b>`;
  live.innerHTML=`<span></span><b>${DATA.teams[0].short}</b><b>${DATA.teams[1].short}</b><span>Possession</span><b>${p0}%</b><b>${100-p0}%</b>`+
   `<span>xG</span><b>${a.xg.toFixed(2)}</b><b>${b.xg.toFixed(2)}</b>`+row("big","Big chances")+row("shots","Shots")+row("onTarget","On target")+row("passes","Passes")+`<span>Pass accuracy</span><b>${a.passes?Math.round(a.passOk/a.passes*100):0}%</b><b>${b.passes?Math.round(b.passOk/b.passes*100):0}%</b>`+row("dribbles","Take-ons")+row("tackles","Tackles won")+
-  row("intercepts","Interceptions")+row("fouls","Fouls")+row("corners","Corners")+row("offsides","Offsides")}
+  row("intercepts","Interceptions")+row("fouls","Fouls")+row("yellow","Yellow cards")+row("red","Red cards")+row("corners","Corners")+row("offsides","Offsides")+row("headers","Headed shots")+row("saves","Saves")}
 // The ball rolls: it turns about the axis across its path, by the distance over its radius.
 const lastBall=new V(),spinAx=new V();
 function spinBall(){const dx=ball.position.x-lastBall.x,dz=ball.position.z-lastBall.z,l=Math.hypot(dx,dz);
  if(l>1e-4&&l<5){spinAx.set(dz,0,-dx).normalize();ball.rotateOnWorldAxis(spinAx,l/BR)}lastBall.copy(ball.position)}
-function update(dt){if(slowHold>0)slowHold-=dt;if(!fast)spinBall();
+function update(dt){simTime+=dt;if(slowHold>0)slowHold-=dt;if(!fast)spinBall();
  // 90 minutes in about 15 at normal speed: real-match numbers of passes, touches, shots and take-ons.
- if(boardT>0&&(boardT-=dt)<=0&&(phase==="play"||setPiece?.kind==="pen"))flash.classList.remove("on");
+ if(boardT>0&&(boardT-=dt)<=0&&(phase==="play"||setPiece?.kind==="pen"||/CARD/.test(flash.textContent)))flash.classList.remove("on");
  if(phase==="play"){clock+=dt*6/60;
   if(ballState==="held"||ballState==="pass")stats[att].poss+=dt;
+  upkeep(dt);
+  if(hurtWait.length&&(ballState==="held"||ballState==="loose")&&(stopT+=dt)>2.5)stopPlay();
   // Added time, from what happened in the half (goals and stoppages), shown on the board at 45 and 90.
   const end=half===1?45:90;
   if(clock>=end&&added[half-1]==null){const g=score[0]+score[1]-(half===2?goalsAtHT:0);
-   added[half-1]=half===1?clamp(Math.round(1+.5*g+rnd(0,1.8)),1,4):clamp(Math.round(3+.5*g+rnd(0,2.8)),3,8);
-   flash.textContent=`+${added[half-1]}`;flash.classList.add("on");boardT=1.6;say(`${added[half-1]} minutes added`)}
+   added[half-1]=half===1?clamp(Math.round(1+.5*g+credit+rnd(0,1.8)),1,5):clamp(Math.round(3+.5*g+credit+rnd(0,2.8)),3,10);credit=0;
+   flash.style.color="";flash.textContent=`+${added[half-1]}`;flash.classList.add("on");boardT=1.6;say(`${added[half-1]} minutes added`)}
   if(added[half-1]!=null&&clock>=end+added[half-1]&&ballState!=="shot"&&ballState!=="pass"){
    if(half===1){// Half time: a break, then the sides swap ends and the other side kicks off.
-    flash.textContent="HALF TIME";flash.classList.add("on");say("Half time");setPiece=null;goalsAtHT=score[0]+score[1];
+    flash.style.color="";flash.textContent="HALF TIME";flash.classList.add("on");say("Half time");setPiece=null;goalsAtHT=score[0]+score[1];
     dead(2.5,()=>{half=2;clock=45;DIR.reverse();kickoff(1);say("Second half");
      gate("Half time",scoreLine(),"Start second half",()=>{})})}
-   else{flash.textContent="FULL TIME";flash.classList.add("on");say("Full time");setPiece=null;
-    (window.results=window.results||[]).push({score:[...score],stats:JSON.parse(JSON.stringify(stats))});
+   else{flash.style.color="";flash.textContent="FULL TIME";flash.classList.add("on");say("Full time");setPiece=null;
+    (window.results=window.results||[]).push({score:[...score],stats:JSON.parse(JSON.stringify(stats)),events:events.map(e=>({...e}))});
     dead(2.5,()=>gate("Full time",scoreLine(),"Play again",()=>{score=[0,0];hs.textContent=as.textContent="0";clock=0;half=1;added=[null,null];goalsAtHT=0;if(DIR[0]!==1)DIR.reverse();
-     stats[0]=blank();stats[1]=blank();kickoff(0);showLive()}))}}}
+     stats[0]=blank();stats[1]=blank();resetSides();kickoff(0);showLive()}))}}}
  // A set piece waits (up to 3 s more) for its taker to reach the ball.
  // A penalty also waits for everyone to be outside the box (up to 6 s more).
  else{wait-=dt;const sp=setPiece,notReady=sp&&sp.taker&&!ready(sp);if(wait<=0&&notReady)sp.extra=(sp.extra||0)+dt;
@@ -596,7 +713,8 @@ function update(dt){if(slowHold>0)slowHold-=dt;if(!fast)spinBall();
    ball.position.lerpVectors(fly.from,fly.to,k);ball.position.y=fly.from.y*(1-k)+fly.to.y*k+fly.loft*4*k*(1-k)+BR;
    if(fly.t>=1&&ballState!=="loose")arrive()}
   if(ballState==="loose"){
-   if(!outOfPlay()&&fly.t>.25&&ball.position.y<1.2&&!fly.goingOut){const[p,d]=nearest(all,ball.position,q=>q.stun>0);if(p&&d<1.1)give(p)}}}
+   if(!outOfPlay()&&fly.t>.25&&ball.position.y<1.2&&!fly.goingOut){const[p,d]=nearest(all,ball.position,q=>q.stun>0);if(p&&d<1.1){const reb=fly.rebound;give(p);
+    if(reb&&goalDist(p.pos,p.team)<18&&p.idx!==0){p.rebound=simTime+1.2;think=.05}}}}}
  shape(dt);roles(dt);
  if(ballState==="held"&&carrier)carry(dt);
  move(dt);
@@ -616,5 +734,5 @@ document.getElementById("data").innerHTML=DATA.teams.map((t,T)=>{const id=t.iden
  const xi=t.xi.map(s=>{const top=s.tend?Object.entries(s.tend).filter(([k])=>!(s.missing||[]).includes(k)&&(s.slot!=="GK"||k==="passSafe"||k==="longBall")).sort((a,b)=>b[1]-a[1]).slice(0,2):[];
   return`<li><span class="n">${s.num??""}</span><span class="nm">${s.name}</span><span class="tg">${top.map(([k,v])=>`${TLABEL[k]} <small>${Math.round(v*100)}</small>`).join(" · ")||"Few league minutes: average"}</span></li>`}).join("");
  return`<div class="team"><h2><span class="kit" style="background:${t.colors.primary}"></span>${t.name}</h2>
- <p class="mgr">${t.manager} · ${t.formation}${t.managerStyle&&!t.managerStyle.known?" · manager style still being worked out from his record":""}</p>
+ <p class="mgr">${t.manager} · ${t.formation} · ${t.tactics.pressing} press, ${t.tactics.tempo} tempo${t.managerStyle?` (his sides: possession ${Math.round(t.managerStyle.possession*100)}, pressing ${Math.round(t.managerStyle.pressing*100)}, directness ${Math.round(t.managerStyle.directness*100)} of 100)`:""} · form ${t.form.join(" ")}${T===0?" · at home":""}</p>
  <h3>How they play (bar = rank among the 20 clubs, fuller = more)</h3><ul class="bars">${bars}</ul><h3>Starting XI and tendencies (vs players in his position)</h3><ul class="xi">${xi}</ul></div>`}).join("");
