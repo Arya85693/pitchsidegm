@@ -11,7 +11,7 @@ import math
 import re
 import sys
 from collections import Counter, defaultdict
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -174,6 +174,48 @@ def first_team_bill(acc: dict | None) -> float | None:
     return acc["wages"] * PLAYER_SHARE_OF_STAFF if acc.get("wages") else None
 
 
+# Share of a loanee's wage the borrowing club pays (real loan terms aren't published), as the game
+# asks (src/engine/transfers/loans.ts): half from a bigger club, which wants him playing elsewhere
+# and pays the rest (minShareListed), three quarters otherwise (minShareOther).
+LOAN_WAGE_SHARE = {"bigger": 0.5, "other": 0.75}
+
+
+def wage_paid(p: dict, cid: str) -> float:
+    """What a club pays of a player's weekly wage: all of it, or its share while he is on loan."""
+    w = p["contract"]["wage"]
+    if p.get("loanFrom"):
+        share = p["loan"]["wageShare"]
+        return w * share if p["clubId"] == cid else w * (1 - share) if p["loanFrom"] == cid else 0.0
+    return w if p["clubId"] == cid else 0.0
+
+
+def real_loan(d: dict, tid: int, today: date, game_teams: set[int]) -> tuple[int, str | None] | None:
+    """A player on loan at club `tid` (his FotMob page says so) from a club in the game's leagues:
+    the parent club, and the day before he goes back when his career lists the return (FotMob shows
+    it as a spell at the parent starting after the loan). Otherwise the parent is the club he was
+    at before. A loan to or from a club outside the game's leagues stays out: he is just that
+    club's player, as before."""
+    if not d or not d.get("onLoan") or d.get("teamId") != tid or tid not in game_teams:
+        return None
+    clubs = d.get("seniorClubs") or []
+    parent, until = None, None
+    for _, team, start in clubs:
+        if team != tid and start and start > today.isoformat():
+            parent, until = team, (date.fromisoformat(start) - timedelta(days=1)).isoformat()
+            break
+    if parent is None:
+        seen = False
+        for _, team, _start in clubs:
+            if team == tid and not seen:
+                seen = True
+            elif seen and team != tid:
+                parent = team
+                break
+    if parent is None or parent == tid or parent not in game_teams:
+        return None
+    return parent, until
+
+
 def fit_wages_to_accounts(players: list[dict], club_league: dict[str, str], real: dict[str, dict],
                           league_totals: dict[str, dict] | None = None) -> dict[str, float]:
     """Scale each club's modelled wages so its first-team bill matches its accounts. Where more
@@ -184,7 +226,9 @@ def fit_wages_to_accounts(players: list[dict], club_league: dict[str, str], real
     factor, or none where fewer than three clubs publish. Returns the factor per club."""
     bills: dict[str, float] = defaultdict(float)
     for p in players:
-        bills[p["clubId"]] += p["contract"]["wage"] * 52
+        bills[p["clubId"]] += wage_paid(p, p["clubId"]) * 52
+        if p.get("loanFrom"):
+            bills[p["loanFrom"]] += wage_paid(p, p["loanFrom"]) * 52
     factor: dict[str, float] = {}
     by_league: dict[str, list[float]] = defaultdict(list)
     for cid, bill in bills.items():
@@ -211,7 +255,8 @@ def fit_wages_to_accounts(players: list[dict], club_league: dict[str, str], real
         for cid in cids:
             factor[cid] = f
     for p in players:
-        f = factor.get(p["clubId"], 1.0)
+        # A loanee's contract is with his parent club, so its accounts set his wage.
+        f = factor.get(p.get("loanFrom") or p["clubId"], 1.0)
         if f != 1.0:
             p["contract"]["wage"] = int(round(min(R.WAGE_CAP, max(500, p["contract"]["wage"] * f)) / 500) * 500)
     return factor
@@ -789,6 +834,7 @@ def main() -> None:
 
     # ---------------- players
     players = []
+    game_teams = {t for t, lid in team_league.items() if lid != GUEST}
     for pid, (m, tid) in members.items():
         d = details.get(pid) or {}
         key = f"p{pid}"
@@ -818,7 +864,10 @@ def main() -> None:
         is_captain = bool(d.get("captain")) or teams_raw[tid].get("captainId") == pid
         pers = R.personality(key, years_at_club, bool(d.get("academy")), is_captain,
                              int(d.get("appsForClub") or 0), age, ovr, club_rep[tid] * 0.42 + 42)
-        wage = R.weekly_wage(m["value"] or 0, age, league_id, club_rep[tid], ovr,
+        # On loan from a club in the game: his contract, and so his wage, is the parent club's.
+        loan = real_loan(d, tid, today, game_teams)
+        wage_tid = loan[0] if loan else tid
+        wage = R.weekly_wage(m["value"] or 0, age, LEAGUE_META[team_league[wage_tid]]["id"], club_rep[wage_tid], ovr,
                               is_gk=positions[0] == "GK", key=key)
 
         injury = None
@@ -865,7 +914,10 @@ def main() -> None:
             "academy": bool(d.get("academy")),
             "captain": is_captain,
             "generated": False,
-            "loanFrom": None,
+            "loanFrom": f"c{loan[0]}" if loan else None,
+            **({"loan": {"until": loan[1] or f"{CURRENT[-4:]}-06-30",
+                         "wageShare": LOAN_WAGE_SHARE["bigger" if club_rep[loan[0]] > club_rep[tid] else "other"]}}
+               if loan else {}),
             "transferStatus": "none",
             "stats": stats,
             "source": {"fotmobId": pid, "realRating": round(rating, 2) if rating else None,
@@ -929,7 +981,7 @@ def main() -> None:
             club_ids.append(cid)
             primary = CC.main_colour(cid, hex_or(t["color"], "#444444"))
             rep = club_rep[tid]
-            wage_bill = sum(p["contract"]["wage"] for p in players if p["clubId"] == cid)
+            wage_bill = sum(wage_paid(p, cid) for p in players if p["clubId"] == cid or p.get("loanFrom") == cid)
             sv = squad_value[tid]
             # No club starts the save spending more than 85% of its income on wages.
             revenue = max(club_revenue(meta["id"], rep, t["capacity"], parachute=tid in parachute_clubs),
@@ -1208,7 +1260,7 @@ def print_checks(players: list[dict], clubs: list[dict]) -> None:
         print(f"  {lg}: " + ", ".join(row))
     ratios = []
     for c in clubs:
-        bill = sum(p["contract"]["wage"] for p in players if p["clubId"] == c["id"]) * 52
+        bill = sum(wage_paid(p, c["id"]) for p in players if p["clubId"] == c["id"] or p.get("loanFrom") == c["id"]) * 52
         ratios.append(bill / c["finances"]["revenueBase"])
         if c["shortName"] in ("Real Madrid", "Arsenal", "Le Havre", "Man City", "Bayern München", "Inter", "PSG",
                               "Coventry", "Lecce"):

@@ -480,3 +480,31 @@ def test_accounts_from_another_division_are_set_aside(tmp_path, monkeypatch):
     p.write_text(json.dumps({"clubs": [{"id": "a", "revenue": 1e8}, {"id": "b", "revenue": 3e7, "setAside": "other division"}]}))
     monkeypatch.setattr(B, "FINANCES_FILE", p)
     assert set(B.load_real_finances()) == {"a"}
+
+
+def test_real_loans_inside_the_game_only():
+    import build_world as B
+    today = date(2026, 12, 14)
+    game = {8650, 8634, 9831}
+    # Araujo: on loan at Liverpool, back at Barcelona on 1 July 2027 (FotMob lists the return).
+    araujo = {"onLoan": True, "teamId": 8650, "seniorClubs": [["Barcelona", 8634, "2027-07-01"], ["Liverpool", 8650, "2026-08-10"], ["Barcelona", 8634, "2019-07-20"]]}
+    assert B.real_loan(araujo, 8650, today, game) == (8634, "2027-06-30")
+    # No return listed: the club before the loan.
+    plain = {"onLoan": True, "teamId": 8650, "seniorClubs": [["Liverpool", 8650, "2026-08-10"], ["Nice", 9831, "2021-07-16"]]}
+    assert B.real_loan(plain, 8650, today, game) == (9831, None)
+    # From a club outside the game's leagues, or not on loan: nothing.
+    outside = {"onLoan": True, "teamId": 8650, "seniorClubs": [["Elsewhere", 1, "2027-07-01"], ["Liverpool", 8650, "2026-08-10"]]}
+    assert B.real_loan(outside, 8650, today, game) is None
+    assert B.real_loan({**araujo, "onLoan": False}, 8650, today, game) is None
+
+
+def test_a_loanees_wage_is_split_between_the_clubs():
+    import build_world as B
+    p = {"clubId": "a", "loanFrom": "b", "loan": {"until": "2027-06-30", "wageShare": 0.75}, "contract": {"wage": 100_000}}
+    assert B.wage_paid(p, "a") == 75_000
+    assert B.wage_paid(p, "b") == 25_000
+    assert B.wage_paid(p, "c") == 0
+    players = [p, {"clubId": "a", "contract": {"wage": 100_000}}, {"clubId": "b", "contract": {"wage": 100_000}}]
+    f = B.fit_wages_to_accounts(players, {"a": "x", "b": "x"}, {"b": {"playerWages": 125_000 * 52 * 2}})
+    assert abs(f["b"] - 2.0) < 1e-9  # b's bill is its own player and a quarter of the loanee's
+    assert p["contract"]["wage"] == 200_000  # the parent's accounts set the loanee's wage

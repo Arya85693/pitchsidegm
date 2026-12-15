@@ -341,8 +341,11 @@ The selling club's valuation is the market value adjusted for age (above), contr
 - Who is loan-listed: see **Who clubs list** above.
 - Borrowers pay about half his wages if he's loan-listed, about three quarters otherwise.
 - **Smaller clubs lend to bigger ones.** When the borrower has more pull, the lending club's position in its league doesn't matter. It lends any player but its best three, at any age, and wants about 90% of the wage for a first-team player. Rivals don't lend first-team players.
-- A club can have at most 3 players in on loan.
+- A club can have at most 3 players in on loan (the real loans a save starts with can take a club past it; it just can't borrow more).
 - Loans end with the season.
+- **Real loans.** Every save starts with this season's real loans between clubs in the game's 21 leagues (about 500, such as Araujo at Liverpool from Barcelona). They come from the players' FotMob pages, which say when a player is on loan; his parent is the club his career shows him going back to, or the one he was at before. Only top-flight players have those pages, so loans into the second divisions aren't known (those players count as their club's own). A loan to or from a club outside the 21 leagues isn't a loan in the game: the player is just his club's.
+  - His contract is with his parent club, so his wage is what that club would pay. The borrower pays half if the parent is bigger (it wants him playing elsewhere), three quarters otherwise; each club's accounts count its share.
+  - He goes back when the season ends. While on loan he can't be bought and isn't listed.
 - **Your loan talks** work like transfer talks, with the same tension bar.
   - The lending club asks for a share of his wages above the lowest it would take. That lowest share is hidden, but the scout gives a range.
     - It's higher when the club is short of money.
