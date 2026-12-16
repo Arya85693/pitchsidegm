@@ -48,6 +48,8 @@ interface Actor {
   st: PoseState;
   /** Walking off (substituted or sent off): drawn until he reaches the touchline. */
   leaving: boolean;
+  /** Seconds until the ball arrives where it is going: off the ball he moves to be on his spot by then. */
+  due: number;
 }
 
 /** One stretch of the ball's travel, from a point to a point over a time, with a height arc. */
@@ -94,7 +96,7 @@ export class Director {
     const pos = at ? at.clone() : new V(0, 0, side === "home" ? 34.5 : -34.5);
     a = {
       id, side, keeper: c.keeper, mesh, tag, pos, tgt: pos.clone(), vel: new V(), sp: SPEED.jog, face: side === "home" ? Math.PI / 2 : -Math.PI / 2,
-      pace: c.keeper ? 1 : clamp(0.88 + (0.24 * (c.pace - 50)) / 50, 0.85, 1.15), leaving: false,
+      pace: c.keeper ? 1 : clamp(0.88 + (0.24 * (c.pace - 50)) / 50, 0.85, 1.15), leaving: false, due: 0,
       st: { v: 0, moving: false, ph: Math.random() * 6, kick: 0, jump: 0, down: 0, downKind: "", dive: 0, diveSide: 0, keeper: c.keeper, holding: false },
     };
     this.actors.set(id, a);
@@ -176,13 +178,14 @@ export class Director {
     const plan = (): void => {
       this.name(kicker);
       const shotLike = action.type === "shot" || action.type === "header" || action.type === "penalty" || (action.type === "free_kick" && events.some((e) => /shot|goal|woodwork|penalty/.test(e.type)));
-      if (shotLike) return this.shoot(s, action, events, kicker, from, goal != null);
-      if (action.type === "dribble") return this.dribble(action, kicker, now, from, to, fouled);
+      if (shotLike) { this.shoot(s, action, events, kicker, from, goal != null); this.keepUp(this.flight?.dur ?? 1); return; }
+      if (action.type === "dribble") { this.dribble(action, kicker, now, from, to, fouled); this.keepUp(this.timer); return; }
       if (action.type === "hold") {
         this.carrier = kicker;
         if (kicker) { kicker.tgt.copy(to).setY(0); kicker.sp = SPEED.dribble * 0.5; }
         this.timer = PAUSE.hold;
         this.phase = "carry";
+        this.keepUp(PAUSE.hold);
         return;
       }
       // A pass, cross, clearance, goal kick, corner or kick-off.
@@ -200,6 +203,7 @@ export class Director {
         if (lofted && (action.type === "cross" || action.type === "corner") && target.pos.distanceTo(to) < 6) target.st.jump = Math.min(0.6, dur);
       }
       this.phase = "flight";
+      this.keepUp(dur);
     };
 
     // A set piece: the players take their places, the ball goes on its spot, then the kick.
@@ -295,6 +299,14 @@ export class Director {
       this.phase = "pause";
       this.timer = PAUSE.goal;
     };
+  }
+
+  /**
+   * The team moves with the ball: everyone off the ball (on a routine jog) paces himself to be on
+   * his new spot about when the ball gets where it is going, instead of strolling there after it.
+   */
+  private keepUp(seconds: number): void {
+    for (const a of this.actors.values()) if (a.sp <= SPEED.jog && !a.leaving) a.due = Math.max(0.5, seconds + 0.3);
   }
 
   /** Name this man alone: whoever has the ball, then, once it is played, the man it goes to. */
@@ -415,7 +427,11 @@ export class Director {
       else {
         const d = a.tgt.clone().sub(a.pos).setY(0), len = d.length();
         // Going about his job in the shape he walks or jogs, and only runs when his spot is far.
-        const top = (a.sp <= SPEED.jog ? Math.min(a.sp, 1 + 0.22 * len) : a.sp) * a.pace;
+        // A routine move: as fast as needed to be there when the ball arrives (a walk for a short
+        // shuffle, a jog or a run when the play has moved on), never slower than a stroll.
+        const needed = a.due > 0 ? len / a.due : 0;
+        const top = (a.sp <= SPEED.jog ? Math.min(a.sp, Math.max(1 + 0.22 * len, needed)) : a.sp) * a.pace;
+        a.due = Math.max(0, a.due - dt);
         const arr = len > 0.05 ? (a === this.carrier ? top : Math.min(top, Math.sqrt(2 * MOVE.ease * Math.max(0, len - 0.1)))) : 0;
         let wx = len > 0.05 ? (d.x / len) * arr : 0, wz = len > 0.05 ? (d.z / len) * arr : 0;
         const wl = Math.hypot(wx, wz);
