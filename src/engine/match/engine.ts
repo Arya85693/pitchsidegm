@@ -84,7 +84,7 @@ export const TUNING = {
     headerShare: 0.6,      // won headers that become shots (the rest are knock-downs)
     cornerOnFail: 0.26,
     cornerDelivery: 0.6,   // corners that reach the six-yard area
-    cbOnCorners: 1.8,      // centre-backs' weight as a corner target
+    cbOnCorners: 1.3,      // centre-backs' weight as a corner target
   },
   shot: {
     finishScale: 130,      // finishing minus goalkeeping, points per factor e
@@ -97,11 +97,12 @@ export const TUNING = {
     parryCorner: 0.3,
     rebound: 0.08,
   },
-  card: { yellow: 0.19, red: 0.0015 },
+  card: { yellow: 0.195, red: 0.0016 },
   /** Off-the-ball movement when attacking (see updatePositions). */
   runs: {
-    midfield: 0.45,        // how far CM/AM/wide midfielders push on into the box
-    wingerInside: 0.3,     // how far wide forwards come inside near the box
+    midfield: 0.75,        // how far CM/AM/wide midfielders push on into the box
+    wingerInside: 0.55,    // how far wide forwards come inside near the box
+    strikerShort: 0.4,     // share of the time a striker comes short to the ball
     wingerAhead: 5,        // and stays this far ahead of the ball, to receive it down the line
     wingerWidth: 38,       // how wide (from the middle) the ball-side winger stays
     overlap: 3,            // how far past the ball the ball-side full-back overlaps (half the time)
@@ -119,7 +120,11 @@ export const TUNING = {
    *  position, the pressure on him and the score. These turn the odds into weights beside "hold"
    *  (keeping the ball, which isn't a real-match event), and fit each choice's overall rate to the
    *  engine's steps, which are coarser than real touches. */
-  decisions: { scale: 86, short_pass: 1, long_pass: 1, through_ball: 1, dribble: 1, cross: 4, shot: 0.7, shotOutside: 1.6 },
+  decisions: { scale: 86, short_pass: 1, long_pass: 1, through_ball: 1, dribble: 1, cross: 4, shot: 1.12, shotOutside: 1.6,
+    boxShot: { ST: 0.55, CM: 1.2, DM: 1.2, AM: 1.05, LW: 1.3, RW: 1.3, LM: 1.3, RM: 1.3 } as Partial<Record<Position, number>>,
+    // Outside the box: a striker who comes short lays it off rather than shooting (real strikers
+    // take 22% of their shots from outside the box; StatsBomb).
+    outsideShot: { ST: 0.4 } as Partial<Record<Position, number>> },
   /** Carrying the ball before deciding, as real players do before 64% of their passes and shots
    *  (StatsBomb open data, 250 matches): metres forward (mean and spread) and across, by how far up
    *  the pitch he is (x bands as `carry.bands`). */
@@ -127,6 +132,13 @@ export const TUNING = {
    *  around their box and stand goal-side of each, this many metres off. Real attackers in the box
    *  have the nearest opponent a median 2.3 m away (StatsBomb 360 frames); zonal shape alone left 4.5 m. */
   boxMarking: { from: 66, inside: 80, gap: 2.3 },
+  // Centre-backs live on the striker: a ball into him in the box is picked less often than the
+  // open space suggests (real strikers get 28% of a team's box touches, the engine's had half).
+  strikerInBox: 0.5,
+  /** A computer club's measured style (0 to 1, 0.5 average) tilting its choices on top of its
+   *  tactics: exp(k x (style - 0.5)) on holding, short and long passes and through balls, and the
+   *  press it puts on the ball in the opponent's half. */
+  style: { hold: 1.2, short: 0.5, long: 0.9, through: 0.7, press: 1.0, pull: 0.3 },
   carry: {
     share: 0.64,
     secs: 1.0,             // seconds a carry takes
@@ -136,7 +148,7 @@ export const TUNING = {
     across: [3.1, 2.9, 2.7, 2.7, 2.5, 2.6, 2.6, 2.4, 2.1],
   },
   /** Shot weight is divided by 1 + this x shots the player has already taken in the match. */
-  marking: 0.45,
+  marking: 0.6,
   /** Chance per open-play action that the press ends in a foul (scaled by pressure). */
   pressFoul: 0.017,
   pressFoulInBox: 0.32,  // share of that in the box, where defenders are careful
@@ -243,6 +255,7 @@ function makeTeam(sheet: TeamSheet, side: Side, autoSubs: boolean): TeamState {
     clubId: sheet.clubId,
     passingLevel: outfield.reduce((t, p) => t + p.attrs.passing, 0) / Math.max(1, outfield.length),
     tactics: { ...sheet.tactics },
+    style: sheet.style ?? null,
     players: [...starters, ...bench],
     pitch: starters.slice(),
     subsUsed: 0,
@@ -414,6 +427,10 @@ export function updatePositions(s: MatchState): void {
             x = Math.max(x, bx + TUNING.runs.overlap * runF);
             y = 50 + Math.sign(y - 50) * Math.max(Math.abs(y - 50), TUNING.runs.wingerWidth);
           }
+          // A striker doesn't live on the last line: in waves he comes short to link play, leaving
+          // the box to the runners from midfield and the far winger (real strikers have 28% of a
+          // side's touches in the box, StatsBomb; standing there all the time he had 56%).
+          if (r === "ST" && bx > 60 && wave < TUNING.runs.strikerShort) x = Math.min(x, bx - 4);
           // Wide forwards: the one on the ball's side holds the touchline to take his man on or cross,
           // the far one comes inside towards the far post.
           if ((r === "LW" || r === "RW") && bx > 62) {
@@ -478,7 +495,8 @@ export function updatePositions(s: MatchState): void {
     if (d < bestD) { bestD = d; best = p; }
   }
   if (best) {
-    const pull = def.tactics.pressing === "high" ? 0.58 : def.tactics.pressing === "low" ? 0.33 : 0.45;
+    const pull = (def.tactics.pressing === "high" ? 0.58 : def.tactics.pressing === "low" ? 0.33 : 0.45)
+      + (def.style ? TUNING.style.pull * (def.style.pressing - 0.5) : 0);
     best.x += (s.ball.x - best.x) * pull;
     best.y += (s.ball.y - best.y) * pull;
   }
@@ -505,6 +523,8 @@ function pressureOn(s: MatchState, side: Side, ax: number, ay: number): { pressu
   let pr = clamp((1 - d / 11) * quality, 0, 1);
   if (press === "high" && ax < 60) pr = Math.min(1, pr + 0.15);
   if (press === "low" && ax < 50) pr *= 0.7;
+  const st = team(s, other(side)).style;
+  if (st && ax < 60) pr = clamp(pr * (1 + TUNING.style.press * (st.pressing - 0.5)), 0, 1);
   if (team(s, other(side)).pitch.length < 11) pr *= 0.9;
   return { pressure: pr, defender: p };
 }
@@ -574,6 +594,9 @@ function chooseAction(s: MatchState, t: TeamState, p: MatchPlayer, ax: number, a
   w[2] *= a.vision / 65;
   w[4] *= a.crossing / 65;
   w[5] *= box ? (a.finishing / 65) ** 0.25 : (a.longShots / 65) * D.shotOutside;
+  // In the box, how often each position shoots against the model's average there (real rates by
+  // position: StatsBomb, shots per touch in the box).
+  w[5] *= (box ? D.boxShot : D.outsideShot)[p.role ?? "CM"] ?? 1;
   // Technical edge: the side that passes better keeps the ball, the other goes long.
   const edge = clamp((t.passingLevel - team(s, other(t.side)).passingLevel) / 8, -1.5, 1.5);
   w[0] *= Math.exp(0.15 * edge);
@@ -587,6 +610,13 @@ function chooseAction(s: MatchState, t: TeamState, p: MatchPlayer, ax: number, a
   if (tac.mentality === "defensive") { w[6] *= 1.4; w[2] *= 0.8; w[5] *= 0.85; w[1] *= 1.2; }
   if (tac.tempo === "fast") { w[6] *= 0.5; w[1] *= 1.3; w[2] *= 1.2; }
   if (tac.tempo === "slow") { w[6] *= 1.6; w[1] *= 0.8; }
+  // The club's own way, measured from its real games: a possession side keeps it and passes short,
+  // a direct one goes long and in behind.
+  if (t.style) {
+    const S = TUNING.style, keep = t.style.possession - 0.5, direct = t.style.directness - 0.5;
+    w[6] *= Math.exp(S.hold * keep); w[0] *= Math.exp(S.short * keep);
+    w[1] *= Math.exp(S.long * direct - S.short * keep); w[2] *= Math.exp(S.through * direct);
+  }
   if (tac.width === "wide") w[4] *= 1.4;
   if (tac.width === "narrow") { w[4] *= 0.6; w[0] *= 1.1; }
   // (Pressure already shapes the odds; it only cuts how long he can keep it.)
@@ -622,6 +652,7 @@ function chooseReceiver(
       if ((runner || late) && forward > 3 && mx > 55) w = Math.sqrt(m.attrs.pace / 70) * (runner ? 1 : late);
     }
     if (m.role === "GK") w *= ax < 30 ? 0.3 : 0;
+    if (m.role === "ST" && inBox(mx, my)) w *= TUNING.strikerInBox;
     if (w > 0) {
       const free = nearestOpponent(s, t.side, mx, my).d;
       w *= passWeight(kind, ax, mx, my, d, forward, Math.abs(my - ay) * 0.68, free) * Math.exp(fwd * forward / 30);

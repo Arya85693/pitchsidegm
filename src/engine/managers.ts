@@ -29,6 +29,7 @@ import { ageOn, overall } from "./ratings";
 import { createRng, hashSeed, int, next, normal, pick, type Rng } from "./rng";
 import type { Club, Fixture, Formation, League, Player, Tactics } from "./types";
 import type { GameWorld } from "./world";
+import type { TeamStyle } from "./match/types";
 import { playedLeagues } from "./world";
 import { rivalryTier } from "./transfers/rivals";
 import { fanBoardFactor } from "./fans";
@@ -449,6 +450,14 @@ export function managerOf(world: GameWorld, clubId: string | null | undefined): 
   if (!clubId) return null;
   const id = world.clubs[clubId]?.managerId;
   return id ? world.managers?.[id] ?? null : null;
+}
+
+/** The measured style a computer club's matches follow (none for the user's club, who plays only
+ *  the tactics he sets, or a manager with no games to measure). */
+export function teamStyle(world: GameWorld, clubId: string): TeamStyle | undefined {
+  if (clubId === world.meta.userClubId) return undefined;
+  const m = managerOf(world, clubId);
+  return m?.style.known ? { possession: m.style.possession, directness: m.style.directness, pressing: m.style.pressing } : undefined;
 }
 
 /** The club plays its manager's way: formation, press and tempo, and his rotation habit. */

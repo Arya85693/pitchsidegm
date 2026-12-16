@@ -9,7 +9,7 @@
 import { careersDay } from "./careers";
 import { applyBudgetDifficulty, type Difficulty } from "./difficulty";
 import { injuryFactor, recoveryFactor, trainingDay } from "./training";
-import { applyManagerTactics, boardDay, logBoard, boardSummer, contractsSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick, createUserManager, postBoardBriefing, type UserManagerInput } from "./managers";
+import { applyManagerTactics, teamStyle, boardDay, logBoard, boardSummer, contractsSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick, createUserManager, postBoardBriefing, type UserManagerInput } from "./managers";
 import { buildReview, inboxDay, postReview, reviewDevelopment } from "./inbox";
 import { estimateOpeningBooks } from "./fairplay-books";
 import { fairPlayReview } from "./fairplay";
@@ -48,6 +48,7 @@ import { benchSize } from "./matchday";
 import { promoteAndRelegate, startPlayoffs } from "./pyramid";
 import { playedLeagues } from "./world";
 import { initInternational, intlDay } from "./international";
+import type { TeamStyle } from "./match/types";
 
 // ---------------------------------------------------------------------------
 // Match simulator contract
@@ -70,6 +71,8 @@ export interface MatchContext {
   pick?: (playerId: string, clubId: string) => number;
   /** Substitutes each club may name (matchday.ts). Defaults to 9. */
   benchSize?: number;
+  /** A computer club's measured way of playing (its manager's style); none for the user's club. */
+  style?: (clubId: string) => TeamStyle | undefined;
 }
 
 export interface SimulatedMatch {
@@ -474,6 +477,7 @@ export function matchContext(world: GameWorld, fixture: Fixture, byClub = player
     form: (id) => matchForm(world, world.players[id], date),
     pick: (id, clubId) => youthPick(world, clubId, world.players[id], date),
     benchSize: benchSize(world, fixture.competitionId),
+    style: (clubId) => teamStyle(world, clubId),
   };
 }
 

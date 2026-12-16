@@ -12,7 +12,7 @@ A free soccer management game that runs in your browser. Play as a club's real m
 - **Decisions learned from real matches:** what a player on the ball does, and who he passes to, come from models trained on 1.9 million real decisions and 164,000 passes from free event and tracking data (scikit-learn), tested on matches they never saw and on a second data set.
 - **Watch in 2D or 3D:** your matches play on a live 2D board or in 3D (players, stadium and four cameras drawn in code), switched at any time and full screen in either; live stats, commentary and line-ups beside the pitch; each device remembers its choice.
 - **A full career:** seasons with promotion and relegation, domestic cups, the Champions League, Europa League, Conference League and Super Cup, and international tournaments.
-- **Real managers:** every club plays the way its real manager's sides do, measured from real games.
+- **Real managers and styles:** every club plays the way its real manager's sides do, measured from real games: possession sides keep the ball, direct ones go long, pressing ones hunt it high. Shots are shared out by position as in real matches, so top scorers land where real ones do.
 - **The squad side:**
   - transfers and loans with negotiation, AI clubs, real loans, and January recalls (January deals for your club cost more, but are possible); selling through the same talks as buying, with rival bids now and then;
   - a player search that puts fit for your tactics first and finds players who also play the position;
@@ -34,7 +34,7 @@ A free soccer management game that runs in your browser. Play as a club's real m
 
 ## Next
 
-Three statistical fixes (defenders' goals, top scorers: strikers still take too many of the shots), the 3D demos on the learned model, then a final pre-launch pass before going live. Spoken commentary comes after.
+A final pre-launch pass (a full season played through in the browser, phone speed, saves), then going live. The 3D demos still run their own fitted model; moving them onto the website's learned model is for later. Spoken commentary comes after.
 
 ## Run it
 

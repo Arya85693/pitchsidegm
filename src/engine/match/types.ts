@@ -34,9 +34,18 @@ export interface InjuryRisk {
 }
 
 /** One side's team sheet: the XI in formation-slot order, the bench and the tactics. */
+/** How a club plays beyond its tactics, 0 to 1 each, measured from its real games (managers.ts). */
+export interface TeamStyle {
+  possession: number;
+  directness: number;
+  pressing: number;
+}
+
 export interface TeamSheet {
   clubId: string;
   tactics: Tactics;
+  /** The manager's measured style, for a computer club (none for the user's side). */
+  style?: TeamStyle;
   /** Exactly 11 players, in the slot order of FORMATIONS[tactics.formation]. */
   starters: MatchPlayerInput[];
   bench: MatchPlayerInput[];
@@ -137,6 +146,7 @@ export interface TeamState {
   /** Average passing of the starting outfielders: the better passing side keeps the ball. */
   passingLevel: number;
   tactics: Tactics;
+  style: TeamStyle | null;
   /** Everyone named on the team sheet: starters first, then the bench. */
   players: MatchPlayer[];
   /** Players currently on the pitch (kept in sync with players[].onPitch). */

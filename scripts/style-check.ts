@@ -13,7 +13,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { buildTeamSheet, createMatch, finalize, step } from "../src/engine/match";
 import type { MatchState, Side, TeamSheet } from "../src/engine/match/types";
 import { hashSeed } from "../src/engine/rng";
-import { setManagerData } from "../src/engine/managers";
+import { setManagerData, teamStyle } from "../src/engine/managers";
 import { newGame } from "../src/engine/season";
 import type { WorldSnapshot } from "../src/engine/types";
 import { playedLeagues } from "../src/engine/world";
@@ -67,7 +67,13 @@ for (const p of Object.values(world.players)) {
 }
 const sheets = new Map<string, TeamSheet>();
 const sheet = (id: string) => {
-  if (!sheets.has(id)) sheets.set(id, buildTeamSheet(id, squads.get(id) ?? [], world.clubs[id].tactics));
+  if (!sheets.has(id)) {
+    const sh = buildTeamSheet(id, squads.get(id) ?? [], world.clubs[id].tactics);
+    // Each club's measured style, as the season passes it to the engine (STYLE=0 leaves it out).
+    const st = process.env.STYLE === "0" ? undefined : teamStyle(world, id);
+    if (st) sh.style = st;
+    sheets.set(id, sh);
+  }
   return sheets.get(id)!;
 };
 

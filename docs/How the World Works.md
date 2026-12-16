@@ -121,7 +121,15 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
     | Crosses in open play | 11 | 8 |
     | Penalties (a match) | 0.27 | 0.25 |
 
-  - Still to fix: strikers take about 55% of the shots (real about 35 to 40%), so top scorers run too high.
+  - **Who shoots (new, fixed):** strikers took about 55% of a side's shots, so top scorers reached 40 to 48 goals. Now:
+    - a striker comes short to link play 40% of the time instead of always standing on the last line, and midfielders and the far winger make more runs into the box;
+    - a ball into the striker in the box is picked half as often as the space suggests (centre-backs live on him; real strikers get 28% of a side's box touches, the engine gave him 56%);
+    - in the box each position shoots at its own real rate against the model's average (striker 0.55, central and holding midfield 1.2, attacking midfield 1.05, wide players 1.3), and a striker outside the box lays it off more than he shoots (0.4);
+    - a player's shot weight falls a bit more with each shot he has already had (0.6, was 0.45), and centre-backs are picked a little less often at corners (1.3, was 1.8).
+    - Real shares of all shots (StatsBomb): strikers 27%, central midfield 11%, holding midfield 11%, each winger about 10%, attacking midfield 9%, centre-backs 4%. In a 4-3-3 the lone striker now takes 37% (was about 55%), the two central midfielders 21%, each winger 14%, centre-backs 6%.
+    - A season: 2.48 goals a match (home 40.8%, draw 27.0%, away 32.2%); the leagues' top scorers 23 to 37 goals (Gyökeres 37, Demirović 33, Bardeli 32), nearly all strikers. All 16 match targets still pass (1,000 matches).
+- **Each club plays its own way (new).** A computer club's style measured from its real games (how much of the ball it keeps, how direct it is and how high it presses; `pipeline/manager_ratings.py`, 0 to 1) tilts its choices on top of its tactics: a possession side holds the ball and passes short more, a direct one goes long and in behind more, a pressing side puts more pressure on the ball in your half and its nearest man closes down harder. Your club plays only as you set it.
+  - Checked against the real numbers of 363 clubs over a season, rank inside each league: possession 0.60 (0.50 without styles), share of long passes 0.65 (0.56), ball wins in the final third 0.50 (0.45). The engine's possession spread is close to real (0.90 engine points per real point).
 - **A player's strength on the day is his attributes multiplied by:**
 
   | Factor | Effect |

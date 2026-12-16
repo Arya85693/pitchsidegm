@@ -157,6 +157,8 @@ export function matchInput(ctx: MatchContext): MatchInput {
     const s = ctx.userLineup?.side === side
       ? sheetFromUserLineup(club, squad, ctx.userLineup.lineup, size)
       : buildTeamSheet(club.id, squad, club.tactics, { date: ctx.date, rotation: clubRotation(club), benchSize: size });
+    const style = ctx.style?.(club.id);
+    if (style) s.style = style;
     meetSheetMinimum(s, squad, club, sheetMinimum(club, ctx.fixture.competitionId), ctx.date, size);
     meetPitchLimit(s, squad, club, ctx.fixture.competitionId, ctx.date, size);
     return s;
