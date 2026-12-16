@@ -128,11 +128,12 @@ export function loansInCount(world: GameWorld, clubId: string): number {
 }
 
 /** The player's place in the pecking order for his position group at a club (1 = first choice). */
-export function rankAt(world: GameWorld, p: Player, clubId: string): number {
+export function rankAt(world: GameWorld, p: Player, clubId: string, squad?: Player[]): number {
   const g = POSITION_GROUP[p.positions[0]];
   const o = overall(p);
   let rank = 1;
-  for (const q of Object.values(world.players)) {
+  // `squad`, when given, is the club's players already found (not retired), to save a search of everyone.
+  for (const q of squad ?? Object.values(world.players)) {
     if (q.id === p.id || q.clubId !== clubId || q.retired) continue;
     if (POSITION_GROUP[q.positions[0]] === g && overall(q) > o) rank++;
   }
@@ -140,9 +141,9 @@ export function rankAt(world: GameWorld, p: Player, clubId: string): number {
 }
 
 /** Would he play regularly at this club? Within the starters for his group, plus one. */
-export function wouldPlay(world: GameWorld, p: Player, club: Club): boolean {
+export function wouldPlay(world: GameWorld, p: Player, club: Club, squad?: Player[]): boolean {
   const starters = startersByGroup(club.tactics.formation)[POSITION_GROUP[p.positions[0]]];
-  return rankAt(world, p, club.id) <= starters + 1;
+  return rankAt(world, p, club.id, squad) <= starters + 1;
 }
 
 export interface LoanTerms {

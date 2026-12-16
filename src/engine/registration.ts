@@ -312,7 +312,8 @@ function drawList(rule: ListRule, club: Club, squad: Player[], frozen?: Registra
   return { rule: rule.name, listed, out };
 }
 
-function squadAt(world: GameWorld, clubId: string): Player[] {
+/** A club's players (not retired). Callers checking many candidates for one club pass it on. */
+export function squadAt(world: GameWorld, clubId: string): Player[] {
   return Object.values(world.players).filter((p) => p.clubId === clubId && !p.retired);
 }
 
@@ -391,8 +392,8 @@ export function eligible(world: GameWorld, p: Player, clubId: string, competitio
 
 /** Non-EU players a club holds under contract, as Spain or France count them. France also
  *  counts its non-EU players out on loan, all but the first (Charte, Art 553). */
-export function nonEuCount(world: GameWorld, club: Club): number {
-  const here = squadAt(world, club.id).filter((p) => countsAsNonEu(p, club.country) && !(club.country === "ESP" && p.academy && ageOn(p.birthDate, world.meta.date) < 23));
+export function nonEuCount(world: GameWorld, club: Club, squad?: Player[]): number {
+  const here = (squad ?? squadAt(world, club.id)).filter((p) => countsAsNonEu(p, club.country) && !(club.country === "ESP" && p.academy && ageOn(p.birthDate, world.meta.date) < 23));
   if (club.country !== "FRA") return here.length;
   const away = Object.values(world.players).filter((p) => p.loanFrom === club.id && countsAsNonEu(p, club.country)).length;
   return here.length + Math.max(0, away - 1);
@@ -401,9 +402,9 @@ export function nonEuCount(world: GameWorld, club: Club): number {
 const BRITISH = new Set(["ENG", "SCO", "WAL", "NIR"]);
 
 /** Non-EU players an Italian club may still sign from abroad this season (C.U. 240/A). */
-export function italyAbroadSlots(world: GameWorld, club: Club, p: Player): number {
+export function italyAbroadSlots(world: GameWorld, club: Club, p: Player, known?: Player[]): number {
   if (club.leagueId === "ita2") return 0;
-  const squad = squadAt(world, club.id);
+  const squad = known ?? squadAt(world, club.id);
   const held = squad.filter((q) => !isEu(q)).length;
   const signed = (world.transfers ?? []).filter((t) => {
     if (t.toClubId !== club.id || t.season !== world.meta.season) return false;
@@ -435,7 +436,7 @@ function fromCountry(world: GameWorld, p: Player): string | null {
  * Why this club can't sign (or borrow) this player under the rules, or null if it can. Used by
  * the computer clubs and the user alike.
  */
-export function signingBlock(world: GameWorld, buyer: Club, p: Player): string | null {
+export function signingBlock(world: GameWorld, buyer: Club, p: Player, squad?: Player[]): string | null {
   if (!mayField(buyer, p)) {
     return `${buyer.shortName} only field players born or trained in the Basque Country, and ${p.name} is neither.`;
   }
@@ -446,10 +447,10 @@ export function signingBlock(world: GameWorld, buyer: Club, p: Player): string |
   }
   const cap = nonEuCap(buyer.leagueId);
   if (cap !== null && countsAsNonEu(p, buyer.country) && !(buyer.country === "ESP" && age < 23 && p.trainedAt === buyer.id)) {
-    const held = nonEuCount(world, buyer);
+    const held = nonEuCount(world, buyer, squad);
     if (held >= cap) return `${buyer.shortName} already have ${held} non-EU players, the most the league allows (${cap}).`;
   }
-  if (buyer.country === "ITA" && !isEu(p) && from !== "ITA" && italyAbroadSlots(world, buyer, p) <= 0) {
+  if (buyer.country === "ITA" && !isEu(p) && from !== "ITA" && italyAbroadSlots(world, buyer, p, squad) <= 0) {
     return buyer.leagueId === "ita2"
       ? "Serie B clubs may not sign non-EU players from abroad."
       : `${buyer.shortName} have used this season's places for non-EU players from abroad.`;
@@ -549,10 +550,10 @@ export function userListNotices(world: GameWorld): void {
 }
 
 /** Is a club's league list full for a player like this (a signing the computer should skip)? */
-export function wouldBeLeftOut(world: GameWorld, club: Club, p: Player): boolean {
+export function wouldBeLeftOut(world: GameWorld, club: Club, p: Player, squad?: Player[]): boolean {
   const rule = leagueRule(world, club);
   if (!rule || rule.exempt(p)) return false;
-  const reg = drawList(rule, club, [...squadAt(world, club.id), p]);
+  const reg = drawList(rule, club, [...(squad ?? squadAt(world, club.id)), p]);
   return reg.out.includes(p.id);
 }
 

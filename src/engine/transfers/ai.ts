@@ -28,7 +28,7 @@ import { COVER_GROUPS, DEPTH_TUNING, depthIssues, formationGroups, isLastCover, 
 import { generatedName } from "../names";
 import { ageOn, clampRating, overall, overallAt } from "../ratings";
 import { isAthletic, mayField } from "../academy";
-import { signingBlock, wouldBeLeftOut } from "../registration";
+import { signingBlock, squadAt, wouldBeLeftOut } from "../registration";
 import { createRng, hashSeed, int, next, normal, pick, weightedIndex, type Rng } from "../rng";
 import { POSITION_GROUP, type Attributes, type Club, type Player, type Position, type PositionGroup } from "../types";
 import { ATTRIBUTE_KEYS } from "../types";
@@ -891,7 +891,7 @@ function tryToSign(
       : o + growth + status + fit - (fee / Math.max(1, budget)) * 3 + normal(rng, 0, 1);
     options.push({ p, fee, wage, score, valuation: pos?.valuation ?? 0, longShot, key });
   }
-  const choice = pickAllowed(world, club, options, rng);
+  const choice = pickAllowed(world, club, options, rng, cache.squads.get(club.id) ?? []);
   if (!choice) return { result: "none" };
   const age = ageOn(choice.p.birthDate, date);
 
@@ -993,7 +993,7 @@ function tryToLoan(world: GameWorld, club: Club, need: SquadNeed, cache: DayCach
     if (owner.reputation < club.reputation - 3 && !sister) continue;
     const o = cache.ovr.get(p.id) ?? 0;
     if (o < need.weakest || o > need.target + 8) continue;
-    if (!wouldPlay(world, p, club)) continue;
+    if (!wouldPlay(world, p, club, squad)) continue;
     // Pay as much of the wage as the budget allows, at least half, in quarters.
     const share = Math.floor(Math.min(1, wageRoom / Math.max(1, p.contract.wage)) * 4) / 4;
     if (share < LOAN_TUNING.minShareListed) continue;
@@ -1002,7 +1002,7 @@ function tryToLoan(world: GameWorld, club: Club, need: SquadNeed, cache: DayCach
     const score = o + (age <= 21 ? (p.potential - o) * 0.2 : 0) + (sister ? AI_TUNING.sisterLoanBonus : 0) + normal(rng, 0, 1);
     options.push({ p, share, score });
   }
-  const choice = pickAllowed(world, club, options, rng);
+  const choice = pickAllowed(world, club, options, rng, cache.squads.get(club.id) ?? []);
   if (!choice) return "none";
 
   if (choice.p.clubId === user) {
@@ -1063,11 +1063,15 @@ function profilesFor(world: GameWorld) {
  * One of the three best options the league's rules allow (quotas, FIFA's rules on minors, Athletic's
  * policy, a place on the squad list). The rules are checked best first and only until three pass.
  */
-function pickAllowed<T extends { p: Player; score: number }>(world: GameWorld, club: Club, options: T[], rng: Rng): T | null {
+function pickAllowed<T extends { p: Player; score: number }>(world: GameWorld, club: Club, options: T[], rng: Rng, known?: Player[]): T | null {
   options.sort((a, b) => b.score - a.score);
   const allowed: T[] = [];
+  // The squad doesn't change while candidates are checked: find it once, not once per candidate
+  // (the day's cache already has it).
+  let squad: Player[] | undefined = known;
   for (const o of options) {
-    if (!signingBlock(world, club, o.p) && !wouldBeLeftOut(world, club, o.p)) allowed.push(o);
+    squad ??= squadAt(world, club.id);
+    if (!signingBlock(world, club, o.p, squad) && !wouldBeLeftOut(world, club, o.p, squad)) allowed.push(o);
     if (allowed.length >= 3) break;
   }
   return allowed.length ? allowed[Math.floor(next(rng) * allowed.length)] : null;

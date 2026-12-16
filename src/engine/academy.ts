@@ -201,6 +201,8 @@ interface Context {
   /** Names of players born or trained in the Basque Country. */
   basque: NamePools["byNation"][string] | null;
   taken: Set<string>;
+  /** Each league's players' nationalities (with a name pool), found the first time a league needs them. */
+  leagueNations?: Map<string, string[]>;
 }
 
 function context(world: GameWorld): Context {
@@ -231,8 +233,14 @@ function prospectNation(world: GameWorld, club: Club, ctx: Context, rng: Rng): s
     }
   }
   if (next(rng) < 0.72 && ctx.pools.byNation[club.country]) return club.country;
-  const options = Object.values(world.players).filter((p) => !p.retired && p.clubId && world.clubs[p.clubId]?.leagueId === club.leagueId)
-    .map((p) => p.nationality).filter((n) => ctx.pools.byNation[n]);
+  // The league's players don't change while a batch of prospects is made (they go to world.prospects).
+  const cache = (ctx.leagueNations ??= new Map());
+  let options = cache.get(club.leagueId);
+  if (!options) {
+    options = Object.values(world.players).filter((p) => !p.retired && p.clubId && world.clubs[p.clubId]?.leagueId === club.leagueId)
+      .map((p) => p.nationality).filter((n) => ctx.pools.byNation[n]);
+    cache.set(club.leagueId, options);
+  }
   return options.length ? pick(rng, options) : club.country;
 }
 
@@ -371,7 +379,10 @@ export function initAcademies(world: GameWorld, youth: SnapshotYouth[] = []): vo
     byClub.set(y.clubId, list);
   }
   const squads = new Map<string, Player[]>();
+  // Every academy's graduate score in one pass (prospects made below don't count: they aren't players yet).
+  const scores = new Map<string, number>();
   for (const p of Object.values(world.players)) {
+    if (!p.retired && p.trainedAt) scores.set(p.trainedAt, (scores.get(p.trainedAt) ?? 0) + Math.max(0, overall(p) - 65));
     if (p.retired || !p.clubId || p.loanFrom) continue;
     squads.set(p.clubId, [...(squads.get(p.clubId) ?? []), p]);
   }
@@ -406,7 +417,7 @@ export function initAcademies(world: GameWorld, youth: SnapshotYouth[] = []): vo
       }
     }
     // The score the academy starts from, so its rating can follow what it produces.
-    if (club.academy) club.academy.start ??= graduateScore(world, club.id);
+    if (club.academy) club.academy.start ??= scores.get(club.id) ?? 0;
   }
 }
 

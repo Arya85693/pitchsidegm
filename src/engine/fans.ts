@@ -14,7 +14,7 @@
  * ones buy time. The mood also moves attendances, and with them matchday income.
  */
 import { addDays, daysBetween, weekday } from "./calendar";
-import { clubSlump } from "./managers";
+import { clubSlump, squadRanks } from "./managers";
 import { postInbox } from "./inbox";
 import { ordinal, postNews, tableFor } from "./news";
 import { overall } from "./ratings";
@@ -120,9 +120,9 @@ export function eventsPart(club: Club, date: string): number {
 }
 
 /** The parts of the mood today, for the fans' panel. */
-export function fanParts(world: GameWorld, club: Club, date = world.meta.date): { results: number; season: number; events: number; mood: number } {
+export function fanParts(world: GameWorld, club: Club, date = world.meta.date, ranks?: Map<string, number>): { results: number; season: number; events: number; mood: number } {
   const t = FAN_TUNING;
-  const slump = clubSlump(world, club, addDays(date, -7 * t.resultsWeeks));
+  const slump = clubSlump(world, club, addDays(date, -7 * t.resultsWeeks), ranks);
   const results = slump.games ? Math.max(-t.resultsCap, Math.min(t.resultsCap, t.perPoint * (slump.points - slump.par))) : 0;
   let season = 0;
   const league = world.leagues.find((l) => l.id === club.leagueId);
@@ -168,12 +168,20 @@ export function fansWeek(world: GameWorld, date: string): void {
       if (upset && id === loser) addEvent(club, f.date, `Knocked out of the cup by ${other?.name ?? "a lower-division side"}`, FAN_TUNING.cupUpset);
     }
   }
+  // Each league's squad ranks, worked out once for all its clubs.
+  const ranks = new Map<string, Map<string, number>>();
+  const ranksFor = (club: Club) => {
+    const league = world.leagues.find((l) => l.id === club.leagueId);
+    if (!league) return undefined;
+    if (!ranks.has(league.id)) ranks.set(league.id, squadRanks(world, league));
+    return ranks.get(league.id);
+  };
   for (const id of clubs) {
     const club = world.clubs[id];
     if (!club) continue;
     const s = state(club, date);
     const before = s.label;
-    s.mood = fanParts(world, club, date).mood;
+    s.mood = fanParts(world, club, date, ranksFor(club)).mood;
     s.label = fanLabel(s.mood);
     s.checked = date;
     // Old events that no longer count are dropped.

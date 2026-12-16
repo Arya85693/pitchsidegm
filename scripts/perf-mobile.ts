@@ -11,7 +11,7 @@
  *   npx tsx scripts/perf-mobile.ts [baseUrl]
  */
 import { chromium } from "playwright-core";
-import { skipTour } from "./lib/nav";
+import { skipTour, toMatchday } from "./lib/nav";
 
 const base = process.argv[2] ?? "http://localhost:4173";
 
@@ -49,14 +49,14 @@ async function main() {
   await time("2. club list on new-game page", async () => {
     await page.getByRole("link", { name: "New game", exact: true }).click();
     try {
-      await page.locator("button", { hasText: "Arsenal" }).first().waitFor({ timeout: 120_000 });
+      await page.locator(".picker-card").waitFor({ timeout: 120_000 });
     } catch (e) {
       await page.screenshot({ path: "test-results/perf-stuck.png" });
       throw e;
     }
   });
   // A player spends a few seconds choosing; the full world downloads meanwhile.
-  await page.locator("button", { hasText: "Arsenal" }).first().click();
+  for (let i = 0; i < 30 && (await page.locator(".picker-card").getAttribute("data-club")) !== "Arsenal"; i++) await page.getByRole("button", { name: "Next club" }).click();
   await page.waitForTimeout(8000);
   await time("3. Take charge → dashboard", async () => {
     await page.getByRole("button", { name: "Take charge" }).click();
@@ -64,8 +64,8 @@ async function main() {
     await skipTour(page);
   });
   await time("4. Continue → first match day", async () => {
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.getByRole("button", { name: "Watch match" }).waitFor({ timeout: 180_000 });
+    // Continue stops early when something needs the manager (a bid), so press it until match day.
+    await toMatchday(page);
   });
   await browser.close();
 }

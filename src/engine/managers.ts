@@ -308,6 +308,7 @@ export function initManagers(world: GameWorld): void {
   const { jobs, left, moved } = startingJobs(DATA, Object.values(world.clubs), world.meta.startMode === "live");
   const byId = new Map((DATA?.managers ?? []).map((m) => [m.id, m]));
   const employed = new Set<string>();
+  const pros = retiredPros(world);
 
   for (const club of Object.values(world.clubs)) {
     const data = jobs[club.id] ? byId.get(jobs[club.id]!) : undefined;
@@ -322,7 +323,7 @@ export function initManagers(world: GameWorld): void {
     const m: Manager = data
       ? { ...structuredClone(data), clubId: null, since: null }
       // No record of him: his side plays the club's own way (its recent seasons) until he has games.
-      : generateManager(world, rng, club.country, club.reputation, DATA?.clubStyles?.[club.id]);
+      : generateManager(world, rng, club.country, club.reputation, DATA?.clubStyles?.[club.id], pros);
     // No record of him: a made-up career, but the real coach's name where FotMob gives it.
     if (!data && club.managerName && club.managerName !== "You") m.name = club.managerName;
     const open = [...m.career].reverse().find((s) => s.clubId === club.id && !s.to);
@@ -402,12 +403,10 @@ function spreadStyle(rng: Rng): ManagerStyle {
  * A manager made up for the game: a former player of that nation taking up coaching when one
  * is free (keeping his name), otherwise a generated name. Ability around the level of job.
  */
-export function generateManager(world: GameWorld, rng: Rng, nation: string, level: number, style?: ManagerStyle): Manager {
+export function generateManager(world: GameWorld, rng: Rng, nation: string, level: number, style?: ManagerStyle, pros = retiredPros(world)): Manager {
   const taken = new Set(Object.values(world.managers ?? {}).map((m) => m.name));
   const startYear = seasonStartYear(world.meta.season);
-  const exPro = Object.values(world.players).find((p) =>
-    p.retired && p.leftFor === "retirement" && p.nationality === nation && !taken.has(p.name)
-    && Number(p.retired.slice(0, 4)) <= startYear - 1 && peakOverall(p) >= 70);
+  const exPro = pros.find((p) => p.nationality === nation && !taken.has(p.name));
   const name = exPro?.name ?? generatedName(nation, undefined, taken, rng);
   const id = `m-g${hashSeed(world.meta.seed, name, world.nextId++).toString(36)}`;
   const ability = Math.round(Math.min(85, Math.max(40, normal(rng, 52 + level * 0.12, 6))));
@@ -432,12 +431,20 @@ function peakOverall(p: Player): number {
   return Math.max(overall(p), ...(p.history ?? []).map((h) => h.overall));
 }
 
+/** Players retired at least a season who were good enough (70+ at their peak) to be offered coaching. */
+function retiredPros(world: GameWorld): Player[] {
+  const startYear = seasonStartYear(world.meta.season);
+  return Object.values(world.players).filter((p) =>
+    p.retired && p.leftFor === "retirement" && Number(p.retired.slice(0, 4)) <= startYear - 1 && peakOverall(p) >= 70);
+}
+
 /** Keeps the free-agent pool at its size with former players taking up coaching. */
 function topUpPool(world: GameWorld, rng: Rng): void {
   const free = Object.values(world.managers ?? {}).filter((m) => !m.clubId && !m.retired).length;
   const nations = Object.values(world.clubs).map((c) => c.country);
+  const pros = retiredPros(world);
   for (let i = free; i < MANAGER_TUNING.freePool; i++) {
-    const m = generateManager(world, rng, pick(rng, nations), int(rng, 45, 75));
+    const m = generateManager(world, rng, pick(rng, nations), int(rng, 45, 75), undefined, pros);
     world.managers![m.id] = m;
   }
 }
@@ -896,7 +903,7 @@ export function boardLeeway(world: GameWorld, club: Club, m: Manager, date: stri
 }
 
 /** Each club's squad rank in a league (1 = strongest), as the board sees it. */
-function squadRanks(world: GameWorld, league: { clubIds: string[] }): Map<string, number> {
+export function squadRanks(world: GameWorld, league: { clubIds: string[] }): Map<string, number> {
   const ids = new Set(league.clubIds);
   const ratings = new Map<string, number[]>();
   for (const p of Object.values(world.players)) {
