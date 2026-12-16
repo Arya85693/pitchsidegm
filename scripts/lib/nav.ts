@@ -32,3 +32,10 @@ export async function openTab(page: Page, label: string): Promise<void> {
   // Wait until the page has really changed, so a script doesn't click something on the old one.
   if (section !== "Save") await page.getByRole("navigation", { name: "Pages" }).locator('a[aria-current="page"]', { hasText: label }).first().waitFor({ timeout: 30_000 });
 }
+
+/** A new save opens with the guided tour over the page: skip it (the tutorial script walks through it). */
+export async function skipTour(page: Page): Promise<void> {
+  const tour = page.getByRole("dialog", { name: "Guided tour" });
+  await tour.waitFor({ timeout: 5_000 }).catch(() => {});
+  if (await tour.isVisible()) await tour.getByRole("button", { name: "Skip the tour" }).click();
+}

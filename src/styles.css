@@ -119,6 +119,18 @@
   .seg > button + button { border-left: 1px solid var(--color-line-strong); }
   .seg > button:hover:not([aria-pressed="true"]) { color: var(--color-text); background: var(--color-card-hover); }
   .seg > button[aria-pressed="true"] { background: var(--color-bg); color: var(--color-text); box-shadow: inset 0 -3px 0 var(--color-text); }
+  /* First-visit tip: a note pinned to the top of a screen, ruled down the left in the accent. */
+  .tip { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; padding: 0.7rem 0.9rem; background: var(--color-raised); border: 1px solid var(--color-line-strong); border-left: 3px solid var(--color-accent); border-radius: 4px 10px 10px 4px; }
+  /* How to play: each part ruled off from the last; the first week's steps numbered in the accent. */
+  .htp-part + .htp-part { border-top: 1px solid var(--color-line); padding-top: 2.25rem; }
+  .htp-steps { counter-reset: step; display: grid; gap: 0.6rem; }
+  .htp-steps > li { counter-increment: step; position: relative; padding-left: 2rem; }
+  .htp-steps > li::before { content: counter(step); position: absolute; left: 0; top: -0.05rem; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; color: var(--color-accent); }
+  /* Guided tour: everything dimmed but the thing being explained, with the card beside it. */
+  .tour-hole { position: fixed; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(4, 10, 7, 0.72); outline: 2px solid var(--color-accent); outline-offset: 2px; pointer-events: none; transition: left .25s, top .25s, width .25s, height .25s; }
+  .tour-card { position: fixed; padding: 1rem 1.1rem; background: var(--color-card); border: 1px solid var(--color-line-strong); border-top: 3px solid var(--color-accent); border-radius: 10px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); }
+  .tour-card:focus { outline: none; }
+  @media (prefers-reduced-motion: reduce) { .tour-hole { transition: none; } }
   .table-broadcast { width: 100%; border-collapse: collapse; }
   .table-broadcast th {
     font-family: var(--font-display);

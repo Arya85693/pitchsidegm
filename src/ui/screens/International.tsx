@@ -13,6 +13,7 @@ import { Empty } from "../components/bits";
 import { Chip, PlainHeader } from "../components/ClubTiles";
 import { Flag } from "../components/Flag";
 import { Tile } from "../components/kit";
+import { Tip } from "../components/Tip";
 
 export function InternationalScreen() {
   const world = useWorld();
@@ -39,6 +40,7 @@ export function InternationalScreen() {
 
   return (
     <div>
+      <Tip id="international">National teams, their tournaments, and which of your players are called up.</Tip>
       <PlainHeader
         kicker={`International${comp ? `, ${comp.done ? "finished" : "under way"}` : ""}`}
         title={comp?.name ?? "National teams"}

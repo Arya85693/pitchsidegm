@@ -7,6 +7,7 @@
  */
 import { chromium } from "playwright-core";
 import { openTab } from "./lib/nav";
+import { skipTour } from "./lib/nav";
 
 const [base = "http://localhost:4173", out = "test-results/ui-transfers", given = ""] = process.argv.slice(2);
 
@@ -44,6 +45,7 @@ async function main() {
   for (let i = 0; i < 30 && (await page.locator(".picker-card").getAttribute("data-club")) !== "Arsenal"; i++) await page.getByRole("button", { name: "Next club" }).click();
   await page.getByRole("button", { name: "Take charge" }).click();
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
+  await skipTour(page);
 
   // Bid for a player at another club, on his Buy screen: the one given, or the first open to talks.
   const talk = page.getByRole("button", { name: /Open talks|Talk to his agent/ });

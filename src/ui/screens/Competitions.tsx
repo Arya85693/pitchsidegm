@@ -9,6 +9,7 @@ import { leaguePhaseTable, type Competition, type CompWorld, type Tie } from "..
 import { useWorld } from "../../game/GameContext";
 import { ClubBadge, ClubLink, Empty, PageTitle } from "../components/bits";
 import { CompetitionPicker } from "../components/CompetitionPicker";
+import { Tip } from "../components/Tip";
 
 const KIND_LABEL: Record<Competition["kind"], string> = { cup: "Domestic cup", europe: "Europe", super: "Europe", playoff: "Play-off" };
 
@@ -35,6 +36,7 @@ export function CompetitionsScreen() {
 
   return (
     <div>
+      <Tip id="cups">The cups and Europe: draws, groups and results as they happen.</Tip>
       <PageTitle kicker={`${KIND_LABEL[comp.kind]} · ${world.meta.season}`} title={comp.name} />
       <CompetitionPicker value={`/competitions/${comp.id}`} />
 

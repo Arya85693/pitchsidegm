@@ -11,6 +11,7 @@ import type { GameWorld } from "../../engine/world";
 import { useGame, useWorld } from "../../game/GameContext";
 import { KIND_COLOUR } from "../components/HomeBits";
 import { KIND_LABEL } from "../lib/inbox";
+import { Tip } from "../components/Tip";
 
 const FILTERS: { id: string; label: string; kinds: InboxKind[] | null }[] = [
   { id: "all", label: "All", kinds: null },
@@ -55,6 +56,7 @@ export function InboxScreen() {
 
   return (
     <>
+      <Tip id="inbox">Messages from the board, your staff and other clubs. Bids and talks open from the message.</Tip>
       <div className={`mb-4 flex flex-wrap items-end justify-between gap-3 ${opened ? "max-lg:hidden" : ""}`}>
         <div>
           <h1 className="text-4xl leading-none">Inbox</h1>

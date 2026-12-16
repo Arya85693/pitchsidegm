@@ -6,6 +6,7 @@
  *   npx tsx scripts/ui-injuries.ts [baseUrl] [outDir]
  */
 import { chromium, type Page } from "playwright-core";
+import { skipTour } from "./lib/nav";
 
 const [base = "http://localhost:4180", out = "test-results/ui-injuries"] = process.argv.slice(2);
 
@@ -27,6 +28,7 @@ async function main() {
   for (let i = 0; i < 30 && (await page.locator(".picker-card").getAttribute("data-club")) !== "Manchester United"; i++) await page.getByRole("button", { name: "Next club" }).click();
   await page.getByRole("button", { name: "Take charge" }).click();
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
+  await skipTour(page);
   await page.waitForTimeout(800);
 
   const status = page.getByRole("region", { name: "Your club at a glance" });

@@ -8,6 +8,7 @@
  */
 import { chromium, type Page } from "playwright-core";
 import { toMatchday } from "./lib/nav";
+import { skipTour } from "./lib/nav";
 
 const [base = "http://localhost:4173", out = "test-results/ui-mobile"] = process.argv.slice(2);
 
@@ -62,6 +63,7 @@ async function main() {
   for (let i = 0; i < 30 && (await page.locator(".picker-card").getAttribute("data-club")) !== "Arsenal"; i++) await page.getByRole("button", { name: "Next club" }).click();
   await page.getByRole("button", { name: "Take charge" }).click();
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
+  await skipTour(page);
   await visit("03-dashboard");
 
   // Play to the first match day and watch it live for a bit.

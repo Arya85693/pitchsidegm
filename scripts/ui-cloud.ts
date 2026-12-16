@@ -10,6 +10,7 @@
  */
 import { chromium, type Page } from "playwright-core";
 import { openTab } from "./lib/nav";
+import { skipTour } from "./lib/nav";
 
 const [base = "http://localhost:4173", out = "test-results/ui-cloud"] = process.argv.slice(2);
 const CLOUD = `${base}/__testcloud`;
@@ -89,6 +90,7 @@ async function main() {
   for (let i = 0; i < 30 && (await laptop.page.locator(".picker-card").getAttribute("data-club")) !== "Arsenal"; i++) await laptop.page.getByRole("button", { name: "Next club" }).click();
   await laptop.page.getByRole("button", { name: "Take charge" }).click();
   await laptop.page.waitForURL("**/dashboard", { timeout: 60_000 });
+  await skipTour(laptop.page);
   await advance(laptop.page, 4);
   const laptopDate = await gameDate(laptop.page);
   await openTab(laptop.page, "Save");

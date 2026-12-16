@@ -7,6 +7,7 @@
  */
 import { chromium } from "playwright-core";
 import { openTab, toMatchday } from "./lib/nav";
+import { skipTour } from "./lib/nav";
 
 const base = process.argv[2] ?? "http://localhost:5173";
 const out = process.argv[3] ?? "test-results/ui";
@@ -36,6 +37,7 @@ async function main() {
   for (let i = 0; i < 40 && (await page.locator(".picker-card").getAttribute("data-club")) !== club; i++) await page.getByRole("button", { name: "Next club" }).click();
   await page.getByRole("button", { name: "Take charge" }).click();
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
+  await skipTour(page);
   await shot("03-dashboard");
 
   await openTab(page, "Squad");

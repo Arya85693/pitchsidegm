@@ -23,6 +23,7 @@ import { activeTalks, lastTalks } from "../../engine/transfers/negotiation";
 import { negotiationTerms } from "../../engine/transfers/market";
 import { age } from "../lib/select";
 import type { Player } from "../../engine/types";
+import { Tip } from "../components/Tip";
 
 type Tab = "search" | "shortlist" | "recommended" | "talks" | "deals";
 const TABS: Tab[] = ["search", "shortlist", "recommended", "talks", "deals"];
@@ -43,6 +44,7 @@ export function TransfersScreen() {
 
   return (
     <div>
+      <Tip id="transfers">Search for players, follow your bids, and answer offers for your own players. Every finished deal gets a grade.</Tip>
       <PageTitle
         kicker={window.label}
         title="Transfers"

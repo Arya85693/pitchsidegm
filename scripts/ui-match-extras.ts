@@ -6,6 +6,7 @@
  *   npx tsx scripts/ui-match-extras.ts [baseUrl] [outDir]
  */
 import { chromium, type Page } from "playwright-core";
+import { skipTour } from "./lib/nav";
 
 const [base = "http://localhost:4180", out = "test-results/ui-match-extras"] = process.argv.slice(2);
 
@@ -28,6 +29,7 @@ async function main() {
   for (let i = 0; i < 30 && (await page.locator(".picker-card").getAttribute("data-club")) !== "Arsenal"; i++) await page.getByRole("button", { name: "Next club" }).click();
   await page.getByRole("button", { name: "Take charge" }).click();
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
+  await skipTour(page);
 
   // 1. Search by name.
   for (const [text, expect] of [["saka", "Bukayo Saka"], ["sesko", "Benjamin Šeško"], ["odegaard", "Martin Ødegaard"], ["bruno", "Bruno"]] as const) {

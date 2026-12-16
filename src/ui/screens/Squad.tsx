@@ -22,6 +22,7 @@ import { benchSize } from "../../engine/matchday";
 import { age, available, outReason, ovr, squad, userClub } from "../lib/select";
 import { DressingRoomTiles, moraleWord } from "../components/TalkTiles";
 import { KitShirt } from "../components/KitShirt";
+import { Tip } from "../components/Tip";
 
 const TABS = [
   { id: "sheet", label: "Team sheet" },
@@ -45,6 +46,7 @@ export function SquadScreen() {
   const avgAge = players.length ? players.reduce((n, p) => n + age(world, p), 0) / players.length : 0;
   return (
     <div>
+      <Tip id="squad">Drag players between the pitch and the bench to pick your team. The Tactics tab sets how they play.</Tip>
       <PageHead title="Squad" facts={[
         ["Team rating", rating, "Your best eleven"],
         ["Players", players.length, `Room for ${DEVELOPMENT_TUNING.maxSquad}`],

@@ -8,6 +8,7 @@
  */
 import { chromium, type Page } from "playwright-core";
 import { openTab } from "./lib/nav";
+import { skipTour } from "./lib/nav";
 
 const [base = "http://localhost:4180", out = "test-results/ui-loans"] = process.argv.slice(2);
 
@@ -34,6 +35,7 @@ async function main() {
   for (let i = 0; i < 30 && (await page.locator(".picker-card").getAttribute("data-club")) !== "Manchester United"; i++) await page.getByRole("button", { name: "Next club" }).click();
   await page.getByRole("button", { name: "Take charge" }).click();
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
+  await skipTour(page);
   await idle(page);
 
   // A week of the window: squad reviews put players on the transfer and loan lists.

@@ -9,6 +9,7 @@ import { useWorld } from "../../game/GameContext";
 import { ClubLink, FormDots, PageTitle } from "../components/bits";
 import { CompetitionPicker } from "../components/CompetitionPicker";
 import { clubForm, table, userLeague } from "../lib/select";
+import { Tip } from "../components/Tip";
 
 export function TableScreen() {
   const world = useWorld();
@@ -52,6 +53,7 @@ export function TableScreen() {
 
   return (
     <div>
+      <Tip id="table">Every league in the game has a table here, not just yours.</Tip>
       <PageTitle kicker={world.meta.season} title={league.name} />
       <CompetitionPicker value={`/table/${league.id}`} />
       <div className="card overflow-x-auto">

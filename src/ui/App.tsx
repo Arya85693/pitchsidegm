@@ -35,6 +35,8 @@ const LiveMatchScreen = lazy(() => import("./screens/LiveMatch").then((m) => ({ 
 const ScoutScreen = lazy(() => import("./screens/Scout").then((m) => ({ default: m.ScoutScreen })));
 const FinancesScreen = lazy(() => import("./screens/Finances").then((m) => ({ default: m.FinancesScreen })));
 const TransfersScreen = lazy(() => import("./screens/Transfers").then((m) => ({ default: m.TransfersScreen })));
+const HelpScreen = lazy(() => import("./screens/HowToPlay").then((m) => ({ default: m.HelpScreen })));
+const HowToPlayScreen = lazy(() => import("./screens/HowToPlay").then((m) => ({ default: m.HowToPlayScreen })));
 const DealScreen = lazy(() => import("./screens/Deal").then((m) => ({ default: m.DealScreen })));
 
 export function App() {
@@ -47,6 +49,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/new" element={<NewGame />} />
+          <Route path="/how-to-play" element={<HowToPlayScreen />} />
           <Route element={<RequireSave />}>
             <Route element={<GameShell />}>
               <Route path="/dashboard" element={<Dashboard />} />
@@ -82,6 +85,7 @@ export function App() {
               <Route path="/review" element={<SeasonReviewScreen />} />
               <Route path="/review/:season" element={<SeasonReviewScreen />} />
               <Route path="/save" element={<SaveScreen />} />
+              <Route path="/help" element={<HelpScreen />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

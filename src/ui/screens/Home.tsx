@@ -76,6 +76,7 @@ export function Home() {
             <button className="btn px-5 py-2.5 text-base" onClick={() => fileInput.current?.click()}>
               Import save
             </button>
+            <Link to="/how-to-play" className="btn px-5 py-2.5 text-base">How to play</Link>
             <input
               ref={fileInput}
               type="file"

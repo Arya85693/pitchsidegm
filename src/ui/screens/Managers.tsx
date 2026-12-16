@@ -18,6 +18,7 @@ import { ClubBadge, Empty } from "../components/bits";
 import { Chip, ClubCard, PlainHeader, RatingBlock, clubEdge, ordinal } from "../components/ClubTiles";
 import { Figure, Slab, Tabs, Tile, useTab } from "../components/kit";
 import { playedLeagues } from "../../engine/world";
+import { Tip } from "../components/Tip";
 
 const NO_CLUB = { colors: { primary: "#2B3138", secondary: "#8A949E" }, badgeUrl: null, abbrev: "", name: "" };
 
@@ -85,6 +86,7 @@ export function ManagersScreen() {
     .sort((a, b) => (a.since! < b.since! ? -1 : 1))[0];
   return (
     <>
+      <Tip id="managers">Every manager in the game, with his style and his record.</Tip>
       <PlainHeader
         kicker="Around the leagues"
         title="Managers"

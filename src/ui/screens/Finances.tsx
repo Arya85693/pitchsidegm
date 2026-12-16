@@ -15,6 +15,7 @@ import { Figure, Legend, Meter, Mosaic, Slab, Tabs, Tile, useTab } from "../comp
 import { money, wage } from "../lib/format";
 import { age } from "../lib/select";
 import { inkOn } from "../lib/theme";
+import { Tip } from "../components/Tip";
 
 const INCOME_LABELS: Record<keyof Ledger["income"], string> = {
   tv: "TV rights",
@@ -62,6 +63,7 @@ export function FinancesScreen() {
 
   return (
     <div>
+      <Tip id="finances">Fees come out of the transfer budget and salaries out of the wage budget. The financial rules check the books after each season.</Tip>
       <Slab club={club} className="mb-6">
         <div className="flex items-baseline gap-3 px-6 pt-5 sm:px-8">
           <h1 className="text-2xl uppercase tracking-wide">Finances</h1>

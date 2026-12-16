@@ -9,6 +9,7 @@ import { useGame, useWorld } from "../../game/GameContext";
 import { PlayerLink } from "../components/bits";
 import { attrColour, PageHead, PlayerLine } from "../components/SquadKit";
 import { age, ovr, squad, userClub } from "../lib/select";
+import { Tip } from "../components/Tip";
 
 /** Words for an academy rating. */
 export function academyLabel(rating: number): string {
@@ -89,6 +90,7 @@ export function AcademyScreen() {
   const rating = Math.round(academyRating(club));
   return (
     <div>
+      <Tip id="academy">Promote a youngster when he's ready for the first team. A new intake arrives every year, so keep room for it.</Tip>
       <PageHead title="Academy" facts={[
         ["Academy rating", <span style={{ color: attrColour(rating) }}>{rating} <span className="text-base font-semibold text-muted">{academyLabel(rating)}</span></span>],
         ["Prospects", `${prospects.length} of ${academyLimit(club)}`],

@@ -11,6 +11,7 @@
  *   npx tsx scripts/perf-mobile.ts [baseUrl]
  */
 import { chromium } from "playwright-core";
+import { skipTour } from "./lib/nav";
 
 const base = process.argv[2] ?? "http://localhost:4173";
 
@@ -60,6 +61,7 @@ async function main() {
   await time("3. Take charge → dashboard", async () => {
     await page.getByRole("button", { name: "Take charge" }).click();
     await page.waitForURL("**/dashboard", { timeout: 180_000 });
+    await skipTour(page);
   });
   await time("4. Continue → first match day", async () => {
     await page.getByRole("button", { name: "Continue", exact: true }).click();

@@ -13,6 +13,7 @@ import { difficultyOf } from "../../engine/difficulty";
 import { autoSyncKey, COMPARISON_TEXT, compareCopies, uploadWorld } from "../../cloud/sync";
 import { useCloud } from "../../cloud/useCloud";
 import type { GameWorld } from "../../engine/world";
+import { setTipsOn, tipsOn } from "../components/Tip";
 import { CAMERAS, matchCamera, matchView, setMatchCamera, setMatchView, webglOk, type CameraMode, type MatchView } from "../lib/matchView";
 
 export function SaveScreen() {
@@ -75,6 +76,7 @@ export function SaveScreen() {
           <p className="mt-3 text-sm text-muted">World snapshot <span className="num font-semibold text-text">{formatDate(world.meta.worldVersion)}</span></p>
         </Tile>
         <MatchViewTile />
+        <TipsTile />
         <div className="lg:col-span-2"><DeleteSave world={world} /></div>
       </div>
     </div>
@@ -109,6 +111,24 @@ function MatchViewTile() {
             </select>
           </label>
         )}
+      </div>
+    </Tile>
+  );
+}
+
+/** First-visit tips on or off, on this device. */
+function TipsTile() {
+  const [on, setOn] = useState(tipsOn);
+  return (
+    <Tile>
+      <h2 className="text-2xl">Tips</h2>
+      <p className="mb-3 mt-1 text-sm text-muted">A short tip at the top of each screen the first time you open it, on this device.</p>
+      <div className="flex gap-2">
+        {[true, false].map((v) => (
+          <button key={String(v)} className={`btn ${on === v ? "btn-primary" : ""}`} aria-pressed={on === v} onClick={() => { setOn(v); setTipsOn(v); }}>
+            {v ? "Show tips" : "No tips"}
+          </button>
+        ))}
       </div>
     </Tile>
   );

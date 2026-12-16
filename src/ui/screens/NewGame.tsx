@@ -12,6 +12,7 @@ import { useGame } from "../../game/GameContext";
 import { ClubPicker } from "../components/ClubPicker";
 import { surfaceVars, themeVars } from "../lib/theme";
 import { managerUnveil, primeUnveilings, Unveiling, type Unveil } from "../components/Unveiling";
+import { queueTour } from "../components/Tour";
 
 export const SNAPSHOT_URL = "/data/world.json";
 export const INDEX_URL = "/data/world-index.json";
@@ -105,6 +106,7 @@ export function NewGame() {
       return;
     }
     primeUnveilings(w);
+    queueTour(w.meta.id);
     setContract(managerUnveil(w));
     await shown;
     navigate("/dashboard");

@@ -21,6 +21,7 @@ import { fitStep } from "../lib/playerSearch";
 
 type ScoutSort = "match" | "fit" | "ovr" | "pot" | "value";
 import { playedLeagues } from "../../engine/world";
+import { Tip } from "../components/Tip";
 
 const EXAMPLES = [
   "fast left back under 23 under €25M",
@@ -106,6 +107,7 @@ export function ScoutScreen() {
 
   return (
     <div>
+      <Tip id="scout">Tell the scout what you need: position, rating, potential, fit and price. Fit is how well a player suits your tactics.</Tip>
       <Slab club={club} className="mb-6">
         <div className="px-6 pb-7 pt-6 sm:px-8">
           <div className="max-w-4xl">

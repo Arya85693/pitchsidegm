@@ -19,6 +19,7 @@ import { boardStanding } from "../../engine/managers";
 import { pressOpen } from "../../engine/press";
 import { money } from "../lib/format";
 import { Celebration, celebrated, markCelebrated } from "../components/Celebration";
+import { Tour, finishTour, tourWaiting } from "../components/Tour";
 import { managerUnveil, markSigningUnveiled, primeUnveilings, recentSignings, setUnveiledClub, signingUnveiled, unveiledClub, Unveiling, type Unveil } from "../components/Unveiling";
 
 /** The navigation: sections across the top, each section's pages in the row below. */
@@ -47,7 +48,7 @@ export const SECTIONS: { label: string; pages: { to: string; label: string }[]; 
     ],
     also: ["/manager"],
   },
-  { label: "Save", pages: [{ to: "/save", label: "Save" }] },
+  { label: "Save", pages: [{ to: "/save", label: "Save" }, { to: "/help", label: "How to play" }] },
 ];
 
 const under = (path: string, to: string) => path === to || path.startsWith(`${to}/`);
@@ -94,6 +95,12 @@ export function GameShell() {
       setTrophy(next);
     }
   }, [world, busy, watching, trophy, unveil]);
+  // The guided tour, once on a new save (or again from How to play), when nothing else is showing.
+  const [touring, setTouring] = useState(false);
+  useEffect(() => {
+    if (!busy && !watching && !trophy && !unveil && !touring && tourWaiting(world.meta.id)) setTouring(true);
+  }, [world.meta.id, busy, watching, trophy, unveil, touring, path]);
+  const endTour = () => { finishTour(world.meta.id); setTouring(false); };
   // Your club's two colours across the whole game: surfaces tinted with one, the accent in the
   // other (theme.ts). Set on the page itself so the background behind everything follows.
   const clubColors = world.clubs[world.meta.userClubId]?.colors;
@@ -154,7 +161,7 @@ export function GameShell() {
           <Link to="/" className="font-display text-xl font-bold tracking-wide shrink-0 hidden sm:block" title="Back to title screen">
             P<span className="text-accent">GM</span>
           </Link>
-          <Link to={`/club/${club.id}`} className="flex items-center gap-2 min-w-0">
+          <Link to={`/club/${club.id}`} className="flex items-center gap-2 min-w-0" data-tour="club">
             <ClubBadge club={club} size={34} />
             <span className="min-w-0">
               <span className="block font-display text-lg font-bold leading-none truncate">{club.name}</span>
@@ -163,7 +170,7 @@ export function GameShell() {
           </Link>
 
           {/* What's left to spend, and how safe your job is, on every page. */}
-          <div className="hidden sm:flex items-center gap-4 pl-4 border-l border-line">
+          <div className="hidden sm:flex items-center gap-4 pl-4 border-l border-line" data-tour="status">
             <Link to="/finances" className="leading-tight hover:text-accent" title="Transfer budget left: Finances">
               <span className="block label text-[10px]">Budget left</span>
               <span className="block num font-semibold text-sm">{money(club.finances.transferBudget)}</span>
@@ -177,6 +184,15 @@ export function GameShell() {
           </div>
 
           <div className="ml-auto flex items-center gap-3">
+            <Link
+              to="/help"
+              className="grid place-items-center h-7 w-7 rounded-full border border-line-strong text-muted hover:text-text hover:border-dim font-display font-bold text-sm"
+              title="How to play"
+              aria-label="How to play"
+              data-tour="help"
+            >
+              ?
+            </Link>
             <button
               className="text-muted hover:text-text text-lg leading-none px-1"
               title={sound ? "Sound on: click to mute" : "Sound off: click to turn on"}
@@ -199,6 +215,7 @@ export function GameShell() {
             {!watching && pressOpen(world) && (
               <Link to="/dashboard#press" className="btn" title="The press are waiting: answer before it lapses">Press</Link>
             )}
+            <div className="flex items-center gap-3" data-tour="continue">
             {watching ? (
               <span className="flex items-center gap-2 label"><span className="h-2 w-2 rounded-full bg-accent animate-pulse" />Live match</span>
             ) : overflow ? (
@@ -244,9 +261,10 @@ export function GameShell() {
                 )}
               </div>
             )}
+            </div>
           </div>
         </div>
-        <nav aria-label="Sections" className="mx-auto max-w-7xl px-4 flex gap-1 overflow-x-auto">
+        <nav aria-label="Sections" data-tour="sections" className="mx-auto max-w-7xl px-4 flex gap-1 overflow-x-auto">
           {SECTIONS.map((sec, i) => {
             const active = i === section;
             const badge = sec.label === "Home" ? unread : sec.label === "Transfers" ? pendingOffers : 0;
@@ -255,6 +273,7 @@ export function GameShell() {
                 key={sec.label}
                 to={sec.pages[0].to}
                 aria-current={active ? "true" : undefined}
+                data-tour={`nav-${sec.label.toLowerCase()}`}
                 className={`font-display uppercase tracking-wider text-sm px-3 py-2 border-b-2 whitespace-nowrap ${
                   active ? "border-accent text-text" : "border-transparent text-muted hover:text-text"
                 }`}
@@ -293,6 +312,7 @@ export function GameShell() {
 
       <Ticker />
       {unveil && <Unveiling club={club} who={unveil} onDone={() => setUnveil(null)} />}
+      {touring && <Tour onDone={endTour} />}
       {trophy && <Celebration trophy={trophy} club={club} season={world.meta.season} onClose={() => setTrophy(null)} />}
 
       {error && (

@@ -18,6 +18,7 @@ import { Figure, Meter, Slab, Tile } from "../components/kit";
 import { FormRow, KIND_COLOUR, Ladder, ladderAround, nth } from "../components/HomeBits";
 import { matchRatingTone } from "../lib/format";
 import { clubForm, seasonTotals, squad, table, teamStrength, userClub, userLeague, fixtureLabel } from "../lib/select";
+import { Tip } from "../components/Tip";
 
 const NEWS_LABEL: Record<string, string> = {
   results: "Results", transfers: "Transfers", rumours: "Rumours", club: "Club", injuries: "Injuries", board: "Boardroom", "real-world": "Real world",
@@ -37,6 +38,7 @@ export function Dashboard() {
 
   return (
     <div>
+      <Tip id="home">Home is your week at a glance: the next match, where you stand, and anything waiting for an answer.</Tip>
       <NextMatch club={club} fixtureId={next?.id} />
 
       <ClubBand

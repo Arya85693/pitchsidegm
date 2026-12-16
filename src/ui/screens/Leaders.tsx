@@ -8,6 +8,7 @@ import { ClubBadge, Empty, PageTitle, Panel, PlayerLink } from "../components/bi
 import { seasonTotals, userLeague } from "../lib/select";
 import { playedLeagues } from "../../engine/world";
 import { COUNTRY_NAME, countriesOf } from "../lib/format";
+import { Tip } from "../components/Tip";
 
 export function LeadersScreen() {
   const world = useWorld();
@@ -33,6 +34,7 @@ export function LeadersScreen() {
 
   return (
     <div>
+      <Tip id="stats">Top scorers, assists and ratings across the leagues.</Tip>
       <PageTitle kicker={world.meta.season} title="League leaders" />
       <label className="inline-flex items-center gap-2 mb-5 text-sm">
         <span className="label">League</span>

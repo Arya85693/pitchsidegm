@@ -13,6 +13,7 @@ import { Tile } from "../components/kit";
 import { PageHead, RatingBlock } from "../components/SquadKit";
 import { KitShirt } from "../components/KitShirt";
 import { fixtureLabel, ovr, squad, userClub } from "../lib/select";
+import { Tip } from "../components/Tip";
 
 /** How bad an injury is, from its total length in days. */
 export function severity(days: number): { label: string; tone: string } {
@@ -55,6 +56,7 @@ export function InjuriesScreen() {
 
   return (
     <div data-injury-report>
+      <Tip id="injuries">Who's out, what's wrong and roughly when he'll be back.</Tip>
       <PageHead title="Injury report" facts={[
         ["Injured", injured.length, injured.length || suspended.length ? `${players.length - injured.length - suspended.length} of ${players.length} available` : "Everyone is fit and available"],
         ["Suspended", suspended.length],

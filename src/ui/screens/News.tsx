@@ -20,6 +20,7 @@ import { Tile } from "../components/kit";
 import { inkOn } from "../lib/theme";
 import { userLeague } from "../lib/select";
 import "../styles/home.css";
+import { Tip } from "../components/Tip";
 
 const SECTIONS: { id: NewsCategory; label: string }[] = [
   { id: "results", label: "Results" },
@@ -111,6 +112,7 @@ export function NewsScreen() {
 
   return (
     <div>
+      <Tip id="news">What's happening around the game, along with real football news as it breaks.</Tip>
       <header className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
         {story ? <p className="font-display text-4xl font-bold leading-none">Pitchside Sport</p> : <h1 className="text-4xl leading-none">{section ? LABEL[section] : "Pitchside Sport"}</h1>}
         <p className="num text-sm text-muted">

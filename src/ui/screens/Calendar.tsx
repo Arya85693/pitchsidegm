@@ -10,6 +10,7 @@ import type { Fixture } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { ClubBadge, PageTitle } from "../components/bits";
 import { fixtureLabel, userClub } from "../lib/select";
+import { Tip } from "../components/Tip";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -63,6 +64,7 @@ export function CalendarScreen() {
 
   return (
     <div>
+      <Tip id="calendar">The season month by month: matches, transfer windows and international breaks.</Tip>
       <PageTitle
         kicker={world.meta.season}
         title="Calendar"

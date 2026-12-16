@@ -6,6 +6,7 @@
  */
 import { chromium } from "playwright-core";
 import { openTab } from "./lib/nav";
+import { skipTour } from "./lib/nav";
 
 const [base = "http://localhost:4173", out = "test-results/ui-competitions"] = process.argv.slice(2);
 
@@ -26,6 +27,7 @@ async function main() {
   for (let i = 0; i < 30 && (await page.locator(".picker-card").getAttribute("data-club")) !== "Arsenal"; i++) await page.getByRole("button", { name: "Next club" }).click();
   await page.getByRole("button", { name: "Take charge" }).click();
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
+  await skipTour(page);
 
   await openTab(page, "Cups");
   await shot("01-cups-start");

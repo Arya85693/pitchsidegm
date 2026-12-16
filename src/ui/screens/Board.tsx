@@ -14,6 +14,7 @@ import { FormRow, nth } from "../components/HomeBits";
 import { Figure, Slab } from "../components/kit";
 import { PressLog } from "../components/Press";
 import { targetWords } from "../lib/board";
+import { Tip } from "../components/Tip";
 
 /** Series colours, validated for colour-blind separation on the dark card (dataviz validator). */
 const BOARD = "#4e9ff0";
@@ -42,6 +43,7 @@ export function BoardScreen() {
   const worries = st.checks.filter((c) => c.status === "neg" || c.status === "warn").length;
   return (
     <div className="grid gap-8">
+      <Tip id="board">What the board expects this season and how they rate you. A run of results below what your squad should take is what costs you.</Tip>
       <Slab club={club}>
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-4 sm:px-8">
           <h1 className="text-2xl uppercase tracking-wide">The board</h1>

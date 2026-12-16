@@ -13,6 +13,7 @@ import type { Player, Position } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { byGroup, GroupHeading, PageHead, PlayerLine } from "../components/SquadKit";
 import { age, ovr, squad, userClub } from "../lib/select";
+import { Tip } from "../components/Tip";
 
 const INTENSITY_TEXT: Record<TrainingIntensity, string> = {
   light: "Fewer knocks in training and fresher legs on matchday. Young players come on a bit slower; older ones age more gently.",
@@ -47,6 +48,7 @@ export function TrainingScreen() {
 
   return (
     <div>
+      <Tip id="training">Intensity is for the whole squad; focus and new positions are set player by player. Most of the change shows over the summer.</Tip>
       <PageHead title="Training" facts={[
         ["Intensity", INTENSITY_LABEL[intensity]],
         ["With a focus", `${focused} of ${players.length}`],

@@ -12,6 +12,7 @@ import { COUNTRY_NAME, countriesOf } from "../lib/format";
 import { fixtureLabel, userClub, userLeague } from "../lib/select";
 import { playedLeagues } from "../../engine/world";
 import { rivalryTier } from "../../engine/transfers/rivals";
+import { Tip } from "../components/Tip";
 
 export function FixturesScreen() {
   const world = useWorld();
@@ -38,6 +39,7 @@ export function FixturesScreen() {
 
   return (
     <div>
+      <Tip id="fixtures">Every match you have this season, in every competition. Open a played match for its report.</Tip>
       <PageTitle kicker={world.meta.season} title="Fixtures & results" />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <label className="inline-flex items-center gap-2 text-sm">

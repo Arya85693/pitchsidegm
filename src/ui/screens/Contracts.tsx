@@ -12,6 +12,7 @@ import { KitShirt } from "../components/KitShirt";
 import { PageHead, RatingBlock } from "../components/SquadKit";
 import { wage } from "../lib/format";
 import { age, ovr, squad, userClub } from "../lib/select";
+import { Tip } from "../components/Tip";
 
 export function ContractsScreen() {
   const world = useWorld();
@@ -27,6 +28,7 @@ export function ContractsScreen() {
 
   return (
     <div>
+      <Tip id="contracts">Grouped by when each deal ends. Renew a player before his contract runs out, or he leaves for nothing.</Tip>
       <PageHead title="Contracts" facts={[
         ["Ending this summer", groups[0][1].length],
         ["Ending next summer", groups[1][1].length],
