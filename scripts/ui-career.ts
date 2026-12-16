@@ -31,6 +31,8 @@ async function main() {
   await shot("02-news");
   await openTab(page, "Squad");
   await shot("03-squad");
+  // The team sheet's tiles aren't links: open a player from the squad list.
+  await page.getByRole("tab", { name: "Squad list" }).click().catch(() => page.getByText("Squad list", { exact: true }).click());
   await page.locator('a[href^="/player/"]').first().click();
   await shot("04-player");
   await openTab(page, "Finances");

@@ -147,6 +147,8 @@ function ClubBand({ position, leagueName, record, lastPlayedId, club }: { positi
   const suspended = players.filter((p) => (p.suspendedMatches ?? 0) > 0);
   const tired = players.filter((p) => p.condition < 75 && !p.injury);
   const out = injured.length + suspended.length;
+  // A squad with no fit keeper puts an outfield player in goal: say so before match day.
+  const noKeeper = !players.some((p) => p.positions[0] === "GK" && !injured.includes(p) && !suspended.includes(p));
   const last = lastPlayedId ? world.fixtures.find((f) => f.id === lastPlayedId) : undefined;
   const cell = "min-w-0 px-5 py-4";
   const label = "text-sm font-medium text-muted";
@@ -181,8 +183,13 @@ function ClubBand({ position, leagueName, record, lastPlayedId, club }: { positi
           <span className={out === 0 ? "text-pos" : out >= 4 ? "text-neg" : ""}>{players.length - out}</span>
           <span className="ml-1 text-lg font-bold text-muted">of {players.length}</span>
         </p>
+        {noKeeper && (
+          <p className="mt-2 text-sm font-semibold text-neg">
+            No fit goalkeeper: an outfield player will go in goal. <Link to="/scout" className="underline hover:text-text">Find a keeper</Link>
+          </p>
+        )}
         {out + tired.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">Everyone is fit</p>
+          !noKeeper && <p className="mt-2 text-sm text-muted">Everyone is fit</p>
         ) : (
           <ul className="mt-2 grid gap-0.5 text-sm">
             {injured.map((p) => (
