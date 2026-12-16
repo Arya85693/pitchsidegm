@@ -18,8 +18,14 @@ export interface Stage {
 /** The ball is drawn 0.29 m across, a little over a real one's 0.22, so it reads from the wide cameras. */
 export const BALL_R = 0.145;
 
-const srgb = <T extends THREE.Texture>(t: T): T => { t.colorSpace = THREE.SRGBColorSpace; return t; };
 
+/**
+ * The demo's colours. It ran on an older three.js that used colours, textures and output as they
+ * came, with no conversion to and from linear light; through ACES that gives the pale, sunlit grass
+ * and soft kits of the demo. The newer three.js converts all three, which made the same grass darker
+ * and more saturated, so the conversions are turned off here (only the match view uses three.js).
+ */
+THREE.ColorManagement.enabled = false;
 /** Light levels: three.js now measures light physically, so the demo's values are scaled by π. */
 const LIGHT = Math.PI;
 
@@ -27,7 +33,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: { lowPower: boolean
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.lowPower, powerPreference: opts.lowPower ? "low-power" : "high-performance" });
   renderer.setPixelRatio(Math.min(opts.lowPower ? 1.25 : 2, window.devicePixelRatio || 1));
   renderer.shadowMap.enabled = !opts.lowPower;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // soft through the light's shadow radius (PCFSoftShadowMap is gone)
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   // Filmic tone mapping: bright kits and grass roll off softly instead of clipping, as on TV.
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.82;
@@ -42,7 +49,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: { lowPower: boolean
   sun.position.set(-30, 70, 40);
   sun.castShadow = !opts.lowPower;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 3;
+  sun.shadow.radius = 5;
   sun.shadow.bias = -0.0004;
   Object.assign(sun.shadow.camera, { left: -65, right: 65, top: 45, bottom: -45, near: 10, far: 200 });
   scene.add(sun);
@@ -106,7 +113,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: { lowPower: boolean
     g.beginPath(); g.arc((s ? 94 : 11) * 10, 340, 3, 0, 7); g.fill();
   }
   g.beginPath(); g.arc(525, 340, 3, 0, 7); g.fill();
-  const tex = srgb(new THREE.CanvasTexture(pc));
+  const tex = new THREE.CanvasTexture(pc);
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const pitch = new THREE.Mesh(new THREE.PlaneGeometry(125, 88), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0 }));
   pitch.rotation.x = -Math.PI / 2;
@@ -125,7 +132,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: { lowPower: boolean
     cg.globalAlpha = 0.35 + Math.random() * 0.5;
     cg.fillRect(Math.random() * 512, Math.random() * 128, 2, 2);
   }
-  const ctex = srgb(new THREE.CanvasTexture(cc));
+  const ctex = new THREE.CanvasTexture(cc);
   ctex.wrapS = THREE.RepeatWrapping;
   const dark = new THREE.MeshLambertMaterial({ color: 0x0c1218 });
   const stand = (w: number, x: number, z: number, ry: number) => {
@@ -147,7 +154,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: { lowPower: boolean
     bg.fillStyle = f; bg.font = "700 40px 'Barlow Condensed',sans-serif"; bg.textAlign = "center"; bg.textBaseline = "middle";
     bg.fillText(t, k * 256 + 128, 34);
   });
-  const btex = srgb(new THREE.CanvasTexture(bc));
+  const btex = new THREE.CanvasTexture(bc);
   btex.wrapS = THREE.RepeatWrapping;
   const boardBack = new THREE.MeshStandardMaterial({ color: 0x10161c, roughness: 0.6 });
   const boards = (w: number, x: number, z: number, ry: number) => {
@@ -166,7 +173,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: { lowPower: boolean
   const gx = glowC.getContext("2d")!, ggr = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
   ggr.addColorStop(0, "rgba(255,250,235,.9)"); ggr.addColorStop(0.3, "rgba(255,245,220,.35)"); ggr.addColorStop(1, "rgba(255,240,210,0)");
   gx.fillStyle = ggr; gx.fillRect(0, 0, 64, 64);
-  const glow = new THREE.SpriteMaterial({ map: srgb(new THREE.CanvasTexture(glowC)), transparent: true, depthWrite: false });
+  const glow = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowC), transparent: true, depthWrite: false });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const px = 74 * sx, pz = 56 * sz;
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 42, 8), pylonM);
@@ -203,7 +210,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: { lowPower: boolean
     for (let k = 0; k < 5; k++) { const a = k * 1.2566 - 1.57; bx.lineTo(px + 13 * Math.cos(a), py + 13 * Math.sin(a)); }
     bx.fill();
   }
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 24, 16), new THREE.MeshStandardMaterial({ map: srgb(new THREE.CanvasTexture(bcv)), roughness: 0.45 }));
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 24, 16), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(bcv), roughness: 0.45 }));
   ball.castShadow = !opts.lowPower;
   ball.position.set(0, BALL_R, 0);
   scene.add(ball);

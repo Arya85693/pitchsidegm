@@ -17,7 +17,6 @@ export interface Joints {
 
 const SKIN = [0xf1c9a5, 0xc68863, 0x8d5a3b, 0xe0ac69];
 const HAIR = [0x2a1a10, 0x0f0b08, 0x5a3a1c, 0x8a6a3a, 0x1a1a1a];
-const srgb = <T extends THREE.Texture>(t: T): T => { t.colorSpace = THREE.SRGBColorSpace; return t; };
 
 let contactM: THREE.MeshBasicMaterial | null = null;
 /** A soft dark patch on the grass under each player, where the light can't reach. */
@@ -37,7 +36,7 @@ function shirtTexture(shirt: string, ink: string, num: string, name: string): TH
   const c = document.createElement("canvas");
   c.width = 512; c.height = 256;
   const x = c.getContext("2d")!;
-  const t = srgb(new THREE.CanvasTexture(c));
+  const t = new THREE.CanvasTexture(c);
   t.anisotropy = 8;
   const draw = () => {
     x.fillStyle = shirt; x.fillRect(0, 0, 512, 256);
@@ -57,7 +56,7 @@ export function nameTag(name: string): THREE.Sprite {
   const c = document.createElement("canvas");
   c.width = 256; c.height = 64;
   const x = c.getContext("2d")!;
-  const t = srgb(new THREE.CanvasTexture(c));
+  const t = new THREE.CanvasTexture(c);
   const draw = () => {
     x.clearRect(0, 0, 256, 64);
     x.font = "600 32px 'Barlow Condensed',sans-serif";
@@ -162,6 +161,8 @@ export interface PoseState {
   keeper: boolean;
   /** A keeper with the ball in his hands. */
   holding: boolean;
+  /** Leaning into a bend, radians (set by whoever moves him). */
+  lean: number;
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -194,7 +195,7 @@ export function pose(mesh: THREE.Group, st: PoseState, x: number, z: number, bal
   to(u.armL.rotation, "x", al); to(u.armR.rotation, "x", ar); to(u.armL.rotation, "z", -(0.12 + az)); to(u.armR.rotation, "z", 0.12 + az);
   to(u.body.rotation, "x", lean);
   // A fall or a slide lays him on the grass; a dive tips him to one side.
-  const rx = st.down > 0 ? (st.downKind === "slide" ? -1.25 : 1) : 0, rz = st.keeper && st.dive > 0 ? st.diveSide * 1.25 : 0;
+  const rx = st.down > 0 ? (st.downKind === "slide" ? -1.25 : 1) : 0, rz = st.keeper && st.dive > 0 ? st.diveSide * 1.25 : st.down > 0 ? 0 : st.lean;
   mesh.rotation.x += (rx - mesh.rotation.x) * Math.min(1, dt * 10);
   mesh.rotation.z += (rz - mesh.rotation.z) * Math.min(1, dt * 10);
   mesh.position.set(x, y, z);

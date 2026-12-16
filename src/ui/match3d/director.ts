@@ -25,6 +25,8 @@ const SPEED = { jog: 6.4, run: 8.4, press: 7.6, dribble: 6.2, keeper: 11 };
 const MOVE = { acc: 6, fade: 0.036, brake: 8, ease: 3 };
 /** How the ball travels: along the grass up to 34 m, then in an arc; shots at goal. */
 const BALL = { ground: 14, groundPerM: 0.18, loftBase: 0.9, loftPerM: 1 / 22, shot: 26, header: 15 };
+/** Closing down the man on the ball: how far goal-side the presser stands, and how far he comes from. */
+const PRESS = { gap: 2.1, screen: 6, reach: 22 };
 /** Real seconds for each kind of pause. */
 const PAUSE = { setup: { kickoff: 0.8, goal_kick: 1.6, corner: 2.4, free_kick: 2, penalty: 2.6 }, goal: 3.2, foul: 1.1, gatherMax: 1.4, hold: 1.1 };
 
@@ -55,7 +57,7 @@ interface Actor {
 /** One stretch of the ball's travel, from a point to a point over a time, with a height arc. */
 interface Flight { from: V3; to: V3; t: number; dur: number; loft: number; then?: Flight; endY?: number }
 
-type Phase = "idle" | "setup" | "gather" | "flight" | "carry" | "pause";
+type Phase = "idle" | "setup" | "gather" | "flight" | "receive" | "carry" | "pause";
 
 export interface CastMember { id: string; side: Side; name: string; short: string; num: string; keeper: boolean; pace: number }
 
@@ -67,6 +69,10 @@ export class Director {
   private kicker: Actor | null = null;
   private carrier: Actor | null = null;
   private receiver: Actor | null = null;
+  /** Whoever has the ball at his feet, between steps as well as during them: the ball goes where he goes. */
+  private holder: Actor | null = null;
+  /** The man closing the holder down, kept until the ball changes hands so nobody swaps mid-run. */
+  private presser: Actor | null = null;
   private pending: (() => void) | null = null;
   private looks = new Map<string, number>();
   /** The side on the ball, for the cameras. */
@@ -97,7 +103,7 @@ export class Director {
     a = {
       id, side, keeper: c.keeper, mesh, tag, pos, tgt: pos.clone(), vel: new V(), sp: SPEED.jog, face: side === "home" ? Math.PI / 2 : -Math.PI / 2,
       pace: c.keeper ? 1 : clamp(0.88 + (0.24 * (c.pace - 50)) / 50, 0.85, 1.15), leaving: false, due: 0,
-      st: { v: 0, moving: false, ph: Math.random() * 6, kick: 0, jump: 0, down: 0, downKind: "", dive: 0, diveSide: 0, keeper: c.keeper, holding: false },
+      st: { v: 0, moving: false, ph: Math.random() * 6, kick: 0, jump: 0, down: 0, downKind: "", dive: 0, diveSide: 0, keeper: c.keeper, holding: false, lean: 0 },
     };
     this.actors.set(id, a);
     return a;
@@ -135,6 +141,13 @@ export class Director {
     this.ball.set(0, BALL_R, 0);
     this.phase = "idle";
     this.attacking = s.possession;
+    this.hand(null);
+  }
+
+  /** The ball changes hands (or is kicked, with no one): the old presser stands down. */
+  private hand(a: Actor | null): void {
+    if (a !== this.holder) this.presser = null;
+    this.holder = a;
   }
 
   // ------------------------------------------------------------ one engine step
@@ -151,12 +164,17 @@ export class Director {
       this.kickoffShape(s, s.possession, true);
       this.ball.set(0, BALL_R, 0);
       this.phase = "idle";
+      this.hand(null);
       return;
     }
     const kicker = this.actors.get(action.playerId) ?? null;
     const now = s.carrierId ? this.actors.get(s.carrierId) ?? null : null;
     const meant = action.targetId ? this.actors.get(action.targetId) ?? null : null;
-    const from = new V(toX(action.from.x), BALL_R, toZ(action.from.y));
+    // In open play the ball is played from where it is (at his feet), not where the engine rounds it to.
+    const inPlay = !restart && kicker != null && kicker === this.holder;
+    const from = inPlay ? new V(this.ball.x, BALL_R, this.ball.z) : new V(toX(action.from.x), BALL_R, toZ(action.from.y));
+    // Someone else plays it (the engine had it change hands): it stays where it is until he gets there.
+    if (kicker !== this.holder) this.hand(null);
     const to = new V(toX(action.to.x), BALL_R, toZ(action.to.y));
     this.kicker = kicker;
     this.receiver = now;
@@ -177,11 +195,13 @@ export class Director {
     // The ball's journey for this kind of action.
     const plan = (): void => {
       this.name(kicker);
+      if (kicker) kicker.st.holding = false; // a keeper lets go of it to kick or throw it
       const shotLike = action.type === "shot" || action.type === "header" || action.type === "penalty" || (action.type === "free_kick" && events.some((e) => /shot|goal|woodwork|penalty/.test(e.type)));
       if (shotLike) { this.shoot(s, action, events, kicker, from, goal != null); this.keepUp(this.flight?.dur ?? 1); return; }
       if (action.type === "dribble") { this.dribble(action, kicker, now, from, to, fouled); this.keepUp(this.timer); return; }
       if (action.type === "hold") {
         this.carrier = kicker;
+        this.hand(kicker);
         if (kicker) { kicker.tgt.copy(to).setY(0); kicker.sp = SPEED.dribble * 0.5; }
         this.timer = PAUSE.hold;
         this.phase = "carry";
@@ -194,6 +214,7 @@ export class Director {
       const dur = lofted ? BALL.loftBase + d * BALL.loftPerM : Math.max(0.35, d / (BALL.ground + BALL.groundPerM * d));
       this.flight = { from: from.clone(), to: to.clone(), t: 0, dur, loft: lofted ? clamp(d * 0.13, 2, 9) : 0 };
       if (kicker) kicker.st.kick = 0.35;
+      this.hand(null);
       // The man it's meant for (or whoever ends up with it) runs to meet it, arriving with it.
       const target = now ?? meant;
       if (target && target !== kicker) {
@@ -208,6 +229,7 @@ export class Director {
 
     // A set piece: the players take their places, the ball goes on its spot, then the kick.
     if (restart && restart.kind !== "kickoff") {
+      this.hand(null);
       this.ball.copy(from);
       this.setPieceShape(restart, action, kicker, from);
       this.timer = PAUSE.setup[restart.kind];
@@ -234,11 +256,13 @@ export class Director {
 
   private dribble(action: ActionInfo, kicker: Actor | null, now: Actor | null, from: V3, to: V3, fouled: boolean): void {
     this.carrier = kicker;
+    this.hand(kicker);
     const d = from.distanceTo(to);
     this.timer = clamp(d / SPEED.dribble, 0.6, 2.2);
     if (kicker) { kicker.tgt.copy(to).setY(0); kicker.sp = SPEED.dribble; }
+    // The man he takes on is the one closing him down.
     const def = action.targetId ? this.actors.get(action.targetId) ?? null : null;
-    if (def && def !== kicker) { def.tgt.copy(to).setY(0); def.sp = SPEED.press; }
+    if (def && def !== kicker && def.side !== kicker?.side) { def.tgt.copy(to).setY(0); def.sp = SPEED.press; this.presser = def; }
     if (!action.success && now && now !== kicker) {
       // He loses it: the defender gets a foot in (or brings him down) where the ball ends up.
       now.tgt.copy(to).setY(0);
@@ -262,6 +286,7 @@ export class Director {
     const wood = events.some((e) => e.type === "woodwork");
     const header = action.type === "header";
     if (kicker) { if (header) kicker.st.jump = 0.6; else kicker.st.kick = 0.35; }
+    this.hand(null);
     const speed = header ? BALL.header : BALL.shot;
     const end = new V(toX(action.to.x), BALL_R, toZ(action.to.y));
     let aim: V3;
@@ -372,11 +397,15 @@ export class Director {
   update(dt: number): void {
     this.advance(dt);
     this.move(dt);
-    // The ball at the feet of whoever has it while he carries it or waits.
-    const holder = this.phase === "carry" ? this.carrier : null;
-    if (holder) {
-      const f = new V(Math.sin(holder.face), 0, Math.cos(holder.face));
-      this.ball.lerp(new V(holder.pos.x + f.x * 0.7, BALL_R, holder.pos.z + f.z * 0.7), Math.min(1, dt * 14));
+    // The ball at the feet of whoever has it, a stride ahead when he runs with it. A keeper with it in
+    // his hands carries it at his chest.
+    const h = this.holder;
+    if (h && this.phase !== "flight" && this.phase !== "setup") {
+      if (h.keeper && h.st.holding) this.ball.lerp(new V(h.pos.x, 1.15, h.pos.z), Math.min(1, dt * 14));
+      else {
+        const f = new V(Math.sin(h.mesh.rotation.y), 0, Math.cos(h.mesh.rotation.y)), ahead = 0.55 + 0.05 * Math.min(h.st.v, 6);
+        this.ball.lerp(new V(h.pos.x + f.x * ahead, BALL_R, h.pos.z + f.z * ahead), Math.min(1, dt * 14));
+      }
     }
   }
 
@@ -394,15 +423,37 @@ export class Director {
         this.flight = null;
         const next = this.pending; this.pending = null;
         if (next) { next(); if (this.phase !== "flight") return; }
-        else this.phase = "idle";
+        else if (this.receiver && !this.receiver.leaving) {
+          // He hasn't got it yet: it rolls on to him and he runs onto it.
+          const r = this.receiver;
+          if (r.keeper && r.st.holding) { this.hand(r); this.phase = "idle"; }
+          else { this.phase = "receive"; this.timer = 1.1; this.name(r); }
+        } else this.phase = "idle";
       }
       return;
     }
     this.timer -= dt;
+    if (this.phase === "receive") {
+      const r = this.receiver, b = new V(this.ball.x, 0, this.ball.z);
+      if (!r) { this.phase = "idle"; return; }
+      const gap = r.pos.distanceTo(b);
+      // The ball keeps rolling towards him, slowing on the grass; he runs to it.
+      if (gap > 0.9) {
+        const step = Math.min(gap - 0.6, (3.5 + gap * 1.6) * dt);
+        this.ball.x += ((r.pos.x - b.x) / gap) * step;
+        this.ball.z += ((r.pos.z - b.z) / gap) * step;
+        this.ball.y = BALL_R;
+        r.tgt.set(this.ball.x, 0, this.ball.z);
+        r.sp = SPEED.run;
+      }
+      if (gap < 1.3 || this.timer <= 0) { this.hand(r); this.phase = "idle"; }
+      return;
+    }
     if (this.phase === "gather") {
       const k = this.kicker;
       if (!k || this.timer <= 0 || k.pos.distanceTo(new V(this.ball.x, 0, this.ball.z)) < 1.2) {
-        if (k && this.timer <= 0) this.ball.set(k.pos.x, BALL_R, k.pos.z);
+        // He has it (the ball slides the last bit to his feet rather than jumping there).
+        if (k) this.hand(k);
         const next = this.pending; this.pending = null; this.phase = "idle"; next?.();
       }
       return;
@@ -419,21 +470,31 @@ export class Director {
   /** People, not counters: they get up to speed and pull up, quicker off the mark the quicker they are. */
   private move(dt: number): void {
     const b = this.ball;
+    const press = this.pressPoint();
     for (const a of [...this.actors.values()]) {
       if (a.leaving && Math.abs(a.pos.z) > 35.5) { this.stage.scene.remove(a.mesh); this.actors.delete(a.id); continue; }
       const st = a.st;
       let moving = false;
       if (st.down > 0) { a.vel.set(0, 0, 0); st.v = 0; }
       else {
-        const d = a.tgt.clone().sub(a.pos).setY(0), len = d.length();
+        const pressing = press && a === this.presser;
+        const goal = pressing ? press.at : a.tgt;
+        const d = goal.clone().sub(a.pos).setY(0), len = d.length();
         // Going about his job in the shape he walks or jogs, and only runs when his spot is far.
         // A routine move: as fast as needed to be there when the ball arrives (a walk for a short
         // shuffle, a jog or a run when the play has moved on), never slower than a stroll.
+        // (A brisk walk for a few metres, a jog beyond; the figures read as strolling any slower.)
         const needed = a.due > 0 ? len / a.due : 0;
-        const top = (a.sp <= SPEED.jog ? Math.min(a.sp, Math.max(1 + 0.22 * len, needed)) : a.sp) * a.pace;
+        const toBall = Math.hypot(b.x - a.pos.x, b.z - a.pos.z) || 1;
+        // Shuffling away from the ball while facing it (backpedalling) is a little slower.
+        const back = len > 0.3 && (d.x * (b.x - a.pos.x) + d.z * (b.z - a.pos.z)) < -0.3 * len * toBall;
+        const sp = pressing ? press.sp : a.sp;
+        const top = (sp <= SPEED.jog && !pressing ? Math.min(sp, Math.max(1.5 + 0.3 * len, needed)) : sp) * a.pace * (back && a !== this.holder ? 0.75 : 1);
         a.due = Math.max(0, a.due - dt);
         const arr = len > 0.05 ? (a === this.carrier ? top : Math.min(top, Math.sqrt(2 * MOVE.ease * Math.max(0, len - 0.1)))) : 0;
         let wx = len > 0.05 ? (d.x / len) * arr : 0, wz = len > 0.05 ? (d.z / len) * arr : 0;
+        // Closing a man down he runs with him as well as at him, so he stays goal-side instead of trailing.
+        if (pressing && this.holder) { wx += this.holder.vel.x; wz += this.holder.vel.z; }
         const wl = Math.hypot(wx, wz);
         if (wl > top) { wx *= top / wl; wz *= top / wl; }
         const cur = Math.hypot(a.vel.x, a.vel.z);
@@ -444,8 +505,9 @@ export class Director {
         a.pos.x += a.vel.x * dt; a.pos.z += a.vel.z * dt;
         st.v = Math.hypot(a.vel.x, a.vel.z);
         moving = st.v > 0.6;
-        // He faces the ball while he shuffles into place; running a long way he faces where he runs.
-        const run = a === this.carrier || (st.v > 4.5 && len > 4);
+        // He faces the ball while he shuffles into place or jockeys the man on it; running a long way,
+        // or with the ball, he faces where he runs.
+        const run = a === this.carrier || a === this.holder || (st.v > 4.5 && len > 4);
         if (moving && run) a.face = Math.atan2(a.vel.x, a.vel.z);
         else a.face = Math.atan2(b.x - a.pos.x, b.z - a.pos.z);
       }
@@ -453,9 +515,38 @@ export class Director {
       const r = a.mesh.rotation;
       let turn = a.face - r.y;
       turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-      r.y += turn * Math.min(1, dt * 12);
+      const dy = turn * Math.min(1, dt * 12);
+      r.y += dy;
+      // Running round a bend he leans into it, more the faster he goes.
+      st.lean = clamp((-dy / Math.max(dt, 1e-3)) * 0.035 * (st.v / 8), -0.22, 0.22);
       pose(a.mesh, st, a.pos.x, a.pos.z, b.x, b.z, dt);
     }
+  }
+
+  /**
+   * Where the man closing down the ball stands: goal-side of the holder, between him and the goal he
+   * attacks, tight when he is near enough to engage and standing off to screen when not. The nearest
+   * outfield player of the other side is picked once per holder. None at set pieces, stoppages, or
+   * when a keeper has it.
+   */
+  private pressPoint(): { at: V3; sp: number } | null {
+    const h = this.holder;
+    if (!h || h.keeper || h.leaving || this.phase === "setup" || this.phase === "pause" || this.phase === "flight") return null;
+    if (!this.presser || this.presser.leaving || this.presser.side === h.side || this.presser.st.down > 0) {
+      let best: Actor | null = null, bd = Infinity;
+      for (const a of this.actors.values()) {
+        if (a.side === h.side || a.keeper || a.leaving || a.st.down > 0) continue;
+        const dd = a.pos.distanceTo(h.pos);
+        if (dd < bd) { bd = dd; best = a; }
+      }
+      this.presser = best;
+    }
+    const p = this.presser;
+    if (!p) return null;
+    const gx = (h.side === "home" ? 1 : -1) * 52.5;
+    const toGoal = new V(gx - h.pos.x, 0, -h.pos.z * 0.5).normalize();
+    const near = p.pos.distanceTo(h.pos) < PRESS.reach;
+    return { at: h.pos.clone().setY(0).addScaledVector(toGoal, near ? PRESS.gap : PRESS.screen), sp: near ? SPEED.press : SPEED.jog };
   }
 
   dispose(): void {
