@@ -121,7 +121,27 @@ export function LiveMatchScreen() {
   // 2D board or 3D view, and the 3D camera: this device's preference, changeable during the match.
   const [view, setView] = useState<MatchView>(() => matchView());
   const [cam, setCam] = useState<CameraMode>(() => matchCamera());
+  const [side, setSide] = useState<"feed" | "stats" | "lineups">("feed"); // the tab shown on a phone
   const [jump, setJump] = useState(0); // bumped when the match jumps, so the 3D players take their spots
+  // Full screen, in 2D or 3D: the browser's own where it has one, else the pitch fills the page.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState(false);
+  const leaveFull = useCallback(async () => {
+    setFull(false);
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+  }, []);
+  const toggleFull = async () => {
+    if (full) return leaveFull();
+    setFull(true);
+    try { await stageRef.current?.requestFullscreen?.(); } catch { /* the page-filling view does instead */ }
+  };
+  useEffect(() => {
+    const left = () => { if (!document.fullscreenElement) setFull(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setFull(false); };
+    document.addEventListener("fullscreenchange", left);
+    window.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("fullscreenchange", left); window.removeEventListener("keydown", esc); };
+  }, []);
 
   const home = fixture ? world.clubs[fixture.homeId] : null;
   const away = fixture ? world.clubs[fixture.awayId] : null;
@@ -247,8 +267,8 @@ export function LiveMatchScreen() {
 
   const kits3d = useMemo(() => {
     if (!home || !away || !colours) return null;
-    const kit = (club: Club, shirt: string, keeper: string) => ({ shirt, shorts: shirt === club.colors.primary ? club.colors.secondary : club.colors.primary, ink: inkOn(shirt), keeper });
-    return { home: kit(home, colours.home, colours.homeKeeper), away: kit(away, colours.away, colours.awayKeeper) };
+    const kit = (shirt: string, shorts: string, keeper: string) => ({ shirt, shorts, ink: inkOn(shirt), keeper });
+    return { home: kit(colours.home, colours.homeShorts, colours.homeKeeper), away: kit(colours.away, colours.awayShorts, colours.awayKeeper) };
   }, [home, away, colours]);
 
   const changeView = (v: MatchView) => {
@@ -309,6 +329,7 @@ export function LiveMatchScreen() {
   // Full time: the whistle and the final score, then the match is saved and the report opens.
   useEffect(() => {
     if (!finished) return;
+    void leaveFull();
     setFullTimeShown(true);
     whistle("fulltime");
     const timer = window.setTimeout(() => void finishRef.current?.(), FULL_TIME_MS);
@@ -445,9 +466,11 @@ export function LiveMatchScreen() {
           </div>
         </div>
 
-        <div className="relative">
+        {/* The pitch and the controls: one block that can go full screen, in 2D or 3D. */}
+        <div ref={stageRef} className={full ? "fixed inset-0 z-50 flex flex-col gap-2 bg-bg p-2 sm:p-3" : "grid gap-3"}>
+        <div className={`relative ${full ? "flex-1 min-h-0 grid place-items-center" : ""}`}>
           {view === "3d" && kits3d ? (
-            <div className="aspect-[105/68] w-full overflow-hidden rounded-lg border border-line-strong bg-pitch">
+            <div className={`w-full overflow-hidden rounded-lg border border-line-strong bg-pitch ${full ? "h-full" : "aspect-[105/68]"}`}>
               <Suspense fallback={<p className="grid h-full place-items-center text-sm text-muted">Loading the 3D view…</p>}>
                 <Match3D state={s} paused={paused || intro} speed={speed} camera={cam} kits={kits3d} crowd={[colours.home, colours.away]} cast={cast} next={next3d} resetKey={jump} />
               </Suspense>
@@ -457,15 +480,43 @@ export function LiveMatchScreen() {
               ref={canvasRef}
               width={1050}
               height={680}
-              className="w-full rounded-lg border border-line-strong bg-pitch"
+              className={`rounded-lg border border-line-strong bg-pitch ${full ? "max-h-full max-w-full" : "w-full"}`}
+              style={full ? { aspectRatio: "105 / 68", height: "100%", width: "auto" } : undefined}
               onMouseMove={(e) => setHover(dotAt(e, canvasRef.current, dots.current, tickProgress.current))}
               onClick={(e) => setHover(dotAt(e, canvasRef.current, dots.current, tickProgress.current))}
               onMouseLeave={() => setHover(null)}
             />
           )}
           {hover && view === "2d" && <DotInfo s={s} id={hover.id} left={hover.left} top={hover.top} />}
+          {/* The score in full screen, where the scoreboard above is out of sight */}
+          {full && (
+            <div className="absolute left-2 top-2 z-20 flex items-center gap-2 rounded-md bg-bg/85 px-2.5 py-1 font-display text-lg font-bold">
+              <span className="h-4 w-1 rounded" style={{ background: colours.home }} />{home.abbrev}
+              <span className="num">{s.home.goals}–{s.away.goals}</span>{away.abbrev}
+              <span className="h-4 w-1 rounded" style={{ background: colours.away }} />
+              <span className="num ml-1 text-sm text-muted">{clock}</span>
+            </div>
+          )}
+          {/* View, camera and full screen, top right of the pitch */}
+          <div className="absolute right-2 top-2 z-20 flex items-center gap-1.5">
+            {webglOk() && (
+              <div className="seg shadow-md shadow-black/40" role="group" aria-label="Match view">
+                {(["2d", "3d"] as const).map((v) => (
+                  <button key={v} aria-pressed={view === v} onClick={() => changeView(v)}>{v.toUpperCase()}</button>
+                ))}
+              </div>
+            )}
+            {view === "3d" && (
+              <select aria-label="Camera" className="rounded-md bg-raised border border-line-strong px-2 py-[0.35rem] text-sm shadow-md shadow-black/40" value={cam} onChange={(e) => changeCam(e.target.value as CameraMode)}>
+                {CAMERAS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+            )}
+            <button className="btn px-2 py-[0.35rem] shadow-md shadow-black/40" aria-pressed={full} title={full ? "Leave full screen" : "Full screen"} aria-label={full ? "Leave full screen" : "Full screen"} onClick={toggleFull}>
+              <FullIcon on={full} />
+            </button>
+          </div>
           {liveToasts.length > 0 && (
-            <div className="absolute right-2 top-2 z-20 grid w-[min(320px,80%)] gap-2">
+            <div className="absolute right-2 top-12 z-20 grid w-[min(320px,80%)] gap-2">
               {liveToasts.map(({ key, advice: a }) => (
                 <div key={key} className="rounded-md border border-line-strong bg-raised/95 p-2.5 shadow-lg">
                   <div className="flex gap-2">
@@ -485,43 +536,29 @@ export function LiveMatchScreen() {
           )}
         </div>
 
-        {/* Controls */}
-        <div className="card flex flex-wrap items-center gap-2 px-3 py-2">
+        {/* Controls, on one line */}
+        <div className="card flex flex-nowrap items-center gap-2 overflow-x-auto px-3 py-2">
           {!finished ? (
             <>
-              <button className="btn btn-primary w-28 justify-center" onClick={() => {
+              <button className="btn btn-primary w-24 shrink-0 justify-center" onClick={() => {
                 if (paused && (s.tick === 0 || s.phase === "half_time")) whistle("kickoff");
                 setPaused((p) => !p);
               }}>
                 {paused ? (s.phase === "half_time" ? "2nd half" : s.tick === 0 ? "Kick off" : "Play") : "Pause"}
               </button>
-              <span className="label ml-2">Speed</span>
-              {SPEEDS.map((x) => (
-                <button key={x} className={`btn px-2.5 ${x === speed ? "btn-primary" : ""}`} onClick={() => setSpeed(x)}>{x}×</button>
-              ))}
-              {webglOk() && (
-                <div className="ml-2 flex items-center gap-1" role="group" aria-label="Match view">
-                  {(["2d", "3d"] as const).map((v) => (
-                    <button key={v} className={`btn px-2.5 ${view === v ? "btn-primary" : ""}`} aria-pressed={view === v} onClick={() => changeView(v)}>{v.toUpperCase()}</button>
-                  ))}
-                </div>
-              )}
-              {view === "3d" && (
-                <label className="flex items-center gap-1.5">
-                  <span className="label">Camera</span>
-                  <select className="rounded-md bg-raised border border-line-strong px-2 py-1 text-sm" value={cam} onChange={(e) => changeCam(e.target.value as CameraMode)}>
-                    {CAMERAS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-                  </select>
-                </label>
-              )}
-              <button className="btn ml-auto" onClick={skip}>Skip to end</button>
+              <div className="seg shrink-0" role="group" aria-label="Speed">
+                {SPEEDS.map((x) => (
+                  <button key={x} className="num" aria-pressed={x === speed} onClick={() => setSpeed(x)}>{x}×</button>
+                ))}
+              </div>
+              <button className="btn ml-auto shrink-0 whitespace-nowrap" onClick={skip}>Skip to end</button>
               {userSide && (
                 <>
-                  <button className={`btn ${panel === "subs" ? "btn-primary" : ""}`} onClick={() => { setPaused(true); setFocus(null); setPanel(panel === "subs" ? null : "subs"); }}>
-                    Subs {myTeam ? `(${myTeam.subsUsed}/${s.maxSubs})` : ""}
+                  <button className={`btn shrink-0 whitespace-nowrap ${panel === "subs" ? "btn-primary" : ""}`} onClick={() => { if (full) void leaveFull(); setPaused(true); setFocus(null); setPanel(panel === "subs" ? null : "subs"); }}>
+                    Subs {myTeam ? `${myTeam.subsUsed}/${s.maxSubs}` : ""}
                     {subAdvice.length > 0 && <TipCount advice={subAdvice} />}
                   </button>
-                  <button className={`btn ${panel === "tactics" ? "btn-primary" : ""}`} onClick={() => { setPaused(true); setPanel(panel === "tactics" ? null : "tactics"); }}>
+                  <button className={`btn shrink-0 whitespace-nowrap ${panel === "tactics" ? "btn-primary" : ""}`} onClick={() => { if (full) void leaveFull(); setPaused(true); setPanel(panel === "tactics" ? null : "tactics"); }}>
                     Tactics
                     {tacticAdvice.length > 0 && <TipCount advice={tacticAdvice} />}
                   </button>
@@ -536,6 +573,7 @@ export function LiveMatchScreen() {
               </button>
             </>
           )}
+        </div>
         </div>
         {message && <p className="text-sm text-muted">{message}</p>}
 
@@ -567,20 +605,20 @@ export function LiveMatchScreen() {
         )}
       </div>
 
-      {/* Assistant, commentary and stats */}
+      {/* Feed, stats and line-ups: a column beside the pitch on a wide screen, tabs on a phone */}
       <div className="grid gap-3 content-start">
-        <div className="card p-3">
-          <p className="label mb-2">Live stats</p>
-          {[
-            ["Shots", s.home.shots, s.away.shots],
-            ["On target", s.home.shotsOnTarget, s.away.shotsOnTarget],
-            ["Corners", s.home.corners, s.away.corners],
-            ["Fouls", s.home.fouls, s.away.fouls],
-          ].map(([l, h, a]) => (
-            <div key={l as string} className="flex justify-between text-sm num py-0.5"><span>{h}</span><span className="text-muted">{l}</span><span>{a}</span></div>
+        <div className="seg xl:hidden w-full" role="tablist" aria-label="Match details">
+          {(["feed", "stats", "lineups"] as const).map((t) => (
+            <button key={t} role="tab" className="flex-1" aria-pressed={side === t} aria-selected={side === t} onClick={() => setSide(t)}>
+              {t === "feed" ? "Feed" : t === "stats" ? "Stats" : "Line-ups"}
+            </button>
           ))}
         </div>
-        <div className="card p-3 max-h-[560px] overflow-y-auto">
+        <div className={`card p-3 ${side === "stats" ? "" : "hidden xl:block"}`}>
+          <p className="label mb-2">Live stats</p>
+          <LiveStats s={s} colours={colours} />
+        </div>
+        <div className={`card p-3 max-h-[560px] overflow-y-auto ${side === "feed" ? "" : "hidden xl:block"}`}>
           <p className="label mb-2">Commentary</p>
           {feed.length === 0 ? (
             <p className="text-sm text-muted">Press “Kick off” to start the match.</p>
@@ -595,6 +633,12 @@ export function LiveMatchScreen() {
               ))}
             </ul>
           )}
+        </div>
+        <div className={`card p-3 ${side === "lineups" ? "" : "hidden xl:block"}`}>
+          <p className="label mb-2">Line-ups</p>
+          <div className="grid grid-cols-2 gap-3">
+            {(["home", "away"] as const).map((sd) => <LineupList key={sd} s={s} side={sd} numbers={numbers} colour={colours[sd]} />)}
+          </div>
         </div>
       </div>
     </div>
@@ -626,6 +670,71 @@ function Suggestions({ advice, empty, onTake }: { advice: Advice[]; empty: strin
       )}
     </div>
   );
+}
+
+/** The match so far in numbers, each row a bar split in the two kit colours. */
+function LiveStats({ s, colours }: { s: MatchState; colours: Colours }) {
+  const secs = s.home.possessionSeconds + s.away.possessionSeconds;
+  const poss = secs ? Math.round((100 * s.home.possessionSeconds) / secs) : 50;
+  const rows: [string, number, number, (v: number) => string][] = [
+    ["Possession", poss, 100 - poss, (v) => `${v}%`],
+    ["Shots", s.home.shots, s.away.shots, String],
+    ["On target", s.home.shotsOnTarget, s.away.shotsOnTarget, String],
+    ["xG", s.home.xg, s.away.xg, (v) => v.toFixed(2)],
+    ["Passes", s.home.passes, s.away.passes, String],
+    ["Corners", s.home.corners, s.away.corners, String],
+    ["Fouls", s.home.fouls, s.away.fouls, String],
+    ["Yellow cards", s.home.yellow, s.away.yellow, String],
+  ];
+  return (
+    <div className="grid gap-2">
+      {rows.map(([l, h, a, f]) => {
+        const share = h + a > 0 ? h / (h + a) : 0.5;
+        return (
+          <div key={l}>
+            <div className="flex justify-between text-sm num"><span>{f(h)}</span><span className="text-muted">{l}</span><span>{f(a)}</span></div>
+            <div className="mt-0.5 flex h-1.5 gap-0.5">
+              <span className="rounded-l-full" style={{ width: `${share * 100}%`, background: colours.home }} />
+              <span className="flex-1 rounded-r-full" style={{ background: colours.away }} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** One side on the pitch now: shirt number, name, position and rating so far; cards and the bench used. */
+function LineupList({ s, side, numbers, colour }: { s: MatchState; side: Side; numbers: Map<string, number>; colour: string }) {
+  const t = s[side];
+  const off = t.players.filter((p) => !t.pitch.includes(p) && p.enteredAt >= 0);
+  return (
+    <div className="min-w-0">
+      <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold"><span className="h-3 w-1 rounded" style={{ background: colour }} />{side === "home" ? "Home" : "Away"}</p>
+      <ul className="grid gap-0.5 text-xs">
+        {t.pitch.map((p) => (
+          <li key={p.id} className="flex items-center gap-1.5">
+            <span className="num w-5 text-right text-muted">{numbers.get(p.id) ?? ""}</span>
+            <span className="truncate flex-1">{p.name.split(" ").slice(-1)[0]}{p.yellow ? <span className="ml-1 inline-block h-2.5 w-1.5 rounded-[1px] bg-warn align-middle" title="Booked" /> : null}</span>
+            <span className="text-dim">{p.role}</span>
+            <span className="num w-7 text-right">{liveRating(s, p).toFixed(1)}</span>
+          </li>
+        ))}
+        {off.map((p) => (
+          <li key={p.id} className="flex items-center gap-1.5 text-dim">
+            <span className="num w-5 text-right">{numbers.get(p.id) ?? ""}</span>
+            <span className="truncate flex-1 line-through decoration-1">{p.name.split(" ").slice(-1)[0]}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Four corners going out (full screen) or in (leave it). */
+function FullIcon({ on }: { on: boolean }) {
+  const d = on ? "M6 1v5H1M10 1v5h5M6 15v-5H1M10 15v-5h5" : "M1 6V1h5M15 6V1h-5M1 10v5h5M15 10v5h-5";
+  return <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={d} /></svg>;
 }
 
 /** How many suggestions wait behind a button, red when one is urgent. */
@@ -664,11 +773,11 @@ function syncDots(s: MatchState, map: Map<string, Dot>) {
 /** Kit colours: home primary; away primary unless it clashes, then away secondary (theme.ts).
  *  Each goalkeeper wears a colour far from both outfield kits. */
 function kitColours(home: Club, away: Club) {
-  const { home: h, away: a } = kits(home.colors, away.colors);
+  const { home: h, away: a, homeShorts, awayShorts } = kits(home.colors, away.colors);
   const keepers = ["#f4d03f", "#39d0a8", "#b26df2", "#1b1b1b", "#ff7ab6", "#7fd8ff"]
     .map((c) => ({ c, d: Math.min(colourDistance(c, h), colourDistance(c, a)) }))
     .sort((x, y) => y.d - x.d);
-  return { home: h, away: a, homeKeeper: keepers[0].c, awayKeeper: keepers[1].c };
+  return { home: h, away: a, homeShorts, awayShorts, homeKeeper: keepers[0].c, awayKeeper: keepers[1].c };
 }
 type Colours = ReturnType<typeof kitColours>;
 

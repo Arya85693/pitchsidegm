@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clubAccent, clubPalette, hexRgb, inkOn, isNeutral, kits, luminance, NEUTRAL_ACCENT, surfaceVars, themeVars } from "./theme";
+import { clubAccent, colourDistance, clubPalette, hexRgb, inkOn, isNeutral, kits, luminance, NEUTRAL_ACCENT, surfaceVars, themeVars } from "./theme";
 
 describe("club theme", () => {
   it("Como: blue surfaces with a white accent", () => {
@@ -43,6 +43,16 @@ describe("club theme", () => {
 
   it("puts the away side in its second colour when the main ones clash", () => {
     const k = kits({ primary: "#D7141A", secondary: "#FFFFFF" }, { primary: "#C8102E", secondary: "#FDD000" });
-    expect(k).toEqual({ home: "#D7141A", away: "#FDD000" });
+    expect(k).toMatchObject({ home: "#D7141A", away: "#FDD000" });
+  });
+
+  it("gives the away side a change kit when its second is the home kit turned round", () => {
+    // Manchester United at home to Arsenal: red with white shorts against white with red shorts.
+    const k = kits({ primary: "#C70101", secondary: "#FFFFFF" }, { primary: "#BD0510", secondary: "#FFFFFF" });
+    expect(k.home).toBe("#C70101");
+    expect(k.homeShorts).toBe("#FFFFFF");
+    expect(["#BD0510", "#FFFFFF"]).not.toContain(k.away);
+    expect(colourDistance(k.away, "#C70101")).toBeGreaterThan(120);
+    expect(colourDistance(k.away, "#FFFFFF")).toBeGreaterThan(120);
   });
 });

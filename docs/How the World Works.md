@@ -170,6 +170,10 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
 - **Watching your match:** at 1× a match lasts about 5 minutes (2× about 3, 4× about 1½, 8× about 45 seconds, or skip to the end).
 - **2D or 3D (new):** the match can be watched on the 2D board or in 3D, switched at any time with the 2D and 3D buttons. The 3D view uses the demos' stadium, players and movement, acting out each step of the engine: the man on the ball gets to it and plays it, passes run along the grass or go up in an arc, the man it's meant for runs to meet it, and everyone else heads for the spot the engine gives him, walking or jogging unless it's far. Set pieces give players time to take their places (a wall, markers at corners, everyone outside the box for a penalty); shots end as the engine says (in the net, saved by a diving keeper, wide, blocked or off the post); a goal gets a celebration. In 3D the match runs at the pace of the movement: about 25 minutes at 1×, 3 at 8×.
   - **Cameras:** Broadcast, Tactical (high behind the side in possession), Behind the goal and Top down.
+  - **The match screen (new):** the 2D/3D switch, the camera and a full-screen button sit at the top right of the pitch. Full screen works in both views, with the score and clock in a corner and the controls under the pitch; Esc leaves it.
+    - The controls (play, speed, skip, subs, tactics) fit on one line. The picked speed and view are marked with a bar under them, never in the colour of an action button.
+    - Beside the pitch: live stats (possession, shots, on target, xG, passes, corners, fouls, cards, each as a bar in the two kits), the commentary, and the line-ups with each player's rating so far. On a phone the three take turns as Feed, Stats and Line-ups tabs.
+    - In 3D only one man is named: whoever has the ball, then, once it is played, the man it goes to.
   - **A setting per device:** the Save page's "Match view" tile sets which view and camera a match starts with, kept in this browser like the sound setting. Computers start in 3D, phones on the 2D board, and a browser that can't draw 3D always gets 2D. The 3D code loads only when a match is watched in 3D.
   - Big moments play slower: attacks in the box, crosses, through balls, shots and penalties run at 60% at 1× and at half speed otherwise. After a goal the picture holds for 2 seconds (1 second at 4× and 8×).
   - At 4× and 8× the commentary keeps only chances, cards, goals, injuries and substitutions.
@@ -1019,7 +1023,7 @@ Russia is suspended.
     - The ground and its capacity, the manager, and its three best players.
     - Transfer and wage budgets, squad value and size, formation, and the home and away kits.
   - **The target shown is the one your save will get.** A start-of-season save fills squads first, so its targets can differ from a live save's. Both are worked out when the game is built.
-- **On match day** the scoreboard and the match report fade each side's kit colour in from its end. The away side wears its second colour when the main ones clash, as on the pitch.
+- **On match day** the scoreboard and the match report fade each side's kit colour in from its end. The away side wears its second colour when the main ones clash, as on the pitch. **New:** when its second kit is only the home kit turned round (white shirt and red shorts against red and white, as at Manchester United v Arsenal), it wears a change kit instead: navy, yellow, black, sky blue or green, whichever is furthest from both home colours.
 - **Trophies.** Winning one fires confetti in the club's two colours from both bottom corners (gold mixed in when the second colour is white or black), with the crowd's roar and applause, and shows the trophy.
   - **League titles** only on the final day, once every league match is played, never on the day the title is safe.
   - **Cups, European trophies and super cups** after the final. A promotion play-off isn't a trophy.

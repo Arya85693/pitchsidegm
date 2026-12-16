@@ -144,7 +144,6 @@ export class Director {
   play(s: MatchState, action: ActionInfo | null, events: MatchEvent[], restart: Restart | null): void {
     this.syncCast(s, false);
     this.attacking = s.possession;
-    for (const a of this.actors.values()) a.tag.visible = false;
     // The second half: everyone back to his own half and the ball on the spot.
     if (!action) {
       this.kickoffShape(s, s.possession, true);
@@ -175,7 +174,7 @@ export class Director {
 
     // The ball's journey for this kind of action.
     const plan = (): void => {
-      if (kicker) kicker.tag.visible = this.namesOn;
+      this.name(kicker);
       const shotLike = action.type === "shot" || action.type === "header" || action.type === "penalty" || (action.type === "free_kick" && events.some((e) => /shot|goal|woodwork|penalty/.test(e.type)));
       if (shotLike) return this.shoot(s, action, events, kicker, from, goal != null);
       if (action.type === "dribble") return this.dribble(action, kicker, now, from, to, fouled);
@@ -197,7 +196,7 @@ export class Director {
       if (target && target !== kicker) {
         target.tgt.copy(to).setY(0);
         target.sp = SPEED.run;
-        target.tag.visible = this.namesOn;
+        this.name(target);
         if (lofted && (action.type === "cross" || action.type === "corner") && target.pos.distanceTo(to) < 6) target.st.jump = Math.min(0.6, dur);
       }
       this.phase = "flight";
@@ -235,7 +234,7 @@ export class Director {
     this.timer = clamp(d / SPEED.dribble, 0.6, 2.2);
     if (kicker) { kicker.tgt.copy(to).setY(0); kicker.sp = SPEED.dribble; }
     const def = action.targetId ? this.actors.get(action.targetId) ?? null : null;
-    if (def && def !== kicker) { def.tgt.copy(to).setY(0); def.sp = SPEED.press; def.tag.visible = false; }
+    if (def && def !== kicker) { def.tgt.copy(to).setY(0); def.sp = SPEED.press; }
     if (!action.success && now && now !== kicker) {
       // He loses it: the defender gets a foot in (or brings him down) where the ball ends up.
       now.tgt.copy(to).setY(0);
@@ -296,6 +295,11 @@ export class Director {
       this.phase = "pause";
       this.timer = PAUSE.goal;
     };
+  }
+
+  /** Name this man alone: whoever has the ball, then, once it is played, the man it goes to. */
+  private name(a: Actor | null): void {
+    for (const x of this.actors.values()) x.tag.visible = this.namesOn && x === a && !x.leaving;
   }
 
   // ------------------------------------------------------------ set pieces

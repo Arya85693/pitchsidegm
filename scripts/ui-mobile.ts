@@ -72,6 +72,13 @@ async function main() {
   await page.waitForURL("**/live/**");
   await page.waitForTimeout(2500);
   await visit("05-live-match");
+  // On a phone the feed, stats and line-ups take turns under the pitch.
+  for (const [tab, label] of [["Stats", "Live stats"], ["Line-ups", "Line-ups"]] as const) {
+    await page.getByRole("tab", { name: tab }).click();
+    if (!(await page.locator("p.label", { hasText: new RegExp(`^${label}$`) }).isVisible())) problems.push(`live match: the ${tab} tab shows nothing`);
+  }
+  await visit("05b-live-lineups");
+  await page.getByRole("tab", { name: "Feed" }).click();
   // Skip to full time, then open the match report (this records the result).
   await page.getByRole("button", { name: "Skip to end" }).click();
   await page.getByRole("button", { name: "Match report" }).waitFor({ timeout: 30_000 });

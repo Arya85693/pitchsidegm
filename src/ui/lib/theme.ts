@@ -150,11 +150,22 @@ export function matchWash(home: string, away: string, strength = 0.24): string {
   return `linear-gradient(90deg, ${rgba(home, strength)} 0%, transparent 38%, transparent 62%, ${rgba(away, strength)} 100%)`;
 }
 
-/** Kit colours: home in its main colour; away in its main one unless it clashes, then its second. */
-export function kits(home: ClubColors, away: ClubColors): { home: string; away: string } {
+/** Change kits real sides wear when both of theirs clash with the home side: shirt and shorts. */
+const CHANGE_KITS: [string, string][] = [["#14264D", "#14264D"], ["#F2C230", "#14264D"], ["#1B1B1B", "#1B1B1B"], ["#7CC4EA", "#14264D"], ["#0E7C66", "#0E7C66"]];
+
+/**
+ * Kit colours, shirt and shorts: home in its main colour; away in its main one unless it clashes,
+ * then its second. A second kit that is the home kit turned round (a white shirt with red shorts
+ * against red with white) or still close to it is no change at all: the away side then wears a
+ * change kit far from both home colours.
+ */
+export function kits(home: ClubColors, away: ClubColors): { home: string; away: string; homeShorts: string; awayShorts: string } {
   const h = home.primary;
-  let a = away.primary;
-  if (colourDistance(h, a) < 120) a = away.secondary;
-  if (colourDistance(h, a) < 120) a = "#F2F2F2";
-  return { home: h, away: a };
+  const hs = colourDistance(home.secondary, h) < 60 ? (luminance(h) > 0.5 ? "#1B1B1B" : "#F2F2F2") : home.secondary;
+  const clash = (shirt: string, shorts: string) =>
+    colourDistance(h, shirt) < 120 || (colourDistance(hs, shirt) < 90 && colourDistance(h, shorts) < 120);
+  const own: [string, string][] = [[away.primary, away.secondary], [away.secondary, away.primary]];
+  const pick = own.find(([a, as]) => !clash(a, as))
+    ?? [...CHANGE_KITS].sort((x, y) => Math.min(colourDistance(y[0], h), colourDistance(y[0], hs)) - Math.min(colourDistance(x[0], h), colourDistance(x[0], hs)))[0];
+  return { home: h, away: pick[0], homeShorts: hs, awayShorts: pick[1] };
 }

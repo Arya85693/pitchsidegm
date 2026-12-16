@@ -79,11 +79,31 @@ async function main() {
   console.log(`back to 3D: clock ${await clock(page)}`);
   await page.screenshot({ path: `${out}/05-3d-again.png` });
 
-  // 5. Finish the match.
+  // 5. The match screen: controls on one line, line-ups beside the feed, full screen in 3D and 2D.
+  const bar = page.locator(".card").filter({ has: page.getByRole("button", { name: "Skip to end" }) }).first();
+  const barBox = await bar.boundingBox();
+  console.log(`controls bar ${Math.round(barBox?.height ?? 0)} px high`);
+  if (!barBox || barBox.height > 64) fail("the controls wrap onto a second line");
+  if (!(await page.locator("p.label", { hasText: /^Line-ups$/ }).isVisible())) fail("no line-ups beside the feed");
+  for (const v of ["3D", "2D"]) {
+    await page.getByRole("button", { name: v, exact: true }).click();
+    await page.waitForTimeout(1500);
+    await page.getByRole("button", { name: "Full screen" }).click();
+    await page.waitForTimeout(2000);
+    const pitch = page.locator(v === "3D" ? 'canvas[aria-label="3D view of the match"]' : "canvas:not([aria-label])");
+    const box = await pitch.boundingBox();
+    await page.screenshot({ path: `${out}/05-fullscreen-${v.toLowerCase()}.png` });
+    console.log(`${v} full screen: pitch ${Math.round(box?.width ?? 0)}x${Math.round(box?.height ?? 0)}`);
+    if (!box || box.height < 700) fail(`${v} full screen does not fill the screen`);
+    await page.getByRole("button", { name: "Leave full screen" }).click();
+    await page.waitForTimeout(800);
+  }
+
+  // 6. Finish the match.
   await page.getByRole("button", { name: "Skip to end" }).click();
   await page.waitForURL("**/match/**", { timeout: 60_000 });
 
-  // 6. The Save page setting: 2D, and the next match opens on the board.
+  // 7. The Save page setting: 2D, and the next match opens on the board.
   await openTab(page, "Save");
   await page.getByRole("heading", { name: "Match view" }).waitFor({ timeout: 30_000 });
   await page.getByRole("button", { name: "2D board" }).click();
