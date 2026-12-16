@@ -259,7 +259,7 @@ function Pane({ item }: { item: Item }) {
   const loan = n.kind === "loan";
   const other = n.kind === "renewal" ? world.clubs[n.buyerId] : n.sellerId ? world.clubs[n.sellerId] : null;
   const stage = (loan ? LOAN_STAGE : STAGE)[n.stage];
-  const full = n.kind === "renewal" ? `/player/${p.id}` : `/transfers/${loan ? "loan" : "buy"}/${p.id}`;
+  const full = `/transfers/${n.kind === "renewal" ? "renew" : loan ? "loan" : "buy"}/${p.id}`;
   const latest = n.stage === "fee" ? (n.loan ? `They want ${Math.round(n.loan.shareAsk * 100)}% of his wages` : `Their price ${money(n.ask)}`) : n.stage === "terms" && n.wageAsk ? `His agent wants ${wage(n.wageAsk)}` : null;
   return (
     <div>
@@ -285,14 +285,14 @@ function Pane({ item }: { item: Item }) {
             </div>
             <div className="mt-2 flex flex-wrap gap-2">
               <button className="btn text-xs" disabled={busy} onClick={() => run({ type: "walkAway", negId: n.id })}>Walk away</button>
-              <Link to={full} className="btn text-xs">{n.kind === "renewal" ? "His page" : "Full deal screen"}</Link>
+              <Link to={full} className="btn text-xs">Full deal screen</Link>
             </div>
             <Notice playerId={p.id} loan={loan} />
           </>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
             <p className={`font-display text-2xl font-bold ${n.stage === "done" ? "text-pos" : "text-muted"}`}>{stage}</p>
-            <Link to={full} className="btn text-xs">{n.kind === "renewal" ? "His page" : "Full deal screen"}</Link>
+            <Link to={full} className="btn text-xs">Full deal screen</Link>
           </div>
         )}
       </div>

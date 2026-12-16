@@ -44,16 +44,20 @@ export const TUNING = {
    *  centre-back plays about 4% below himself, a defender in midfield about 12%). */
   outOfPosition: 0.5,
   /** Home players' attributes are multiplied by 1 + this. */
-  homeAdvantage: 0.045,
-  /** How much of an attribute gap reaches the dice (see eff). 1 = all of it. */
-  spread: 0.69,
+  homeAdvantage: 0.05,
+  /** How much of an attribute gap reaches the dice (see eff). 1 = all of it. Raised a little with
+   *  the passing and take-on coefficients so the better side wins more (+8 overall: 49%, was 45%).
+   *  Pushed further (0.8) the champions improved but the weakest promoted sides finished on 2 to 6
+   *  points (real last place: 15 to 30). */
+  spread: 0.72,
   /** Attribute multiplier from morale: 1 - this/2 at 0 morale, 1 + this/2 at 100. */
   moraleWeight: 0.06,
   /** The score changes how sides play: the side in front eases off and the side behind pushes,
    *  each by this share of its level, so leads are less safe and more games end level. Without
    *  it a side in front played on as hard as ever: 21% draws in a season (real ~25%), and
-   *  champions racked up too many wins. */
-  gameState: 0.03,
+   *  champions racked up too many wins. Kept small: at 0.03 it also flattened the gap between
+   *  strong and weak sides. */
+  gameState: 0.01,
   /** Seconds of game time each action uses. */
   secs: {
     short_pass: 3.1, long_pass: 4.6, through_ball: 4.2, dribble: 4.2, hold: 3.6, cross: 4.6,
@@ -61,17 +65,17 @@ export const TUNING = {
   },
   pass: {
     short_pass: 0.98, long_pass: 0.66, through_ball: 0.48,
-    passingCoef: 0.0025,   // per attribute point of the passer's passing above 65
-    visionCoef: 0.0022,    // per point of vision (long and through balls)
-    defCoef: 0.0025,       // per point of the nearest defender's positioning above 65
+    passingCoef: 0.0035,   // per attribute point of the passer's passing above 65
+    visionCoef: 0.003,     // per point of vision (long and through balls)
+    defCoef: 0.0035,       // per point of the nearest defender's positioning above 65
     pressure: 0.08,        // taken off at full pressure
     finalThird: 0.03,      // harder to find a man in the final third
-    box: 0.55,             // and a pass into the box gets through this share as often (real: 37%, StatsBomb)
+    box: 0.65,             // and a pass into the box gets through this share as often (real: 37%, StatsBomb)
     offsideShare: 0.3,     // share of failed through balls that are flagged offside
   },
   dribble: {
     bias: 0.05,            // logistic intercept: equal players win ~51% of take-ons
-    scale: 16,             // attribute points per logistic unit
+    scale: 15,             // attribute points per logistic unit
     pressure: 0.35,
     foul: 0.21,            // a lost duel is a foul this often outside the box
     foulInBox: 0.12,       // a lost take-on in the box (real: about 0.27 penalties a match)
@@ -84,7 +88,7 @@ export const TUNING = {
     headerShare: 0.6,      // won headers that become shots (the rest are knock-downs)
     cornerOnFail: 0.26,
     cornerDelivery: 0.6,   // corners that reach the six-yard area
-    cbOnCorners: 1.3,      // centre-backs' weight as a corner target
+    cbOnCorners: 3,        // centre-backs' weight as a corner target (real CBs: ~0.5 shots a game)
   },
   shot: {
     finishScale: 130,      // finishing minus goalkeeping, points per factor e
@@ -100,7 +104,8 @@ export const TUNING = {
   card: { yellow: 0.195, red: 0.0016 },
   /** Off-the-ball movement when attacking (see updatePositions). */
   runs: {
-    midfield: 0.75,        // how far CM/AM/wide midfielders push on into the box
+    midfield: 0.75,        // how far CM/wide midfielders push on into the box
+    attackingMid: 0.5,     // and the No. 10, who mostly arrives at the edge of the box
     wingerInside: 0.55,    // how far wide forwards come inside near the box
     strikerShort: 0.4,     // share of the time a striker comes short to the ball
     wingerAhead: 5,        // and stays this far ahead of the ball, to receive it down the line
@@ -120,11 +125,12 @@ export const TUNING = {
    *  position, the pressure on him and the score. These turn the odds into weights beside "hold"
    *  (keeping the ball, which isn't a real-match event), and fit each choice's overall rate to the
    *  engine's steps, which are coarser than real touches. */
-  decisions: { scale: 86, short_pass: 1, long_pass: 1, through_ball: 1, dribble: 1, cross: 4, shot: 1.12, shotOutside: 1.6,
-    boxShot: { ST: 0.55, CM: 1.2, DM: 1.2, AM: 1.05, LW: 1.3, RW: 1.3, LM: 1.3, RM: 1.3 } as Partial<Record<Position, number>>,
+  decisions: { scale: 86, short_pass: 1, long_pass: 1, through_ball: 1, dribble: 1, cross: 4, shot: 1.45, shotOutside: 1.6,
+    boxShot: { ST: 0.55, CM: 1.2, DM: 1.2, AM: 0.6, LW: 1.8, RW: 1.8, LM: 1.8, RM: 1.8 } as Partial<Record<Position, number>>,
     // Outside the box: a striker who comes short lays it off rather than shooting (real strikers
-    // take 22% of their shots from outside the box; StatsBomb).
-    outsideShot: { ST: 0.4 } as Partial<Record<Position, number>> },
+    // take 22% of their shots from outside the box; StatsBomb). A No. 10 shot from distance twice
+    // as often as a real one (5 shots a game; real ~2.5), and the wingers too little.
+    outsideShot: { ST: 0.4, AM: 0.25, CM: 0.8, LW: 1.3, RW: 1.3, LM: 1.3, RM: 1.3 } as Partial<Record<Position, number>> },
   /** Carrying the ball before deciding, as real players do before 64% of their passes and shots
    *  (StatsBomb open data, 250 matches): metres forward (mean and spread) and across, by how far up
    *  the pitch he is (x bands as `carry.bands`). */
@@ -134,7 +140,7 @@ export const TUNING = {
   boxMarking: { from: 66, inside: 80, gap: 2.3 },
   // Centre-backs live on the striker: a ball into him in the box is picked less often than the
   // open space suggests (real strikers get 28% of a team's box touches, the engine's had half).
-  strikerInBox: 0.5,
+  strikerInBox: 0.4,
   /** A computer club's measured style (0 to 1, 0.5 average) tilting its choices on top of its
    *  tactics: exp(k x (style - 0.5)) on holding, short and long passes and through balls, and the
    *  press it puts on the ball in the opponent's half. */
@@ -147,8 +153,9 @@ export const TUNING = {
     spread: [5.7, 7.4, 6.7, 6.4, 6.2, 5.6, 5.1, 4.0, 3.0],
     across: [3.1, 2.9, 2.7, 2.7, 2.5, 2.6, 2.6, 2.4, 2.1],
   },
-  /** Shot weight is divided by 1 + this x shots the player has already taken in the match. */
-  marking: 0.6,
+  /** Shot weight is divided by 1 + this x shots the player has already taken in the match: a
+   *  side's main scorer gets marked closer, so goals spread round the team (real top scorers: ~30%). */
+  marking: 1.2,
   /** Chance per open-play action that the press ends in a foul (scaled by pressure). */
   pressFoul: 0.017,
   pressFoulInBox: 0.32,  // share of that in the box, where defenders are careful
@@ -419,7 +426,7 @@ export function updatePositions(s: MatchState): void {
           const wave = 0.5 + 0.5 * Math.sin(wob * 0.25 + p.slot * 1.3);
           const runF = tac.mentality === "attacking" ? 1.3 : tac.mentality === "defensive" ? 0.6 : 1;
           const r = p.role;
-          const reach = r === "CM" || r === "AM" || r === "LM" || r === "RM" ? TUNING.runs.midfield : r === "DM" ? 0.2
+          const reach = r === "AM" ? TUNING.runs.attackingMid : r === "CM" || r === "LM" || r === "RM" ? TUNING.runs.midfield : r === "DM" ? 0.2
             : r === "LB" || r === "RB" || r === "LWB" || r === "RWB" ? TUNING.runs.fullback : 0;
           x += (bx - 55) * reach * wave * runF;
           // The full-back on the ball's side overlaps past it in the final third.

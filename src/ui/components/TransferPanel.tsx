@@ -3,14 +3,13 @@
  *
  * Another club's player (or a free agent): the asking price, what he wants to earn, where any
  * talks stand, and Buy and Loan, which open their own screens (screens/Deal.tsx). One of your players: renew the
- * contract, put them on the transfer or loan list, or release them. Loanees show where
+ * contract (also on its own screen), put them on the transfer or loan list, or release them. Loanees show where
  * they belong and when they go back.
  */
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { formatDay } from "../../engine/calendar";
 import { severance } from "../../engine/transfers/market";
-import { Talks } from "./Talks";
 import { DealButtons } from "./QuickView";
 import { negotiationTerms, windowStatus } from "../../engine/transfers/market";
 import { activeTalks } from "../../engine/transfers/negotiation";
@@ -39,7 +38,7 @@ export function TransferPanel({ player }: { player: Player }) {
   return player.clubId === me ? (
     <>
       <OwnPlayer player={player} />
-      <Talks player={player} title="New contract" className="mt-5" notice={false} />
+      <NewContract player={player} />
     </>
   ) : (
     <Market player={player} />
@@ -155,6 +154,20 @@ function OwnPlayer({ player }: { player: Player }) {
         )}
       </div>
       <Notice playerId={player.id} />
+    </Box>
+  );
+}
+
+/** Contract talks have a page of their own, like buying and loans: the way in, and where they stand. */
+function NewContract({ player }: { player: Player }) {
+  const world = useWorld();
+  const talks = activeTalks(world, player.id);
+  return (
+    <Box title="New contract">
+      <p className="mb-3 text-sm text-muted">
+        {talks ? `Talks with his agent are open: he asks ${wage(talks.wageAsk ?? player.contract.wage)}.` : `He earns ${wage(player.contract.wage)} until ${player.contract.expires}.`}
+      </p>
+      <Link to={`/transfers/renew/${player.id}`} className="btn btn-primary text-sm">{talks ? "Continue contract talks" : "Renew his contract"}</Link>
     </Box>
   );
 }

@@ -10,13 +10,13 @@ import { matches, type ScoutFilters } from "../../engine/scouting/filters";
 import { applyQuick, quickDefaults, type QuickFilters } from "../../engine/scouting/quick";
 import { scout } from "../../engine/scouting/search";
 import { ageOn, overall } from "../../engine/ratings";
-import type { Player, PositionGroup } from "../../engine/types";
+import { POSITION_GROUP, type Player, type Position, type PositionGroup } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { ClubBadge, FitChip, PlayerLink, PosTag } from "../components/bits";
 import { Chip, RatingBlock } from "../components/ClubTiles";
 import { Slab, Tile } from "../components/kit";
 import { systemFit } from "../../engine/managers";
-import { money } from "../lib/format";
+import { money, POSITION_NAME } from "../lib/format";
 import { fitStep } from "../lib/playerSearch";
 
 type ScoutSort = "match" | "fit" | "ovr" | "pot" | "value";
@@ -32,6 +32,7 @@ const EXAMPLES = [
   "creative midfielder from serie a",
 ];
 
+const PAGE = 60;
 const field = "rounded-[3px] border border-line-strong bg-raised px-3 py-2 font-display text-lg font-semibold";
 
 export function ScoutScreen() {
@@ -41,13 +42,24 @@ export function ScoutScreen() {
   const query = params.get("q") ?? "";
   // The quick filters live in the address (?pos=&age=&value=), so Back from a player keeps them.
   // Absent: untouched, the search's own limit stands.
-  const quick: QuickFilters = { pos: params.has("pos") ? (params.get("pos") as PositionGroup | "") : null, age: params.get("age"), value: params.get("value") };
-  const setQuick = (key: "pos" | "age" | "value", v: string) => {
+  const quick: QuickFilters = {
+    pos: params.has("pos") ? (params.get("pos") as PositionGroup | "") : null,
+    spot: params.has("spot") ? (params.get("spot") as Position | "") : null,
+    age: params.get("age"), value: params.get("value"),
+  };
+  const mainOnly = params.get("main") === "1";
+  const setQuick = (key: "pos" | "spot" | "age" | "value", v: string) => {
     const next = new URLSearchParams(params);
     next.set(key, v);
+    // A new group clears the exact spot picked in the old one.
+    if (key === "pos") next.set("spot", "");
     setParams(next, { replace: true });
   };
   const like = params.get("like");
+  // Sixty at a time; a new search starts from the top again.
+  const [shownRows, setShownRows] = useState(PAGE);
+  const [lastSearch, setLastSearch] = useState(params.toString());
+  if (lastSearch !== params.toString()) { setLastSearch(params.toString()); setShownRows(PAGE); }
   const club = world.clubs[world.meta.userClubId];
 
   const players = useMemo(() => Object.values(world.players), [world.players]);
@@ -64,8 +76,8 @@ export function ScoutScreen() {
   const base: ScoutFilters = useMemo(() => ({ ...(parsed?.filters ?? {}), ...(like ? { similarTo: like } : {}) }), [parsed, like]);
   const shown = quickDefaults(base);
   const filters: ScoutFilters = useMemo(
-    () => ({ ...applyQuick(base, quick), excludeClubId: world.meta.userClubId }),
-    [base, quick.pos, quick.age, quick.value, world.meta.userClubId],
+    () => ({ ...applyQuick(base, quick), excludeClubId: world.meta.userClubId, ...(mainOnly ? { mainOnly } : {}) }),
+    [base, quick.pos, quick.spot, quick.age, quick.value, mainOnly, world.meta.userClubId],
   );
 
   // On top of the search: lowest rating, potential and fit, and the order (fit first, then rating,
@@ -83,21 +95,26 @@ export function ScoutScreen() {
     const out = scout(world, filters, 600)
       .map((r) => ({ ...r, fit: world.managers ? systemFit(world, r.player, me, false) : 0 }))
       .filter((r) => r.overall >= minOvr && r.player.potential >= minPot && (minFit <= -1 || r.fit >= minFit));
+    // Main-position players first, then those who also play there.
+    const main = (a: typeof out[number], b: typeof out[number]) => (a.match === "also" ? 1 : 0) - (b.match === "also" ? 1 : 0);
     const tail = (a: typeof out[number], b: typeof out[number]) => b.overall - a.overall || b.player.potential - a.player.potential || b.player.value - a.player.value;
-    if (order === "fit") out.sort((a, b) => fitStep(b.fit) - fitStep(a.fit) || tail(a, b));
-    else if (order === "ovr") out.sort(tail);
-    else if (order === "pot") out.sort((a, b) => b.player.potential - a.player.potential || b.overall - a.overall);
-    else if (order === "value") out.sort((a, b) => a.player.value - b.player.value);
-    return out.slice(0, 60);
+    if (order === "fit") out.sort((a, b) => main(a, b) || fitStep(b.fit) - fitStep(a.fit) || tail(a, b));
+    else if (order === "ovr") out.sort((a, b) => main(a, b) || tail(a, b));
+    else if (order === "pot") out.sort((a, b) => main(a, b) || b.player.potential - a.player.potential || b.overall - a.overall);
+    else if (order === "value") out.sort((a, b) => main(a, b) || a.player.value - b.player.value);
+    return out;
   }, [world, filters, minOvr, minPot, minFit, order]);
   // Players found by name are narrowed by the quick filters too (own players and free agents stay in).
   const named = useMemo(() => {
-    const only = applyQuick({}, quick);
+    const only = { ...applyQuick({}, quick), ...(mainOnly ? { mainOnly } : {}) };
     return Object.keys(only).length ? nameHits.filter((p) => matches(world, p, only)) : nameHits;
-  }, [nameHits, world, quick.pos, quick.age, quick.value]);
+  }, [nameHits, world, quick.pos, quick.spot, quick.age, quick.value, mainOnly]);
   const shortlist = (world.shortlist ?? []).map((id) => world.players[id]).filter(Boolean);
   const likePlayer = like ? world.players[like] : null;
 
+  const group = quick.pos ?? shown.pos;
+  const spot = group ? quick.spot ?? shown.spot : "";
+  const spots = (Object.keys(POSITION_GROUP) as Position[]).filter((x) => POSITION_GROUP[x] === group);
   const submit = (text: string) => {
     setInput(text);
     const next = new URLSearchParams();
@@ -157,10 +174,20 @@ export function ScoutScreen() {
 
       <div className="mb-6 flex flex-wrap items-end gap-3">
         <label className="grid gap-1"><span className="text-sm text-muted">Position</span>
-          <select value={quick.pos ?? shown.pos} onChange={(e) => setQuick("pos", e.target.value)} className={field}>
+          <select value={group} onChange={(e) => setQuick("pos", e.target.value)} className={field}>
             <option value="">Any</option><option value="GK">Goalkeeper</option><option value="DEF">Defender</option><option value="MID">Midfielder</option><option value="ATT">Forward</option>
           </select>
         </label>
+        <label className="grid gap-1"><span className="text-sm text-muted">Exact position</span>
+          <select value={spot} disabled={!group} onChange={(e) => setQuick("spot", e.target.value)} className={`${field} disabled:opacity-40`}>
+            <option value="">{group ? "Any" : "Pick a position first"}</option>
+            {spots.map((x) => <option key={x} value={x}>{POSITION_NAME[x]}</option>)}
+          </select>
+        </label>
+        {group && (
+          <button type="button" className={`search-toggle self-end mb-1${mainOnly ? " is-on" : ""}`} aria-pressed={mainOnly} onClick={() => setParam("main", mainOnly ? "" : "1")}
+            title="Off: players who also play there (listed, or rated within 2 of their best there) are shown after the rest">Main position only</button>
+        )}
         <label className="grid gap-1"><span className="text-sm text-muted">Max age</span>
           <input value={quick.age ?? shown.age} onChange={(e) => setQuick("age", e.target.value.replace(/\D/g, ""))} className={`${field} w-24`} inputMode="numeric" />
         </label>
@@ -195,13 +222,21 @@ export function ScoutScreen() {
       {onlyName ? null : rows.length === 0 ? (
         <Tile className="py-8 text-center"><p className="font-display text-xl">No players match. Loosen a filter or raise the budget.</p></Tile>
       ) : (
-        <ResultsTable rows={rows.map((r) => ({ player: r.player, age: r.age, ovr: r.overall, similarity: r.similarity, reasons: r.reasons }))} showMatch={!!(likePlayer || filters.similarTo)} />
+        <>
+          <ResultsTable rows={rows.slice(0, shownRows).map((r) => ({ player: r.player, age: r.age, ovr: r.overall, similarity: r.similarity, reasons: r.reasons, match: r.match, posRating: r.posRating }))} showMatch={!!(likePlayer || filters.similarTo)} />
+          {rows.length > shownRows && (
+            <div className="mt-3 flex items-center gap-3 text-sm">
+              <span className="text-muted">Showing {shownRows} of {rows.length}</span>
+              <button className="btn text-sm" onClick={() => setShownRows((n) => n + PAGE)}>Show {Math.min(PAGE, rows.length - shownRows)} more</button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
 }
 
-interface Row { player: Player; age: number; ovr: number; similarity?: number; reasons?: string[] }
+interface Row { player: Player; age: number; ovr: number; similarity?: number; reasons?: string[]; match?: "main" | "also"; posRating?: number }
 
 /** Players in a table: the one place a table reads best. Rating and potential on coloured blocks. */
 function ResultsTable({ rows, showMatch = false, showWhy = true }: { rows: Row[]; showMatch?: boolean; showWhy?: boolean }) {
@@ -233,7 +268,10 @@ function ResultsTable({ rows, showMatch = false, showWhy = true }: { rows: Row[]
                   )}
                 </td>
                 <td><PosTag pos={p.positions[0]} /></td>
-                <td className="font-display text-base font-bold"><PlayerLink player={p} /></td>
+                <td className="font-display text-base font-bold">
+                  <PlayerLink player={p} />
+                  {r.match === "also" && <span className="ml-1.5 font-sans text-xs font-normal text-muted" title="Not his main position: listed there, or rated within 2 of his best there">Also plays here · <span className="num text-text">{r.posRating}</span></span>}
+                </td>
                 <td>{club ? <span className="flex items-center gap-2"><ClubBadge club={club} size={18} />{club.shortName}</span> : <span className="text-muted">Free agent</span>}</td>
                 <td className="num r">{r.age}</td>
                 <td className="r"><RatingBlock value={r.ovr} size="sm" /></td>

@@ -1,6 +1,6 @@
 /**
- * Transfer, loan and contract talks (engine: transfers/negotiation.ts): the pieces of the Buy and
- * Loan screens (screens/Deal.tsx), and the contract talks on your own players' pages.
+ * Transfer, loan and contract talks (engine: transfers/negotiation.ts): the pieces of the Buy, Loan
+ * and Renew screens (screens/Deal.tsx) and of Transfers › Negotiations.
  *
  * Fee stage: the club's current price, how tense talks are, the scout's estimate of what it would
  * take, a bid form (fee, instalments, add-on, sell-on, a player in part-exchange) with the
@@ -14,7 +14,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { gradeDeal, sellerGrade } from "../../engine/transfers/grade";
 import {
-  NEGOTIATION_TUNING, activeTalks, bidEstimate, clauseRequired, exchangeValue, lastTalks, loanShareEstimate, scoutEstimate, suggestedTerms, tension,
+  NEGOTIATION_TUNING, bidEstimate, clauseRequired, exchangeValue, loanShareEstimate, scoutEstimate, suggestedTerms,
   type DealPackage, type Negotiation, type Promise, type Tension,
 } from "../../engine/transfers/negotiation";
 import { negotiationTerms, windowStatus, type TransferOffer } from "../../engine/transfers/market";
@@ -24,7 +24,7 @@ import { overall } from "../../engine/ratings";
 import type { Player } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { money, wage } from "../lib/format";
-import { FitChip, Panel } from "./bits";
+import { FitChip } from "./bits";
 import { systemFit } from "../../engine/managers";
 import { ADVICE_TUNING, feeAdvice, wageAdvice } from "../../engine/transfers/advice";
 import { expectedWage } from "../../engine/transfers/negotiation";
@@ -79,37 +79,6 @@ export function Timeline({ neg, limit = 12 }: { neg: Negotiation; limit?: number
   );
 }
 
-/** The negotiation panel for another club's player, a free agent, or one of the user's players (a new contract). */
-export function Talks({ player, title, className = "", notice = true }: { player: Player; title: string; className?: string; notice?: boolean }) {
-  const world = useWorld();
-  const { run, busy } = useGame();
-  const neg = activeTalks(world, player.id);
-  const last = useMemo(() => lastTalks(world, player.id), [world, player.id]);
-  if (neg) {
-    return (
-      <Panel title={title} className={className}>
-        {neg.rival && (
-          <p className="mb-3 rounded-md border border-neg px-3 py-2 text-sm">
-            <span className="font-semibold">{world.clubs[neg.rival.clubId].shortName}</span> are also in for him. Close the deal by {neg.rival.until}.
-          </p>
-        )}
-        <TensionMeter x={tension(neg)} />
-        {neg.stage === "fee" ? <FeeStage player={player} neg={neg} /> : <TermsStage neg={neg} />}
-        <button className="btn mt-2 w-full text-xs" disabled={busy} onClick={() => run({ type: "walkAway", negId: neg.id })}>Walk away</button>
-        <Timeline neg={neg} />
-        {notice && <Notice playerId={player.id} />}
-      </Panel>
-    );
-  }
-  return (
-    <Panel title={title} className={className}>
-      <Opening player={player} />
-      {last && last.stage !== "done" && <Timeline neg={last} />}
-      {notice && <Notice playerId={player.id} />}
-    </Panel>
-  );
-}
-
 /** The answer to the last action on this player: transfer talks' or, with `loan`, loan talks'. */
 export function Notice({ playerId, loan = false }: { playerId: string; loan?: boolean }) {
   const world = useWorld();
@@ -119,7 +88,7 @@ export function Notice({ playerId, loan = false }: { playerId: string; loan?: bo
 }
 
 /** Before talks: the asking price, what he wants to earn, and a button to start. */
-export function Opening({ player }: { player: Player }) {
+export function Opening({ player, bare = false }: { player: Player; bare?: boolean }) {
   const world = useWorld();
   const { run, busy } = useGame();
   const me = world.clubs[world.meta.userClubId];
@@ -131,7 +100,7 @@ export function Opening({ player }: { player: Player }) {
   const canTalk = (own || free || window.open) && (own || !terms.refuses);
   return (
     <>
-      <dl className="grid grid-cols-2 gap-y-2 text-sm">
+      {!bare && <dl className="grid grid-cols-2 gap-y-2 text-sm">
         {!free && !own && (<><dt className="text-muted">Asking price</dt><dd className="num text-right font-semibold">{terms.blocked ? "Not for sale" : money(terms.asking)}</dd></>)}
         {own && (<><dt className="text-muted">Current deal</dt><dd className="num text-right">{wage(player.contract.wage)} to {player.contract.expires}</dd></>)}
         {!own && (<><dt className="text-muted">Wants to earn</dt><dd className="num text-right">{wage(terms.wage)}</dd></>)}
@@ -139,7 +108,7 @@ export function Opening({ player }: { player: Player }) {
         {!own && world.managers && (<><dt className="text-muted" title="The scout's estimate: how his attributes suit your formation, press and tempo">Fit with your tactics</dt><dd className="text-right"><FitChip fit={systemFit(world, player, me.id, false)} /></dd></>)}
         {!own && (<><dt className="text-muted">Your transfer budget</dt><dd className="num text-right">{money(me.finances.transferBudget)}</dd></>)}
         {!own && !free && (<><dt className="text-muted">Window</dt><dd className={`text-right text-xs ${window.open ? "text-pos" : "text-muted"}`}>{window.label}</dd></>)}
-      </dl>
+      </dl>}
       <Advice player={player} />
       {!own && terms.refuses && <p className="mt-3 text-sm text-muted">{terms.refuses}</p>}
       {!own && terms.blocked && <p className="mt-3 text-sm text-muted">{terms.blocked}</p>}
@@ -205,7 +174,8 @@ export function Advice({ player }: { player: Player }) {
   return null;
 }
 
-export function FeeStage({ player, neg }: { player: Player; neg: Negotiation }) {
+/** `bare`: only the offer form, for the deal screen whose top strip already shows the numbers. */
+export function FeeStage({ player, neg, bare = false }: { player: Player; neg: Negotiation; bare?: boolean }) {
   const world = useWorld();
   const { run, busy } = useGame();
   const me = world.clubs[world.meta.userClubId];
@@ -233,13 +203,13 @@ export function FeeStage({ player, neg }: { player: Player; neg: Negotiation }) 
 
   return (
     <>
-      <dl className="grid grid-cols-2 gap-y-2 text-sm">
+      {!bare && <dl className="grid grid-cols-2 gap-y-2 text-sm">
         <dt className="text-muted">{seller.shortName} want</dt><dd className="num text-right font-semibold">{money(neg.ask)}</dd>
         <dt className="text-muted">Scout's estimate</dt><dd className="num text-right">{money(est.low)} – {money(est.high)}</dd>
         <dt className="text-muted">Your budget</dt><dd className="num text-right">{money(me.finances.transferBudget)}</dd>
-      </dl>
+      </dl>}
       <form
-        className="mt-4 grid grid-cols-2 gap-2 items-end text-sm"
+        className={`${bare ? "" : "mt-4 "}grid grid-cols-2 gap-2 items-end text-sm`}
         onSubmit={(e) => { e.preventDefault(); run({ type: "bidFee", negId: neg.id, pkg }); }}
       >
         <label className="block"><span className="label">Fee (€M)</span><input className={field} value={fee} onChange={(e) => setFee(onlyNumber(e.target.value))} /></label>
@@ -281,7 +251,7 @@ export function FeeStage({ player, neg }: { player: Player; neg: Negotiation }) 
   );
 }
 
-export function TermsStage({ neg }: { neg: Negotiation }) {
+export function TermsStage({ neg, bare = false }: { neg: Negotiation; bare?: boolean }) {
   const world = useWorld();
   const { run, busy } = useGame();
   const me = world.clubs[world.meta.userClubId];
@@ -303,14 +273,14 @@ export function TermsStage({ neg }: { neg: Negotiation }) {
   const agreed = neg.agreed;
   return (
     <>
-      <dl className="grid grid-cols-2 gap-y-2 text-sm">
+      {!bare && <dl className="grid grid-cols-2 gap-y-2 text-sm">
         {agreed && (<><dt className="text-muted">Fee agreed</dt><dd className="num text-right font-semibold">{money(agreed.fee)}{agreed.instalments > 1 ? ` over ${agreed.instalments} years` : ""}</dd></>)}
         <dt className="text-muted">His agent asks</dt><dd className="num text-right font-semibold">{wage(neg.wageAsk ?? start.wage)}</dd>
         <dt className="text-muted" title="Agents usually settle a little under what they ask">Scout: he'll settle for</dt>
         <dd className="num text-right">{wage(settle * ADVICE_TUNING.wageRange[0])} – {wage(settle * ADVICE_TUNING.wageRange[1])}</dd>
-      </dl>
+      </dl>}
       <form
-        className="mt-4 grid grid-cols-2 gap-2 items-end text-sm"
+        className={`${bare ? "" : "mt-4 "}grid grid-cols-2 gap-2 items-end text-sm`}
         onSubmit={(e) => {
           e.preventDefault();
           run({ type: "offerTerms", negId: neg.id, terms: { wage: thousands(pay), years: Number(years), signingFee: millions(signing), releaseClause: clause ? millions(clause) : null, promise } });
@@ -442,7 +412,7 @@ export function CounterForm({ offerId }: { offerId: string }) {
 const pct = (share: number) => `${Math.round(share * 100)}%`;
 
 /** Before loan talks: his wage, whether he is on the loan list, and a button to start. */
-export function LoanOpening({ player }: { player: Player }) {
+export function LoanOpening({ player, bare = false }: { player: Player; bare?: boolean }) {
   const world = useWorld();
   const { run, busy } = useGame();
   const terms = loanTerms(world, player.id, world.meta.userClubId);
@@ -451,12 +421,12 @@ export function LoanOpening({ player }: { player: Player }) {
   if (terms.blocked) return <p className="text-sm text-muted">{terms.blocked}</p>;
   return (
     <>
-      <dl className="grid grid-cols-2 gap-y-2 text-sm">
+      {!bare && <dl className="grid grid-cols-2 gap-y-2 text-sm">
         <dt className="text-muted">His wage</dt><dd className="num text-right">{wage(player.contract.wage)}</dd>
         <dt className="text-muted">On the loan list</dt><dd className="text-right">{listed ? "Yes" : "No"}</dd>
         <dt className="text-muted">Buy at the end</dt><dd className="text-right text-xs">{listed ? "Option or obligation possible" : "Only for loan-listed players"}</dd>
         <dt className="text-muted">Window</dt><dd className={`text-right text-xs ${window.open ? "text-pos" : "text-muted"}`}>{window.label}</dd>
-      </dl>
+      </dl>}
       {terms.refuses && <p className="mt-3 text-sm text-muted">{terms.refuses}</p>}
       {window.open && !terms.refuses && (
         <button className="btn btn-primary mt-4 w-full text-sm" disabled={busy} onClick={() => run({ type: "openLoanTalks", playerId: player.id })}>Open loan talks</button>
@@ -465,7 +435,7 @@ export function LoanOpening({ player }: { player: Player }) {
   );
 }
 
-export function LoanStage({ player, neg }: { player: Player; neg: Negotiation }) {
+export function LoanStage({ player, neg, bare = false }: { player: Player; neg: Negotiation; bare?: boolean }) {
   const world = useWorld();
   const { run, busy } = useGame();
   const me = world.clubs[world.meta.userClubId];
@@ -484,7 +454,7 @@ export function LoanStage({ player, neg }: { player: Player; neg: Negotiation })
   useEffect(() => setBuyFee(((neg.ask * premium) / 1e6).toFixed(1)), [neg.id, premium]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <dl className="grid grid-cols-2 gap-y-2 text-sm">
+      {!bare && <dl className="grid grid-cols-2 gap-y-2 text-sm">
         <dt className="text-muted">{owner.shortName} want</dt>
         <dd className="num text-right font-semibold">{pct(l.shareAsk)} of wages ({wage(player.contract.wage * l.shareAsk)})</dd>
         <dt className="text-muted" title="The lowest share of his wages they would let you pay, by the scout's read">Scout's estimate</dt>
@@ -498,9 +468,9 @@ export function LoanStage({ player, neg }: { player: Player; neg: Negotiation })
           </>
         )}
         <dt className="text-muted">Room in your wage budget</dt><dd className="num text-right">{wage(Math.max(0, me.finances.wageBudget - weeklyWageBill(world, me.id)))}</dd>
-      </dl>
+      </dl>}
       <form
-        className="mt-4 grid grid-cols-2 gap-2 items-end text-sm"
+        className={`${bare ? "" : "mt-4 "}grid grid-cols-2 gap-2 items-end text-sm`}
         onSubmit={(e) => {
           e.preventDefault();
           run({ type: "loanOffer", negId: neg.id, offer: { share: Number(offer), buy: buy === "none" ? null : { fee: millions(buyFee), obligation: buy === "obligation" } } });

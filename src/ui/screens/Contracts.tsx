@@ -1,7 +1,7 @@
 /**
  * Contracts: whose deal runs out this summer and next, with what he earns and how much he
  * matters, so renewals happen before he can talk to other clubs. Each name opens his
- * contract on the player page.
+ * renewal screen (screens/Deal.tsx), laid out like buying a player.
  */
 import { Link } from "react-router-dom";
 import { seasonStartYear } from "../../engine/calendar";
@@ -43,7 +43,7 @@ export function ContractsScreen() {
             <ul className="divide-y divide-line border-y border-line">
               {list.map((p) => (
                 <li key={p.id}>
-                  <Link to={`/player/${p.id}?tab=contract`} className="flex items-center gap-3 px-2 py-2.5 hover:bg-card-hover">
+                  <Link to={`/transfers/renew/${p.id}`} className="flex items-center gap-3 px-2 py-2.5 hover:bg-card-hover">
                     <RatingBlock value={ovr(p)} size="sm" />
                     <KitShirt player={p} club={club} size={34} />
                     <span className="min-w-0 flex-1">

@@ -3,12 +3,14 @@
  * filter panel, the plain-English search box and the similar-player search.
  */
 import { overall, ageOn } from "../ratings";
-import { POSITION_GROUP, type Attributes, type Player, type Position, type PositionGroup } from "../types";
+import { spotMatch, spotsFor } from "./positions";
+import { type Attributes, type Player, type Position, type PositionGroup } from "../types";
 import type { GameWorld } from "../world";
 
 export interface ScoutFilters {
-  positions?: Position[];          // any of these as the player's main position
-  groups?: PositionGroup[];        // any of these position groups
+  positions?: Position[];          // any of these spots (main position, or another he plays: positions.ts)
+  groups?: PositionGroup[];        // any spot in these groups, when no exact spot is given
+  mainOnly?: boolean;              // only players whose main position is one of them
   minAge?: number;
   maxAge?: number;
   maxValue?: number;               // euros
@@ -37,12 +39,17 @@ export interface ScoutRow {
   /** 0–100 similarity when the search is "like X". */
   similarity?: number;
   reasons: string[];
+  /** How he matches the position searched: his main one, or another he plays (with his rating there). */
+  match?: "main" | "also";
+  posRating?: number;
 }
 
 export function matches(world: GameWorld, p: Player, f: ScoutFilters): boolean {
   if (f.excludeClubId && p.clubId === f.excludeClubId) return false;
-  if (f.positions?.length && !f.positions.includes(p.positions[0])) return false;
-  if (f.groups?.length && !f.groups.includes(POSITION_GROUP[p.positions[0]])) return false;
+  if (f.positions?.length || f.groups?.length) {
+    const m = spotMatch(p, overall(p), spotsFor(f.positions, f.groups));
+    if (!m || (f.mainOnly && m.match !== "main")) return false;
+  }
   const age = ageOn(p.birthDate, world.meta.date);
   if (f.minAge !== undefined && age < f.minAge) return false;
   if (f.maxAge !== undefined && age > f.maxAge) return false;

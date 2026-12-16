@@ -76,10 +76,12 @@ export function PlayerSearch({ onPeek }: { onPeek: (id: string) => void }) {
   const club = f.club ? world.clubs[f.club] : null;
   const cap = f.maxValue === -1 ? budget : f.maxValue;
 
-  const positionOptions = useMemo<StepOption[]>(() => [
-    ...GROUPS.map(([g, label]) => ({ value: `g:${g}`, label, keys: g })),
-    ...(Object.keys(POSITION_GROUP) as Position[]).map((p) => ({ value: `p:${p}`, label: `${POSITION_NAME[p]} (${p})`, keys: p })),
-  ], []);
+  // Two levels, like league then club: a group first, then (if wanted) the exact spot in it.
+  const groupOptions = useMemo<StepOption[]>(() => GROUPS.map(([g, label]) => ({ value: g, label, keys: g })), []);
+  const spotOptions = useMemo<StepOption[]>(() => (Object.keys(POSITION_GROUP) as Position[])
+    .filter((p) => POSITION_GROUP[p] === f.group)
+    .map((p) => ({ value: p, label: `${POSITION_NAME[p]} (${p})`, keys: p })), [f.group]);
+  const groupName = GROUPS.find(([g]) => g === f.group)?.[1].toLowerCase();
   const nationOptions = useMemo<StepOption[]>(() => nations.map(([code, name]) => ({ value: code, label: name, keys: code, icon: <Flag code={code} height={11} /> })), [nations]);
   const leagueOptions = leagues.map((l) => ({ value: l.id, label: l.name }));
   const clubOptions = useMemo<StepOption[]>(() => clubs.map((c) => ({ value: c.id, label: c.name, keys: `${c.shortName} ${c.abbrev}`, icon: <ClubBadge club={c} size={16} /> })), [clubs]);
@@ -113,9 +115,13 @@ export function PlayerSearch({ onPeek }: { onPeek: (id: string) => void }) {
 
         <Tile title="Position" set={!!f.group || !!f.position} clear={() => set({ group: "", position: "" })}
           art={<MiniPitch group={f.group} position={f.position} pick={(p) => set(p === f.position ? { position: "", group: "" } : { position: p, group: POSITION_GROUP[p] })} />}>
-          <Stepper label="Position" options={positionOptions}
-            value={f.position ? `p:${f.position}` : f.group ? `g:${f.group}` : ""}
-            onPick={(v) => set(v.startsWith("p:") ? { position: v.slice(2) as Position, group: POSITION_GROUP[v.slice(2) as Position] } : { position: "", group: v.slice(2) as PositionGroup | "" })} />
+          <Stepper label="Position group" options={groupOptions} value={f.group} anyLabel="Any position"
+            onPick={(v) => set({ group: v as PositionGroup | "", position: "" })} />
+          <div className="mt-1">
+            <Stepper label="Exact position" options={spotOptions} value={f.position} disabled={!f.group} disabledText="Pick a group first"
+              anyLabel={groupName ? `Any of the ${groupName}` : "Any"}
+              onPick={(v) => set({ position: v as Position | "" })} />
+          </div>
           <button type="button" className={`search-toggle${f.mainOnly ? " is-on" : ""}`} aria-pressed={f.mainOnly} onClick={() => set({ mainOnly: !f.mainOnly })}
             title="Off: players who also play there (listed, or rated within 2 of their best there) are shown after the rest">Main position only</button>
         </Tile>

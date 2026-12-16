@@ -3,9 +3,9 @@
  */
 import { seasonStartYear } from "../../engine/calendar";
 import { normalise } from "../../engine/scouting/query";
-import { ageOn, overall, overallAt } from "../../engine/ratings";
+import { ageOn, overall } from "../../engine/ratings";
 import { systemFit } from "../../engine/managers";
-import { POSITION_GROUP, type Player, type Position, type PositionGroup } from "../../engine/types";
+import type { Player, Position, PositionGroup } from "../../engine/types";
 import type { GameWorld } from "../../engine/world";
 
 export type StatusPick = "any" | "listed" | "loanListed" | "wants" | "expiring" | "free";
@@ -38,8 +38,8 @@ export const NO_FILTERS: SearchFilters = {
   minAge: AGE_MIN, maxAge: AGE_MAX, league: "", club: "", maxValue: 0, minRating: 0, mainOnly: false, minFit: -1, minPotential: 0,
 };
 
-/** A rating this close to his best counts as a position he can play, listed or not (unlisted: in his own group). */
-export const NEAR_BEST = 2;
+export { NEAR_BEST, positionMatch } from "../../engine/scouting/positions";
+import { positionMatch } from "../../engine/scouting/positions";
 
 export const STATUS_PICKS: Record<StatusPick, string> = {
   any: "Any",
@@ -61,26 +61,6 @@ export interface Candidate {
   match?: "main" | "also";
   posRating?: number;
   fit?: number;
-}
-
-/**
- * How a player matches a position (or a group of them): his main position, another he can play
- * (one he is listed in, or one where his rating is within NEAR_BEST of his best), or not at all.
- * Gives his best rating among the positions that match.
- */
-export function positionMatch(p: Player, ovr: number, pos: Position | "", group: PositionGroup | ""): { match: "main" | "also"; rating: number } | null {
-  const spots = pos ? [pos] : group ? (Object.keys(POSITION_GROUP) as Position[]).filter((x) => POSITION_GROUP[x] === group) : [];
-  if (!spots.length) return { match: "main", rating: ovr };
-  if (spots.includes(p.positions[0])) return { match: "main", rating: ovr };
-  let best = -1;
-  for (const x of spots) {
-    const r = overallAt(p.attrs, x);
-    // An unlisted spot counts only in his own group: a midfielder's attributes can rate him near
-    // his best at full-back without his ever playing there.
-    const near = r >= ovr - NEAR_BEST && POSITION_GROUP[x] === POSITION_GROUP[p.positions[0]];
-    if (p.positions.includes(x) || near) best = Math.max(best, r);
-  }
-  return best >= 0 ? { match: "also", rating: best } : null;
 }
 
 export function candidates(world: GameWorld): Candidate[] {

@@ -13,7 +13,8 @@ const untouched = { pos: null, age: null, value: null } as const;
 describe("scouting quick filters", () => {
   it("start from what the search understood", () => {
     const base = parseQuery("left back under 23 under €25M", ctx).filters;
-    expect(quickDefaults(base)).toEqual({ pos: "DEF", age: "22", value: "25" });
+    expect(quickDefaults(base)).toEqual({ pos: "DEF", spot: "", age: "22", value: "25" });
+    expect(quickDefaults(parseQuery("striker", ctx).filters).spot).toBe("ST");
     expect(applyQuick(base, untouched)).toEqual(base);
   });
 
@@ -28,6 +29,16 @@ describe("scouting quick filters", () => {
     const any = applyQuick(base, { ...untouched, pos: "" });
     expect(any.positions).toBeUndefined();
     expect(any.groups).toBeUndefined();
+  });
+
+  it("an exact position narrows the group to that spot; Any keeps the whole group", () => {
+    const base = parseQuery("left back", ctx).filters;
+    const rb = applyQuick(base, { ...untouched, pos: "DEF", spot: "RB" });
+    expect(rb.positions).toEqual(["RB"]);
+    expect(rb.groups).toEqual(["DEF"]);
+    const anyDef = applyQuick(base, { ...untouched, pos: "DEF", spot: "" });
+    expect(anyDef.positions).toBeUndefined();
+    expect(anyDef.groups).toEqual(["DEF"]);
   });
 
   it("an edited box overrides only its own limit; a cleared one removes it", () => {

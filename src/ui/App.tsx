@@ -76,6 +76,7 @@ export function App() {
               <Route path="/transfers" element={<TransfersScreen />} />
               <Route path="/transfers/buy/:playerId" element={<DealScreen kind="buy" />} />
               <Route path="/transfers/loan/:playerId" element={<DealScreen kind="loan" />} />
+              <Route path="/transfers/renew/:playerId" element={<DealScreen kind="renew" />} />
               <Route path="/news" element={<NewsScreen />} />
               <Route path="/injuries" element={<InjuriesScreen />} />
               <Route path="/contracts" element={<ContractsScreen />} />

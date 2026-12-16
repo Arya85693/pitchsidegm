@@ -25,7 +25,7 @@ describe("every formation", () => {
     for (const f of FORMATION_NAMES as Formation[]) {
       let goals = 0;
       let possession = 0;
-      const n = 30;
+      const n = 60; // 30 was too few: a sound shape averaging 1.5 goals could dip under the floor by chance
       for (let seed = 0; seed < n; seed++) {
         const home = makeSheet("h", 75, seed, { ...DEFAULT_TACTICS, formation: f });
         const away = makeSheet("a", 75, seed + 500, { ...DEFAULT_TACTICS, formation: "4-3-3" });
@@ -41,7 +41,7 @@ describe("every formation", () => {
       expect(possession / n, f).toBeGreaterThan(35);
       expect(possession / n, f).toBeLessThan(65);
     }
-  }, 120_000);
+  }, 240_000);
 
   it("a known result still replays the same (formations kept their order of slots)", () => {
     const a = playMatch({ home: makeSheet("h", 76, 11), away: makeSheet("a", 74, 22), seed: 42 });

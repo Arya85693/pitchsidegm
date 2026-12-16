@@ -126,7 +126,9 @@ console.log(`| xG per team | 1.3 - 1.5 | ${(xg / matches / 2).toFixed(2)} |`);
 console.log(`| Avg possession gap from 50 | 5 - 10 | ${(possSpread / matches).toFixed(1)} |`);
 console.log(`| Goal share GK/DEF/MID/ATT | ~0/12/28/60% | ${["GK", "DEF", "MID", "ATT"].map((g) => (100 * groupGoals[g] / totalGoals).toFixed(0)).join(" / ")}% |`);
 console.log(`| Shot share GK/DEF/MID/ATT | ~0/15/35/50% | ${["GK", "DEF", "MID", "ATT"].map((g) => (100 * groupShots[g] / totalShots).toFixed(0)).join(" / ")}% |`);
-console.log(`| Team's top scorer share of team goals | ~25-35% | ${(100 * topShareSum / topShareN).toFixed(0)}% |`);
+// The same XI every game gives the top scorer about 90% of the minutes (real: about 79%), so this
+// reads high; the full game (scripts/sim-season.ts) is the fair comparison with the real ~30%.
+console.log(`| Team's top scorer share of team goals (best XI every game: reads high) | ~25-35% | ${(100 * topShareSum / topShareN).toFixed(0)}% |`);
 console.log(`| Evenly matched only (XI gap < 2) | ~2.5 goals | ${evenN} matches: ${(evenGoals / evenN).toFixed(2)} goals, ${pct(evenHome, evenN)} / ${pct(evenDraw, evenN)} / ${pct(evenN - evenHome - evenDraw, evenN)}% |`);
 
 console.log(`\n| Strength gap (XI rating in position) | Matches | Better side wins | Draw | Better side loses |\n|---|---|---|---|---|`);

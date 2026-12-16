@@ -12,10 +12,10 @@ A free soccer management game that runs in your browser. Play as a club's real m
 - **Decisions learned from real matches:** what a player on the ball does, and who he passes to, come from models trained on 1.9 million real decisions and 164,000 passes from free event and tracking data (scikit-learn), tested on matches they never saw and on a second data set.
 - **Watch in 2D or 3D:** your matches play on a live 2D board or in 3D (players, stadium and four cameras drawn in code), switched at any time and full screen in either; live stats, commentary and line-ups beside the pitch; each device remembers its choice.
 - **A full career:** seasons with promotion and relegation, domestic cups, the Champions League, Europa League, Conference League and Super Cup, and international tournaments.
-- **Real managers and styles:** every club plays the way its real manager's sides do, measured from real games: possession sides keep the ball, direct ones go long, pressing ones hunt it high. Shots are shared out by position as in real matches, so top scorers land where real ones do.
+- **Real managers and styles:** every club plays the way its real manager's sides do, measured from real games: possession sides keep the ball, direct ones go long, pressing ones hunt it high. Shots are shared out by position as in real matches and a side's main scorer gets marked closer, so goals spread round the team; the better side wins more often, as in real leagues.
 - **The squad side:**
-  - transfers and loans with negotiation, AI clubs, real loans, and January recalls (January deals for your club cost more, but are possible); selling through the same talks as buying, with rival bids now and then;
-  - a player search that puts fit for your tactics first and finds players who also play the position;
+  - transfers, loans and contract renewals with negotiation, each on a screen laid out like a chat with the numbers on top; AI clubs, real loans, and January recalls (January deals for your club cost more, but are possible); selling through the same talks as buying, with rival bids now and then;
+  - a player search that puts fit for your tactics first, picks a position in two steps (group, then exact spot) and finds players who also play it;
   - youth academies rated from real records;
   - player development and aging;
   - morale, and injuries from each player's real medical record.

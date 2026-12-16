@@ -68,10 +68,22 @@ async function main() {
   await page.getByRole("tab", { name: /Negotiations/ }).click();
   await shot("04-transfers-offers");
 
-  // Search by position: right-backs, his main-position players first, then those who also play there; fit first.
-  await page.evaluate(() => sessionStorage.setItem("pitchside.search", JSON.stringify({ f: { position: "RB", group: "DEF" }, view: "results", sort: "fit" })));
+  // Search by position in two steps, group then exact spot: right-backs, his main-position players
+  // first, then those who also play there; fit first.
+  await page.evaluate(() => sessionStorage.removeItem("pitchside.search"));
   await openTab(page, "Transfers");
   await page.getByRole("tab", { name: "Search players" }).click();
+  if (!(await page.getByRole("textbox", { name: "Exact position" }).isDisabled())) errors.push("check: the exact position is open before a group is picked");
+  await page.getByRole("button", { name: "Next position group" }).click();
+  await page.getByRole("button", { name: "Next position group" }).click();
+  if ((await page.getByRole("textbox", { name: "Position group" }).inputValue()) !== "Defenders") errors.push("check: the second group is not Defenders");
+  await page.getByRole("textbox", { name: "Exact position" }).fill("Right-back");
+  await page.getByRole("textbox", { name: "Exact position" }).press("Enter");
+  const spot = await page.getByRole("textbox", { name: "Exact position" }).inputValue();
+  console.log(`exact position picked: ${spot}`);
+  if (!/Right-back/.test(spot)) errors.push(`check: exact position shows "${spot}", not right back`);
+  await shot("04a-search-two-level-position");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByText(/found · sort by/).waitFor({ timeout: 15_000 });
   await shot("04b-search-right-backs");
   // Main right-backs fill the first pages; page on until those who also play there begin.
@@ -82,11 +94,40 @@ async function main() {
   await page.getByText(/Also plays here/).first().scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${out}/04c-search-also-plays.png` });
 
+  // Scout: the same two steps (group, then exact position); those who also play there come after.
+  await openTab(page, "Scout");
+  await page.getByRole("combobox", { name: /^Position/ }).selectOption("MID");
+  await page.getByRole("combobox", { name: /^Exact position/ }).selectOption("DM");
+  await page.locator("[data-scout-result]").first().waitFor();
+  for (let i = 0; i < 12 && !(await page.getByText(/Also plays here/).count()); i++) await page.getByRole("button", { name: /^Show \d+ more$/ }).click();
+  const scoutAlso = await page.getByText(/Also plays here/).count();
+  console.log(`scout DM search: ${scoutAlso} shown who also play there`);
+  if (!scoutAlso) errors.push("check: the scout's position search shows nobody who also plays there");
+  await page.getByRole("button", { name: "Main position only" }).click();
+  if (await page.getByText(/Also plays here/).count()) errors.push("check: Main position only still shows players who also play there");
+
   // Own player: contract panel.
   await openTab(page, "Squad");
   await page.getByRole("tab", { name: "Squad list" }).click();
   await page.locator('a[href^="/player/"]').first().click();
   await shot("05-own-player-contract");
+
+  // Renewing him has its own screen, laid out like buying: the strip, the talks as a chat, the reply box.
+  await page.getByRole("link", { name: /Renew his contract|Continue contract talks/ }).click();
+  await page.waitForURL("**/transfers/renew/**");
+  await page.locator(".deal-reply").waitFor();
+  const openRenewal = page.getByRole("button", { name: "Negotiate a new contract" });
+  if (await openRenewal.count()) await openRenewal.click();
+  if (!(await page.getByRole("button", { name: "Offer contract" }).waitFor({ timeout: 8000 }).then(() => true, () => false))) {
+    await shot("05b-renewal-failed");
+    console.log("renewal reply box:", (await page.locator(".deal-reply").innerText()).replace(/\s+/g, " "));
+  }
+  await page.getByRole("button", { name: "Offer contract" }).click();
+  await page.locator(".deal-bubble.is-you").first().waitFor({ timeout: 15_000 });
+  const lines = await page.locator(".deal-bubble").count();
+  console.log(`renewal talks: ${lines} lines in the conversation`);
+  if (!(await page.getByRole("region", { name: "The deal at a glance" }).count())) errors.push("check: the renewal screen has no top strip");
+  await shot("05b-renewal-talks");
 
   // A week of market activity.
   await page.getByRole("button", { name: "More options" }).click();

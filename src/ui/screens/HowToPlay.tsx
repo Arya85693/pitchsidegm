@@ -134,7 +134,8 @@ const PARTS: Part[] = [
     body: (
       <p>
         Squad → Contracts lists every deal and when it ends. Renew a player before his contract runs out, or he
-        leaves for nothing. An unhappy player may ask to leave: open his page and use Talk to him.
+        leaves for nothing: click his name and the talks with his agent open on their own screen, laid out like
+        buying a player. An unhappy player may ask to leave: open his page and use Talk to him.
       </p>
     ),
   },

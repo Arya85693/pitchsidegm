@@ -5,6 +5,7 @@ import { ageOn, overall } from "../ratings";
 import { POSITION_GROUP, type Attributes, type Player } from "../types";
 import type { GameWorld } from "../world";
 import { matches, type ScoutFilters, type ScoutRow } from "./filters";
+import { spotMatch, spotsFor } from "./positions";
 import { groupStats, signatureAttributes, similarity } from "./similarity";
 
 const LABEL: Record<keyof Attributes, string> = {
@@ -27,9 +28,13 @@ export function scout(world: GameWorld, filters: ScoutFilters, limit = 50): Scou
     if (target && p.id === target.id) continue;
     if (!matches(world, p, f)) continue;
     const season = p.stats.filter((s) => s.season === world.meta.season);
+    const ovr = overall(p);
+    const m = f.positions?.length || f.groups?.length ? spotMatch(p, ovr, spotsFor(f.positions, f.groups)) : null;
     rows.push({
       player: p,
-      overall: overall(p),
+      overall: ovr,
+      match: m?.match,
+      posRating: m?.rating,
       age: ageOn(p.birthDate, world.meta.date),
       goals: season.reduce((n, s) => n + s.goals, 0),
       assists: season.reduce((n, s) => n + s.assists, 0),
@@ -38,11 +43,18 @@ export function scout(world: GameWorld, filters: ScoutFilters, limit = 50): Scou
     });
   }
 
+  // Players whose main position it is come first; those who also play there after them.
+  const main = (a: ScoutRow, b: ScoutRow) => (a.match === "also" ? 1 : 0) - (b.match === "also" ? 1 : 0);
   if (target) rows.sort((a, b) => (b.similarity ?? 0) - (a.similarity ?? 0) || b.overall - a.overall);
-  else if ((f.maxAge ?? 99) <= 23 || f.minPotential) rows.sort((a, b) => b.player.potential - a.player.potential || b.overall - a.overall);
-  else rows.sort((a, b) => b.overall - a.overall || a.player.value - b.player.value);
+  else if ((f.maxAge ?? 99) <= 23 || f.minPotential) rows.sort((a, b) => main(a, b) || b.player.potential - a.player.potential || b.overall - a.overall);
+  else rows.sort((a, b) => main(a, b) || b.overall - a.overall || a.player.value - b.player.value);
 
-  const top = rows.slice(0, limit);
+  // A common position fills the list with its own players: keep a quarter of the places for the
+  // best of those who also play there, so they still show up after them.
+  const also = rows.filter((r) => r.match === "also");
+  const top = also.length && !target
+    ? [...rows.filter((r) => r.match !== "also").slice(0, limit - Math.min(also.length, Math.floor(limit / 4))), ...also].slice(0, limit)
+    : rows.slice(0, limit);
   for (const r of top) r.reasons = explain(r, f, target, stats[POSITION_GROUP[r.player.positions[0]]]);
   return top;
 }

@@ -48,6 +48,14 @@ for (let s = 0; s < seasons; s++) {
       .map((p) => ({ p, g: p.stats.filter((x) => x.season === season && x.competitionId === league.id).reduce((n, x) => n + x.goals, 0) }))
       .sort((a, b) => b.g - a.g).slice(0, 3);
     console.log("   top scorers: " + scorers.map((x) => `${x.p.name} ${x.g}`).join(", "));
+    // Each club's top scorer's share of its players' league goals (real top-five leagues: about 30%).
+    const best = new Map<string, number>(), sum = new Map<string, number>();
+    for (const p of Object.values(world.players)) for (const x of p.stats) if (x.season === season && x.competitionId === league.id && x.clubId) {
+      best.set(x.clubId, Math.max(best.get(x.clubId) ?? 0, x.goals));
+      sum.set(x.clubId, (sum.get(x.clubId) ?? 0) + x.goals);
+    }
+    const shares = [...sum].filter(([, g]) => g > 0).map(([id, g]) => best.get(id)! / g);
+    if (shares.length) console.log(`   top scorer's share of club goals: ${(100 * shares.reduce((a, b) => a + b, 0) / shares.length).toFixed(0)}% (real about 30%)`);
   }
   // Cups, Europe and play-offs (Phase 12).
   for (const c of world.competitions ?? []) {
