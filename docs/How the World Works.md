@@ -103,6 +103,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
 - **When they start:** the first season uses the real European draw and UEFA's dates.
   - A Start of Season save plays everything from the first matchday.
   - A Live save starts in December. It picks up the real league phase with the real results so far, and joins the cups from the next season.
+  - **Fixed:** European nights go on the Wednesdays when no league plays a full round (5 or more games) from Tuesday to Thursday and no international window is a day away. A single rescheduled top-flight game in such a week moves out of the way. Before, in saves started in the browser, those odd games and the international windows left too few free weeks, and the European competitions were never created.
 - **Finding them:** one Competition dropdown on the Table and Cups pages lists the leagues (grouped by country, in alphabetical order), this season's cups, the European competitions and play-offs. Competitions not running yet are shown as "From next season".
 
 ## 3. How a match is decided

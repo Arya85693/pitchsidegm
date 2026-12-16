@@ -154,3 +154,25 @@ describe("European competitions", () => {
     expect(europeEntrants(v, record).ucl).not.toContain(champion.id);
   });
 });
+
+describe("the real world's European season", () => {
+  it("has the Champions League, Europa League and Conference League with the international windows loaded", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { setIntlData } = await import("./international");
+    const snap = JSON.parse(readFileSync("public/data/world.json", "utf8"));
+    setIntlData(JSON.parse(readFileSync("public/data/international.json", "utf8")));
+    try {
+      const w = newGame(snap, { userClubId: snap.leagues[0].clubIds[0], startMode: "season-start", seed: 4 }) as CompWorld;
+      const ids = (w.competitions ?? []).map((c) => c.id);
+      for (const def of EUROPE_COMPS) expect(ids).toContain(def.id);
+      // No club plays twice on one day.
+      const seen = new Set<string>();
+      for (const f of w.fixtures) for (const id of [f.homeId, f.awayId]) {
+        expect(seen.has(id + f.date)).toBe(false);
+        seen.add(id + f.date);
+      }
+    } finally {
+      setIntlData(null);
+    }
+  }, 120_000);
+});

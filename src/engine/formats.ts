@@ -314,7 +314,9 @@ export function moveAroundEurope(world: GameWorld, wednesdays: string[]): number
   let moved = 0;
   for (const f of world.fixtures) {
     const league = world.leagues.find((l) => l.id === f.competitionId);
-    if (!league || !formatOf(league) || f.result || !euro.has(f.date)) continue;
+    // The smaller leagues' midweek games, and a big league's odd rescheduled game (its full
+    // midweek rounds never fall in a European week: europeCalendar).
+    if (!league || (!formatOf(league) && league.tier !== 1) || f.result || !euro.has(f.date)) continue;
     busy.get(f.homeId)?.delete(f.date);
     busy.get(f.awayId)?.delete(f.date);
     let d = addDays(f.date, 7);

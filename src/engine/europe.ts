@@ -382,6 +382,9 @@ export interface EuropeCalendar {
   superCup: string;
 }
 
+/** A big league playing this many games from Tuesday to Thursday has a midweek round: no European week then. */
+export const EUROPE_ROUND_GAMES = 5;
+
 /** The day a competition plays in a European week (the Wednesday): Wednesday, or Thursday for the Europa and Conference League. */
 export function matchDay(comp: EuropeId, wednesday: string, half = 1): string {
   if (comp === "ucl") return half === 0 ? addDays(wednesday, -1) : wednesday;
@@ -397,15 +400,27 @@ export function matchDay(comp: EuropeId, wednesday: string, half = 1): string {
  */
 export function europeCalendar(world: GameWorld, startYear: number, realEnd?: string): EuropeCalendar | null {
   // The big leagues' midweek rounds are fixed; the smaller ones (with a format) fit around Europe (moveAroundEurope).
+  // A week is taken by a big league's midweek round (EUROPE_ROUND_GAMES or more games from Tuesday
+  // to Thursday), not by one or two rescheduled games: those move out of the way (moveAroundEurope).
   const tops = new Set(playedLeagues(world).filter((l) => l.tier === 1 && !formatOf(l)).map((l) => l.id));
-  const busy = new Set(world.fixtures.filter((f) => tops.has(f.competitionId)).map((f) => f.date));
+  const games = new Map<string, Map<string, number>>();
+  for (const f of world.fixtures) {
+    if (!tops.has(f.competitionId)) continue;
+    const day = games.get(f.date) ?? games.set(f.date, new Map()).get(f.date)!;
+    day.set(f.competitionId, (day.get(f.competitionId) ?? 0) + 1);
+  }
+  const roundIn = (wednesday: string) => {
+    const per = new Map<string, number>();
+    for (const k of [-1, 0, 1]) for (const [id, n] of games.get(addDays(wednesday, k)) ?? []) per.set(id, (per.get(id) ?? 0) + n);
+    return [...per.values()].some((n) => n >= EUROPE_ROUND_GAMES);
+  };
   // No European nights in international windows (international.ts).
-  for (const day of windowDays(world, startYear)) busy.add(day);
+  const intl = windowDays(world, startYear);
   const free: string[] = [];
   let d = `${startYear}-09-08`;
   while (weekday(d) !== 3) d = addDays(d, 1);
   for (; d <= `${startYear + 1}-05-14`; d = addDays(d, 7)) {
-    if (!busy.has(addDays(d, -1)) && !busy.has(d) && !busy.has(addDays(d, 1))) free.push(d);
+    if (!roundIn(d) && ![-1, 0, 1].some((k) => intl.has(addDays(d, k)))) free.push(d);
   }
   const between = (from: string, to: string, n: number): string[] | null => {
     const list = free.filter((x) => x > from && x < to);

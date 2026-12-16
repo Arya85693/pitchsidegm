@@ -2,11 +2,30 @@
  * UI check for Phase 9: start a save, bid for a player on his Buy screen, look at Transfers.
  *
  *   npx tsx scripts/ui-transfers.ts [baseUrl] [outDir] [targetPlayerId]
+ *
+ * Without a player id it tries mid-level players at clubs outside England until one is open to talks.
  */
 import { chromium } from "playwright-core";
 import { openTab } from "./lib/nav";
 
-const [base = "http://localhost:4173", out = "test-results/ui-transfers", target = ""] = process.argv.slice(2);
+const [base = "http://localhost:4173", out = "test-results/ui-transfers", given = ""] = process.argv.slice(2);
+
+/** Players worth trying: rated 70 to 78, aged 23 to 30, at clubs in other countries' top flights. */
+async function candidates(): Promise<string[]> {
+  const res = await fetch(`${base}/data/world.json`);
+  const w = await res.json();
+  const top = new Set(w.leagues.filter((l: { tier: number; country: string }) => l.tier === 1 && l.country !== "ENG").map((l: { id: string }) => l.id));
+  const clubs = new Map((Array.isArray(w.clubs) ? w.clubs : Object.values(w.clubs)).map((c: { id: string; leagueId: string }) => [c.id, c]));
+  const year = 2026;
+  return (Array.isArray(w.players) ? w.players : Object.values(w.players))
+    .filter((p: { clubId?: string; birthDate: string; potential: number }) => {
+      const c = p.clubId ? clubs.get(p.clubId) as { leagueId: string } | undefined : undefined;
+      const age = year - Number(p.birthDate.slice(0, 4));
+      return c && top.has(c.leagueId) && age >= 23 && age <= 30 && p.potential >= 70 && p.potential <= 78;
+    })
+    .slice(0, 40)
+    .map((p: { id: string }) => p.id);
+}
 
 async function main() {
   const browser = await chromium.launch({ channel: "msedge", headless: true });
@@ -26,9 +45,16 @@ async function main() {
   await page.getByRole("button", { name: "Take charge" }).click();
   await page.waitForURL("**/dashboard", { timeout: 60_000 });
 
-  // Bid for a player at another club, on his Buy screen.
-  await page.goto(`${base}/transfers/buy/${target}`);
-  await page.getByRole("button", { name: /Open talks|Talk to his agent/ }).click();
+  // Bid for a player at another club, on his Buy screen: the one given, or the first open to talks.
+  const talk = page.getByRole("button", { name: /Open talks|Talk to his agent/ });
+  let target = "";
+  for (const id of given ? [given] : await candidates()) {
+    await page.goto(`${base}/transfers/buy/${id}`);
+    if (await talk.waitFor({ timeout: given ? 30_000 : 4_000 }).then(() => true, () => false)) { target = id; break; }
+  }
+  if (!target) throw new Error("No player open to talks");
+  console.log("target", target);
+  await talk.click();
   await page.getByRole("button", { name: /Submit offer|Offer contract/ }).waitFor();
   await shot("01-player-offer-form");
   await page.getByRole("button", { name: /Submit offer|Offer contract/ }).click();

@@ -30,8 +30,17 @@ async function main() {
   await openTab(page, "Cups");
   await shot("01-cups-start");
 
+  // A trophy won is celebrated over the page: carry on past it.
+  const celebrations = async () => {
+    const party = page.locator('[role="dialog"][aria-label$=" won"]');
+    for (let k = 0; k < 6 && (await party.first().isVisible()); k++) {
+      await party.first().getByRole("button", { name: "Continue" }).click();
+      await page.waitForTimeout(500);
+    }
+  };
   // Simulate to the end of the season; offers for our players can interrupt, so repeat.
   for (let i = 0; i < 12; i++) {
+    await celebrations();
     if (await page.getByRole("button", { name: "Start next season" }).isVisible()) break;
     const quick = page.getByRole("button", { name: "Quick sim" });
     if (await quick.isVisible()) {
@@ -43,6 +52,7 @@ async function main() {
     await page.waitForFunction(() => !document.querySelector("button[disabled]"), null, { timeout: 600_000 }).catch(() => {});
     await page.waitForTimeout(1500);
   }
+  await celebrations();
   await openTab(page, "Cups");
   await shot("02-cups-end");
   // The competition is picked from the dropdown on the Cups page.
