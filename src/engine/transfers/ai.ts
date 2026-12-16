@@ -85,6 +85,17 @@ export const AI_TUNING = {
    *  players; a bid a computer club's rules would have turned away is a long shot and opens
    *  this far below his worth to the user (a share of the floor), where others open 0.92-1.04. */
   longShotOpen: [0.8, 0.92] as [number, number],
+  /** Bids for the user's players start from his worth to the user for a key man (a first-team
+   *  player the user isn't trying to sell), from the floor for anyone else, and open this far
+   *  either side of it. */
+  userOpen: [0.95, 1.06] as [number, number],
+  /** Not every buyer plays fair: this share of bids for the user's players open low. */
+  lowballChance: 0.2,
+  lowballOpen: [0.72, 0.86] as [number, number],
+  /** Chance a second club wanting a player the user already has a bid for joins in, and how far
+   *  above the best bid it goes (if it can afford to). */
+  rivalBidChance: 0.45,
+  rivalRaise: [1.03, 1.1] as [number, number],
   /** Keepers are changed less readily than outfield players: their gap counts this much. */
   keeperStability: 0.5,
   /** Most a club pays for a player who won't start (unless he's a real prospect). */
@@ -822,7 +833,7 @@ function tryToSign(
   const starters = startersByGroup(club.tactics.formation)[need.group];
   const groupOvrs = squad.filter((p) => POSITION_GROUP[p.positions[0]] === need.group).map((p) => cache.ovr.get(p.id) ?? overall(p));
 
-  type Option = { p: Player; fee: number; wage: number; score: number; valuation: number; longShot: boolean };
+  type Option = { p: Player; fee: number; wage: number; score: number; valuation: number; longShot: boolean; key: boolean };
   const options: Option[] = [];
   for (const p of cache.active) {
     if (p.clubId === club.id || p.loanFrom) continue;
@@ -860,7 +871,8 @@ function tryToSign(
     // A buyer that isn't big enough pays the seller's premium. The clubs then settle on a fee
     // between the seller's floor and its ask (negotiation.ts), so fees spread around value.
     const pos = seller ? stance(world, p, club, seller, asking * (terms?.premium ?? 1), isFirstTeam(p, sellerSquad), date) : null;
-    const fee = pos ? (seller!.id === user ? pos.floor : agreedFee(pos, rng)) : 0;
+    const key = !!pos && pos.firstTeam && !pos.keen;
+    const fee = pos ? (seller!.id === user ? (key ? pos.valuation : pos.floor) : agreedFee(pos, rng)) : 0;
     if (fee > budget) continue;
     // Clubs keep enough bodies: no sales from a thin squad unless the player asked to go.
     if (seller && seller.id !== user && sellerSquad.length <= AI_TUNING.minSquadToSell && p.transferStatus !== "requested") continue;
@@ -877,15 +889,17 @@ function tryToSign(
     const score = need.role
       ? o + fit - (fee / Math.max(1, budget)) * 8 - (wage / Math.max(1, wageRoom)) * 4 + (need.role === "veteran" ? Math.min(4, age - 28) * 0.5 : 0) + normal(rng, 0, 0.7)
       : o + growth + status + fit - (fee / Math.max(1, budget)) * 3 + normal(rng, 0, 1);
-    options.push({ p, fee, wage, score, valuation: pos?.valuation ?? 0, longShot });
+    options.push({ p, fee, wage, score, valuation: pos?.valuation ?? 0, longShot, key });
   }
   const choice = pickAllowed(world, club, options, rng);
   if (!choice) return { result: "none" };
   const age = ageOn(choice.p.birthDate, date);
 
   if (choice.p.clubId === user) {
-    const already = world.offers?.some((o) => o.playerId === choice.p.id && o.status === "pending");
-    if (already) return { result: "none" };
+    const rivals = (world.offers ?? []).filter((o) => o.playerId === choice.p.id && o.status === "pending");
+    if (rivals.some((o) => o.buyerId === club.id)) return { result: "none" };
+    // Another club already bid: this one joins in (a bidding war) or stays out.
+    if (rivals.length && next(rng) >= AI_TUNING.rivalBidChance) return { result: "none" };
     // A release clause the user set low enough is simply paid: he can't refuse it.
     const clause = releaseClauseOf(world, choice.p);
     if (clause && clause <= budget && clause <= choice.valuation * 1.1) {
@@ -900,8 +914,18 @@ function tryToSign(
     }
     // Buyers open near the seller's floor and will go higher if the user counters; a long
     // shot (a smaller club, mid-season, a star) opens lower.
-    const [lo, hi] = choice.longShot ? AI_TUNING.longShotOpen : [0.92, 1.04];
-    const fee = roundMoney(choice.fee * (lo + next(rng) * (hi - lo)));
+    const lowball = !choice.longShot && !rivals.length && next(rng) < AI_TUNING.lowballChance;
+    const [lo, hi] = choice.longShot ? AI_TUNING.longShotOpen : lowball ? AI_TUNING.lowballOpen : AI_TUNING.userOpen;
+    const seed = hashSeed(world.meta.seed, choice.p.id, club.id, date);
+    const maxFee = buyerLimit(choice.fee, choice.valuation, club, seed, choice.key && !choice.longShot);
+    let fee = roundMoney(choice.fee * (lo + next(rng) * (hi - lo)));
+    if (rivals.length) {
+      // Outbid the best offer on the table, or don't bid at all.
+      const [rlo, rhi] = AI_TUNING.rivalRaise;
+      const best = Math.max(...rivals.map((o) => o.fee));
+      fee = Math.max(fee, roundMoney(best * (rlo + next(rng) * (rhi - rlo))));
+      if (fee > maxFee) return { result: "none" };
+    }
     const offer: TransferOffer = {
       id: newId(world, "o"),
       playerId: choice.p.id,
@@ -913,14 +937,19 @@ function tryToSign(
       status: "pending",
       date,
       expires: addDaysIso(date, MARKET_TUNING.offerDays),
-      maxFee: buyerLimit(fee, choice.valuation, club, hashSeed(world.meta.seed, choice.p.id, club.id, date)),
+      maxFee: Math.max(fee, maxFee),
+      history: [{ date, by: "them", fee, text: rivals.length ? "Top the best bid so far" : lowball ? "A low opening bid" : "Opening bid" }],
     };
     (world.offers ??= []).push(offer);
     pushNews(world, {
       date,
       category: "transfers",
-      headline: `${club.shortName} bid €${(fee / 1e6).toFixed(1)}M for ${choice.p.name}`,
-      body: `${club.name} have made an offer for ${choice.p.name}. Answer it in Transfers before ${offer.expires}.`,
+      headline: rivals.length
+        ? `${club.shortName} top the bids for ${choice.p.name} with €${(fee / 1e6).toFixed(1)}M`
+        : `${club.shortName} bid €${(fee / 1e6).toFixed(1)}M for ${choice.p.name}`,
+      body: rivals.length
+        ? `${club.name} have joined the race for ${choice.p.name}, beating the best offer so far. Answer it in Transfers before ${offer.expires}.`
+        : `${club.name} have made an offer for ${choice.p.name}. Answer it in Transfers before ${offer.expires}.`,
       clubIds: [club.id, user],
       playerIds: [choice.p.id],
       importance: 3,

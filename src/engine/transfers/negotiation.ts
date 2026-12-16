@@ -107,6 +107,9 @@ export const NEGOTIATION_TUNING = {
   // Computer clubs' bids for the user's players.
   /** A buyer's most is this multiple of the seller's valuation (lowest, highest), within its budget. */
   buyerHeadroom: [0.98, 1.2] as const,
+  /** …and for one of the seller's key men (a first-team player it isn't keen to sell), as real
+   *  clubs stretch to prise a starter away. */
+  keyHeadroom: [1.1, 1.3] as const,
   /** Rounds of counters a buyer takes before walking away. */
   counterRounds: 2,
   /** A counter this far over the buyer's most ends talks. */
@@ -946,9 +949,10 @@ function addOnEarned(world: GameWorld, p: Player, x: Payment): boolean {
 // ---------------------------------------------------------------------------
 
 /** A buyer's most for a player: above its first bid, within its budget. */
-export function buyerLimit(firstBid: number, valuation: number, buyer: Club, seed: number): number {
+export function buyerLimit(firstBid: number, valuation: number, buyer: Club, seed: number, key = false): number {
   const t = NEGOTIATION_TUNING;
-  const h = t.buyerHeadroom[0] + u(seed, "limit") * (t.buyerHeadroom[1] - t.buyerHeadroom[0]);
+  const [lo, hi] = key ? t.keyHeadroom : t.buyerHeadroom;
+  const h = lo + u(seed, "limit") * (hi - lo);
   return roundMoney(Math.max(firstBid, Math.min(buyer.finances.transferBudget, valuation * h)));
 }
 
@@ -956,7 +960,7 @@ export function buyerLimit(firstBid: number, valuation: number, buyer: Club, see
  * The scout's read of the most a bidding club would pay: a range around its hidden limit,
  * narrower for clubs in leagues he knows. Never below what it already offers.
  */
-export function bidEstimate(world: GameWorld, offer: TransferOffer): { low: number; high: number } {
+export function bidEstimate(world: GameWorld, offer: TransferOffer): { low: number; high: number; budget: boolean } {
   const t = NEGOTIATION_TUNING;
   const me = world.clubs[world.meta.userClubId];
   const buyer = world.clubs[offer.buyerId];
@@ -966,7 +970,9 @@ export function bidEstimate(world: GameWorld, offer: TransferOffer): { low: numb
   const limit = offer.maxFee ?? offer.fee;
   const off = (u(world.meta.seed, "bidscout", offer.id) - 0.5) * w;
   const low = Math.max(offer.fee, roundMoney(limit * (1 - w + off)));
-  return { low, high: Math.max(low, roundMoney(limit * (1 + w + off))) };
+  // The scout can tell when it's the buyer's budget, not its view of him, that sets the limit.
+  const budget = limit >= buyer.finances.transferBudget * 0.98 && limit > offer.fee;
+  return { low, high: Math.max(low, roundMoney(limit * (1 + w + off))), budget };
 }
 
 /**
@@ -994,10 +1000,13 @@ export function counterOffer(world: GameWorld, offerId: string, fee: number): { 
   const p = world.players[offer.playerId];
   const want = roundMoney(fee);
   const limit = offer.maxFee ?? offer.fee;
+  if (want <= offer.fee) return { ok: false, text: `They already offer ${fmt(offer.fee)}: accept it instead.` };
   offer.rounds = (offer.rounds ?? 0) + 1;
   offer.lastAsk = want;
-  if (want <= offer.fee) return { ok: false, text: `They already offer ${fmt(offer.fee)}: accept it instead.` };
+  const said = (by: "them" | "you", amount: number, text: string) => (offer.history ??= []).push({ date: world.meta.date, by, fee: amount, text });
+  said("you", want, "You ask for");
   if (want <= limit) {
+    said("them", want, "Agree to your price");
     offer.fee = want;
     offer.reason = `${buyer.shortName} agree to ${fmt(want)}.`;
     offer.expires = addDays(world.meta.date, 2);
@@ -1006,9 +1015,11 @@ export function counterOffer(world: GameWorld, offerId: string, fee: number): { 
   if (want > limit * t.counterTooFar || offer.rounds > t.counterRounds) {
     offer.status = "withdrawn";
     offer.reason = `${buyer.shortName} walk away.`;
+    said("them", offer.fee, "Walk away");
     return { ok: false, text: `${buyer.shortName} won't go that high and walk away.` };
   }
   offer.fee = roundMoney(offer.fee + (limit - offer.fee) * 0.6);
+  said("them", offer.fee, "Improve their bid");
   offer.expires = addDays(world.meta.date, 2);
   offer.reason = `${buyer.shortName} improve their offer to ${fmt(offer.fee)}.`;
   return { ok: false, text: offer.reason };

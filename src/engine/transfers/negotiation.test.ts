@@ -4,9 +4,10 @@ import { createRng } from "../rng";
 import { newGame } from "../season";
 import { syntheticSnapshot } from "../testing/synthetic";
 import type { Fixture } from "../types";
-import { gradeDeal, gradeOf } from "./grade";
+import { gradeDeal, gradeOf, sellerGrade } from "./grade";
+import { respondToOffer } from "./market";
 import {
-  NEGOTIATION_TUNING, activeTalks, agreedFee, bidEstimate, bidFee, bidTension, counterOffer, openTalks, offerTerms, packageValue,
+  NEGOTIATION_TUNING, activeTalks, agreedFee, bidEstimate, bidFee, buyerLimit, bidTension, counterOffer, openTalks, offerTerms, packageValue,
   scoutEstimate, sellerPosition, settlePayments, suggestedTerms, talksDay, walkAway,
 } from "./negotiation";
 import { checkPromises } from "./promises";
@@ -254,9 +255,46 @@ describe("countering a computer club's bid", () => {
     counterOffer(w, "o1", 14_000_000);
     expect(o.status).toBe("withdrawn");
   });
+  it("keeps the talks as a conversation: their bids and the user's asks", () => {
+    const { w, o } = offer();
+    counterOffer(w, "o1", 15_000_000);
+    expect(o.history!.map((h) => h.by)).toEqual(["you", "them"]);
+    expect(o.history![0].fee).toBe(15_000_000);
+    expect(o.history![1].fee).toBe(o.fee);
+  });
+  it("tells the user when the buyer's budget is what holds it back", () => {
+    const { w, o } = offer();
+    expect(bidEstimate(w, o).budget).toBe(false);
+    w.clubs[o.buyerId].finances.transferBudget = 13_000_000;
+    expect(bidEstimate(w, o).budget).toBe(true);
+  });
+  it("stretches further for a key man than for a squad player", () => {
+    const { w } = offer();
+    const buyer = w.clubs[w.leagues[0].clubIds[4]];
+    buyer.finances.transferBudget = 1e9;
+    const plain = buyerLimit(10_000_000, 20_000_000, buyer, 7);
+    const key = buyerLimit(10_000_000, 20_000_000, buyer, 7, true);
+    expect(plain).toBeLessThanOrEqual(20_000_000 * NEGOTIATION_TUNING.buyerHeadroom[1]);
+    expect(key).toBeGreaterThanOrEqual(20_000_000 * NEGOTIATION_TUNING.keyHeadroom[0]);
+    expect(key).toBeGreaterThan(plain);
+  });
+  it("calls off every other bid for a player once he is sold", () => {
+    const { w, o } = offer();
+    const other = w.leagues[0].clubIds[5];
+    w.offers!.push({ ...o, id: "o2", buyerId: other, fee: 11_000_000, history: [] });
+    respondToOffer(w, "o2", true);
+    expect(w.offers!.find((x) => x.id === "o2")!.status).toBe("completed");
+    expect(o.status).toBe("withdrawn");
+    const sale = w.transfers!.at(-1)!;
+    expect(sale.sellGrade).toMatch(/^[A-F]/);
+  });
 });
 
 describe("deal grades", () => {
+  it("grades a sale from the seller's side: a fee over the usual price is good for him", () => {
+    expect(sellerGrade({ paid: 20_000_000, reference: 20_000_000 })).toBe(gradeOf(1));
+    expect(sellerGrade({ paid: 30_000_000, reference: 20_000_000 }).localeCompare(sellerGrade({ paid: 15_000_000, reference: 20_000_000 }))).toBeLessThan(0);
+  });
   it("rewards bargains and marks down overpayments", () => {
     const { w, me, target } = setup();
     const cheap = gradeDeal(w, target, 5_000_000, 10_000, me);

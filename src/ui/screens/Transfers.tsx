@@ -294,7 +294,7 @@ function Deals() {
       ) : (
         <div className="overflow-x-auto">
           <table className="table-broadcast text-sm min-w-[720px]">
-            <thead><tr><th>Date</th><th>Player</th><th>From</th><th>To</th><th className="text-right">Fee</th><th className="text-center" title="How good value the fee was against similar players">Grade</th></tr></thead>
+            <thead><tr><th>Date</th><th>Player</th><th>From</th><th>To</th><th className="text-right">Fee</th><th className="text-center" title="How good value the fee was against similar players (your sales from your side)">Grade</th></tr></thead>
             <tbody>
               {deals.map((t, i) => {
                 const p = world.players[t.playerId];
@@ -307,7 +307,7 @@ function Deals() {
                     <td>{from ? <span className="flex items-center gap-2"><ClubBadge club={from} size={18} />{from.shortName}</span> : <span className="text-muted">{t.kind === "abroad" ? "Abroad" : "Free agent"}</span>}</td>
                     <td>{to ? <span className="flex items-center gap-2"><ClubBadge club={to} size={18} />{to.shortName}</span> : <span className="text-muted">Abroad</span>}</td>
                     <td className="num text-right">{t.kind === "loan" ? <span className="text-muted">Loan</span> : t.fee > 0 ? money(t.fee) : "Free"}</td>
-                    <td className="text-center">{t.grade && t.fee > 0 ? <GradeChip grade={t.grade} /> : null}</td>
+                    <td className="text-center">{t.sellGrade && t.fee > 0 ? <span title="Your sale, graded from your side"><GradeChip grade={t.sellGrade} /></span> : t.grade && t.fee > 0 ? <GradeChip grade={t.grade} /> : null}</td>
                   </tr>
                 );
               })}

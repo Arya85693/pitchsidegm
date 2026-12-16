@@ -6,10 +6,11 @@
  * contract, put them on the transfer or loan list, or release them. Loanees show where
  * they belong and when they go back.
  */
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { formatDay } from "../../engine/calendar";
 import { severance } from "../../engine/transfers/market";
-import { BidTalks, CounterForm, Talks } from "./Talks";
+import { Talks } from "./Talks";
 import { DealButtons } from "./QuickView";
 import { negotiationTerms, windowStatus } from "../../engine/transfers/market";
 import { activeTalks } from "../../engine/transfers/negotiation";
@@ -126,12 +127,16 @@ function OwnPlayer({ player }: { player: Player }) {
             {o.loan ? `want him on loan, paying ${Math.round(o.loan.wageShare * 100)}% of his wages.` : `offer ${money(o.fee)}.`}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button className="btn btn-primary text-xs" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: o.id, accept: true })}>Accept</button>
-            <button className="btn text-xs" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: o.id, accept: false })}>Reject</button>
-            {!o.loan && <CounterForm offerId={o.id} />}
+            {o.loan ? (
+              <>
+                <button className="btn btn-primary text-xs" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: o.id, accept: true })}>Accept</button>
+                <button className="btn text-xs" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: o.id, accept: false })}>Reject</button>
+              </>
+            ) : (
+              <Link to={`/transfers?tab=talks&talk=bid-${o.id}`} className="btn btn-primary text-xs">Open talks</Link>
+            )}
           </div>
           {o.reason && <p className="mt-1 text-xs text-muted">{o.reason}</p>}
-          {!o.loan && <BidTalks offer={o} />}
         </div>
       ))}
       <div className="mt-3 grid grid-cols-2 gap-2">

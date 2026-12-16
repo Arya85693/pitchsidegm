@@ -12,9 +12,9 @@
  * buy and its fee.
  */
 import { useEffect, useMemo, useState } from "react";
-import { gradeDeal } from "../../engine/transfers/grade";
+import { gradeDeal, sellerGrade } from "../../engine/transfers/grade";
 import {
-  NEGOTIATION_TUNING, activeTalks, bidEstimate, bidTension, clauseRequired, exchangeValue, lastTalks, loanShareEstimate, scoutEstimate, suggestedTerms, tension,
+  NEGOTIATION_TUNING, activeTalks, bidEstimate, clauseRequired, exchangeValue, lastTalks, loanShareEstimate, scoutEstimate, suggestedTerms, tension,
   type DealPackage, type Negotiation, type Promise, type Tension,
 } from "../../engine/transfers/negotiation";
 import { negotiationTerms, windowStatus, type TransferOffer } from "../../engine/transfers/market";
@@ -346,17 +346,78 @@ export function TermsStage({ neg }: { neg: Negotiation }) {
 }
 
 /** A computer club's bid for one of your players: the scout's read of its most, the tension, and a counter. */
-export function BidTalks({ offer }: { offer: TransferOffer }) {
+/** A bid for one of your players as a conversation, like your own talks: their bids on the left, your asks on the right. */
+export function BidTimeline({ offer }: { offer: TransferOffer }) {
   const world = useWorld();
-  const est = bidEstimate(world, offer);
+  const buyer = world.clubs[offer.buyerId];
+  const lines = offer.history?.length ? offer.history : [{ date: offer.date, by: "them" as const, fee: offer.fee, text: "Opening bid" }];
   return (
-    <div className="mt-3 border-t border-line pt-3">
-      <p className="mb-3 flex items-baseline justify-between text-xs">
-        <span className="label" title="The most they would pay, by the scout's read. Narrower for clubs in leagues he knows">Scout: they'd go to</span>
-        <span className="num font-semibold">{money(est.low)} – {money(est.high)}</span>
-      </p>
-      <TensionMeter x={bidTension(offer)} />
-    </div>
+    <ol className="space-y-2 text-sm">
+      {lines.map((l, i) => (
+        <li key={i} className={`flex ${l.by === "you" ? "justify-end" : "justify-start"}`}>
+          <span className={`max-w-[85%] rounded-lg px-3 py-2 ${l.by === "you" ? "rounded-br-sm bg-accent-soft" : "rounded-bl-sm bg-raised"}`}>
+            <span className="label block">{l.by === "you" ? "You" : buyer.shortName}</span>
+            {l.text}{/turn it down|walk away/i.test(l.text) ? "" : <> <span className="num font-semibold">{money(l.fee)}</span></>}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * Selling, laid out like buying: what they offer, the scout's read of their most (and whether
+ * their budget is what holds them back), the grade at this fee from your side, other clubs
+ * bidding, and the answer: accept, turn it down, or ask for a fee.
+ */
+export function SaleStage({ offer }: { offer: TransferOffer }) {
+  const world = useWorld();
+  const { run, busy } = useGame();
+  const p = world.players[offer.playerId];
+  const buyer = world.clubs[offer.buyerId];
+  const est = bidEstimate(world, offer);
+  const [fee, setFee] = useState("");
+  useEffect(() => setFee((est.high / 1e6).toFixed(1)), [offer.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ask = millions(fee);
+  const at = gradeDeal(world, p, offer.fee, offer.wage, buyer);
+  const askGrade = ask > 0 ? gradeDeal(world, p, ask, offer.wage, buyer) : null;
+  const rivals = (world.offers ?? []).filter((o) => o.playerId === offer.playerId && o.status === "pending" && o.id !== offer.id && !o.loan);
+  return (
+    <>
+      <dl className="grid grid-cols-2 gap-y-2 text-sm">
+        <dt className="text-muted">{buyer.shortName} offer</dt><dd className="num text-right font-semibold">{money(offer.fee)}</dd>
+        <dt className="text-muted" title="The most they would pay, by the scout's read. Narrower for clubs in leagues he knows">Scout: they'd go to</dt><dd className="num text-right">{money(est.low)} – {money(est.high)}</dd>
+        <dt className="text-muted">His value</dt><dd className="num text-right">{money(p.value)}</dd>
+        <dt className="text-muted">Your grade at their offer</dt><dd className="text-right"><GradeChip grade={sellerGrade(at)} /></dd>
+      </dl>
+      {est.budget && (
+        <p className="mt-3 border-l-4 border-warn bg-warn/10 px-3 py-2 text-sm">
+          Their budget is what holds them back: {buyer.shortName} have {money(buyer.finances.transferBudget)} to spend, so don't expect more than that.
+        </p>
+      )}
+      {rivals.length > 0 && (
+        <p className="mt-3 border-l-4 border-pos bg-pos/10 px-3 py-2 text-sm">
+          Also bidding: {rivals.map((o) => `${world.clubs[o.buyerId].shortName} (${money(o.fee)})`).join(", ")}. Clubs that want him can outbid each other.
+        </p>
+      )}
+      <form
+        className="mt-4 grid grid-cols-2 gap-2 items-end text-sm"
+        onSubmit={(e) => { e.preventDefault(); if (ask > 0) run({ type: "counterOffer", offerId: offer.id, fee: ask }); }}
+      >
+        <label className="block"><span className="label">Ask for (€M)</span><input className={field} value={fee} onChange={(e) => setFee(onlyNumber(e.target.value))} /></label>
+        <button type="submit" className="btn" disabled={busy || ask <= offer.fee}>Ask for this fee</button>
+        {askGrade && ask > offer.fee && (
+          <p className="col-span-2 flex items-center gap-2 text-xs text-muted">
+            <GradeChip grade={sellerGrade(askGrade)} />
+            <span>Your grade if they pay it. Similar players cost {money(askGrade.low)} – {money(askGrade.high)}{askGrade.comparables ? ` (${askGrade.comparables} deals)` : ""}.</span>
+          </p>
+        )}
+      </form>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button className="btn btn-primary text-sm" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: offer.id, accept: true })}>Accept {money(offer.fee)}</button>
+        <button className="btn text-sm" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: offer.id, accept: false })}>Turn it down</button>
+      </div>
+    </>
   );
 }
 

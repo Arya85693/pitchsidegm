@@ -13,7 +13,8 @@ import type { Player } from "../../engine/types";
 import { useGame, useWorld } from "../../game/GameContext";
 import { money, wage } from "../lib/format";
 import { ClubBadge, PlayerLink } from "./bits";
-import { BidTalks, CounterForm, FeeStage, GradeChip, LoanStage, Notice, TensionMeter, TermsStage, Timeline } from "./Talks";
+import { BidTimeline, FeeStage, GradeChip, LoanStage, Notice, SaleStage, TensionMeter, TermsStage, Timeline } from "./Talks";
+import { bidTension } from "../../engine/transfers/negotiation";
 
 const STAGE: Record<Negotiation["stage"], string> = { fee: "Agreeing a fee", terms: "Agreeing terms", done: "Signed", off: "Ended" };
 const LOAN_STAGE: Record<Negotiation["stage"], string> = { fee: "Agreeing a loan", terms: "Agreeing a loan", done: "On loan", off: "Ended" };
@@ -29,6 +30,9 @@ type Item =
 
 const live = (n: Negotiation) => n.stage === "fee" || n.stage === "terms";
 
+type Filter = "all" | "transfers" | "loans" | "renewals";
+const FILTERS: [Filter, string][] = [["all", "All"], ["transfers", "Transfers"], ["loans", "Loans"], ["renewals", "Contract renewals"]];
+
 export function NegotiationDesk() {
   const world = useWorld();
   const me = world.meta.userClubId;
@@ -38,8 +42,22 @@ export function NegotiationDesk() {
   const open: Item[] = talks.filter(live).map((n) => ({ key: `talk-${n.id}`, kind: "talk", neg: n }));
   const closed: Item[] = talks.filter((n) => !live(n)).map((n) => ({ key: `talk-${n.id}`, kind: "talk", neg: n }));
   const asks: Item[] = [...(world.offers ?? [])].filter((o) => o.buyerId === me && o.loan).reverse().slice(0, 15).map((o) => ({ key: `ask-${o.id}`, kind: "loanAsk", offer: o }));
-  const groups: [string, Item[]][] = [["Bids for your players", bids], ["Talks under way", open], ["Your loan requests", asks], ["Finished talks", closed]];
-  const all = groups.flatMap(([, g]) => g);
+  // Bids for your players that ended (sold, turned down, withdrawn, run out) stay, so you can look back.
+  const sales: Item[] = [...(world.offers ?? [])].filter((o) => o.sellerId === me && !o.loan && o.status !== "pending" && o.history?.length).reverse().slice(0, 15)
+    .map((o) => ({ key: `bid-${o.id}`, kind: "bid", offer: o }));
+  const groups: [string, Item[]][] = [["Bids for your players", bids], ["Talks under way", open], ["Your loan requests", asks], ["Finished talks", closed], ["Finished bids for your players", sales]];
+  const kindOf = (i: Item): Filter => i.kind === "loanAsk" ? "loans" : i.kind === "bid" ? (i.offer.loan ? "loans" : "transfers")
+    : i.neg.kind === "renewal" ? "renewals" : i.neg.kind === "loan" ? "loans" : "transfers";
+  const filter = (FILTERS.find(([k]) => k === params.get("show"))?.[0] ?? "all") as Filter;
+  const shown: [string, Item[]][] = groups.map(([t, g]) => [t, filter === "all" ? g : g.filter((i) => kindOf(i) === filter)]);
+  const all = shown.flatMap(([, g]) => g);
+  const setFilter = (f: Filter) => {
+    const next = new URLSearchParams(params);
+    if (f === "all") next.delete("show"); else next.set("show", f);
+    next.delete("talk");
+    setParams(next, { replace: true });
+  };
+  const counts = Object.fromEntries(FILTERS.map(([k]) => [k, k === "all" ? groups.flatMap(([, g]) => g).length : groups.flatMap(([, g]) => g).filter((i) => kindOf(i) === k).length]));
 
   const asked = params.get("talk");
   const picked = all.find((i) => i.key === asked) ?? all[0];
@@ -49,7 +67,17 @@ export function NegotiationDesk() {
     setParams(next, { replace: true });
   };
 
-  if (!all.length) {
+  const tabs = (
+    <div className="seg mb-3 max-w-full overflow-x-auto" role="tablist" aria-label="Show talks">
+      {FILTERS.map(([k, label]) => (
+        <button key={k} role="tab" aria-selected={filter === k} aria-pressed={filter === k} onClick={() => setFilter(k)} className="whitespace-nowrap">
+          {label} <span className="num opacity-70">{counts[k]}</span>
+        </button>
+      ))}
+    </div>
+  );
+
+  if (!groups.some(([, g]) => g.length)) {
     return (
       <div className="py-16 text-center">
         <p className="font-display text-2xl">No negotiations yet</p>
@@ -60,9 +88,12 @@ export function NegotiationDesk() {
   }
 
   return (
+    <>
+    {tabs}
     <div className="grid overflow-hidden rounded-[3px] border border-line lg:min-h-[32rem] lg:grid-cols-[22rem_1fr]">
       <nav aria-label="Negotiations" className={`border-line bg-card lg:block lg:border-r ${asked ? "hidden" : ""}`}>
-        {groups.map(([title, items]) => items.length > 0 && (
+        {!all.length && <p className="px-4 py-6 text-sm text-muted">Nothing here yet.</p>}
+        {shown.map(([title, items]) => items.length > 0 && (
           <section key={title}>
             <h2 className="border-b border-line px-4 pb-1.5 pt-3 font-display text-base text-muted">{title}</h2>
             <ul>
@@ -87,6 +118,7 @@ export function NegotiationDesk() {
         {picked && <Pane item={picked} />}
       </section>
     </div>
+    </>
   );
 }
 
@@ -103,7 +135,9 @@ function Row({ item }: { item: Item }) {
           <span className="block truncate font-semibold">{p.name}</span>
           <span className="block truncate text-xs text-muted">{world.clubs[o.buyerId].shortName} · {o.loan ? "loan" : money(o.fee)}</span>
         </span>
-        <span className="shrink-0 rounded-sm bg-neg px-1.5 py-0.5 text-[11px] font-bold text-white">Your answer</span>
+        {o.status === "pending"
+          ? <span className="shrink-0 rounded-sm bg-neg px-1.5 py-0.5 text-[11px] font-bold text-white">Your answer</span>
+          : <span className={`shrink-0 text-xs font-semibold ${o.status === "completed" ? "text-pos" : "text-muted"}`}>{o.status === "completed" ? "Sold" : OUTCOME[o.status]}</span>}
       </>
     );
   }
@@ -162,23 +196,42 @@ function Pane({ item }: { item: Item }) {
     const o = item.offer;
     const p = world.players[o.playerId];
     const buyer = world.clubs[o.buyerId];
+    const open = o.status === "pending";
+    const sold = world.transfers?.find((t) => t.playerId === p.id && t.fromClubId === o.sellerId && t.toClubId === o.buyerId && t.sellGrade);
     return (
       <div>
-        <Head player={p} club={buyer} line={<>{buyer.name} · expires {o.expires ? formatDate(o.expires) : "soon"}</>} />
-        <div className="space-y-4 px-5 py-4">
-          <p className="text-lg">
-            {o.loan
-              ? <>{buyer.name} want him on loan, paying <span className="num font-bold">{Math.round(o.loan.wageShare * 100)}%</span> of his wages.</>
-              : <>{buyer.name} offer <span className="num text-2xl font-bold">{money(o.fee)}</span> <span className="text-sm text-muted">(his value {money(p.value)})</span></>}
-          </p>
-          {o.reason && <p className="text-sm text-muted">{o.reason}</p>}
-          <div className="flex flex-wrap items-center gap-2">
-            <button className="btn btn-primary text-sm" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: o.id, accept: true })}>Accept</button>
-            <button className="btn text-sm" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: o.id, accept: false })}>Reject</button>
-            {!o.loan && <CounterForm offerId={o.id} />}
-          </div>
-          {!o.loan && <BidTalks offer={o} />}
-          {world.notice?.playerId === p.id && <p className={`text-sm font-semibold ${world.notice.ok ? "text-pos" : "text-neg"}`}>{world.notice.text}</p>}
+        <Head
+          player={p}
+          club={buyer}
+          line={<>{o.loan ? "Loan bid" : "Bid"} from {buyer.name} · {open ? `answer by ${o.expires ? formatDate(o.expires) : "soon"}` : o.status === "completed" ? "Sold" : OUTCOME[o.status]}</>}
+          badge={sold?.sellGrade ? <span title="Deal grade from your side"><GradeChip grade={sold.sellGrade} /></span> : undefined}
+        />
+        <div className="px-5 pb-4 pt-4">
+          {o.loan ? (
+            <p className="text-lg">{buyer.name} want him on loan, paying <span className="num font-bold">{Math.round(o.loan.wageShare * 100)}%</span> of his wages.</p>
+          ) : (
+            <BidTimeline offer={o} />
+          )}
+          <h3 className="mb-3 mt-6 border-t border-line pt-4 font-display text-xl">{open ? "Your next step" : "Where it ended"}</h3>
+          {open ? (
+            o.loan ? (
+              <div className="flex flex-wrap gap-2">
+                <button className="btn btn-primary text-sm" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: o.id, accept: true })}>Accept</button>
+                <button className="btn text-sm" disabled={busy} onClick={() => run({ type: "respondOffer", offerId: o.id, accept: false })}>Turn it down</button>
+              </div>
+            ) : (
+              <>
+                <TensionMeter x={bidTension(o)} />
+                <div className="max-w-xl"><SaleStage offer={o} /></div>
+              </>
+            )
+          ) : (
+            <p className={`font-display text-2xl font-bold ${o.status === "completed" ? "text-pos" : "text-muted"}`}>
+              {o.status === "completed" ? `Sold for ${money(o.fee)}` : OUTCOME[o.status]}
+              {o.reason && o.status !== "completed" ? <span className="ml-2 font-sans text-sm font-normal text-muted">{o.reason}</span> : null}
+            </p>
+          )}
+          {world.notice?.playerId === p.id && <p className={`mt-3 text-sm font-semibold ${world.notice.ok ? "text-pos" : "text-neg"}`}>{world.notice.text}</p>}
         </div>
       </div>
     );

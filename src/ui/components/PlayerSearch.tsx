@@ -32,9 +32,9 @@ interface Saved { f: SearchFilters; view: "tiles" | "results"; sort: SortKey }
 function load(): Saved {
   try {
     const s = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Saved | null;
-    if (s?.f) return { f: { ...NO_FILTERS, ...s.f }, view: s.view === "results" ? "results" : "tiles", sort: s.sort ?? "ovr" };
+    if (s?.f) return { f: { ...NO_FILTERS, ...s.f }, view: s.view === "results" ? "results" : "tiles", sort: s.sort ?? "fit" };
   } catch { /* private mode */ }
-  return { f: NO_FILTERS, view: "tiles", sort: "ovr" };
+  return { f: NO_FILTERS, view: "tiles", sort: "fit" };
 }
 
 export function PlayerSearch({ onPeek }: { onPeek: (id: string) => void }) {
@@ -116,6 +116,8 @@ export function PlayerSearch({ onPeek }: { onPeek: (id: string) => void }) {
           <Stepper label="Position" options={positionOptions}
             value={f.position ? `p:${f.position}` : f.group ? `g:${f.group}` : ""}
             onPick={(v) => set(v.startsWith("p:") ? { position: v.slice(2) as Position, group: POSITION_GROUP[v.slice(2) as Position] } : { position: "", group: v.slice(2) as PositionGroup | "" })} />
+          <button type="button" className={`search-toggle${f.mainOnly ? " is-on" : ""}`} aria-pressed={f.mainOnly} onClick={() => set({ mainOnly: !f.mainOnly })}
+            title="Off: players who also play there (listed, or rated within 2 of their best there) are shown after the rest">Main position only</button>
         </Tile>
 
         <Tile title="Nationality" set={!!f.nation} clear={() => set({ nation: "" })}
@@ -146,7 +148,7 @@ export function PlayerSearch({ onPeek }: { onPeek: (id: string) => void }) {
           <Stepper label="Club" options={clubOptions} value={f.club} disabled={!league} disabledText="Pick a league first" onPick={(v) => set({ club: v })} />
         </Tile>
 
-        <Tile title="Price & level" set={!!f.maxValue || !!f.minRating} clear={() => set({ maxValue: 0, minRating: 0 })}
+        <Tile title="Price & level" set={!!f.maxValue || !!f.minRating || !!f.minPotential || f.minFit > -1} clear={() => set({ maxValue: 0, minRating: 0, minPotential: 0, minFit: -1 })}
           art={
             <div className="w-full">
               <div className="flex items-baseline justify-between font-display uppercase">
@@ -165,7 +167,18 @@ export function PlayerSearch({ onPeek }: { onPeek: (id: string) => void }) {
             <button type="button" className={`search-toggle${f.maxValue === -1 ? " is-on" : ""}`} aria-pressed={f.maxValue === -1}
               onClick={() => set({ maxValue: f.maxValue === -1 ? 0 : -1 })}>My budget</button>
           </div>
-          <NumberBox label="Rated" name="Lowest rating" value={f.minRating || null} min={1} max={99} empty={0} placeholder="Any" onChange={(v) => set({ minRating: v })} />
+          <div className="flex gap-1.5">
+            <NumberBox label="Rated" name="Lowest rating" value={f.minRating || null} min={1} max={99} empty={0} placeholder="Any" onChange={(v) => set({ minRating: v })} />
+            <NumberBox label="Potential" name="Lowest potential" value={f.minPotential || null} min={1} max={99} empty={0} placeholder="Any" onChange={(v) => set({ minPotential: v })} />
+          </div>
+          {world.managers && (
+            <label className="search-field flex items-center justify-between gap-2">
+              <span className="label">Fit</span>
+              <select aria-label="Lowest fit for your tactics" className="bg-transparent text-right" value={f.minFit} onChange={(e) => set({ minFit: Number(e.target.value) })}>
+                {FIT_PICKS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+              </select>
+            </label>
+          )}
         </Tile>
 
         <div className="search-bar sm:col-span-2 xl:col-span-4">
@@ -319,7 +332,9 @@ function ShieldIcon() {
   );
 }
 
-const SORTS: [SortKey, string][] = [["ovr", "Rating"], ["pot", "Potential"], ["age", "Youngest"], ["value", "Value"]];
+const SORTS: [SortKey, string][] = [["fit", "Fit"], ["ovr", "Rating"], ["pot", "Potential"], ["age", "Youngest"], ["value", "Value"]];
+/** Lowest fit to show (managers.ts fitLabel steps). */
+const FIT_PICKS: [number, string][] = [[-1, "Any"], [-0.15, "OK or better"], [0.15, "Good or better"], [0.4, "Ideal"]];
 
 function Results({ found, f, sort, setSort, set, onBack, nationName, onPeek }: {
   found: ReturnType<typeof searchPlayers>; f: SearchFilters; sort: SortKey; setSort: (s: SortKey) => void;
@@ -364,7 +379,7 @@ function Results({ found, f, sort, setSort, set, onBack, nationName, onPeek }: {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ p, ovr, age }) => {
+              {rows.map(({ p, ovr, age, match, posRating, fit }) => {
                 const starred = world.shortlist?.includes(p.id);
                 const club = p.clubId ? world.clubs[p.clubId] : null;
                 const t = negotiationTerms(world, p.id, me);
@@ -376,11 +391,16 @@ function Results({ found, f, sort, setSort, set, onBack, nationName, onPeek }: {
                       </button>
                     </td>
                     <td><span className="flex items-center gap-2 whitespace-nowrap"><Flag code={p.nationality} name={p.nationalityName} height={12} /><PeekName player={p} onPeek={onPeek} /></span></td>
-                    <td><PosTag pos={p.positions[0]} /></td>
+                    <td className="whitespace-nowrap">
+                      <PosTag pos={p.positions[0]} />
+                      {match === "also" && f.position || match === "also" && f.group ? (
+                        <span className="ml-1.5 text-xs text-muted" title={`Rated ${posRating} ${f.position ? `as ${f.position}` : "there"}`}>Also plays here · <span className="num text-text">{posRating}</span></span>
+                      ) : null}
+                    </td>
                     <td className="num text-right">{age}</td>
                     <td className="text-right"><Rating value={ovr} size="sm" /></td>
                     <td className="num text-right text-muted">{p.potential}</td>
-                    {world.managers ? <td><FitChip fit={systemFit(world, p, me, false)} /></td> : null}
+                    {world.managers ? <td><FitChip fit={fit ?? systemFit(world, p, me, false)} /></td> : null}
                     <td>{club ? <span className="flex items-center gap-2 whitespace-nowrap"><ClubBadge club={club} size={18} /><Link to={`/club/${club.id}`} className="hover:text-accent">{club.shortName}</Link></span> : <span className="text-muted">Free agent</span>}</td>
                     <td>{!club ? <span className="text-xs text-muted">Free agent</span> : p.transferStatus === "none" ? <span className="text-dim">–</span> : <StatusTag player={p} />}</td>
                     <td className="num text-right">{money(p.value)}</td>
@@ -407,6 +427,9 @@ function chipList(world: ReturnType<typeof useWorld>, f: SearchFilters, nationNa
   const out: [string, Partial<SearchFilters>][] = [];
   if (f.name) out.push([`“${f.name}”`, { name: "" }]);
   if (f.position) out.push([POSITION_NAME[f.position], { position: "", group: "" }]);
+  if (f.mainOnly) out.push(["Main position only", { mainOnly: false }]);
+  if (f.minPotential) out.push([`Potential ${f.minPotential}+`, { minPotential: 0 }]);
+  if (f.minFit > -1) out.push([`Fit: ${FIT_PICKS.find(([v]) => v === f.minFit)?.[1] ?? ""}`, { minFit: -1 }]);
   else if (f.group) out.push([GROUPS.find(([g]) => g === f.group)![1], { group: "" }]);
   if (f.nation) out.push([nationName ?? f.nation, { nation: "" }]);
   if (f.status !== "any") out.push([STATUS_PICKS[f.status], { status: "any" }]);

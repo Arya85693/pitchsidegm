@@ -44,6 +44,12 @@ export function gradeOf(ratio: number): string {
   return GRADE_TUNING.bands.find(([mark]) => ratio <= mark)![1];
 }
 
+/** The same deal seen by the seller: what such a player usually costs against what was paid, so
+ *  a fee over the usual price grades well for the seller as one under it does for the buyer. */
+export function sellerGrade(g: Pick<DealGrade, "paid" | "reference">): string {
+  return gradeOf(g.reference / Math.max(1, g.paid));
+}
+
 /**
  * Grade a deal for `p` (still at his old club) at this fee and wage.
  * `record`: called while recording the move, so `p` hasn't moved yet.

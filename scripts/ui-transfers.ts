@@ -66,6 +66,20 @@ async function main() {
   await page.getByRole("tab", { name: /Negotiations/ }).click();
   await shot("04-transfers-offers");
 
+  // Search by position: right-backs, his main-position players first, then those who also play there; fit first.
+  await page.evaluate(() => sessionStorage.setItem("pitchside.search", JSON.stringify({ f: { position: "RB", group: "DEF" }, view: "results", sort: "fit" })));
+  await openTab(page, "Transfers");
+  await page.getByRole("tab", { name: "Search players" }).click();
+  await page.getByText(/found · sort by/).waitFor({ timeout: 15_000 });
+  await shot("04b-search-right-backs");
+  // Main right-backs fill the first pages; page on until those who also play there begin.
+  for (let i = 0; i < 25 && !(await page.getByText(/Also plays here/).count()); i++) await page.getByRole("button", { name: /^Show \d+ more$/ }).click();
+  const also = await page.getByText(/Also plays here/).count();
+  console.log(`right-back search: ${also} shown who also play there`);
+  if (!also) errors.push("check: the position search shows nobody who also plays there");
+  await page.getByText(/Also plays here/).first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${out}/04c-search-also-plays.png` });
+
   // Own player: contract panel.
   await openTab(page, "Squad");
   await page.getByRole("tab", { name: "Squad list" }).click();
@@ -79,6 +93,24 @@ async function main() {
   await openTab(page, "Transfers");
   await page.getByRole("tab", { name: "Done deals" }).click();
   await shot("06-done-deals");
+
+  // A bid for one of your players (if one came in that week) opens like your own talks.
+  await page.getByRole("tab", { name: /Negotiations/ }).click();
+  // Bids for your players come when they come: a few more weeks if none yet.
+  for (let i = 0; i < 4 && !(await page.getByText("Bids for your players", { exact: true }).isVisible()); i++) {
+    await page.getByRole("button", { name: "More options" }).click();
+    await page.getByText(/week/i).first().click();
+    await page.waitForTimeout(3000);
+    await openTab(page, "Transfers");
+    await page.getByRole("tab", { name: /Negotiations/ }).click();
+  }
+  if (await page.getByText("Bids for your players", { exact: true }).isVisible()) {
+    await page.getByRole("button", { name: /Your answer/ }).first().click();
+    const ask = await page.getByRole("button", { name: "Ask for this fee" }).isVisible();
+    console.log(`bid for your player: sale talks ${ask ? "shown" : "missing"}`);
+    if (!ask) errors.push("check: a bid for your player has no sale talks");
+    await shot("07-sale-talks");
+  } else console.log("no bid for your players this week");
 
   console.log(errors.length ? `ERRORS:\n${errors.join("\n")}` : "no page errors");
   await browser.close();

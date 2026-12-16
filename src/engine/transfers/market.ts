@@ -20,7 +20,7 @@ import { signingBlock, solidarityPayment } from "../registration";
 import { isFirstTeam, marketContext, sellerTerms } from "./policy";
 import { stance } from "./negotiation";
 import { askingPrice, contractYears, refusesToJoin, roundWage, wageDemand } from "./pricing";
-import { gradeDeal } from "./grade";
+import { gradeDeal, sellerGrade } from "./grade";
 import { isLastCover } from "../depth";
 import { fansTransfer } from "../fans";
 import { pressTransfer } from "../press";
@@ -51,6 +51,8 @@ export interface TransferOffer {
   rounds?: number;
   /** The user's last counter, for the tension of the talks. */
   lastAsk?: number;
+  /** Talks over a bid for the user's player, oldest first: their bids and the user's asks. */
+  history?: { date: string; by: "them" | "you"; fee: number; text: string }[];
 }
 
 export interface TransferRecord {
@@ -68,6 +70,8 @@ export interface TransferRecord {
   age?: number;
   /** How good value the fee was, A+ to F (grade.ts). */
   grade?: string;
+  /** For the user's sales: the grade from the selling side (grade.ts sellerGrade). */
+  sellGrade?: string;
   /** A negotiated deal's structure (negotiation.ts). */
   terms?: { instalments: number; addOn: number; sellOn: number; exchangeId?: string };
 }
@@ -177,8 +181,15 @@ export function completeTransfer(
     date: world.meta.date, season: world.meta.season, playerId: p.id, fromClubId: from, toClubId: buyer.id, fee, wage, kind,
     ovr: overall(p), age,
   };
-  if (kind === "transfer" || kind === "free") record.grade = gradeDeal(world, p, fee, wage, buyer, { record: true }).grade;
+  if (kind === "transfer" || kind === "free") {
+    const g = gradeDeal(world, p, fee, wage, buyer, { record: true });
+    record.grade = g.grade;
+    // The user selling: graded from his side too, the fee against what such a player usually costs.
+    if (from && from === world.meta.userClubId && fee > 0) record.sellGrade = sellerGrade(g);
+  }
   (world.transfers ??= []).push(record);
+  // He has gone: any other bid for him is off.
+  for (const o of world.offers ?? []) if (o.playerId === p.id && o.status === "pending") o.status = "withdrawn";
   if (world.transfers.length > 3000) world.transfers.splice(0, world.transfers.length - 3000);
 
   const squad = squadOfClub(world, buyer.id);
@@ -251,7 +262,7 @@ function transferNews(world: GameWorld, r: TransferRecord): void {
     date: world.meta.date,
     category: "transfers",
     headline,
-    body: `${p.name} (${ageOn(p.birthDate, world.meta.date)}, ${p.positions[0]}, rated ${overall(p)}) moves for ${feeText} on ${Math.round(r.wage / 1000)}K a week until ${p.contract.expires}.${involvesUser && r.grade && r.kind === "transfer" ? ` Deal grade: ${r.grade}.` : ""}`,
+    body: `${p.name} (${ageOn(p.birthDate, world.meta.date)}, ${p.positions[0]}, rated ${overall(p)}) moves for ${feeText} on ${Math.round(r.wage / 1000)}K a week until ${p.contract.expires}.${involvesUser && r.kind === "transfer" && (r.sellGrade ?? r.grade) ? ` Deal grade${r.sellGrade ? " for you" : ""}: ${r.sellGrade ?? r.grade}.` : ""}`,
     clubIds: [to.id, ...(from ? [from.id] : [])],
     playerIds: [p.id],
     importance: involvesUser ? 3 : r.fee >= 60_000_000 ? 3 : 2,
@@ -470,6 +481,7 @@ export function respondToOffer(world: GameWorld, offerId: string, accept: boolea
   if (!offer || offer.status !== "pending") return offer;
   if (!accept) {
     offer.status = "rejected";
+    (offer.history ??= []).push({ date: world.meta.date, by: "you", fee: offer.fee, text: "You turn it down" });
     const p = world.players[offer.playerId];
     // A player who wanted the move takes it badly.
     if (p.transferStatus === "requested" || p.transferStatus === "unsettled") p.morale = Math.max(0, p.morale - 15);
@@ -484,6 +496,7 @@ export function respondToOffer(world: GameWorld, offerId: string, accept: boolea
   if (offer.loan) startLoan(world, p, buyer, offer.loan.wageShare);
   else completeTransfer(world, p, buyer, offer.fee, offer.wage, offer.years);
   offer.status = "completed";
+  (offer.history ??= []).push({ date: world.meta.date, by: "you", fee: offer.fee, text: "You accept" });
   return offer;
 }
 

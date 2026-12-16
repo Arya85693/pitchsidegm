@@ -14,7 +14,8 @@ A free soccer management game that runs in your browser. Play as a club's real m
 - **A full career:** seasons with promotion and relegation, domestic cups, the Champions League, Europa League, Conference League and Super Cup, and international tournaments.
 - **Real managers:** every club plays the way its real manager's sides do, measured from real games.
 - **The squad side:**
-  - transfers and loans with negotiation, AI clubs, real loans, and January recalls (January deals for your club cost more, but are possible);
+  - transfers and loans with negotiation, AI clubs, real loans, and January recalls (January deals for your club cost more, but are possible); selling through the same talks as buying, with rival bids now and then;
+  - a player search that puts fit for your tactics first and finds players who also play the position;
   - youth academies rated from real records;
   - player development and aging;
   - morale, and injuries from each player's real medical record.
