@@ -108,6 +108,19 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
 ## 3. How a match is decided
 
 - **The match engine plays every pass, dribble, cross, shot and foul** from a seeded random roll, so the same save replays the same way.
+- **What a player on the ball does (new): learned from real matches.** Whether he passes short or long, plays a through ball, takes his man on, crosses or shoots comes from a model learned from 1.9 million real decisions (StatsBomb's free event data, 1,998 matches), by where he is, his position, how close the nearest opponent is and the score. His attributes and the team's tactics then lean it.
+  - On matches it never saw it predicts the real choice far better than the old fixed table (log-loss 0.50 against 0.81; shot or not, AUC 0.98), and holds up on a second data set (Wyscout, 1.7 million decisions: 0.70 against 0.90).
+  - **Who he passes to** comes from a second model, learned from 164,000 passes with every player's position (StatsBomb 360 frames): it picks the real target half the time (the old rule 19%, the nearest team-mate 40%).
+  - **Around it, measured on the same data:** players carry the ball a few metres before 64% of their decisions; a pass into the box gets through about half as often as elsewhere (real non-cross passes into the box: 37%); defenders pick up attackers in the box 2.3 m goal-side (the real median); the winger on the ball's side holds the touchline and the full-back overlaps, so crosses come from near the byline.
+
+    | Per team a match | Real | Engine |
+    |---|---|---|
+    | Shots from outside the box | 44% | 47% |
+    | Touches in the box that are shots | 34% | 33% |
+    | Crosses in open play | 11 | 8 |
+    | Penalties (a match) | 0.27 | 0.25 |
+
+  - Still to fix: strikers take about 55% of the shots (real about 35 to 40%), so top scorers run too high.
 - **A player's strength on the day is his attributes multiplied by:**
 
   | Factor | Effect |
@@ -121,8 +134,8 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
 
   The gaps between players are then narrowed (×0.69), so the better team doesn't win every time.
 - **Calibrated to real football:**
-  - 2.3 to 2.9 goals a game. A full simulated season averages 2.79 (real top leagues about 2.8), the Premier League 2.74: players shoot a little more often in and around the box, pressure takes less off a chance, and midfielders, wingers and full-backs take more of the shots, so top scorers are less far ahead.
-  - Home, draw and away results 44%, 24% and 31% in a simulated season (real about 45%, 25% and 30%).
+  - 2.3 to 2.9 goals a game. A full simulated season with the learned model averages 2.88 (real top leagues about 2.8), the Premier League 2.91.
+  - Home, draw and away results 42%, 25% and 33% in a simulated season (real about 45%, 25% and 30%).
   - **Team shape, measured against real tracking data** (SkillCorner's open A-League matches, every player's position ten times a second). The engine's teams used to stretch 53 m from back to front without the ball; now, as in the real matches:
 
     | Shape (metres) | Real | Engine |

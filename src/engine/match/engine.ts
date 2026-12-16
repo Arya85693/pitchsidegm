@@ -24,6 +24,8 @@ import { POSITION_GROUP } from "../types";
 import { ratingInPosition, overallAt } from "../ratings";
 import { chance, createRng, int, next, normal, range, weightedIndex } from "../rng";
 import { FORMATIONS } from "./formations";
+import { decisionOdds } from "./decisions";
+import { passWeight } from "./passes";
 import { INJURY_TUNING, musclePerMinute, playsThrough, rollInjury, type InjuryCause } from "../injuries";
 import type {
   ActionInfo, ActionType, MatchInput, MatchPlayer, MatchPlayerInput, MatchState, PlayerCounters,
@@ -64,7 +66,7 @@ export const TUNING = {
     defCoef: 0.0025,       // per point of the nearest defender's positioning above 65
     pressure: 0.08,        // taken off at full pressure
     finalThird: 0.03,      // harder to find a man in the final third
-    box: 0.08,             // and harder still in the box
+    box: 0.55,             // and a pass into the box gets through this share as often (real: 37%, StatsBomb)
     offsideShare: 0.3,     // share of failed through balls that are flagged offside
   },
   dribble: {
@@ -72,7 +74,7 @@ export const TUNING = {
     scale: 16,             // attribute points per logistic unit
     pressure: 0.35,
     foul: 0.21,            // a lost duel is a foul this often outside the box
-    foulInBox: 0.014,      // defenders are more careful in their own box
+    foulInBox: 0.12,       // a lost take-on in the box (real: about 0.27 penalties a match)
   },
   cross: {
     base: 0.27,            // share of open-play crosses that find an attacker
@@ -95,26 +97,49 @@ export const TUNING = {
     parryCorner: 0.3,
     rebound: 0.08,
   },
-  card: { yellow: 0.18, red: 0.001 },
+  card: { yellow: 0.19, red: 0.0015 },
   /** Off-the-ball movement when attacking (see updatePositions). */
   runs: {
-    midfield: 0.8,         // how far CM/AM/wide midfielders push on into the box
-    wingerInside: 0.5,     // how far wide forwards come inside near the box
+    midfield: 0.45,        // how far CM/AM/wide midfielders push on into the box
+    wingerInside: 0.3,     // how far wide forwards come inside near the box
+    wingerAhead: 5,        // and stays this far ahead of the ball, to receive it down the line
+    wingerWidth: 38,       // how wide (from the middle) the ball-side winger stays
+    overlap: 3,            // how far past the ball the ball-side full-back overlaps (half the time)
+    fullback: 0.5,         // how far full-backs overlap
+    wideMaxX: 95,          // how far up wide players get (the byline); others stop at 89
+    outside: 0.55,         // wide dribbles in the final third that go down the line, not inside
   },
   /** How compact a side is: its formation's lines are drawn in towards `anchor` (pitch units) by these
    *  shares, and its width scaled. Measured on real tracking data (SkillCorner, 10 fps), a side is about
    *  29 m from back to front and 34 m wide without the ball, 34 m long and 43 m wide with it; the
    *  formation drawn as it is would be 53 m long. */
   shape: { anchor: 45, inPoss: 0.66, outPoss: 0.56, widthInPoss: 0.88, widthOutPoss: 0.7 },
-  /** Shot willingness in the box by role (multiplies the shot weight). */
-  shotRole: {
-    ST: 0.47, LW: 1.0, RW: 1.0, AM: 0.95, CM: 1.0, LM: 0.95, RM: 0.95, DM: 0.8,
-    CB: 1.3, LB: 0.8, RB: 0.8, LWB: 0.85, RWB: 0.85, GK: 0,
-  } as Record<string, number>,
+  /** What a player on the ball chooses comes from the learned decision model (decisions.ts):
+   *  odds learned from 1.9 million real decisions (StatsBomb open data), by where he is, his
+   *  position, the pressure on him and the score. These turn the odds into weights beside "hold"
+   *  (keeping the ball, which isn't a real-match event), and fit each choice's overall rate to the
+   *  engine's steps, which are coarser than real touches. */
+  decisions: { scale: 86, short_pass: 1, long_pass: 1, through_ball: 1, dribble: 1, cross: 4, shot: 0.7, shotOutside: 1.6 },
+  /** Carrying the ball before deciding, as real players do before 64% of their passes and shots
+   *  (StatsBomb open data, 250 matches): metres forward (mean and spread) and across, by how far up
+   *  the pitch he is (x bands as `carry.bands`). */
+  /** Marking near goal: with the ball in the final third, defenders pick up the attackers in and
+   *  around their box and stand goal-side of each, this many metres off. Real attackers in the box
+   *  have the nearest opponent a median 2.3 m away (StatsBomb 360 frames); zonal shape alone left 4.5 m. */
+  boxMarking: { from: 66, inside: 80, gap: 2.3 },
+  carry: {
+    share: 0.64,
+    secs: 1.0,             // seconds a carry takes
+    bands: [15, 30, 45, 55, 66, 75, 84, 92],
+    forward: [2.4, 3.1, 2.6, 2.3, 2.2, 2.0, 1.8, 1.3, -0.1],
+    spread: [5.7, 7.4, 6.7, 6.4, 6.2, 5.6, 5.1, 4.0, 3.0],
+    across: [3.1, 2.9, 2.7, 2.7, 2.5, 2.6, 2.6, 2.4, 2.1],
+  },
   /** Shot weight is divided by 1 + this x shots the player has already taken in the match. */
   marking: 0.45,
   /** Chance per open-play action that the press ends in a foul (scaled by pressure). */
-  pressFoul: 0.0135,
+  pressFoul: 0.017,
+  pressFoulInBox: 0.32,  // share of that in the box, where defenders are careful
   /** Condition lost per minute by a player with 65 stamina at normal tempo and pressing. */
   fatiguePerMin: 0.24,
 };
@@ -382,23 +407,60 @@ export function updatePositions(s: MatchState): void {
           const runF = tac.mentality === "attacking" ? 1.3 : tac.mentality === "defensive" ? 0.6 : 1;
           const r = p.role;
           const reach = r === "CM" || r === "AM" || r === "LM" || r === "RM" ? TUNING.runs.midfield : r === "DM" ? 0.2
-            : r === "LB" || r === "RB" || r === "LWB" || r === "RWB" ? 0.3 : 0;
+            : r === "LB" || r === "RB" || r === "LWB" || r === "RWB" ? TUNING.runs.fullback : 0;
           x += (bx - 55) * reach * wave * runF;
-          // Wide forwards come inside towards the far post / edge of the box.
+          // The full-back on the ball's side overlaps past it in the final third.
+          if ((r === "LB" || r === "RB" || r === "LWB" || r === "RWB") && bx > 62 && (by - 50) * (y - 50) > 0 && Math.abs(by - 50) > 12 && wave > 0.5) {
+            x = Math.max(x, bx + TUNING.runs.overlap * runF);
+            y = 50 + Math.sign(y - 50) * Math.max(Math.abs(y - 50), TUNING.runs.wingerWidth);
+          }
+          // Wide forwards: the one on the ball's side holds the touchline to take his man on or cross,
+          // the far one comes inside towards the far post.
           if ((r === "LW" || r === "RW") && bx > 62) {
-            const inside = TUNING.runs.wingerInside * Math.min(1, (bx - 62) / 20) * (0.6 + 0.4 * wave);
-            y += (50 - y) * inside;
-            x += 4 * inside;
+            if ((by - 50) * (y - 50) > 0 && Math.abs(by - 50) > 12) {
+              y = 50 + Math.sign(y - 50) * Math.max(Math.abs(y - 50), TUNING.runs.wingerWidth);
+              x = Math.max(x, bx + TUNING.runs.wingerAhead);
+            } else {
+              const inside = TUNING.runs.wingerInside * Math.min(1, (bx - 62) / 20) * (0.6 + 0.4 * wave);
+              y += (50 - y) * inside;
+              x += 4 * inside;
+            }
           }
         }
         x += Math.sin(wob + p.slot * 1.7) * 1.2;
         y += Math.cos(wob * 0.8 + p.slot * 2.3) * 1.4;
         const minX = POSITION_GROUP[p.role ?? "CM"] === "DEF" ? 6 : 3;
-        x = clamp(x, minX, 89);
+        // Wide players can get to the byline; everyone else stays onside of the last line.
+        x = clamp(x, minX, inPoss && Math.abs(y - 50) > 25 ? TUNING.runs.wideMaxX : 89);
         y = clamp(y, 2, 98);
       }
       p.x = fx(side, x);
       p.y = fy(side, y);
+    }
+  }
+  // Near goal the defenders mark: each attacker in and around the box gets the nearest free
+  // defender, goal-side of him.
+  const M = TUNING.boxMarking;
+  const atk = team(s, s.possession), dfn = team(s, other(s.possession));
+  if (fx(atk.side, s.ball.x) > M.from) {
+    const free = dfn.pitch.filter((p) => p.role !== "GK");
+    const targets = atk.pitch
+      .filter((p) => p.role !== "GK" && p.id !== s.carrierId && fx(atk.side, p.x) >= M.inside)
+      .sort((a, b) => fx(atk.side, b.x) - fx(atk.side, a.x));
+    for (const a of targets) {
+      if (!free.length) break;
+      const ax = fx(atk.side, a.x), ay = fy(atk.side, a.y);
+      let bi = 0, bd = Infinity;
+      free.forEach((d, i) => {
+        const dd = metres(fx(atk.side, d.x), fy(atk.side, d.y), ax, ay);
+        if (dd < bd) { bd = dd; bi = i; }
+      });
+      const d = free.splice(bi, 1)[0];
+      // Between him and the middle of the goal.
+      const gx = (100 - ax) * 1.05, gy = (50 - ay) * 0.68, gl = Math.hypot(gx, gy) || 1;
+      const nx = clamp(ax + (gx / gl) * M.gap / 1.05, 2, 99.5), ny = clamp(ay + (gy / gl) * M.gap / 0.68, 2, 98);
+      d.x = fx(atk.side, nx);
+      d.y = fy(atk.side, ny);
     }
   }
   const carrier = findPlayer(s, s.carrierId);
@@ -495,33 +557,28 @@ const CHOICES: Choice[] = ["short_pass", "long_pass", "through_ball", "dribble",
 
 function chooseAction(s: MatchState, t: TeamState, p: MatchPlayer, ax: number, ay: number, pressure: number): Choice {
   const box = inBox(ax, ay);
-  const wide = ay < 24 || ay > 76;
   // short, long, through, dribble, cross, shot, hold
-  let w: number[];
-  if (p.role === "GK") w = [60, 40, 0, 0, 0, 0, 0];
-  else if (ax < 33) w = [58, 15, 2, 6, 0, 0, 14];
-  else if (ax < 66) w = [55, 9, 8, 13, wide ? 4 : 0, ax > 62 ? 0.6 : 0, 8];
-  else if (!box) w = [40, 2, 13, 17, wide ? 20 : 3, ax > 71 && ay > 25 && ay < 75 ? 6.1 : 0.5, 6];
-  else w = [28, 0, 4, 14, wide ? 12 : 0, 19, 4];
+  // What a real player does from here (the learned model), and how often he keeps the ball instead.
+  const D = TUNING.decisions;
+  const opp = team(s, other(t.side));
+  const odds = decisionOdds(ax, ay, p.role ?? "CM", nearestOpponent(s, t.side, ax, ay).d, t.goals - opp.goals, matchMinute(s).minute);
+  const hold = p.role === "GK" ? 0 : ax < 33 ? 14 : ax < 66 ? 8 : !box ? 6 : 4;
+  const w = [
+    odds[0] * D.short_pass, odds[1] * D.long_pass, odds[2] * D.through_ball,
+    odds[3] * D.dribble, odds[4] * D.cross, odds[5] * D.shot,
+  ].map((v) => v * D.scale);
+  w.push(hold);
 
   const a = p.attrs;
   w[3] *= a.dribbling / 65;
   w[2] *= a.vision / 65;
   w[4] *= a.crossing / 65;
-  w[5] *= box ? (a.finishing / 65) ** 0.25 : a.longShots / 65;
+  w[5] *= box ? (a.finishing / 65) ** 0.25 : (a.longShots / 65) * D.shotOutside;
   // Technical edge: the side that passes better keeps the ball, the other goes long.
   const edge = clamp((t.passingLevel - team(s, other(t.side)).passingLevel) / 8, -1.5, 1.5);
   w[0] *= Math.exp(0.15 * edge);
   w[6] *= Math.exp(0.3 * edge);
   w[1] *= Math.exp(-0.3 * edge);
-  const group = p.role ? POSITION_GROUP[p.role] : "MID";
-  if (group === "DEF") w[3] *= 0.45;
-  // How readily each role pulls the trigger in the box (strikers also lay the ball off).
-  if (box) {
-    w[5] *= TUNING.shotRole[p.role ?? "CM"] ?? 1;
-    if (p.role === "ST") w[0] *= 1.3;
-  }
-  if (!box && ax >= 66 && (p.role === "LW" || p.role === "RW")) w[5] *= 1.1; // wingers cut inside and shoot
   // Marking: the more a player has shot today, the closer the defence watches him.
   w[5] /= 1 + TUNING.marking * p.c.shots;
 
@@ -532,7 +589,8 @@ function chooseAction(s: MatchState, t: TeamState, p: MatchPlayer, ax: number, a
   if (tac.tempo === "slow") { w[6] *= 1.6; w[1] *= 0.8; }
   if (tac.width === "wide") w[4] *= 1.4;
   if (tac.width === "narrow") { w[4] *= 0.6; w[0] *= 1.1; }
-  if (pressure > 0.6) { w[6] *= 0.5; w[1] *= 1.3; w[3] *= 0.8; }
+  // (Pressure already shapes the odds; it only cuts how long he can keep it.)
+  if (pressure > 0.6) w[6] *= 0.5;
 
   const i = weightedIndex(s.rng, w);
   return CHOICES[i < 0 ? 0 : i];
@@ -542,26 +600,31 @@ function chooseReceiver(
   s: MatchState, t: TeamState, passer: MatchPlayer, ax: number, ay: number,
   kind: "short_pass" | "long_pass" | "through_ball",
 ): MatchPlayer | null {
-  const fwd = t.tactics.mentality === "attacking" ? 1.3 : t.tactics.mentality === "defensive" ? 0.6 : 1;
+  // Who real passers pick (the learned pass-target model, passes.ts), with the team's mentality
+  // leaning it forward or back and each team-mate's own strengths for the kind of ball.
+  const fwd = t.tactics.mentality === "attacking" ? 0.3 : t.tactics.mentality === "defensive" ? -0.4 : 0;
   const cands: MatchPlayer[] = [];
   const weights: number[] = [];
   for (const m of t.pitch) {
     if (m === passer) continue;
     const [mx, my] = posIn(t.side, m);
-    const dx = mx - ax;
     const d = metres(mx, my, ax, ay);
+    const forward = (mx - ax) * 1.05;
     let w = 0;
     if (kind === "short_pass") {
-      if (d >= 4 && d <= 32) w = Math.exp(-((d - 14) ** 2) / 150) * (1 + clamp(dx, -15, 25) * 0.03 * fwd);
-      if (ax > 66 && (m.role === "LW" || m.role === "RW")) w *= 1.3;
-      if (m.role === "GK") w *= ax < 30 ? 0.3 : 0;
+      if (d >= 4 && d <= 32) w = 1;
     } else if (kind === "long_pass") {
-      if (dx > 12 && d > 22) w = Math.exp(-((d - 38) ** 2) / 400) * (1 + m.attrs.aerial / 100);
+      if (forward > 12 && d > 22) w = 1 + m.attrs.aerial / 100;
     } else {
       const g = m.role ? POSITION_GROUP[m.role] : "MID";
       const runner = g === "ATT" || m.role === "AM" || m.role === "LM" || m.role === "RM" || m.role === "LWB" || m.role === "RWB";
       const late = m.role === "CM" ? 0.6 : 0;
-      if ((runner || late) && dx > 3 && mx > 55) w = (8 + 0.5 * dx) * Math.sqrt(m.attrs.pace / 70) * (runner ? 1 : late);
+      if ((runner || late) && forward > 3 && mx > 55) w = Math.sqrt(m.attrs.pace / 70) * (runner ? 1 : late);
+    }
+    if (m.role === "GK") w *= ax < 30 ? 0.3 : 0;
+    if (w > 0) {
+      const free = nearestOpponent(s, t.side, mx, my).d;
+      w *= passWeight(kind, ax, mx, my, d, forward, Math.abs(my - ay) * 0.68, free) * Math.exp(fwd * forward / 30);
     }
     if (w > 0) { cands.push(m); weights.push(w); }
   }
@@ -574,7 +637,7 @@ function doPass(s: MatchState, t: TeamState, p: MatchPlayer, ax: number, ay: num
   const r = chooseReceiver(s, t, p, ax, ay, kind);
   if (!r) return doHold(s, p, ax, ay);
   const [rx, ry] = posIn(t.side, r);
-  const tx = kind === "through_ball" ? Math.min(rx + 7, 92) : rx;
+  const tx = kind === "through_ball" ? Math.min(rx + 7, Math.abs(ry - 50) > 25 ? 96 : 92) : rx;
   const ty = kind === "through_ball" ? ry + (50 - ry) * 0.15 : ry;
   const C = TUNING.pass;
   const defAtTarget = nearestOpponent(s, t.side, tx, ty).p;
@@ -583,8 +646,7 @@ function doPass(s: MatchState, t: TeamState, p: MatchPlayer, ax: number, ay: num
     + (kind !== "short_pass" ? C.visionCoef * (eff(p, "vision") - 65) : 0)
     - (defAtTarget ? C.defCoef * (eff(defAtTarget, "positioning") - 65) : 0)
     - C.pressure * pressure;
-  if (inBox(tx, ty)) prob -= C.box;
-  else if (tx >= 66) prob -= C.finalThird;
+  if (tx >= 66 && !inBox(tx, ty)) prob -= C.finalThird;
   if (kind === "short_pass" && metres(tx, ty, ax, ay) > 25) prob -= 0.05;
   // A long ball is usually a header: the receiver has to beat his marker in the air.
   if (kind === "long_pass" && defAtTarget) prob += 0.004 * (eff(r, "aerial") - eff(defAtTarget, "aerial"));
@@ -593,6 +655,7 @@ function doPass(s: MatchState, t: TeamState, p: MatchPlayer, ax: number, ay: num
   const oppPress = team(s, other(t.side)).tactics.pressing;
   if (oppPress === "low" && tx < 60) prob += 0.05;
   if (oppPress === "high" && tx < 50) prob -= 0.02;
+  if (inBox(tx, ty)) prob *= C.box;
   prob = clamp(prob, 0.05, 0.97);
 
   p.c.passes++;
@@ -647,8 +710,10 @@ function doDribble(s: MatchState, t: TeamState, p: MatchPlayer, ax: number, ay: 
   if (chance(s.rng, prob) || !def) {
     p.c.dribblesWon++;
     if (def) def.c.beaten++;
-    const nx = clamp(ax + range(s.rng, 6, 13), 2, Math.max(ax, 92));
-    const ny = clamp(ax >= 66 ? ay + (50 - ay) * 0.25 : ay + range(s.rng, -6, 6), 2, 98);
+    // Wide in the final third he goes down the line to the byline, or cuts inside.
+    const line = ax >= 66 && Math.abs(ay - 50) >= 18 && chance(s.rng, TUNING.runs.outside);
+    const nx = clamp(ax + range(s.rng, 6, 13), 2, Math.max(ax, line ? 97 : 92));
+    const ny = clamp(line ? ay + range(s.rng, -2, 2) : ax >= 66 ? ay + (50 - ay) * 0.25 : ay + range(s.rng, -6, 6), 2, 98);
     giveBallAt(s, p, nx, ny);
     return action(s, "dribble", p, def, from, true, TUNING.secs.dribble, `${nameOf(p)} skips past ${def ? nameOf(def) : "his man"}`);
   }
@@ -1276,30 +1341,47 @@ function openPlay(s: MatchState): ActionInfo {
     p = closestOf(t, fx(t.side, s.ball.x), fy(t.side, s.ball.y), false) ?? t.pitch[0];
     s.carrierId = p.id;
   }
-  const ax = fx(t.side, s.ball.x);
-  const ay = fy(t.side, s.ball.y);
+  let ax = fx(t.side, s.ball.x);
+  let ay = fy(t.side, s.ball.y);
+  // He usually carries it a few yards first, as real players do, then decides from there.
+  const C = TUNING.carry;
+  const carried = p.role !== "GK" && chance(s.rng, C.share);
+  if (carried) {
+    let b = C.bands.findIndex((e) => ax < e);
+    if (b < 0) b = C.bands.length;
+    const fwd = clamp(C.forward[b] + normal(s.rng) * C.spread[b], -8, 25) / 1.05;
+    const side = (Math.abs(normal(s.rng)) * C.across[b] / 0.68) * (chance(s.rng, 0.5) ? 1 : -1);
+    ax = clamp(ax + fwd, 2, 97);
+    ay = clamp(ay + side, 3, 97);
+    giveBallAt(s, p, ax, ay);
+  }
   const { pressure, defender } = pressureOn(s, t.side, ax, ay);
   // Pressing sometimes ends in a foul before the carrier can act.
   if (defender && p.role !== "GK") {
     const press = team(s, defender.side).tactics.pressing;
-    const pf = TUNING.pressFoul * (0.4 + pressure) * (press === "high" ? 1.25 : press === "low" ? 0.8 : 1) * (inBox(ax, ay) ? 0.04 : 1);
+    const pf = TUNING.pressFoul * (0.4 + pressure) * (press === "high" ? 1.25 : press === "low" ? 0.8 : 1) * (inBox(ax, ay) ? TUNING.pressFoulInBox : 1);
     if (chance(s.rng, pf)) return commitFoul(s, defender, p, ax, ay, { x: s.ball.x, y: s.ball.y });
   }
   const choice = chooseAction(s, t, p, ax, ay, pressure);
-  switch (choice) {
-    case "short_pass":
-    case "long_pass":
-    case "through_ball":
-      return doPass(s, t, p, ax, ay, choice, pressure);
-    case "dribble":
-      return doDribble(s, t, p, ax, ay, pressure);
-    case "cross":
-      return doCross(s, t, p, TUNING.cross.base + TUNING.cross.coef * (eff(p, "crossing") - 65) - 0.1 * pressure, false);
-    case "shot":
-      return shoot(s, t, p, ax, ay, "foot", { x: s.ball.x, y: s.ball.y });
-    case "hold":
-      return doHold(s, p, ax, ay);
-  }
+  const info = ((): ActionInfo => {
+    switch (choice) {
+      case "short_pass":
+      case "long_pass":
+      case "through_ball":
+        return doPass(s, t, p, ax, ay, choice, pressure);
+      case "dribble":
+        return doDribble(s, t, p, ax, ay, pressure);
+      case "cross":
+        return doCross(s, t, p, TUNING.cross.base + TUNING.cross.coef * (eff(p, "crossing") - 65) - 0.1 * pressure, false);
+      case "shot":
+        return shoot(s, t, p, ax, ay, "foot", { x: s.ball.x, y: s.ball.y });
+      case "hold":
+        return doHold(s, p, ax, ay);
+    }
+  })();
+  // The carry before it takes time too.
+  if (carried) info.seconds += C.secs;
+  return info;
 }
 
 /**
@@ -1411,7 +1493,7 @@ export function liveRating(s: MatchState, p: MatchPlayer): number {
 function baseRating(p: MatchPlayer, minutes: number, teamGoals: number, oppGoals: number): number {
   const c = p.c;
   const group = POSITION_GROUP[(p.positions[0] ?? "CM") as Position];
-  let r = 5.6;
+  let r = 5.78;
   r += c.goals * (group === "DEF" ? 1.2 : 1.0);
   r += c.assists * 0.6;
   r += c.keyPasses * 0.15;

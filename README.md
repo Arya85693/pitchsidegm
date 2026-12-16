@@ -9,6 +9,7 @@ A free soccer management game that runs in your browser. Play as a club's real m
 - **A real world:** 21 leagues, 364 clubs and about 10,300 real players with their contracts, values, injuries and this season's fixtures, built from public match data (`pipeline/`).
 - **Ratings from real statistics:** 13 attributes per player from per-90 numbers, adjusted for possession and position, then fitted to how good each player really is. Aerial ability follows the headers a player really wins.
 - **A match engine:** a seeded simulation of every match with substitutions, tactics, cards, injuries and added time, tuned against real league averages, with team shape checked against real tracking data.
+- **Decisions learned from real matches:** what a player on the ball does, and who he passes to, come from models trained on 1.9 million real decisions and 164,000 passes from free event and tracking data (scikit-learn), tested on matches they never saw and on a second data set.
 - **Watch in 2D or 3D:** your matches play on a live 2D board or in 3D (players, stadium and four cameras drawn in code), switched at any time; each device remembers its choice.
 - **A full career:** seasons with promotion and relegation, domestic cups, the Champions League, Europa League, Conference League and Super Cup, and international tournaments.
 - **Real managers:** every club plays the way its real manager's sides do, measured from real games.
@@ -31,7 +32,7 @@ A free soccer management game that runs in your browser. Play as a club's real m
 
 ## Next
 
-A decision model learned from free real-match event data for what players do on the ball, three statistical fixes (defenders' goals, top scorers), negotiation pages and a position search, a tutorial, then a final pre-launch pass before going live. Spoken commentary comes after.
+Three statistical fixes (defenders' goals, top scorers: strikers still take too many of the shots), the 3D demos on the learned model, negotiation pages and a position search, a tutorial, then a final pre-launch pass before going live. Spoken commentary comes after.
 
 ## Run it
 
@@ -53,4 +54,4 @@ The game works fully without them: saves live in the browser and can be exported
 
 ## Stack
 
-TypeScript · React · Vite · Tailwind CSS · three.js · IndexedDB (Dexie) · Supabase (optional cloud saves) · Vitest · Playwright · Python (requests, pytest) · GitHub Actions
+TypeScript · React · Vite · Tailwind CSS · three.js · IndexedDB (Dexie) · Supabase (optional cloud saves) · Vitest · Playwright · Python (requests, pytest, scikit-learn) · GitHub Actions
