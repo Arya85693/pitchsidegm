@@ -291,6 +291,7 @@ export function GameShell() {
                 <NavLink
                   key={n.to}
                   to={n.to}
+                  data-tour-page={n.to}
                   end={n.to === "/dashboard"}
                   className={({ isActive }) =>
                     `text-sm px-3 py-1.5 rounded-md my-1 whitespace-nowrap ${isActive ? "bg-card-hover text-text font-semibold" : "text-muted hover:text-text"}`

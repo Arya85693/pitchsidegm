@@ -232,7 +232,7 @@ export function HowToPlayScreen({ inGame = false, saveId }: { inGame?: boolean; 
           <section className="htp-part">
             <h2 className="text-2xl">Tour and tips</h2>
             <p className="mt-3 leading-relaxed">
-              New saves start with a short tour of the top bar. Each screen shows a tip the first time you open it.
+              New saves start with a tour that opens every page and explains it. Each screen shows a tip the first time you open it.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {inGame && saveId && (

@@ -125,7 +125,7 @@ export function useFlagColours(code: string | null | undefined): ClubColors | nu
 /** A screen's plain heading with a few figures in a row beside it: no banner. */
 export function PlainHeader({ kicker, title, stats, right }: { kicker?: ReactNode; title: ReactNode; stats?: [ReactNode, ReactNode][]; right?: ReactNode }) {
   return (
-    <header className="mb-6 border-b border-line pb-4">
+    <header data-tour="page" className="mb-6 border-b border-line pb-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           {kicker && <p className="text-sm text-muted">{kicker}</p>}

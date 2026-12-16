@@ -131,7 +131,7 @@ export function Panel({ title, action, children, className = "" }: { title?: Rea
 
 export function PageTitle({ kicker, title, right }: { kicker?: string; title: ReactNode; right?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
+    <div data-tour="page" className="flex flex-wrap items-end justify-between gap-4 mb-5">
       <div className="min-w-0">
         {kicker && <p className="label">{kicker}</p>}
         <h1 className="text-4xl leading-tight">{title}</h1>

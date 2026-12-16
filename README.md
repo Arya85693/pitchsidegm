@@ -25,7 +25,7 @@ A free soccer management game that runs in your browser. Play as a club's real m
   - a board with expectations;
   - press conferences.
 - **Presentation:** a news centre, a game world that reacts to real football news, scouting with a plain-English search, your club's colours across the game, trophy celebrations, and contract signings.
-- **Learning the game:** a guided tour on a new save, a How to play page, and a short tip on each screen the first time it is opened.
+- **Learning the game:** a guided tour on a new save that opens every page in turn and explains it, a How to play page, and a short tip on each screen the first time it is opened.
 - **Saves:** saves stay in the browser, can be exported and imported, and can sync to the cloud (optional).
 - **3D match demos** (`demo/`): Manchester United v Manchester City and Real Madrid v Barcelona in 3D, with figures, kits, lighting and goal replays all drawn in code.
   - Every player is calibrated to his real passing, shooting, take-ons and tackling.

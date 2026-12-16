@@ -201,7 +201,7 @@ export function PlayerSearch({ onPeek }: { onPeek: (id: string) => void }) {
 
 function Tile({ title, set, off, clear, art, children }: { title: string; set: boolean; off?: boolean; clear: () => void; art: ReactNode; children: ReactNode }) {
   return (
-    <section className={`search-tile${set ? " is-set" : ""}${off ? " is-off" : ""}`}>
+    <section data-tour={`search-${title.split(" ")[0].toLowerCase()}`} className={`search-tile${set ? " is-set" : ""}${off ? " is-off" : ""}`}>
       <header className="flex items-start justify-between gap-2">
         <h3 className="font-display text-[1.6rem] font-bold uppercase leading-none">{title}</h3>
         {set && <button type="button" className="search-clear" onClick={clear} aria-label={`Clear ${title.toLowerCase()}`}>Clear</button>}

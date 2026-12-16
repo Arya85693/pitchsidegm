@@ -71,7 +71,7 @@ export function InboxScreen() {
         </div>
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(300px,2fr)_3fr]">
-        <div className={`grid min-w-0 gap-3 ${opened ? "max-lg:hidden" : ""}`}>
+        <div data-tour="inbox-list" className={`grid min-w-0 gap-3 ${opened ? "max-lg:hidden" : ""}`}>
           <div role="tablist" aria-label="Messages" className="tabstrip">
             {FILTERS.map((f) => {
               const count = f.id === "unread" ? unread : f.kinds ? inbox.filter((m) => !m.read && f.kinds!.includes(m.kind)).length : 0;

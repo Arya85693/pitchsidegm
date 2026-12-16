@@ -113,7 +113,7 @@ export function NewsScreen() {
   return (
     <div>
       <Tip id="news">What's happening around the game, along with real football news as it breaks.</Tip>
-      <header className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
+      <header data-tour="page" className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
         {story ? <p className="font-display text-4xl font-bold leading-none">Pitchside Sport</p> : <h1 className="text-4xl leading-none">{section ? LABEL[section] : "Pitchside Sport"}</h1>}
         <p className="num text-sm text-muted">
           {section && !story ? `${sectionNews.length} ${sectionNews.length === 1 ? "story" : "stories"}, ` : ""}{formatDate(world.meta.date)}<span className="ml-3">{world.meta.season}</span>

@@ -123,7 +123,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
 /** A page's heading without a banner: the title, and its few headline numbers on the right. */
 export function PageHead({ title, facts, children }: { title: ReactNode; facts?: [string, ReactNode, string?][]; children?: ReactNode }) {
   return (
-    <header className="mb-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
+    <header data-tour="page" className="mb-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
       <h1 className="text-4xl leading-none">{title}</h1>
       {facts && (
         <dl className="flex flex-wrap gap-x-8 gap-y-2">

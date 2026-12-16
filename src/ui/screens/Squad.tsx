@@ -117,7 +117,7 @@ function TacticsView() {
         </div>
         <p className="mt-3 text-sm text-muted">A new formation re-picks your starting XI for it; change it after on the team sheet.</p>
       </section>
-      <section>
+      <section data-tour="tactics-style">
         <h2 className="mb-3 text-2xl">How they play</h2>
         <div className="grid gap-3">
           {STYLE.map((st) => (
@@ -219,7 +219,7 @@ function TeamSheet() {
           }
         >
           {/* The pitch: own goal at the bottom, attacking upwards. */}
-          <div className="relative mx-auto w-full max-w-[640px] aspect-[68/110] sm:aspect-[68/86] rounded-lg overflow-hidden bg-pitch border border-line-strong select-none">
+          <div data-tour="pitch" className="relative mx-auto w-full max-w-[640px] aspect-[68/110] sm:aspect-[68/86] rounded-lg overflow-hidden bg-pitch border border-line-strong select-none">
             <PitchLines />
             {slots.map((slot, i) => {
               const id = lineup.starters[i];

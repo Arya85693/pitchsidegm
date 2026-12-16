@@ -40,7 +40,7 @@ export function SaveScreen() {
   return (
     <div>
       <Slab club={club} className="mb-6">
-        <div className="flex flex-wrap items-baseline gap-x-4 px-6 pt-4 sm:px-8">
+        <div data-tour="page" className="flex flex-wrap items-baseline gap-x-4 px-6 pt-4 sm:px-8">
           <h1 className="text-3xl uppercase leading-none tracking-wide sm:text-4xl">{world.meta.name}</h1>
           <p className="text-sm" style={{ color: "var(--slab-soft)" }}>{club.name}</p>
         </div>

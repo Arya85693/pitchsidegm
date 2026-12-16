@@ -17,6 +17,10 @@ export function tipsOn(): boolean {
 export function setTipsOn(on: boolean) {
   try { if (on) localStorage.removeItem(OFF); else localStorage.setItem(OFF, "1"); } catch { /* ignore */ }
 }
+/** Marks a tip as seen without showing it (the guided tour has just explained that page). */
+export function markTipSeen(id: string) {
+  try { localStorage.setItem(SEEN, JSON.stringify([...new Set([...seen(), id])])); } catch { /* ignore */ }
+}
 /** Shows every tip again. */
 export function resetTips() {
   try { localStorage.removeItem(SEEN); localStorage.removeItem(OFF); } catch { /* ignore */ }
@@ -26,7 +30,7 @@ export function Tip({ id, children }: { id: string; children: React.ReactNode })
   const [show, setShow] = useState(() => tipsOn() && !seen().includes(id));
   if (!show) return null;
   const close = () => {
-    try { localStorage.setItem(SEEN, JSON.stringify([...new Set([...seen(), id])])); } catch { /* ignore */ }
+    markTipSeen(id);
     setShow(false);
   };
   return (
