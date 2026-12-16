@@ -37,3 +37,6 @@ public/data/world-index.json
 
 # A private map of the agents used while building the game (kept up to date by Claude)
 agents-mindmap.html
+
+# The owner's private notes (data credits to add before launch): kept locally, never committed
+*.local.md

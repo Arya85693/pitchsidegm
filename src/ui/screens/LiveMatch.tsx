@@ -16,10 +16,10 @@
  * penalties play slower, and a goal holds the picture for a moment. At 4× and 8× the
  * commentary keeps only chances, cards, goals and changes.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { FORMATIONS, createMatch, finalConditions, finalize, liveRating, matchAdvice, matchMinute, reshape, setTactics, simulateToEnd, step, type Advice } from "../../engine/match";
-import type { MatchState, Side } from "../../engine/match/types";
+import type { MatchState, Side, StepResult } from "../../engine/match/types";
 import { matchContext, type SimulatedMatch } from "../../engine/season";
 import { matchInput } from "../../engine/sim-adapter";
 import type { Club, MatchEvent, Tactics } from "../../engine/types";
@@ -31,6 +31,11 @@ import { KickIntro } from "../components/KickIntro";
 import { GoalList, isGoal } from "../components/GoalList";
 import { whistle } from "../lib/sound";
 import { SubPlanner } from "../components/SubPlanner";
+import { CAMERAS, matchCamera, matchView, setMatchCamera, setMatchView, webglOk, type CameraMode, type MatchView } from "../lib/matchView";
+import type { CastMember } from "../match3d/director";
+
+/** The 3D view and three.js load only when someone watches in 3D. */
+const Match3D = lazy(() => import("../match3d/Match3D"));
 
 /** Game seconds that pass per real second at 1× (90 minutes ≈ 5 minutes). */
 const BASE_RATE = 18;
@@ -77,7 +82,17 @@ export function LiveMatchScreen() {
     lineupsRef.current = { home: input.home.starters.map((p) => p.id), away: input.away.starters.map((p) => p.id) };
   }
 
-  const [paused, setPaused] = useState(true);
+  const [paused, setPausedState] = useState(true);
+  // Read by the 3D view between two renders: a step that pauses (half time, an injury) stops it at once.
+  const pausedNow = useRef(true);
+  const setPaused = useCallback((v: boolean | ((p: boolean) => boolean)) => {
+    setPausedState((p) => {
+      const next = typeof v === "function" ? v(p) : v;
+      pausedNow.current = next;
+      return next;
+    });
+    if (typeof v === "boolean") pausedNow.current = v;
+  }, []);
   const [speed, setSpeed] = useState<Speed>(1);
   const speedRef = useRef<Speed>(1);
   speedRef.current = speed;
@@ -103,6 +118,10 @@ export function LiveMatchScreen() {
   const tickProgress = useRef(1); // 0..1 through the current step's animation
   const tickLength = useRef(1); // game seconds the current step lasts
   const feedKey = useRef(0);
+  // 2D board or 3D view, and the 3D camera: this device's preference, changeable during the match.
+  const [view, setView] = useState<MatchView>(() => matchView());
+  const [cam, setCam] = useState<CameraMode>(() => matchCamera());
+  const [jump, setJump] = useState(0); // bumped when the match jumps, so the 3D players take their spots
 
   const home = fixture ? world.clubs[fixture.homeId] : null;
   const away = fixture ? world.clubs[fixture.awayId] : null;
@@ -147,9 +166,9 @@ export function LiveMatchScreen() {
   );
 
   /** Advance the engine one step and set up the glide to the new positions. */
-  const advance = useCallback(() => {
+  const advance = useCallback((): StepResult | null => {
     const s = stateRef.current;
-    if (!s || s.phase === "full_time") return false;
+    if (!s || s.phase === "full_time") return null;
     for (const d of dots.current.values()) { d.px = d.x; d.py = d.y; }
     ball.current.px = ball.current.x;
     ball.current.py = ball.current.y;
@@ -205,8 +224,49 @@ export function LiveMatchScreen() {
       setPaused(true);
       setFinished(true);
     }
-    return true;
+    return res;
   }, [describe, pushFeed, userSide, name]);
+
+  /** The 3D view asks for the next step once it has acted out the last; it needs the set piece that was waiting. */
+  const next3d = useCallback(() => {
+    const s = stateRef.current;
+    if (!s || s.phase === "full_time" || pausedNow.current) return null;
+    const restart = s.restart;
+    const res = advance();
+    if (res) setFrame((f) => (f + 1) % 1_000_000);
+    return res ? { action: res.action, events: res.events, restart } : null;
+  }, [advance]);
+
+  const cast = useCallback((id: string): CastMember | null => {
+    const s = stateRef.current;
+    const p = s ? [...s.home.players, ...s.away.players].find((x) => x.id === id) : null;
+    if (!p) return null;
+    const full = world.players[id]?.name ?? p.name;
+    return { id, side: p.side, name: full, short: full.split(" ").slice(-1)[0], num: String(numbers.get(id) ?? ""), keeper: p.role === "GK" || (p.role == null && p.positions[0] === "GK"), pace: p.attrs.pace };
+  }, [world.players, numbers]);
+
+  const kits3d = useMemo(() => {
+    if (!home || !away || !colours) return null;
+    const kit = (club: Club, shirt: string, keeper: string) => ({ shirt, shorts: shirt === club.colors.primary ? club.colors.secondary : club.colors.primary, ink: inkOn(shirt), keeper });
+    return { home: kit(home, colours.home, colours.homeKeeper), away: kit(away, colours.away, colours.awayKeeper) };
+  }, [home, away, colours]);
+
+  const changeView = (v: MatchView) => {
+    const s = stateRef.current;
+    if (v === "2d" && s) {
+      // Back to the board: the dots start where the engine has everyone now.
+      syncDots(s, dots.current);
+      for (const d of dots.current.values()) { d.px = d.x; d.py = d.y; }
+      ball.current = { x: s.ball.x, y: s.ball.y, px: s.ball.x, py: s.ball.y };
+      tickProgress.current = 1;
+    }
+    setView(v);
+    setMatchView(v);
+  };
+  const changeCam = (c: CameraMode) => {
+    setCam(c);
+    setMatchCamera(c);
+  };
 
   // Initial positions.
   useEffect(() => {
@@ -218,8 +278,9 @@ export function LiveMatchScreen() {
     setFrame((f) => f + 1);
   }, []);
 
-  // The animation loop.
+  // The animation loop (the 2D board; the 3D view runs its own).
   useEffect(() => {
+    if (view === "3d") return;
     let raf = 0;
     let last = performance.now();
     const loop = (now: number) => {
@@ -243,7 +304,7 @@ export function LiveMatchScreen() {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [paused, speed, advance, colours, numbers]);
+  }, [paused, speed, advance, colours, numbers, view]);
 
   // Full time: the whistle and the final score, then the match is saved and the report opens.
   useEffect(() => {
@@ -272,6 +333,7 @@ export function LiveMatchScreen() {
     );
     setPaused(true);
     setFinished(true);
+    setJump((j) => j + 1);
   };
 
   const finish = async () => {
@@ -384,16 +446,24 @@ export function LiveMatchScreen() {
         </div>
 
         <div className="relative">
-          <canvas
-            ref={canvasRef}
-            width={1050}
-            height={680}
-            className="w-full rounded-lg border border-line-strong bg-pitch"
-            onMouseMove={(e) => setHover(dotAt(e, canvasRef.current, dots.current, tickProgress.current))}
-            onClick={(e) => setHover(dotAt(e, canvasRef.current, dots.current, tickProgress.current))}
-            onMouseLeave={() => setHover(null)}
-          />
-          {hover && <DotInfo s={s} id={hover.id} left={hover.left} top={hover.top} />}
+          {view === "3d" && kits3d ? (
+            <div className="aspect-[105/68] w-full overflow-hidden rounded-lg border border-line-strong bg-pitch">
+              <Suspense fallback={<p className="grid h-full place-items-center text-sm text-muted">Loading the 3D view…</p>}>
+                <Match3D state={s} paused={paused || intro} speed={speed} camera={cam} kits={kits3d} crowd={[colours.home, colours.away]} cast={cast} next={next3d} resetKey={jump} />
+              </Suspense>
+            </div>
+          ) : (
+            <canvas
+              ref={canvasRef}
+              width={1050}
+              height={680}
+              className="w-full rounded-lg border border-line-strong bg-pitch"
+              onMouseMove={(e) => setHover(dotAt(e, canvasRef.current, dots.current, tickProgress.current))}
+              onClick={(e) => setHover(dotAt(e, canvasRef.current, dots.current, tickProgress.current))}
+              onMouseLeave={() => setHover(null)}
+            />
+          )}
+          {hover && view === "2d" && <DotInfo s={s} id={hover.id} left={hover.left} top={hover.top} />}
           {liveToasts.length > 0 && (
             <div className="absolute right-2 top-2 z-20 grid w-[min(320px,80%)] gap-2">
               {liveToasts.map(({ key, advice: a }) => (
@@ -429,6 +499,21 @@ export function LiveMatchScreen() {
               {SPEEDS.map((x) => (
                 <button key={x} className={`btn px-2.5 ${x === speed ? "btn-primary" : ""}`} onClick={() => setSpeed(x)}>{x}×</button>
               ))}
+              {webglOk() && (
+                <div className="ml-2 flex items-center gap-1" role="group" aria-label="Match view">
+                  {(["2d", "3d"] as const).map((v) => (
+                    <button key={v} className={`btn px-2.5 ${view === v ? "btn-primary" : ""}`} aria-pressed={view === v} onClick={() => changeView(v)}>{v.toUpperCase()}</button>
+                  ))}
+                </div>
+              )}
+              {view === "3d" && (
+                <label className="flex items-center gap-1.5">
+                  <span className="label">Camera</span>
+                  <select className="rounded-md bg-raised border border-line-strong px-2 py-1 text-sm" value={cam} onChange={(e) => changeCam(e.target.value as CameraMode)}>
+                    {CAMERAS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                  </select>
+                </label>
+              )}
               <button className="btn ml-auto" onClick={skip}>Skip to end</button>
               {userSide && (
                 <>

@@ -13,6 +13,7 @@ import { difficultyOf } from "../../engine/difficulty";
 import { autoSyncKey, COMPARISON_TEXT, compareCopies, uploadWorld } from "../../cloud/sync";
 import { useCloud } from "../../cloud/useCloud";
 import type { GameWorld } from "../../engine/world";
+import { CAMERAS, matchCamera, matchView, setMatchCamera, setMatchView, webglOk, type CameraMode, type MatchView } from "../lib/matchView";
 
 export function SaveScreen() {
   const world = useWorld();
@@ -73,9 +74,43 @@ export function SaveScreen() {
           <p className="text-sm opacity-80">{persisted === null ? "" : persisted ? "The browser won't clear this save to free space." : "Export backups now and then."}</p>
           <p className="mt-3 text-sm text-muted">World snapshot <span className="num font-semibold text-text">{formatDate(world.meta.worldVersion)}</span></p>
         </Tile>
+        <MatchViewTile />
         <div className="lg:col-span-2"><DeleteSave world={world} /></div>
       </div>
     </div>
+  );
+}
+
+/** How matches you watch are shown on this device: the 2D board or the 3D view, and the 3D camera. */
+function MatchViewTile() {
+  const [view, setView] = useState<MatchView>(() => matchView());
+  const [cam, setCam] = useState<CameraMode>(() => matchCamera());
+  const can3d = webglOk();
+  return (
+    <Tile>
+      <h2 className="text-2xl">Match view</h2>
+      <p className="mb-3 mt-1 text-sm text-muted">
+        {can3d
+          ? "How matches you watch start on this device. You can switch view and camera during a match too."
+          : "This browser can't draw 3D, so matches are shown on the 2D board."}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        {(["2d", "3d"] as const).map((v) => (
+          <button key={v} className={`btn ${view === v ? "btn-primary" : ""}`} aria-pressed={view === v} disabled={!can3d && v === "3d"}
+            onClick={() => { setView(v); setMatchView(v); }}>
+            {v === "2d" ? "2D board" : "3D view"}
+          </button>
+        ))}
+        {can3d && (
+          <label className="ml-auto flex items-center gap-1.5">
+            <span className="label">Camera</span>
+            <select className="rounded-md bg-raised border border-line-strong px-2 py-1 text-sm" value={cam} onChange={(e) => { const c = e.target.value as CameraMode; setCam(c); setMatchCamera(c); }}>
+              {CAMERAS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+    </Tile>
   );
 }
 

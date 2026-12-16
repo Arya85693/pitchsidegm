@@ -8,11 +8,12 @@ A free soccer management game that runs in your browser. Play as a club's real m
 
 - **A real world:** 21 leagues, 364 clubs and about 10,300 real players with their contracts, values, injuries and this season's fixtures, built from public match data (`pipeline/`).
 - **Ratings from real statistics:** 13 attributes per player from per-90 numbers, adjusted for possession and position, then fitted to how good each player really is. Aerial ability follows the headers a player really wins.
-- **A match engine:** a seeded simulation of every match with a live 2D view, substitutions, tactics, cards, injuries and added time, tuned against real league averages.
+- **A match engine:** a seeded simulation of every match with substitutions, tactics, cards, injuries and added time, tuned against real league averages, with team shape checked against real tracking data.
+- **Watch in 2D or 3D:** your matches play on a live 2D board or in 3D (players, stadium and four cameras drawn in code), switched at any time; each device remembers its choice.
 - **A full career:** seasons with promotion and relegation, domestic cups, the Champions League, Europa League, Conference League and Super Cup, and international tournaments.
 - **Real managers:** every club plays the way its real manager's sides do, measured from real games.
 - **The squad side:**
-  - transfers and loans with negotiation, AI clubs, real loans, and January recalls;
+  - transfers and loans with negotiation, AI clubs, real loans, and January recalls (January deals for your club cost more, but are possible);
   - youth academies rated from real records;
   - player development and aging;
   - morale, and injuries from each player's real medical record.
@@ -30,7 +31,7 @@ A free soccer management game that runs in your browser. Play as a club's real m
 
 ## Next
 
-Check the engine's league scoring, connect the 3D view to the website's matches, add a tutorial, then a final pre-launch pass before going live. Spoken commentary comes after.
+A decision model learned from free real-match event data for what players do on the ball, three statistical fixes (defenders' goals, top scorers), negotiation pages and a position search, a tutorial, then a final pre-launch pass before going live. Spoken commentary comes after.
 
 ## Run it
 
@@ -52,4 +53,4 @@ The game works fully without them: saves live in the browser and can be exported
 
 ## Stack
 
-TypeScript · React · Vite · Tailwind CSS · IndexedDB (Dexie) · Supabase (optional cloud saves) · Vitest · Playwright · Python (requests, pytest) · GitHub Actions
+TypeScript · React · Vite · Tailwind CSS · three.js · IndexedDB (Dexie) · Supabase (optional cloud saves) · Vitest · Playwright · Python (requests, pytest) · GitHub Actions
