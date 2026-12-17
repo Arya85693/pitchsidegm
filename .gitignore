@@ -43,3 +43,5 @@ agents-mindmap.html
 
 # Spoken commentary: the generator's working files (pipeline/commentary/generate.py)
 pipeline/commentary/build/
+# Commentary recordings: made by pipeline/commentary/generate.py, kept off GitHub
+public/audio/commentary/

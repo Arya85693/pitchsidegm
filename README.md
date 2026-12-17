@@ -45,7 +45,7 @@ npm run dev      # http://localhost:5173
 npm test
 ```
 
-The commentary is recorded by [`pipeline/commentary/generate.py`](pipeline/commentary/generate.py) (Python 3.10 with Kokoro 82M): `npx tsx scripts/commentary-names.ts` lists every name, then `generate.py phrases` and `generate.py names` write the clips to `public/audio/commentary/`.
+The commentary is recorded by [`pipeline/commentary/generate.py`](pipeline/commentary/generate.py) (Python 3.10 with Kokoro 82M): `npx tsx scripts/commentary-names.ts` lists every name, then `generate.py phrases` and `generate.py names` write the clips to `public/audio/commentary/` (kept out of the repository; without them matches are simply silent).
 
 The data pipeline is in [`pipeline/`](pipeline/) (Python 3.13). It builds `public/data/world.json`, the real-world snapshot each new save starts from, and `public/data/managers.json`, the real managers with ratings from their clubs' results (`pipeline/managers.py`, then `pipeline/manager_ratings.py`).
 
