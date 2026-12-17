@@ -23,7 +23,7 @@ import type {
 import { POSITION_GROUP } from "../types";
 import { ratingInPosition, overallAt } from "../ratings";
 import { chance, createRng, int, next, normal, range, weightedIndex } from "../rng";
-import { FORMATIONS } from "./formations";
+import { FORMATION_BALANCE, FORMATIONS } from "./formations";
 import { inMatchTactics } from "./plan";
 import { decisionOdds } from "./decisions";
 import { passWeight } from "./passes";
@@ -446,8 +446,9 @@ export function updatePositions(s: MatchState): void {
           // side's touches in the box, StatsBomb; standing there all the time he had 56%).
           if (r === "ST" && bx > 60 && wave < TUNING.runs.strikerShort) x = Math.min(x, bx - 4);
           // Wide forwards: the one on the ball's side holds the touchline to take his man on or cross,
-          // the far one comes inside towards the far post.
-          if ((r === "LW" || r === "RW") && bx > 62) {
+          // the far one comes inside towards the far post. Wide midfielders (a 4-4-2's, a 4-5-1's)
+          // push on and do the same once the ball is in the final third.
+          if ((r === "LW" || r === "RW" || r === "LM" || r === "RM") && bx > 62) {
             if ((by - 50) * (y - 50) > 0 && Math.abs(by - 50) > 12) {
               y = 50 + Math.sign(y - 50) * Math.max(Math.abs(y - 50), TUNING.runs.wingerWidth);
               x = Math.max(x, bx + TUNING.runs.wingerAhead);
@@ -898,6 +899,7 @@ function shoot(
     if (kind !== "free_kick") xg *= 1 - C.pressure * pressure;
     if (s.lastPass && s.lastPass.through && s.lastPass.side === t.side && kind === "foot") xg *= C.breakaway;
     if (kind !== "free_kick") xg *= 1 - TUNING.block.shot * deepBlock(opp);
+    xg *= FORMATION_BALANCE[t.tactics.formation].attack * FORMATION_BALANCE[opp.tactics.formation].defence;
     xg = clamp(xg, 0.01, 0.85);
     const outside = !inBox(ax, ay);
     const skill = kind === "header"

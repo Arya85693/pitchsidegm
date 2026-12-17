@@ -9,6 +9,7 @@
  * every tick with the ball and the phase of play (see positions in engine.ts).
  */
 import type { Formation, Position } from "../types";
+import balance from "./formation-balance.json";
 
 export interface Slot {
   pos: Position;
@@ -196,3 +197,30 @@ export const FORMATIONS: Record<Formation, Slot[]> = {
 };
 
 export const FORMATION_NAMES = Object.keys(FORMATIONS) as Formation[];
+
+/**
+ * How attacking each shape is meant to be, from -1 (deep and compact) to +1 (all-out): the more
+ * attacking, the more chances it makes and the more it gives away, in the same proportion
+ * (FORMATION_TUNING.spread at ±1), so no shape is worth points on its own.
+ */
+export const FORMATION_CHARACTER: Record<Formation, number> = {
+  "4-2-4": 1, "3-4-3": 0.75, "4-3-3": 0.5, "4-1-2-1-2": 0.5, "3-4-1-2": 0.5, "4-2-2-2": 0.5,
+  "4-2-3-1": 0.25, "3-4-2-1": 0.25, "4-3-2-1": 0, "4-4-2": 0, "3-5-2": 0,
+  "4-4-1-1": -0.25, "4-1-4-1": -0.25, "5-3-2": -0.5, "4-5-1": -0.75, "5-4-1": -1,
+};
+
+export const FORMATION_TUNING = {
+  /** Share more (or fewer) chances made and given away by the most (least) attacking shape. */
+  spread: 0.12,
+  /** Every shape's chances scaled by this, so a full simulated season of real squads scores as many
+   *  goals as before the corrections (2.62 a game; 2.55 without it). */
+  season: 1.027,
+};
+
+/**
+ * Measured corrections (scripts/calibrate-formations.ts): each shape's chances are scaled by its
+ * `attack`, and its opponent's by its `defence`, so that against the shapes real managers use it
+ * makes and concedes what its character says. Without them how the engine moves each role made
+ * some shapes simply better: a 4-2-3-1 took 1.84 points a game off an equal 4-3-3, a 4-5-1 1.04.
+ */
+export const FORMATION_BALANCE: Record<Formation, { attack: number; defence: number }> = balance;
