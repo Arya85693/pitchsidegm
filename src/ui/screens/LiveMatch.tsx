@@ -29,9 +29,7 @@ import { colourDistance, hexRgb, kits, matchWash } from "../lib/theme";
 import { FullTime } from "../components/FullTime";
 import { KickIntro } from "../components/KickIntro";
 import { GoalList, isGoal } from "../components/GoalList";
-import { crowd, roar, whistle } from "../lib/sound";
-import { Director } from "../commentary/director";
-import { Commentary, commentaryOn, setCommentaryOn } from "../commentary/player";
+import { whistle } from "../lib/sound";
 import { SubPlanner } from "../components/SubPlanner";
 import { CAMERAS, matchCamera, matchView, setMatchCamera, setMatchView, webglOk, type CameraMode, type MatchView } from "../lib/matchView";
 import type { CastMember } from "../match3d/director";
@@ -148,27 +146,6 @@ export function LiveMatchScreen() {
   const home = fixture ? world.clubs[fixture.homeId] : null;
   const away = fixture ? world.clubs[fixture.awayId] : null;
   const colours = useMemo(() => (home && away ? kitColours(home, away) : null), [home, away]);
-  // The commentators: the director picks what to say, the player says it (src/ui/commentary).
-  const voice = useRef<{ director: Director; player: Commentary } | null>(null);
-  if (!voice.current && home && away) {
-    voice.current = {
-      director: new Director({ homeClub: home.id, awayClub: away.id, speed: 1 }),
-      player: new Commentary(
-        (id) => { const p = world.players[id]; return p ? { name: p.name, nationality: p.nationality } : null; },
-        (id) => world.clubs[id]?.shortName ?? null,
-      ),
-    };
-  }
-  const [talk, setTalk] = useState(commentaryOn);
-  useEffect(() => {
-    const v = voice.current, s = stateRef.current;
-    if (!v || !s || !home || !away) return;
-    void v.player.prepare([...s.home.players, ...s.away.players].map((p) => p.id), [home.id, away.id]);
-    return () => { v.player.dispose(stateRef.current?.phase === "full_time"); crowd(null); };
-    // Once for the match.
-  }, []);
-  useEffect(() => { voice.current?.director.setSpeed(speed); }, [speed]);
-  const hush = () => voice.current?.player.hush();
   // Shirt numbers, for the dots.
   const numbers = useMemo(() => {
     const out = new Map<string, number>();
@@ -227,11 +204,6 @@ export function LiveMatchScreen() {
     tickProgress.current = 0;
     bigMoment.current = (!!res.action && BIG_ACTIONS.has(res.action.type)) || inBox(s.ball.x, s.ball.y);
     if (res.events.some(isGoal)) holdUntil.current = performance.now() + MOMENTS.goalHold(speedRef.current) * 1000;
-    if (voice.current) voice.current.player.say(voice.current.director.step(s, res));
-    if (commentaryOn()) {
-      crowd(bigMoment.current ? 0.8 : 0.3);
-      if (res.events.some(isGoal)) roar(4);
-    }
     const quiet = speedRef.current >= 4; // at 4× and 8× keep only the key moments
     const items = res.events
       .map((e) => {
@@ -267,12 +239,10 @@ export function LiveMatchScreen() {
     if (phase === "half_time") {
       setPaused(true);
       whistle("halftime");
-      crowd(commentaryOn() ? 0.1 : null);
     }
     if (phase === "full_time") {
       setPaused(true);
       setFinished(true);
-      crowd(null);
     }
     return res;
   }, [describe, pushFeed, userSide, name]);
@@ -374,8 +344,6 @@ export function LiveMatchScreen() {
   const myTeam = userSide ? s[userSide] : null;
 
   const skip = () => {
-    hush();
-    crowd(null);
     simulateToEnd(s);
     syncDots(s, dots.current);
     pushFeed(
@@ -574,7 +542,6 @@ export function LiveMatchScreen() {
             <>
               <button className="btn btn-primary w-24 shrink-0 justify-center" onClick={() => {
                 if (paused && (s.tick === 0 || s.phase === "half_time")) whistle("kickoff");
-                if (!paused) { hush(); crowd(talk ? 0.1 : null); }
                 setPaused((p) => !p);
               }}>
                 {paused ? (s.phase === "half_time" ? "2nd half" : s.tick === 0 ? "Kick off" : "Play") : "Pause"}
@@ -584,19 +551,14 @@ export function LiveMatchScreen() {
                   <button key={x} className="num" aria-pressed={x === speed} onClick={() => setSpeed(x)}>{x}×</button>
                 ))}
               </div>
-              <button className={`btn shrink-0 whitespace-nowrap ${talk ? "btn-primary" : ""}`} aria-pressed={talk}
-                title={talk ? "Commentary and crowd on: click to turn off" : "Commentary and crowd off: click to turn on"}
-                onClick={() => { const on = !talk; setTalk(on); setCommentaryOn(on); if (!on) { hush(); crowd(null); } }}>
-                Commentary
-              </button>
               <button className="btn ml-auto shrink-0 whitespace-nowrap" onClick={skip}>Skip to end</button>
               {userSide && (
                 <>
-                  <button className={`btn shrink-0 whitespace-nowrap ${panel === "subs" ? "btn-primary" : ""}`} onClick={() => { if (full) void leaveFull(); hush(); setPaused(true); setFocus(null); setPanel(panel === "subs" ? null : "subs"); }}>
+                  <button className={`btn shrink-0 whitespace-nowrap ${panel === "subs" ? "btn-primary" : ""}`} onClick={() => { if (full) void leaveFull(); setPaused(true); setFocus(null); setPanel(panel === "subs" ? null : "subs"); }}>
                     Subs {myTeam ? `${myTeam.subsUsed}/${s.maxSubs}` : ""}
                     {subAdvice.length > 0 && <TipCount advice={subAdvice} />}
                   </button>
-                  <button className={`btn shrink-0 whitespace-nowrap ${panel === "tactics" ? "btn-primary" : ""}`} onClick={() => { if (full) void leaveFull(); hush(); setPaused(true); setPanel(panel === "tactics" ? null : "tactics"); }}>
+                  <button className={`btn shrink-0 whitespace-nowrap ${panel === "tactics" ? "btn-primary" : ""}`} onClick={() => { if (full) void leaveFull(); setPaused(true); setPanel(panel === "tactics" ? null : "tactics"); }}>
                     Tactics
                     {tacticAdvice.length > 0 && <TipCount advice={tacticAdvice} />}
                   </button>
