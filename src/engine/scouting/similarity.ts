@@ -14,6 +14,7 @@
  * similarity = 100 × exp(−distance / 3), so identical profiles score 100 and very
  * different ones approach 0.
  */
+import { positionWeights } from "../ratings";
 import { ATTRIBUTE_KEYS, POSITION_GROUP, type Attributes, type Player, type PositionGroup } from "../types";
 
 const OUTFIELD_KEYS = ATTRIBUTE_KEYS.filter((k) => k !== "goalkeeping");
@@ -74,3 +75,22 @@ export function signatureAttributes(p: Player, stats: GroupStats, count = 3): (k
     .slice(0, count)
     .map((x) => x.k);
 }
+
+/**
+ * What a player is best at, for the scout's "Best at": among the attributes that matter in his
+ * position (those with a real weight in its rating), his highest, with a small nudge for those that
+ * stand out among players of his group. Not the signature attributes above, which pick whatever is
+ * most unusual for the group: that gave a winger "tackling (77)" ahead of his dribbling of 98.
+ */
+export function bestAttributes(p: Player, stats: GroupStats, count = 2): (keyof Attributes)[] {
+  const w = positionWeights(p.positions[0]);
+  return (Object.keys(w) as (keyof Attributes)[])
+    .filter((k) => (w[k] ?? 0) >= BEST.minWeight)
+    .map((k) => ({ k, score: p.attrs[k] + BEST.standOut * Math.max(-2, Math.min(2, (p.attrs[k] - stats.mean[k]) / stats.sd[k])) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, count)
+    .map((x) => x.k);
+}
+
+/** An attribute counts for "Best at" if it carries at least this weight in the position's rating; a z-score adds this many points. */
+const BEST = { minWeight: 0.06, standOut: 2 };

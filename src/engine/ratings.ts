@@ -13,6 +13,11 @@ type Weights = Partial<Record<keyof Attributes, number>>;
 
 const WEIGHTS = weightsJson as unknown as Record<Position, Weights>;
 
+/** How much each attribute counts towards the overall rating in a position. */
+export function positionWeights(position: Position): Weights {
+  return WEIGHTS[position];
+}
+
 /** Overall rating for a set of attributes played in one position (1 to 99). */
 export function overallAt(attrs: Attributes, position: Position): number {
   const w = WEIGHTS[position];

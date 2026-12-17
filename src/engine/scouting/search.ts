@@ -6,7 +6,7 @@ import { POSITION_GROUP, type Attributes, type Player } from "../types";
 import type { GameWorld } from "../world";
 import { matches, type ScoutFilters, type ScoutRow } from "./filters";
 import { spotMatch, spotsFor } from "./positions";
-import { groupStats, signatureAttributes, similarity } from "./similarity";
+import { bestAttributes, groupStats, signatureAttributes, similarity } from "./similarity";
 
 const LABEL: Record<keyof Attributes, string> = {
   pace: "pace", finishing: "finishing", longShots: "long shots", passing: "passing", vision: "vision",
@@ -68,7 +68,7 @@ function explain(r: ScoutRow, f: ScoutFilters, target: Player | undefined, stats
   }
   for (const k of Object.keys(f.minAttrs ?? {}) as (keyof Attributes)[]) reasons.push(`${cap(LABEL[k])} ${p.attrs[k]}`);
   if (!target) {
-    const sig = signatureAttributes(p, stats, 2).filter((k) => !(f.minAttrs && k in f.minAttrs));
+    const sig = bestAttributes(p, stats, 2).filter((k) => !(f.minAttrs && k in f.minAttrs));
     if (sig.length) reasons.push(`Best at ${sig.map((k) => `${LABEL[k]} (${p.attrs[k]})`).join(" and ")}`);
   }
   if (p.potential - r.overall >= 6) reasons.push(`Room to grow: potential ${p.potential}`);
