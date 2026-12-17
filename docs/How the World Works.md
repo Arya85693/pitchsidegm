@@ -172,6 +172,13 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - The top quarter of each league attack and press high.
   - The bottom tenth sit deep.
   - Everyone else plays balanced.
+- **Managers set up for the opponent (new):** a computer club's manager adapts to who he plays, but it depends on him. Your tactics are never touched.
+  - **Pragmatism:** each manager has his own, fixed for his career, from 0.25 to 0.85. An idealist who wants the ball and presses high has less, and one below 0.25 plays his way whoever he meets.
+  - **Before the match:** he compares the two elevens (each player rated in his slot), counting 2 points for playing at home. When the other side is clearly stronger he sits deep, and when it is clearly weaker he goes on the attack. The more pragmatic he is, the smaller the gap it takes: 8 points for a man of 0.5, about 6 for 0.85. When the gap is 4 points more than that, an underdog also drops his press.
+  - **During the match:** two goals down from the hour, or one down from the 85th minute, he pushes on and presses higher. A pragmatic manager (0.7 or more) sits on a one-goal lead from the 80th minute. Two up, an attacking side eases off to balanced. If the score changes back, he goes back to his plan.
+  - **Kept light on purpose:** with every side chasing from the hour, a season had 4 to 5 more draws in a hundred and favourites ran up scores on the sides chasing them (one striker scored 54).
+- **Sitting deep and pushing on are real choices (new, for every side, yours included):** a defensive mentality, and even more so a low press, leave no space behind and crowd the box. Against such a side, passes into the final third and through balls get through less often, and open-play chances are worth less. An attacking side leaves room for the counter. The old engine gave a deep block no defensive gain, so it only conceded more.
+  - **Measured over a season** (same seed, before and after): goals per game went from 2.56 to 2.62, and home, draw and away results from 43.3%, 25.0% and 31.7% to 42.7%, 26.7% and 30.6%. The top scorers in the big five leagues scored 26 to 31 goals, and the bottom sides finished on 24 to 36 points.
 - **Substitutions:** tired players come off at 58, 68, 76 and 84 minutes, and a losing side adds an attacker.
   - Every side, yours included, makes at most 5 substitutions in at most 3 stoppages during play. Changes made together count as one stoppage, and half-time doesn't count. A player who comes off can't come back, and only named substitutes can come on.
   - Substitutes a club may name, from each competition's 2025/26 rules:
@@ -857,6 +864,8 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 - **Out of work with no games here lately** (Klopp, Xavi, Tuchel: their last seasons are older than the files or with national teams): the Managers screen says so, and if a club hires him, his side plays the club's way until older seasons are added.
 
 **Youth trust:** a manager who trusts youth picks players of 21 or under as if they were up to 6% better than they are.
+
+**Pragmatism (new).** How far a computer manager changes his tactics for the opponent and the score. It is fixed for each manager, and an idealist who wants the ball and presses high has less (section 3, "Managers set up for the opponent").
 
 **System fit.** How a player's attributes suit his manager's style: pressing wants stamina, pace and tackling; possession wants passing, vision and composure; direct play wants pace, strength and long passing; keepers are judged on distribution and sweeping only. A small hidden chemistry between each player and each manager is added. Fit runs from Ideal to Bad and moves his match level by up to 1.5% either way (**new**, was 4%: the big clubs' styles suit their technical squads, and their ratings already show how well they play in them, so at 4% they won their leagues by too much). Your club is judged on your own tactics. Fit shows on the player page, the squad list, the scout's targets and search, and in talks, and both the scout and computer clubs pay for it: a perfect fit counts like 1.5 rating points from the first cut of candidates (1.2 for computer clubs), the scout never suggests a Poor or Bad fit, and the scout's fee advice lets you pay up to 6% more for a perfect fit (6% less for the worst) before he calls it poor value. A balanced style favours nobody, so fit only separates players once your tactics lean towards pressing, possession or direct play.
 

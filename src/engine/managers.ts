@@ -467,6 +467,18 @@ export function teamStyle(world: GameWorld, clubId: string): TeamStyle | undefin
   return m?.style.known ? { possession: m.style.possession, directness: m.style.directness, pressing: m.style.pressing } : undefined;
 }
 
+/** How far a computer club's manager bends his way of playing to the opponent and the score, 0 to 1:
+ *  each manager's own, fixed for his career; an idealist who wants the ball and presses high bends less.
+ *  None for the user's club, whose tactics are never touched. */
+export function pragmatism(world: GameWorld, clubId: string): number | undefined {
+  if (clubId === world.meta.userClubId) return undefined;
+  const m = managerOf(world, clubId);
+  if (!m) return undefined;
+  const own = 0.25 + 0.6 * ((hashSeed(m.id, "pragmatism") % 1000) / 1000);
+  const idealism = Math.max(0, m.style.possession - 0.6) + Math.max(0, m.style.pressing - 0.75);
+  return Math.min(0.95, Math.max(0.05, own - idealism));
+}
+
 /** The club plays its manager's way: formation, press and tempo, and his rotation habit. */
 export function applyManagerTactics(world: GameWorld, club: Club): void {
   const m = managerOf(world, club.id);

@@ -24,6 +24,7 @@ import { POSITION_GROUP } from "../types";
 import { ratingInPosition, overallAt } from "../ratings";
 import { chance, createRng, int, next, normal, range, weightedIndex } from "../rng";
 import { FORMATIONS } from "./formations";
+import { inMatchTactics } from "./plan";
 import { decisionOdds } from "./decisions";
 import { passWeight } from "./passes";
 import { INJURY_TUNING, musclePerMinute, playsThrough, rollInjury, type InjuryCause } from "../injuries";
@@ -90,6 +91,11 @@ export const TUNING = {
     cornerDelivery: 0.6,   // corners that reach the six-yard area
     cbOnCorners: 3,        // centre-backs' weight as a corner target (real CBs: ~0.5 shots a game)
   },
+  /** How deep a side defends: +1 for a defensive mentality, -1 attacking, and `press` more for a
+   *  low press. A deep block leaves no space in behind and crowds the box, so
+   *  final-third passes and open-play chances against it are worse; a side pushed up leaves room
+   *  for the counter. Balanced with a medium press is 0, the calibrated match. */
+  block: { press: 1, pass: 0.05, through: 0.08, shot: 0.12, pushed: 1.6 },
   shot: {
     finishScale: 130,      // finishing minus goalkeeping, points per factor e
     pressure: 0.21,        // xG taken off at full pressure
@@ -263,6 +269,7 @@ function makeTeam(sheet: TeamSheet, side: Side, autoSubs: boolean): TeamState {
     passingLevel: outfield.reduce((t, p) => t + p.attrs.passing, 0) / Math.max(1, outfield.length),
     tactics: { ...sheet.tactics },
     style: sheet.style ?? null,
+    ...(sheet.adapt ? { plan: { tactics: { ...sheet.tactics }, ...sheet.adapt } } : {}),
     players: [...starters, ...bench],
     pitch: starters.slice(),
     subsUsed: 0,
@@ -509,6 +516,16 @@ export function updatePositions(s: MatchState): void {
   }
 }
 
+/** How deep a side sits (TUNING.block): positive defends deep, negative is pushed up. */
+function deepBlock(t: TeamState): number {
+  const m = t.tactics.mentality === "defensive" ? 1 : t.tactics.mentality === "attacking" ? -1 : 0;
+  // A high press already pays for itself in legs and in the space it leaves (its pressure and fouls).
+  const p = t.tactics.pressing === "low" ? 1 : 0;
+  const b = m + TUNING.block.press * p;
+  // Pushed up, the space in behind it leaves is worth more to the counter than a deep block saves.
+  return b < 0 ? b * TUNING.block.pushed : b;
+}
+
 /** Nearest opponent of `side` to a point given in `side`'s attack frame. */
 function nearestOpponent(s: MatchState, side: Side, ax: number, ay: number): { p: MatchPlayer | null; d: number } {
   let best: MatchPlayer | null = null;
@@ -693,6 +710,8 @@ function doPass(s: MatchState, t: TeamState, p: MatchPlayer, ax: number, ay: num
   const oppPress = team(s, other(t.side)).tactics.pressing;
   if (oppPress === "low" && tx < 60) prob += 0.05;
   if (oppPress === "high" && tx < 50) prob -= 0.02;
+  const blk = deepBlock(team(s, other(t.side)));
+  if (tx >= 66) prob -= blk * (kind === "through_ball" ? TUNING.block.through : TUNING.block.pass);
   if (inBox(tx, ty)) prob *= C.box;
   prob = clamp(prob, 0.05, 0.97);
 
@@ -878,6 +897,7 @@ function shoot(
     xg = expectedGoals(ax, ay, kind);
     if (kind !== "free_kick") xg *= 1 - C.pressure * pressure;
     if (s.lastPass && s.lastPass.through && s.lastPass.side === t.side && kind === "foot") xg *= C.breakaway;
+    if (kind !== "free_kick") xg *= 1 - TUNING.block.shot * deepBlock(opp);
     xg = clamp(xg, 0.01, 0.85);
     const outside = !inBox(ax, ay);
     const skill = kind === "header"
@@ -1463,6 +1483,7 @@ export function step(s: MatchState): StepResult {
   updateMultipliers(s);
   autoSubCheck(s, s.home);
   autoSubCheck(s, s.away);
+  if (s.half === 2) { rethink(s, s.home); rethink(s, s.away); }
 
   // End of a half?
   if (s.clock >= HALF_SECONDS && s.added[s.half - 1] < 0) {
@@ -1481,6 +1502,16 @@ export function step(s: MatchState): StepResult {
   updatePositions(s);
   s.lastAction = info;
   return { events: s.events.slice(before), action: info };
+}
+
+/** A computer manager looks at the score and changes his mentality, tempo and press (never the formation). */
+function rethink(s: MatchState, t: TeamState): void {
+  if (!t.plan) return;
+  const lead = t.goals - team(s, other(t.side)).goals;
+  const want = inMatchTactics(t.plan.tactics, matchMinute(s).minute, lead, t.plan.pragmatism);
+  if (want.mentality !== t.tactics.mentality || want.tempo !== t.tactics.tempo || want.pressing !== t.tactics.pressing) {
+    t.tactics = { ...t.tactics, mentality: want.mentality, tempo: want.tempo, pressing: want.pressing };
+  }
 }
 
 /** Play the rest of the match at full speed. */

@@ -46,6 +46,9 @@ export interface TeamSheet {
   tactics: Tactics;
   /** The manager's measured style, for a computer club (none for the user's side). */
   style?: TeamStyle;
+  /** A computer manager who changes his tactics as the match goes (plan.ts): how pragmatic he is.
+   *  None for the user's side. */
+  adapt?: { pragmatism: number };
   /** Exactly 11 players, in the slot order of FORMATIONS[tactics.formation]. */
   starters: MatchPlayerInput[];
   bench: MatchPlayerInput[];
@@ -147,6 +150,8 @@ export interface TeamState {
   passingLevel: number;
   tactics: Tactics;
   style: TeamStyle | null;
+  /** A computer manager's plan for the match, which he changes for the score (plan.ts). */
+  plan?: { tactics: Tactics; pragmatism: number };
   /** Everyone named on the team sheet: starters first, then the bench. */
   players: MatchPlayer[];
   /** Players currently on the pitch (kept in sync with players[].onPitch). */

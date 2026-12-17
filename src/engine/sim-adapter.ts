@@ -18,6 +18,7 @@ import { INJURY_TUNING, injuryRisk, medicalOf } from "./injuries";
 import { overall } from "./ratings";
 import { pitchLimit, sheetMinimum, sheetTrained } from "./registration";
 import type { InjuryRisk } from "./match/types";
+import { planTactics, type PlanSide } from "./match/plan";
 
 function toInput(p: Player & { form?: number; risk?: InjuryRisk }): MatchPlayerInput {
   return { id: p.id, name: p.name, attrs: p.attrs, positions: p.positions, condition: p.condition, morale: p.morale, form: p.form, ...(p.risk ? { risk: p.risk } : {}) };
@@ -137,6 +138,12 @@ export function meetPitchLimit(sheet: TeamSheet, squad: Player[], club: Club, co
 }
 
 /** Both team sheets plus seed: the exact input the engine plays for this fixture. */
+/** How good the eleven named are, each in the slot he plays. */
+function elevenStrength(s: TeamSheet): number {
+  const slots = FORMATIONS[s.tactics.formation];
+  return s.starters.reduce((t, p, i) => t + ratingInPosition(p, slots[i].pos), 0) / Math.max(1, s.starters.length);
+}
+
 export function matchInput(ctx: MatchContext): MatchInput {
   const sheet = (side: "home" | "away"): TeamSheet => {
     const club = side === "home" ? ctx.home : ctx.away;
@@ -165,6 +172,16 @@ export function matchInput(ctx: MatchContext): MatchInput {
   };
   const home = sheet("home");
   const away = sheet("away");
+  // A computer manager sets up for this opponent, and changes it as the match goes (match/plan.ts).
+  const sides: Record<"home" | "away", PlanSide> = {
+    home: { strength: elevenStrength(home), home: true, pragmatism: ctx.pragmatism?.(home.clubId) ?? 0 },
+    away: { strength: elevenStrength(away), home: false, pragmatism: ctx.pragmatism?.(away.clubId) ?? 0 },
+  };
+  for (const [s, own, opp] of [[home, sides.home, sides.away], [away, sides.away, sides.home]] as const) {
+    if (ctx.pragmatism?.(s.clubId) === undefined) continue;
+    s.tactics = planTactics(s.tactics, own, opp);
+    s.adapt = { pragmatism: own.pragmatism };
+  }
   return {
     home,
     away,

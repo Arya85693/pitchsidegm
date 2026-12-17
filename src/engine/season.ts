@@ -9,7 +9,7 @@
 import { careersDay } from "./careers";
 import { applyBudgetDifficulty, type Difficulty } from "./difficulty";
 import { injuryFactor, recoveryFactor, trainingDay } from "./training";
-import { applyManagerTactics, teamStyle, boardDay, logBoard, boardSummer, contractsSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick, createUserManager, postBoardBriefing, type UserManagerInput } from "./managers";
+import { applyManagerTactics, teamStyle, pragmatism, boardDay, logBoard, boardSummer, contractsSummer, initManagers, managersSummer, recordManagerResult, setExpectations, youthPick, createUserManager, postBoardBriefing, type UserManagerInput } from "./managers";
 import { buildReview, inboxDay, postReview, reviewDevelopment } from "./inbox";
 import { estimateOpeningBooks } from "./fairplay-books";
 import { fairPlayReview } from "./fairplay";
@@ -73,6 +73,9 @@ export interface MatchContext {
   benchSize?: number;
   /** A computer club's measured way of playing (its manager's style); none for the user's club. */
   style?: (clubId: string) => TeamStyle | undefined;
+  /** How pragmatic a computer club's manager is (managers.ts), for setting up against this opponent
+   *  and changing it as the match goes (match/plan.ts); none for the user's club. */
+  pragmatism?: (clubId: string) => number | undefined;
 }
 
 export interface SimulatedMatch {
@@ -478,6 +481,7 @@ export function matchContext(world: GameWorld, fixture: Fixture, byClub = player
     pick: (id, clubId) => youthPick(world, clubId, world.players[id], date),
     benchSize: benchSize(world, fixture.competitionId),
     style: (clubId) => teamStyle(world, clubId),
+    pragmatism: (clubId) => pragmatism(world, clubId),
   };
 }
 
