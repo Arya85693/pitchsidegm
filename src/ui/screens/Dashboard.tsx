@@ -19,6 +19,7 @@ import { FormRow, KIND_COLOUR, Ladder, ladderAround, nth } from "../components/H
 import { matchRatingTone } from "../lib/format";
 import { clubForm, seasonTotals, squad, table, teamStrength, userClub, userLeague, fixtureLabel } from "../lib/select";
 import { Tip } from "../components/Tip";
+import { BackupReminder } from "../components/BackupReminder";
 
 const NEWS_LABEL: Record<string, string> = {
   results: "Results", transfers: "Transfers", rumours: "Rumours", club: "Club", injuries: "Injuries", board: "Boardroom", "real-world": "Real world",
@@ -51,6 +52,7 @@ export function Dashboard() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 grid gap-6 content-start">
+          <BackupReminder />
           <GettingStarted />
           <PressPanel />
           {club.pointsAdjustment !== 0 && (

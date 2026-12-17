@@ -1113,5 +1113,8 @@ Russia is suspended.
     - Next, Back, Skip or Esc; the arrow keys step. Shown once per save.
   - **How to play:** the ? in the top bar, Save → How to play, or the title screen. It covers the first week as five steps, then moving time on, match day, team and tactics, training and the academy, buying, selling, contracts, money and the rules, the board, the world around you and saves. In a game it can run the tour again.
   - **First-visit tips:** the first time you open each main screen, a one-line tip at the top says what it is for; Got it hides it for good on this device. Save → Tips turns them off; How to play brings them all back.
+  - **Backups (new):** a save lives only in this browser, and clearing the browser's data deletes it (a site can't see that coming, so it can't warn at that moment).
+    - After each season, Home asks for a backup: Download backup saves a `.pitchside` file, Not now waits for the next season. It doesn't ask when a backup was made since the season ended, or when the cloud keeps the save up to date.
+    - The Save page's Back up tile says when the last backup on this device was (the save's game date), and the new-game screen says where the save is kept.
   - **No keeper (new):** when your squad has no fit goalkeeper, Home says so under Available (an outfield player would go in goal) and links to the scout. Found in a test save two seasons in, where nobody renewed the keeper's contract.
   - **Selected toggles** (match speed, 2D/3D) are marked by a dark fill and an underline instead of the club's accent, so they can't be mistaken for a button when the accent is white (Arsenal's Pause and the selected speed were both white).

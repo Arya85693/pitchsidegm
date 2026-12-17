@@ -4,7 +4,8 @@
  */
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { exportSave, requestPersistentStorage } from "../../db/saves";
+import { requestPersistentStorage } from "../../db/saves";
+import { downloadBackup, forgetBackup, lastBackup } from "../lib/backup";
 import { formatDate } from "../../engine/calendar";
 import { LAST_SAVE_KEY, useGame, useWorld } from "../../game/GameContext";
 import { Figure, Slab, Tile } from "../components/kit";
@@ -22,19 +23,15 @@ export function SaveScreen() {
   const [name, setName] = useState(world.meta.name);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const club = world.clubs[world.meta.userClubId];
+  const [backup, setBackup] = useState(() => lastBackup(world.meta.id));
 
   useEffect(() => {
     requestPersistentStorage().then(setPersisted);
   }, []);
 
   const download = async () => {
-    const blob = await exportSave(world);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${world.meta.name.replace(/[^\w-]+/g, "_")}.pitchside`;
-    a.click();
-    URL.revokeObjectURL(url);
+    await downloadBackup(world);
+    setBackup(lastBackup(world.meta.id));
   };
 
   return (
@@ -63,8 +60,12 @@ export function SaveScreen() {
         <Tile>
           <h2 className="text-2xl">Back up</h2>
           <p className="mb-3 mt-1 text-sm text-muted">
-            Your save is stored in this browser and saved automatically after every action. Export it to a file to back it
-            up or move it to another device, then use “Import save” on the title screen.
+            Your save is stored in this browser and saved automatically after every action. Clearing the browser's data
+            deletes it, so export it to a file now and then. The file also moves a save to another device: use “Import
+            save” on the title screen.
+          </p>
+          <p className="mb-3 text-sm">
+            {backup ? <>Last backup on this device: the save as it was on <span className="num font-semibold">{formatDate(backup.date)}</span></> : "No backup made on this device yet."}
           </p>
           <button className="btn btn-primary" onClick={download}>Export save file</button>
         </Tile>
@@ -148,6 +149,7 @@ function DeleteSave({ world }: { world: GameWorld }) {
     localStorage.removeItem(LAST_SAVE_KEY);
     localStorage.removeItem(autoSyncKey(id));
     localStorage.removeItem(`pitchsidegm:tips:${id}`);
+    forgetBackup(id);
     await run({ type: "deleteOpen" });
     navigate("/", { replace: true });
   };

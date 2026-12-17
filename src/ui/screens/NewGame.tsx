@@ -207,6 +207,7 @@ export function NewGame() {
         </Step>
 
         <div className="sticky bottom-0 mt-8 -mx-6 px-6 py-4 bg-bg/95 backdrop-blur border-t border-line flex items-center justify-between gap-4">
+          <div>
           <p className="text-muted">
             {chosen ? (
               <>
@@ -218,6 +219,8 @@ export function NewGame() {
               "Choose a club to continue."
             )}
           </p>
+          <p className="mt-1 text-xs text-muted">Your save is kept in this browser, and clearing the browser's data deletes it. Back it up from Save now and then.</p>
+          </div>
           <button className="btn btn-primary text-lg px-6 py-2.5" disabled={!clubId || busy || !snap} onClick={start}>
             {busy ? "Building your world…" : "Take charge"}
           </button>

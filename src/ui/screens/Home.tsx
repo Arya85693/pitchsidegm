@@ -9,6 +9,7 @@ import type { SaveIndexRow } from "../../db/db";
 import { formatDate } from "../../engine/calendar";
 import { useGame } from "../../game/GameContext";
 import { CloudPanel } from "../components/CloudPanel";
+import { forgetBackup } from "../lib/backup";
 import { ClubBadge } from "../components/bits";
 import { Slab, Tile } from "../components/kit";
 import type { Club } from "../../engine/types";
@@ -111,7 +112,7 @@ export function Home() {
             <div className="px-6 pb-10 pt-8 sm:px-10">
               <h1 className="max-w-3xl text-5xl leading-[0.92] sm:text-7xl">Your club. Real players. A living world.</h1>
               <p className="mt-5 max-w-xl text-lg" style={{ color: "var(--slab-soft)" }}>
-                Manage a real club from Europe's top five leagues or their second divisions. Ratings come from real match
+                Manage a real club in any of 21 European leagues. Ratings come from real match
                 statistics, and the world keeps reacting to real football news.
               </p>
               <Link to="/new" className="mt-7 inline-block bg-white px-8 py-3.5 font-display text-2xl font-bold uppercase text-[#111] hover:brightness-90">Start a new game</Link>
@@ -150,6 +151,7 @@ export function Home() {
                         onClick={async () => {
                           if (!confirm(`Delete the save "${s.name}"? This can't be undone.`)) return;
                           await deleteSave(s.id);
+                          forgetBackup(s.id);
                           refresh();
                         }}
                       >
