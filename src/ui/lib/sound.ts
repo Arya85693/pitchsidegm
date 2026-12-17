@@ -26,7 +26,8 @@ export function setSoundOn(on: boolean): void {
   }
 }
 
-function audio(): AudioContext | null {
+/** The shared audio context, or null when sound is off (the commentary plays through it too). */
+export function audio(): AudioContext | null {
   if (typeof window === "undefined" || !soundOn()) return null;
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return null;
@@ -208,4 +209,48 @@ export function whoosh(seconds = 0.55): void {
   hit.connect(hg).connect(c.destination);
   hit.start(t + seconds);
   hit.stop(t + seconds + 0.32);
+}
+
+/**
+ * The crowd under a match: a low murmur of filtered noise, with a slow swell so it never sits still.
+ * `level` from 0 (quiet) to 1 (a chance on); the murmur follows it over a second or so.
+ */
+let bed: { src: AudioBufferSourceNode; gain: GainNode; swell: OscillatorNode } | null = null;
+
+export function crowd(level: number | null): void {
+  const c = audio();
+  if (level === null || !c) {
+    if (bed) {
+      const t = bed.gain.context.currentTime;
+      bed.gain.gain.cancelScheduledValues(t);
+      bed.gain.gain.setTargetAtTime(0, t, 0.3);
+      bed.src.stop(t + 1.5);
+      bed.swell.stop(t + 1.5);
+      bed = null;
+    }
+    return;
+  }
+  if (!bed) {
+    const src = c.createBufferSource();
+    src.buffer = noiseBuffer(c);
+    src.loop = true;
+    const band = c.createBiquadFilter();
+    band.type = "bandpass";
+    band.frequency.value = 520;
+    band.Q.value = 0.5;
+    const gain = c.createGain();
+    gain.gain.value = 0;
+    const wobble = c.createGain();
+    wobble.gain.value = 1;
+    const swell = c.createOscillator();
+    swell.frequency.value = 0.13;
+    const depth = c.createGain();
+    depth.gain.value = 0.25;
+    swell.connect(depth).connect(wobble.gain);
+    src.connect(band).connect(wobble).connect(gain).connect(c.destination);
+    src.start();
+    swell.start();
+    bed = { src, gain, swell };
+  }
+  bed.gain.gain.setTargetAtTime(0.03 + 0.09 * Math.max(0, Math.min(1, level)), c.currentTime, 0.6);
 }

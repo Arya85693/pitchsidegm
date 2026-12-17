@@ -14,6 +14,7 @@ import { autoSyncKey, COMPARISON_TEXT, compareCopies, uploadWorld } from "../../
 import { useCloud } from "../../cloud/useCloud";
 import type { GameWorld } from "../../engine/world";
 import { setTipsOn, tipsOn } from "../components/Tip";
+import { commentaryOn, setCommentaryOn } from "../commentary/player";
 import { CAMERAS, matchCamera, matchView, setMatchCamera, setMatchView, webglOk, type CameraMode, type MatchView } from "../lib/matchView";
 
 export function SaveScreen() {
@@ -76,6 +77,7 @@ export function SaveScreen() {
           <p className="mt-3 text-sm text-muted">World snapshot <span className="num font-semibold text-text">{formatDate(world.meta.worldVersion)}</span></p>
         </Tile>
         <MatchViewTile />
+        <CommentaryTile />
         <TipsTile />
         <div className="lg:col-span-2"><DeleteSave world={world} /></div>
       </div>
@@ -111,6 +113,24 @@ function MatchViewTile() {
             </select>
           </label>
         )}
+      </div>
+    </Tile>
+  );
+}
+
+/** Spoken commentary and the crowd in matches you watch, on this device. */
+function CommentaryTile() {
+  const [on, setOn] = useState(commentaryOn);
+  return (
+    <Tile>
+      <h2 className="text-2xl">Commentary</h2>
+      <p className="mb-3 mt-1 text-sm text-muted">Two commentators and the crowd in matches you watch, on this device. They need the sound on (the speaker in the top bar).</p>
+      <div className="flex gap-2">
+        {[true, false].map((v) => (
+          <button key={String(v)} className={`btn ${on === v ? "btn-primary" : ""}`} aria-pressed={on === v} onClick={() => { setOn(v); setCommentaryOn(v); }}>
+            {v ? "Commentary on" : "Commentary off"}
+          </button>
+        ))}
       </div>
     </Tile>
   );

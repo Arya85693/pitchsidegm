@@ -1,0 +1,134 @@
+{
+  "_about": "What the commentators say. lead = the play-by-play voice (Kokoro bm_george), co = the co-commentator (bm_fable). Each key is a moment of the match; the director (src/ui/commentary/director.ts) picks one line for it, never the same one twice running. A line may hold one slot: {name} (a player, as TV calls him), {club} (a club's short name) or {n} (a number); the slot's recording is played in its place, and a line without the slot is used when there is no recording. Keys ending in ! are excited (said a little faster).",
+  "lead": {
+    "kickoff.first": [
+      "And we're under way.", "Off we go.", "The referee blows, and we're up and running.", "Here we go, then.", "And we're off.",
+      "The waiting is over. We're under way.", "Kick-off, and the game is on.", "{club} get us started."
+    ],
+    "kickoff.second": [
+      "And we're back under way for the second half.", "The second half is up and running.", "Here we go again. Forty-five minutes to play.",
+      "Back out they come, and we're off again.", "{club} get the second half going."
+    ],
+    "half_time": [
+      "And there's the half-time whistle.", "That's half-time.", "The referee brings the first half to a close.", "Half-time, then.",
+      "And that's the end of the first forty-five."
+    ],
+    "full_time": [
+      "And there's the final whistle.", "That's full-time.", "It's all over.", "The referee blows for full-time.", "And that's the end of the match."
+    ],
+    "full_time.win": [
+      "{club} take all three points.", "Three points for {club}.", "And it's a win for {club}.", "{club} get the job done."
+    ],
+    "full_time.draw": [
+      "Honours even.", "They'll have to settle for a point each.", "It ends all square.", "Neither side could find a winner."
+    ],
+    "score.lead": ["{club} lead.", "{club} are in front."],
+    "score.level": ["We're all square.", "It's level."],
+    "added_time": [
+      "The fourth official's board goes up. {n}.", "There will be a minimum of {n}.", "Added time. {n}."
+    ],
+    "time.15": ["Fifteen minutes gone.", "A quarter of an hour played."],
+    "time.30": ["Half an hour played.", "Thirty minutes on the clock."],
+    "time.60": ["The hour mark.", "Sixty minutes played."],
+    "time.75": ["Fifteen minutes to go.", "Into the final quarter of an hour."],
+    "time.85": ["Five minutes left.", "We're into the last five minutes.", "Not long to go now."],
+
+    "receive": ["{name}"],
+    "pass.long": [
+      "{name} goes long.", "{name}, a long ball forward.", "Searching ball from {name}.", "{name} launches it.", "Long ball forward.",
+      "Hit long, towards the front.", "Up the field it goes."
+    ],
+    "pass.long.target": ["Looking for {name}.", "Aimed at {name}.", "Towards {name}."],
+    "through": [
+      "Lovely ball through for {name}!", "In behind for {name}!", "Slid through to {name}.", "And {name} is in behind!",
+      "Great pass, threaded through.", "Now that's a ball.", "Through it goes!"
+    ],
+    "through.fail": ["Just overhit.", "Too heavy.", "Cut out.", "A little too ambitious.", "The keeper's out to collect."],
+    "offside": ["And the flag's up.", "Offside.", "{name} has strayed offside.", "The linesman says no. Offside."],
+    "dribble.win": [
+      "{name} skips past his man.", "{name}, beats one.", "Lovely feet from {name}.", "{name} goes past him.", "{name}, away from the challenge.",
+      "Nice turn.", "He's beaten his man."
+    ],
+    "dribble.lose": ["But he's crowded out.", "Well tackled.", "Dispossessed.", "Good defending.", "The ball's won back."],
+    "intercept": ["Cut out.", "Intercepted.", "Read well, and cut out.", "Straight to the opposition.", "Picked off."],
+    "cross": [
+      "{name} whips it in!", "{name}, the cross!", "Here's the cross.", "{name} swings it in.", "In comes the cross.", "Cross from {name}."
+    ],
+    "cross.fail": ["Cleared.", "Headed away.", "Nobody there.", "Straight out of play.", "Easy for the keeper."],
+    "clearance": ["Cleared!", "Hacked away.", "Big clearance.", "Got rid of.", "Hooked clear."],
+    "corner": ["Corner.", "It's behind for a corner.", "{club} win a corner.", "Corner kick, then.", "That's a corner."],
+    "corner.taker": ["{name} to swing it in.", "{name} will take it.", "{name} stands over it."],
+    "freekick": ["Free kick.", "He's brought him down.", "That's a foul. Free kick.", "The referee gives the foul."],
+    "freekick.danger": ["Free kick in a dangerous area.", "{name} stands over this one.", "A chance here from the free kick.", "This is a good position."],
+    "penalty.award!": ["Penalty!", "The referee points to the spot!", "It's a penalty!", "He's given it! Penalty!"],
+    "penalty.taker": ["{name} steps up.", "{name}, to take it.", "It'll be {name}.", "Here's {name}."],
+
+    "shot!": [
+      "{name} shoots!", "{name}, has a go!", "{name} lets fly!", "Shot from {name}!", "{name}, for goal!", "Shot!", "He's gone for it!"
+    ],
+    "shot.long!": ["{name}, from distance!", "{name} tries his luck from range!", "{name}, from way out!", "A long-range effort!"],
+    "header!": ["{name} rises...", "Header from {name}!", "{name}, gets his head to it!", "Up goes {name}!", "Headed towards goal!"],
+    "save": [
+      "Saved!", "Good save!", "Kept out!", "Great stop by {name}!", "{name} gets down well!", "Held by {name}.", "Straight at the keeper."
+    ],
+    "save.great!": ["What a save!", "Unbelievable save from {name}!", "How has he kept that out?", "Brilliant from {name}!"],
+    "miss": ["Just wide!", "Over the bar!", "Off target.", "He's dragged it wide.", "Into the stands.", "Not far away.", "Wide of the post."],
+    "miss.big!": ["How has he missed that?!", "What a chance!", "He has to score!", "That's a sitter, and he's missed!"],
+    "blocked": ["Blocked!", "Charged down!", "Bodies on the line!", "It's blocked.", "Deflected away."],
+    "woodwork!": ["Off the post!", "He's hit the bar!", "Off the woodwork!", "Crashes against the frame of the goal!", "It's come back off the post!"],
+    "penalty.miss!": ["He's missed it!", "Saved! The keeper guesses right!", "Wide! He's put it wide!", "Over the bar!"],
+
+    "goal!": ["Goal!", "It's in!", "He scores!", "And it's there!", "Into the net!", "What a goal!", "Yes! It's in!"],
+    "goal.scorer!": ["{name}!", "{name} with the finish!", "It's {name}!", "And it's {name}!", "Scored by {name}!"],
+    "goal.opener!": ["And {club} have the lead!", "{club} are in front!", "The deadlock is broken!", "{club} go one up!"],
+    "goal.equaliser!": ["{club} are level!", "All square!", "They're back on terms!", "{club} have equalised!"],
+    "goal.ahead!": ["{club} are back in front!", "And {club} lead again!", "They've gone ahead again!"],
+    "goal.extend!": ["{club} extend their lead!", "That's surely the game!", "{club} are pulling away!", "Another one!"],
+    "goal.late!": ["Late drama!", "Surely that's the winner!", "In the dying minutes!", "What a time to score!"],
+    "goal.comeback!": ["What a comeback!", "{club} have turned it around!", "They were behind, and now they lead!"],
+    "goal.consolation": ["It's only a consolation.", "Too little, too late.", "A consolation for {club}."],
+    "goal.header!": ["A bullet header!", "Thumping header!", "He's headed it home!"],
+    "goal.long!": ["From all of thirty yards!", "What a strike!", "An absolute rocket!"],
+    "goal.brace": ["That's his second of the game.", "He's got two now.", "A brace for {name}."],
+    "goal.hattrick!": ["It's a hat-trick!", "Three for {name}! A hat-trick!", "Get the match ball!"],
+    "goal.penalty!": ["He sends the keeper the wrong way!", "Coolly dispatched!", "Right into the corner!", "No mistake from the spot!"],
+    "goal.own!": ["Oh no, it's an own goal!", "Into his own net!", "It's gone in off {name}!", "An own goal!"],
+    "goal.assist": ["Great ball from {name}.", "Set up by {name}.", "And the assist from {name}.", "{name} with the pass."],
+
+    "yellow": [
+      "{name} goes into the book.", "Yellow card for {name}.", "The referee reaches for his pocket. It's yellow.", "That's a booking.",
+      "{name} is cautioned.", "A yellow card."
+    ],
+    "red!": ["He's off!", "Red card!", "{name} is sent off!", "{name} sees red!", "That's a red card!"],
+    "injury": ["{name} is down.", "He's down, and he looks in some discomfort.", "That looks painful for {name}.", "There's a player down here."],
+    "sub.intro": ["A change for {club}.", "{club} make a substitution.", "Here's a change.", "The board's up."],
+    "sub.off": ["{name} is coming off.", "{name} makes way.", "Off comes {name}."],
+    "sub.on": ["Replaced by {name}.", "On comes {name}.", "{name} comes on."]
+  },
+  "co": {
+    "goal.good": [
+      "That's a superb finish.", "Clinical. Absolutely clinical.", "You won't see many better than that.", "The keeper had no chance.",
+      "What a moment for him.", "He's been threatening that all game.", "Great composure in front of goal.", "Lovely move, that."
+    ],
+    "goal.poor": ["The defending there was poor.", "Far too easy.", "Nobody picked him up.", "They'll be furious with that, at the back."],
+    "goal.equaliser": ["They deserved that.", "That changes everything.", "Game on.", "We've got a match on our hands now."],
+    "goal.late": ["What a moment!", "Heartbreak for the other lot.", "You can't take your eye off this game.", "Scenes!"],
+    "goal.extend": ["That should be that.", "There's no way back now, surely.", "They're cruising."],
+    "save": ["Top-class goalkeeping.", "Brilliant reactions.", "He made that look easy.", "Strong hands.", "That's why he's in the side."],
+    "miss": ["He should have done better.", "He'll want that one back.", "Snatched at it.", "He had time there.", "That's a big chance gone."],
+    "woodwork": ["Inches away.", "So close.", "Unlucky."],
+    "blocked": ["Brave defending.", "Great block, that.", "Put his body on the line."],
+    "yellow": ["He can have no complaints.", "Silly from him.", "He'll have to be careful now.", "Cynical, that."],
+    "red": ["That changes the game.", "They're up against it now.", "He's let his team-mates down."],
+    "injury": ["Let's hope it's not serious.", "He's in some pain there.", "That didn't look good."],
+    "sub": ["A sensible change.", "Fresh legs.", "Let's see what he can do.", "He'll want to make an impact."],
+    "chasing": ["They need to take more risks now.", "Time is running out for them.", "They have to push on.", "They need a goal from somewhere."],
+    "holding": ["They're managing the game well.", "Game management, this.", "They'll be happy to see this out."],
+    "dominant": ["It's all one-way traffic.", "They're camped in the other half.", "Only one team in it at the moment."],
+    "even": ["Very little between these two sides.", "Cagey affair, this.", "Both sides cancelling each other out."],
+    "lull": ["Bit of a lull in the game.", "They're just knocking it about at the back.", "Patient stuff.", "Not a lot happening at the moment."],
+    "half_time": ["An entertaining first half.", "Plenty for the managers to think about.", "All to play for in the second half.", "Not much in it at the break."],
+    "full_time": ["They'll be delighted with that.", "A fair result in the end.", "A big result, that.", "Plenty to talk about."],
+    "danger": ["This could be dangerous.", "Danger here.", "Watch this."]
+  }
+}

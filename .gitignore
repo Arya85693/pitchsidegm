@@ -40,3 +40,6 @@ agents-mindmap.html
 
 # The owner's private notes (data credits to add before launch): kept locally, never committed
 *.local.md
+
+# Spoken commentary: the generator's working files (pipeline/commentary/generate.py)
+pipeline/commentary/build/
