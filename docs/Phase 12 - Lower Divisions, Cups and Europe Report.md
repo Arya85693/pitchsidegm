@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 **Result:** Done. The world now has ten leagues: the top five plus each country's second tier (198 clubs, 5,456 players). Every season has five domestic cups, a 20-club Champions League with a league phase, and promotion and relegation with each country's real play-off format. A full ten-league season (about 4,070 matches) simulates in about 65 seconds and every competition finishes with a winner. Clubs move up and down, relegated clubs get parachute money and lose players in the relegation exodus, and the next season starts with new cups and a new Champions League drawn from the final tables. All tests pass (112 engine and UI tests, 65 pipeline tests).
 
+**Changed since:** the European cups use the real 36-club format, the game has 21 leagues, and international football was added ([Phase 18](Phase%2018%20-%20A%20Bigger%20World%20Report.md)).
+
 Before this phase a save was five separate leagues that ended in May and started again in August. Nothing connected them and nothing was at stake at the bottom. Phase 12 adds the parts of a football season that sit *around* the league:
 
 - **Second tiers**: Championship, LaLiga2, 2. Bundesliga, Serie B, Ligue 2.

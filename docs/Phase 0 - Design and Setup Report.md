@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 **Result:** Done. The app shell builds and runs, and the rating-formula tests pass (5 of 5).
 
+**Changed since:** the game grew from the big five to 21 leagues with Europe and international football ([Phase 18](Phase%2018%20-%20A%20Bigger%20World%20Report.md)); the Floodlit look was replaced by a kit inspired by Football Manager and EA FC that wears your club's colours ([Phase 19](Phase%2019%20-%20The%20Live%20Match%20and%20the%20Interface%20Report.md)).
+
 This phase produced no gameplay. It made the decisions that the rest of the project depends on: what the game is, how it is structured, what the data looks like, and how a player's overall rating is calculated. Everything later builds on these choices, so this report explains each one and why it was made.
 
 ---

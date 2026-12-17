@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 **Result:** Done. Players grow, peak, decline, retire and are replaced by academy graduates. Over 20 simulated seasons the world keeps a realistic shape. Morale now reacts to playing time, and unhappy ambitious players become "unsettled", which Phase 9 will turn into transfer requests. All tests pass.
 
+**Changed since:** youth academies are rated from real records and real academy players are in the game ([Phase 15](Phase%2015%20-%20Ratings%2C%20Youth%2C%20Injuries%20and%20Transfer%20Realism%20Report.md)); training intensity and a development focus per player were added ([Phase 16](Phase%2016%20-%20Managers%2C%20Boards%20and%20the%20Dressing%20Room%20Report.md)).
+
 Until this phase, a save was frozen in time: every player kept the ratings from the real-data snapshot forever. A GM game needs time to matter. Young players should get better, stars should fade, and the squad you build in year one should look different by year five. This phase adds that, and keeps it under control so the world doesn't drift into nonsense.
 
 ---

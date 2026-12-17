@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 **Result:** Done. You can type a sentence like "fast left back under 23 under €20M" or "the next Haaland" and get a ranked list of real players, with a short scout's explanation for each one. All 20 example queries in the test suite turn into the expected filters, and the search tests check that results match those filters and come back in the right order. All tests pass.
 
+**Changed since:** the chief scout recommends targets from your squad's needs and system fit, names each player's best skills for his position ([Phase 17](Phase%2017%20-%20Transfers%2C%20Scouting%20and%20Squad%20Rules%20Report.md)), and Transfers opens on a search with filter tiles ([Phase 19](Phase%2019%20-%20The%20Live%20Match%20and%20the%20Interface%20Report.md)).
+
 A GM game is mostly about finding players. Before this phase the only way to find a left back was to open every club's squad and look. This phase adds a scouting screen with three ways in: typing a plain-English request, using a few quick filters, or starting from a player you already like and asking for similar ones. Every result explains why it was picked, and you can keep the interesting ones on a shortlist.
 
 ---

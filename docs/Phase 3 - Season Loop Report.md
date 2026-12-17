@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 **Result:** Done. A full season of all five leagues (1,752 matches) plays day by day, with correct tables, player stats, condition, injuries, cards and bans, and rolls over into the next season with new fixtures. With the fast stand-in simulator, the whole season runs in **5.5 seconds** on the real data. Every club plays every other club home and away, and the tables are internally consistent. The season tests pass (10 of 10).
 
+**Changed since:** injuries come from real records ([Phase 15](Phase%2015%20-%20Ratings%2C%20Youth%2C%20Injuries%20and%20Transfer%20Realism%20Report.md)); international football, a Calendar tab, match sharpness after long injuries and a ten-season stability check were added ([Phase 18](Phase%2018%20-%20A%20Bigger%20World%20Report.md)).
+
 Phase 2 can play one match. A game needs much more: a calendar that moves one day at a time, fixtures on the right dates, teams picked for each match, a league table, stats that add up across a season, tired and injured players who recover, suspensions, and a handover from one season to the next. This phase builds that loop.
 
 The loop is the backbone of the game. Development (Phase 7), finances (Phase 8), the transfer market (Phase 9) and the news (Phase 10) all run from inside `playDay` and `endSeason`. This report describes the loop as it stands now, including where those phases connect.

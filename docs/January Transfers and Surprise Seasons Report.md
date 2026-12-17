@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 
 **Result:** Done.
+
+**Changed since:** the January table in section 3 now describes computer clubs only; your own January bids pay a premium instead of getting a flat no ([Phase 17](Phase%2017%20-%20Transfers%2C%20Scouting%20and%20Squad%20Rules%20Report.md)). The club spirit swing is about ±1.5% (was 2%, `spiritSd`), because the manager carries part of it ([Phase 16](Phase%2016%20-%20Managers%2C%20Boards%20and%20the%20Dressing%20Room%20Report.md)).
 - January sales now follow real windows from 2003 to 2026: who sells, how often, and to whom.
 - Transfer windows can now go well or badly in ways a squad's ratings don't show. Each signing settles in better or worse than his rating, and part of that is shared by the club's whole window. That lets a well-recruited side climb towards Europe, and a badly-recruited big club slide into a relegation fight.
 

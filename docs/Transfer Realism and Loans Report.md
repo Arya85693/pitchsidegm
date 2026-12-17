@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 
 **Result:** Done.
+
+**Changed since:** selling rules 8 to 10 measure gaps in transfer pull, not reputation (an ambitious player under 29 won't drop more than 5 points of pull) ([Phase 15](Phase%2015%20-%20Ratings%2C%20Youth%2C%20Injuries%20and%20Transfer%20Realism%20Report.md)). Loans: at most 6 loanees over 21 at a club (players 21 and under don't count; computer clubs take 9 at most), a loan can end on its agreed date, the wage share is negotiated in talks with a tension bar, and a smaller club lends a bigger one any player but its best three ([Phase 17](Phase%2017%20-%20Transfers%2C%20Scouting%20and%20Squad%20Rules%20Report.md)).
 - Clubs now need a reason to sell, and players need a reason to move.
 - Top clubs keep their best players and only lose them in summer, to a clearly bigger club.
 - Rivals almost never sell to each other. Ordinary players can still move anywhere.

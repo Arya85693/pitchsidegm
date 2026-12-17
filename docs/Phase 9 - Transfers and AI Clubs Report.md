@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 **Result:** Done, apart from loans (not built yet) and the relegation exodus (built and tested, but not yet called). The transfer market works in both directions. You can bid for players, handle counter-offers and wage demands, renew, list and release your own players, and answer bids from other clubs. The 95 computer-run clubs find gaps in their squads and buy within their budgets, sign players from abroad, renew or release expiring contracts, and come after your players. Over a simulated season, fees sit at about 1.0× market value and squads stay between 20 and 31 players. The relegation exodus is written and tested, and Phase 12 will call it when relegation exists. All 18 transfer tests pass.
 
+**Changed since:** transfers and loans were made realistic ([Phase 15](Phase%2015%20-%20Ratings%2C%20Youth%2C%20Injuries%20and%20Transfer%20Realism%20Report.md)); negotiations are calibrated on real fees, loans are negotiated like transfers, clubs have transfer lists and real loans from the first day, and selling works like buying ([Phase 17](Phase%2017%20-%20Transfers%2C%20Scouting%20and%20Squad%20Rules%20Report.md)).
+
 Until now squads only changed through retirements and youth graduates. This phase adds the market, and brings the world's 95 other clubs to life in it.
 
 ---

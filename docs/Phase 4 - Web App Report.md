@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 **Result:** Done. PitchsideGM is playable in the browser. You can start a save in either start mode, pick a line-up and tactics, play through a season, close the browser, come back and carry on. Saves live in the browser's own database, are written automatically after every action, and can be exported to a file and imported again. The simulation runs on a background thread, so the page never freezes.
 
+**Changed since:** every screen was redesigned, the navigation grouped into sections, picking a club became a club select screen, and a guided tour and How to play page were added ([Phase 19](Phase%2019%20-%20The%20Live%20Match%20and%20the%20Interface%20Report.md)).
+
 Phase 3 made a season loop that runs from the command line. This phase puts it in front of a player. It adds three layers:
 - the **storage layer** (`src/db`), which keeps saves in IndexedDB;
 - the **game layer** (`src/game`), which runs the engine in a Web Worker and passes messages to and from React;

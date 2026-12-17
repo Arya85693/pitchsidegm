@@ -1,5 +1,7 @@
 # Player Ratings Report
 
+**Changed since:** keepers' match ratings now count fully (trust 1.0, was 0.3), so Joan García (87), Courtois (86) and Raya (84) lead the Live ratings and Oblak is 83; a young starting keeper with 4,000+ weighted minutes is marked down at most 1 point; skills are capped at 99 before the fit; aerial is 50% aerials won, 35% height and 15% clearances. See [Phase 15](Phase%2015%20-%20Ratings%2C%20Youth%2C%20Injuries%20and%20Transfer%20Realism%20Report.md).
+
 **Your questions:**
 - Some ratings looked wrong, for example Harry Kane with 83 pace. You asked for every attribute to be checked, not just pace.
 - Then: why was Grimaldo the best defender in the world? Why is Lamine Yamal only 89, and why are keepers rated so high?

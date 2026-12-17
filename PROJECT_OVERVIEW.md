@@ -8,7 +8,7 @@
 
 ## 1. What PitchsideGM is
 
-PitchsideGM is a free soccer management game that runs in a web browser. You take charge of a real club from one of Europe's top five leagues (or their second divisions, or the Dutch, Portuguese, Turkish and Belgian top flights). You manage the squad, pick the team, set tactics, buy and sell players, and try to build a dynasty, one season after another.
+PitchsideGM is a free soccer management game that runs in a web browser. You take charge of a real club from one of 21 European leagues: the top five and their second divisions, and the Dutch, Portuguese, Turkish, Belgian, Scottish, Austrian, Swiss, Greek, Norwegian, Czech and Danish top flights. You manage the squad, pick the team, set tactics, buy and sell players, and try to build a dynasty, one season after another.
 
 It belongs to the same genre as Basketball GM (a fast, browser-based management sim), but it is written from scratch for soccer and has its own design.
 
@@ -21,7 +21,7 @@ It belongs to the same genre as Basketball GM (a fast, browser-based management 
 | Player ratings | Their scouts' opinions | Their own ratings | **Calculated from real match statistics** |
 | Real world after you start | Frozen | Frozen | **Live: real sanctions (never against your club) and takeovers reach your save; the game writes its own rumours** |
 | Scouting | Menus and filters | Basic | **Plain-English search ("LB under 23 under €10M") and similar-player search** |
-| Match view | 2D/3D engine | 3D game or a simple sim | **2D tactical view: watch, skip, pause, make subs on a team screen** |
+| Match view | 2D/3D engine | 3D game or a simple sim | **A 2D board or a 3D view, switched any time: watch, skip, pause, make subs on a team screen** |
 
 ### The core ideas
 
@@ -37,7 +37,7 @@ It belongs to the same genre as Basketball GM (a fast, browser-based management 
 1. **New game.** Choose how to start, pick a league and a club, then create your manager (name, nationality, age, background, style). The two starts:
    - **Start of Season:** summer 2026 with the current real squads and the full fixture list, the way FC and FIFA career modes start.
    - **Live (point in time):** today's real league table, points and remaining fixtures, plus every current injury.
-2. **Each matchday.** Pick your line-up and tactics. Then either watch the match in the 2D tactical view (with the option to skip to the end, pause, or make subs and tactical changes; the assistant's suggestions pop up without stopping the match) or simulate it instantly.
+2. **Each matchday.** Pick your line-up and tactics. Then either watch the match on the 2D board or in 3D (with the option to skip to the end, pause, or make subs and tactical changes; the assistant's suggestions pop up without stopping the match) or simulate it instantly.
 3. **Between matches.** Scout and sign players, handle contracts, read the news centre, and keep the board happy.
 4. **End of season.** Prize money, promotion and relegation, player development, retirement and moves abroad, and the academies: promotions, releases and a new intake. Then the next season.
 
@@ -55,9 +55,9 @@ It belongs to the same genre as Basketball GM (a fast, browser-based management 
  ┌──────────────────────────────── Browser game (src/) ──────────────────────────────────────────────┐
  │  engine/  pure TypeScript: types, ratings, match engine, season loop, transfers, finances, news   │
  │  db/      IndexedDB (Dexie): every save lives in the player's own browser                         │
- │  ui/      React screens in the "Floodlit" theme                                                   │
+ │  ui/      React screens (a kit inspired by FM and EA FC, in your club's colours); 3D view         │
  └───────────────────────────────────────────────────────────────────────────────────────────────────┘
-          later: Supabase (accounts + cloud saves) · scheduled jobs (roster refresh, real-world news feed)
+          Supabase (accounts + cloud saves) · GitHub Actions (weekly world refresh, real-world news feed)
 ```
 
 ### Languages and tools
@@ -69,7 +69,7 @@ It belongs to the same genre as Basketball GM (a fast, browser-based management 
 | Interface | **React + Vite + Tailwind CSS** | Fast to build and fast to load. Vite produces static files that Vercel can host for free |
 | Save data | **IndexedDB via Dexie** | A database built into every browser. Free, no account, and it handles large saves |
 | Tests | **Vitest** (TypeScript), **pytest** (Python) | Fast unit tests and calibration checks |
-| Hosting (Phase 14) | **Vercel Hobby** (free) + pitchsidegm.com (about $10 a year) | Free for non-commercial projects |
+| Hosting (Phase 14) | **Vercel** (started on the free Hobby plan, now Pro at $20 a month) + pitchsidegm.com (about $10 a year) | Deploys on every push to main; Pro gives room for the traffic |
 | Cloud saves (Phase 13) | **Supabase** Postgres (free tier) | Optional sign-in so a save can move between devices |
 
 ### Why the game runs in the browser instead of on a server
@@ -157,10 +157,17 @@ Each phase ends with a check that has to pass ("Done when"), a detailed report i
 | 8 | **Finances and budgets** | Revenue (TV by finishing position, prize money, Europe, matchday, commercial), wages, board budgets | Budgets rise and fall believably with results |
 | 9 | **Transfers and AI clubs** | Bids, negotiation, loans, free agents, AI transfer logic, transfer requests, relegation exodus | AI clubs trade sensibly; relegated clubs lose stars but keep legends |
 | 10 | **News centre** | Sports-site layout: lead story, ticker, sections, match reports, transfer stories | It reads like a real sports news site |
-| 11 | **Live real-world feed** | Scheduled RSS check → event detection (sanctions, takeovers, sackings, rumours) → events applied to saves | A real points deduction shows up in a save, with a story explaining it |
+| 11 | **Live real-world feed** | Scheduled RSS check → event detection (sanctions, takeovers, sackings; rumours were later moved into the game itself) → events applied to saves | A real points deduction shows up in a save, with a story explaining it |
 | 12 | **Lower divisions, cups, Europe** | Second tiers, promotion and relegation, domestic cups, continental competition | A full season includes promotion, relegation and cup winners |
 | 13 | **Cloud saves and data refresh** | Supabase sign-in and save sync, scheduled roster refresh for new saves | A save continues on a second device |
 | 14 | **Launch** | Vercel deployment, pitchsidegm.com, performance, mobile layout, polish | The site is live on its domain |
+| 15 | **Ratings, youth, injuries and transfer realism** | Ratings from measured data, real academies, injuries from real records, realistic transfers, loans, January and club money rules | Ratings check out against EA FC 27 and the Ballon d'Or, and simulated seasons stay on real levels |
+| 16 | **Managers, boards and the dressing room** | Real managers rated from results, boards that judge and sack like real ones, contracts, talks, press conferences, budgets | Simulated seasons sack managers at about the real rate (0.37 changes per club-season against 0.42) |
+| 17 | **Transfers, scouting and squad rules** | The chief scout, negotiations calibrated on real fees, loans like transfers, transfer lists, squad registration rules, rumours | Fees follow 7,604 real transfers; real loans and squad rules apply from day one |
+| 18 | **A bigger world** | The 36-club European cups, 21 leagues, international football, real club accounts and crowds, the weekly refresh | 21 leagues, the 36-club European cups and international football play through ten stable seasons |
+| 19 | **The live match and the interface** | The match assistant, a watchable pace, club colours, a full redesign, the club select screen, a guided tour | A match plays at a watchable pace, and a new player can find their way with the guided tour |
+| 20 | **The 3D match and learned models** | The 3D view, decisions learned from real matches, team shape checked on tracking data, tactics and formations balanced | Learned models beat the old rules on unseen matches, and a simulated season lands near real goals and results |
+| 21 | **Spoken commentary** | Two recorded commentators and every name said the British TV way (built, kept outside the game for now) | Every line and name is recorded and checked |
 
 ### Phase details
 
@@ -296,6 +303,36 @@ Each phase ends with a check that has to pass ("Done when"), a detailed report i
   - Final polish.
 - **Done when:** the site is live, loads quickly on a phone, and a fresh visitor can start a save without help.
 
+Phases 15 to 21 were not planned up front: they group the work done after launch, in the order it happened. Each report explains it in depth.
+
+#### Phase 15: Ratings, youth, injuries and transfer realism
+- **Build:** ratings rebuilt from measured data and fitted to a benchmark; youth academies rated from real records and real academy players; injuries from real records; club prestige and transfer pull; realistic transfers, loans and January; club cycles and financial rules.
+- **Done when:** ten simulated seasons stay on real levels.
+
+#### Phase 16: Managers, boards and the dressing room
+- **Build:** real managers with ability from an Elo rating of their results; your own manager and contracts; boards fitted to real sackings; a Board page, targets and the fans' mood; talks with players, squad meetings and press conferences; budgets you can move and ask for.
+- **Done when:** sackings happen at the real rate, at every club.
+
+#### Phase 17: Transfers, scouting and squad rules
+- **Build:** the chief scout's recommendations and system fit; negotiations calibrated on real fees; loans negotiated like transfers and real loans at the start; transfer and loan lists; squad registration rules; generated names for 201 nations; the game's own rumours.
+- **Done when:** asking prices and deals land near real fees.
+
+#### Phase 18: A bigger world
+- **Build:** the Champions League, Europa League, Conference League and Super Cup in the 36-club format; 21 leagues; international football for 216 national teams; real club accounts, crowds and owners; the weekly refresh in jobs; the Calendar tab.
+- **Done when:** a whole season of every competition plays and ten seasons stay stable.
+
+#### Phase 19: The live match and the interface
+- **Build:** the assistant in live matches; a watchable pace; the team screen for subs and formation changes; whistles, the kick-off intro and trophy confetti; the game in your club's colours; a full redesign; the club select screen; grouped navigation; a guided tour.
+- **Done when:** a new player can start and play without help.
+
+#### Phase 20: The 3D match and learned models
+- **Build:** 3D demos and the 3D view in the game; decision and pass models learned from 1.9 million real decisions; team shape checked against real tracking data; goals and shots by position at real levels; computer managers' adaptive tactics; balanced formations.
+- **Done when:** a simulated season lands on real goals, draws and home wins.
+
+#### Phase 21: Spoken commentary
+- **Build:** about 350 recorded lines and every player's name said the British TV way (Kokoro voices), the logic that picks and stitches them, and machine checks of every clip. Kept outside the game for now.
+- **Done when:** every line and name is recorded and passes the checks.
+
 ---
 
 ## 7. Decisions log
@@ -316,6 +353,15 @@ Each phase ends with a check that has to pass ("Done when"), a detailed report i
 | 2026-12-11 | Netherlands, Portugal, Turkey and Belgium added as playable top flights, without promotion or relegation | Their clubs fill much of the real European competitions; no second tiers to keep the data fetch and the world size down |
 | 2026-12-11 | Clubs from other countries in Europe are real clubs with their real squads, set at their ClubElo strength, and play only European football | Full 36-club competitions with real clubs and players, without making whole leagues playable |
 | 2026-12-11 | Ratings for the four new leagues are tied to the big five by FIFA 23's rank of each league's players and ClubElo, not by their own stats alone | Stats in weaker leagues flatter players; the same ruler keeps a 75 in Portugal equal to a 75 in England |
+| 2026-12-11 | Real managers rated from their clubs' results (Elo), and boards fitted to real sackings | Managers and boards behave like real ones instead of by invented rules |
+| 2026-12-14 | Seven more top flights (21 leagues) and every club's money from its published accounts | More real clubs to manage, and budgets on real levels |
+| 2026-12-15 | The Floodlit theme replaced by one kit inspired by Football Manager and EA FC, in your club's colours | The game should look like a real football game, not a template |
+| 2026-12-15 | A 3D view next to the 2D board, chosen per device | 3D for computers, the light 2D board for phones and weak browsers |
+| 2026-12-15 | Player decisions learned from real event data (StatsBomb open data), tested on matches the model never saw | Real behaviour instead of hand-set odds, and a skill that matters for sports-analytics work |
+| 2026-12-16 | Ratings left as they are (Haaland 89); no striker boost | The ratings follow the data; a boost would be a hand-made exception |
+| 2026-12-16 | Brazil, MLS and the Saudi league come after launch | Launch first with the European leagues |
+| 2026-12-17 | Spoken commentary recorded ahead of time (Kokoro voices), names said the way British TV says them | Free, works offline, the same every time, and checkable |
+| 2026-12-17 | Commentary recordings kept off GitHub, and spoken commentary kept outside the game for now | The recordings add 93 MB and 22,700 files for little gain yet; the written commentary stays |
 
 ---
 
@@ -338,6 +384,8 @@ python -m pytest pipeline/tests
 
 ## Progress
 
+Phases 15 to 21 group the updates listed after them; each update row is one change, in the order it was made.
+
 | Phase | Status | Report |
 |---|---|---|
 | 0 | ✅ Done | [Phase 0 report](docs/Phase%200%20-%20Design%20and%20Setup%20Report.md) |
@@ -354,7 +402,14 @@ python -m pytest pipeline/tests
 | 11 | ✅ Done | [Phase 11 report](docs/Phase%2011%20-%20Real-World%20Feed%20Report.md) |
 | 12 | ✅ Done | [Phase 12 report](docs/Phase%2012%20-%20Lower%20Divisions%2C%20Cups%20and%20Europe%20Report.md) |
 | 13 | ✅ Done (cloud saves switch on once a Supabase project is connected) | [Phase 13 report](docs/Phase%2013%20-%20Cloud%20Saves%20and%20Data%20Refresh%20Report.md) |
-| 14 | ✅ Done (live once deployed to Vercel) | [Phase 14 report](docs/Phase%2014%20-%20Launch%20Report.md) |
+| 14 | ✅ Done (deployed on Vercel from GitHub's main branch) | [Phase 14 report](docs/Phase%2014%20-%20Launch%20Report.md) |
+| 15 | ✅ Done (the first updates below, 10-11 December) | [Phase 15 report](docs/Phase%2015%20-%20Ratings%2C%20Youth%2C%20Injuries%20and%20Transfer%20Realism%20Report.md) |
+| 16 | ✅ Done | [Phase 16 report](docs/Phase%2016%20-%20Managers%2C%20Boards%20and%20the%20Dressing%20Room%20Report.md) |
+| 17 | ✅ Done | [Phase 17 report](docs/Phase%2017%20-%20Transfers%2C%20Scouting%20and%20Squad%20Rules%20Report.md) |
+| 18 | ✅ Done | [Phase 18 report](docs/Phase%2018%20-%20A%20Bigger%20World%20Report.md) |
+| 19 | ✅ Done | [Phase 19 report](docs/Phase%2019%20-%20The%20Live%20Match%20and%20the%20Interface%20Report.md) |
+| 20 | ✅ Done | [Phase 20 report](docs/Phase%2020%20-%20The%203D%20Match%20and%20Learned%20Models%20Report.md) |
+| 21 | Built, kept outside the game for now | [Phase 21 report](docs/Phase%2021%20-%20Spoken%20Commentary%20Report.md) |
 | Update | ✅ Done: transfer realism and loans | [Transfer realism and loans report](docs/Transfer%20Realism%20and%20Loans%20Report.md) |
 | Update | ✅ Done: January transfers and surprise seasons | [January transfers and surprise seasons report](docs/January%20Transfers%20and%20Surprise%20Seasons%20Report.md) |
 | Update | ✅ Done: club cycles and financial rules | [Club cycles and financial rules report](docs/Club%20Cycles%20and%20Financial%20Rules%20Report.md) · [How the world works](docs/How%20the%20World%20Works.md) |

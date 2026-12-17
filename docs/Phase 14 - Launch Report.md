@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 **Result:** Ready to launch; the launch itself needs the owner. Every screen now works on a phone: an automated check visits all 19 screens on a 390 × 844 touch screen and finds nothing wider than the screen and no page errors. The site is faster on a slow phone: the club list appears in 2 s instead of 6 s, and "Take charge" opens the dashboard in about 2 s instead of 7 s. Several fixes came out of this phase, the biggest being a crash when changing pages in current Chrome and Edge. The site is set up for Vercel (build command, caching, security headers) and installable on a phone's home screen. A fresh visitor gets a short "Getting started" card. Deploying to Vercel and connecting pitchsidegm.com need the owner's accounts (section 8). All tests pass.
 
+**Changed since:** the site is deployed (pushing to GitHub's main branch deploys it on Vercel). Everything built after launch is in Phases 15 to 21: [Phase 15](Phase%2015%20-%20Ratings%2C%20Youth%2C%20Injuries%20and%20Transfer%20Realism%20Report.md), [Phase 16](Phase%2016%20-%20Managers%2C%20Boards%20and%20the%20Dressing%20Room%20Report.md), [Phase 17](Phase%2017%20-%20Transfers%2C%20Scouting%20and%20Squad%20Rules%20Report.md), [Phase 18](Phase%2018%20-%20A%20Bigger%20World%20Report.md), [Phase 19](Phase%2019%20-%20The%20Live%20Match%20and%20the%20Interface%20Report.md), [Phase 20](Phase%2020%20-%20The%203D%20Match%20and%20Learned%20Models%20Report.md) and [Phase 21](Phase%2021%20-%20Spoken%20Commentary%20Report.md).
+
 The overview's Phase 14 asked for: Vercel deployment, pitchsidegm.com, a performance pass, a mobile layout and final polish. **Done when:** the site is live, loads quickly on a phone, and a fresh visitor can start a save without help.
 
 | Part | Status |

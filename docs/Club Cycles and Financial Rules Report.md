@@ -1,5 +1,7 @@
 # Club Cycles and Financial Rules Report
 
+**Changed since:** a signing hit carries into next summer's rating at fit × 20 (was × 40), and the club-wide spirit swing is about ±1.5% (was ±2%) because the manager now carries part of it. See [Phase 15](Phase%2015%20-%20Ratings%2C%20Youth%2C%20Injuries%20and%20Transfer%20Realism%20Report.md) and [Phase 16](Phase%2016%20-%20Managers%2C%20Boards%20and%20the%20Dressing%20Room%20Report.md).
+
 **Your two questions:**
 - Do clubs rise and fall the way they do in real football? Some sustain success (Brighton, Villa); others peak and fizzle (Leicester, or Chelsea and Manchester United lately).
 - Can clubs that spend beyond their means be punished the way Everton, Forest and Manchester City have been?

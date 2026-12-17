@@ -95,8 +95,8 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
     - At most two clubs from one country, as for the clubs from outside the game.
     - Norway's places come from the season that ended in December, and its cup (autumn to spring since 2025-26) from the final in May.
   - **Clubs from other countries:** the other places go to real clubs from outside the game's leagues (Crvena zvezda, Ferencváros, Dinamo Zagreb...), the ones in this season's real draw.
-    - They have their real squads (about 1,500 players), rated like everyone else's: market value, FotMob's ratings in their own league, and European nights. Each country's clubs are then set at the strength ClubElo gives them (the same line from ClubElo to squad level that the game's top flights follow). Shakhtar and Sabah, whose squad pages list nobody, are made from their players in this season's European stats.
-    - Their players can be signed. A squad that drops below 22 players is filled up at its level in the summer.
+    - They have their real squads (about 900 players at 28 clubs; there were 51 clubs until seven more top flights became playable leagues), rated like everyone else's: market value, FotMob's ratings in their own league, and European nights. Each country's clubs are then set at the strength ClubElo gives them (the same line from ClubElo to squad level that the game's top flights follow). Shakhtar and Sabah, whose squad pages list nobody, are made from their players in this season's European stats.
+    - A squad that drops below 22 players is filled up at its level in the summer.
     - At most two from one country enter a competition.
     - Their players can be signed. They don't buy, and they play no league.
   - **Super Cup:** in August, last season's Champions League winners against the Europa League winners, one match. In 2026 it is PSG v Aston Villa.
@@ -137,7 +137,6 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - The +8 side now wins 49%. With real squads the better side wins 38 / 50 / 63 / 74% for gaps of 0-3 / 4-7 / 8-11 / 12+ (was 37 / 47 / 57 / 72). Pushed harder (spread 0.8, passing 0.006) the champions improved further, but the weakest promoted sides finished on 2 to 6 points (real last place: 15 to 30), so it stops here.
   - A season: 2.56 goals a match (home 43.3%, draw 25.0%, away 31.7%), the top five leagues 2.5 to 2.8 (Premier League 2.46 to 2.73 over three runs, was 2.30); top scorers 27 to 34; strong squads win the leagues rather than mid-table ones (the old engine let Levante, rated 73, win LaLiga).
   - Known: most last places land on 15 to 30 points, but the weakest promoted squads can sink below (Paderborn, rated 66 against a league of about 77, took 6 to 16 in three runs; the old engine gave them 14).
-  - Known: formations still differ more than in real football (against a 4-3-3, a 4-2-3-1 scores about 1.8 a game, a 4-4-2 or 5-3-2 about 0.8), as before this change.
 - **Each club plays its own way (new).** A computer club's style measured from its real games (how much of the ball it keeps, how direct it is and how high it presses; `pipeline/manager_ratings.py`, 0 to 1) tilts its choices on top of its tactics: a possession side holds the ball and passes short more, a direct one goes long and in behind more, a pressing side puts more pressure on the ball in your half and its nearest man closes down harder. Your club plays only as you set it.
   - Checked against the real numbers of 363 clubs over a season, rank inside each league: possession 0.60 (0.50 without styles), share of long passes 0.65 (0.56), ball wins in the final third 0.50 (0.45). The engine's possession spread is close to real (0.90 engine points per real point).
 - **A player's strength on the day is his attributes multiplied by:**
@@ -146,15 +145,15 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   |---|---|
   | Condition | Tired players are up to 20% weaker |
   | Morale | ±3% |
-  | Home side | +4.5% |
+  | Home side | +5% |
   | Playing on injured | −15% |
   | The score (new) | The side in front −3%, the side behind +3%: a leading side eases off and the other pushes |
   | Hidden form | See section 4 |
 
-  The gaps between players are then narrowed (×0.69), so the better team doesn't win every time.
+  The gaps between players are then narrowed (×0.72), so the better team doesn't win every time.
 - **Calibrated to real football:**
-  - 2.3 to 2.9 goals a game. A full simulated season with the learned model averages 2.88 (real top leagues about 2.8), the Premier League 2.91.
-  - Home, draw and away results 42%, 25% and 33% in a simulated season (real about 45%, 25% and 30%).
+  - 2.3 to 2.9 goals a game. A full simulated season averages 2.63 (real top leagues about 2.6 to 2.8).
+  - Home, draw and away results 42%, 28% and 29% in a simulated season (real about 45%, 25% and 30%).
   - **Team shape, measured against real tracking data** (SkillCorner's open A-League matches, every player's position ten times a second). The engine's teams used to stretch 53 m from back to front without the ball; now, as in the real matches:
 
     | Shape (metres) | Real | Engine |
@@ -176,7 +175,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - **Pragmatism:** each manager has his own, fixed for his career, from 0.25 to 0.85. An idealist who wants the ball and presses high has less, and one below 0.25 plays his way whoever he meets.
   - **Before the match:** he compares the two elevens (each player rated in his slot), counting 2 points for playing at home. When the other side is clearly stronger he sits deep, and when it is clearly weaker he goes on the attack. The more pragmatic he is, the smaller the gap it takes: 8 points for a man of 0.5, about 6 for 0.85. When the gap is 4 points more than that, an underdog also drops his press.
   - **During the match:** two goals down from the hour, or one down from the 85th minute, he pushes on and presses higher. A pragmatic manager (0.7 or more) sits on a one-goal lead from the 80th minute. Two up, an attacking side eases off to balanced. If the score changes back, he goes back to his plan.
-  - **Kept light on purpose:** with every side chasing from the hour, a season had 4 to 5 more draws in a hundred and favourites ran up scores on the sides chasing them (one striker scored 54).
+  - **Kept light on purpose:** with every side chasing from the hour, a season had about 2.5 more draws in a hundred and favourites ran up scores on the sides chasing them (one striker scored 54).
 - **Formations are balanced (new):** no shape is worth points on its own any more. Each keeps its character: the more attacking it is, the more chances it makes and gives away.
   - **The problem:** how the engine moves each position made some shapes simply better. Those with an attacking midfielder made far more chances, while a 4-4-2's or 4-5-1's wide midfielders hardly got forward. Against an equal 4-3-3, a 4-2-3-1 took 1.84 points a game and a 4-5-1 took 1.04.
   - **Wide midfielders now push on:** once the ball is in the final third they move like wingers. The near one holds the touchline ahead of the ball, and the far one comes in to the far post.
@@ -244,7 +243,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - **Formation:** change it mid-match on the team screen (the players move to their best spots in the new shape, then make your swaps and substitutions; it all happens when you confirm and costs no substitution) or in Tactics (straight away). Mentality, pressing, tempo and width change in Tactics.
   - **The match report** rates every player who played: the starters (with the minute a substituted player went off) and then the substitutes, with the minute each came on.
 
-### Player tendencies and the 3D match demos (new, not in the engine yet)
+### Player tendencies and the 3D match demos (the 3D view is in the game; the tendencies and the demos' own simulator are not in the engine)
 
 - **Every player with league minutes has tendencies** (`demo/player-tendencies.json`, about 7,900 players): how often he shoots, takes men on, creates, passes long, breaks lines, tackles, intercepts, presses, fouls and sprints, and how far out he shoots from. Each is a percentile against his position group in his league, from this season's FotMob numbers (last season's when he has few minutes).
 - **Shooting range** comes from how little xG his shots carry: Valverde's are worth about 0.05 each, from distance; a poacher's about 0.2.
@@ -267,7 +266,7 @@ Everything that happens in PitchsideGM without the user: how the season runs, ho
   - passes up to 34 m are driven along the grass, and only longer balls go up in an arc.
 - **Big moments:** play slows to about 0.4× for big chances (shots worth about 0.3 xG or more, as Opta counts them, about 4 to 5 a match in real games) and for every goal, and the camera eases in. After a goal, the last six seconds replay at half speed from behind the goal, under a Replay banner at the top with a Skip button (the GOAL sign clears as the replay starts; replays can be turned off). This happens at 1× and 2× only, and changes only the watching, never the match.
 - **Match day, as on the website:** the demo takes the website engine's own numbers (`demo/engine-numbers.ts`), so both work the same way.
-  - **Home advantage:** the home side's ratings are 4.5% higher, as in the engine. Its chances are fitted about 9% above its level and the away side's 9% below (home sides make about a fifth more in real leagues).
+  - **Home advantage:** the home side's ratings are 4.5% higher (the engine now uses 5%; the demos pick it up when rebuilt). Its chances are fitted about 9% above its level and the away side's 9% below (home sides make about a fifth more in real leagues).
   - **Form:** each side's last five real league results set its morale (+3 a win, -3 a defeat, from 65, as on the website). Morale moves ratings by up to 3%. Shown on the kick-off card.
   - **The manager's way:** his style measured from real games (possession, pressing, directness) is blended half and half with the club's numbers this season. His tactics as the website sets them (high, medium or low press; fast, normal or slow tempo) set how quickly the ball moves and how fast legs tire.
   - **The score:** a side in front eases off and a side behind pushes (3% either way), and late on a lead sits deeper.
@@ -323,8 +322,8 @@ Three hidden things recreate that in the game:
 - **Settling in.** Every signing gets a hidden "fit" at his new club for the rest of the season, worth about ±7% in matches.
   - Half of it is shared by the club's whole window, so a window as a whole can go well or badly.
   - The player page reveals it after 5 appearances: "hit the ground running", "struggling to settle", and so on.
-  - **New:** next summer a hit is rated up and a flop down (the fit × 40 overall points, so a +7% hit gains about 3). A sharp window therefore leaves a better squad behind, not just a good season.
-- **Spirit.** A smaller swing for the whole club each season (about ±2%): the manager, the dressing room, luck.
+  - **New:** next summer a hit is rated up and a flop down (the fit × 20 overall points, so a +7% hit gains about 1.4). A sharp window therefore leaves a better squad behind, not just a good season.
+- **Spirit.** A smaller swing for the whole club each season (about ±1.5%, since the manager now carries part of it): the dressing room, luck.
 - **Recruitment quality.** A hidden, slowly drifting trait for every computer club.
   - It tilts every window and the club's spirit.
   - It starts from each club's real record of finishing above or below its squad value over 2021/22 to 2025/26. Rayo, Fulham, Bournemouth and Brighton get the most from their money; Wolfsburg, Tottenham, Sevilla, Chelsea and Manchester United the least.
@@ -815,7 +814,7 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
   - **Only this season's news.** An event from an earlier season than the save's date is skipped, so a save that has moved on, or a news file refreshed later, doesn't pick up old real news.
 - **Rumours.** The game writes its own; the real feed's rumours are not used. Every Tuesday and Friday the papers run a few (4 a run in a window, 2 in December and May, 1 otherwise), and one about your players about every other run in a window. That comes to about 245 a year, 30 of them about your players.
   - **Links** (70%), **exits** (15%: his club would sell) and **contract talk** (15%).
-  - **Sources:** a well-connected reporter (a quarter of rumours, 80–85% true), the national press (40%, about half true) and the tabloids or social media (about a third, 20% true). A true link means the club has a place he'd start in, can afford him and he'd go. The club remembers it for 120 days and favours him when it shops, so reliable rumours tend to come true. False links usually put a star with one of the biggest clubs.
+  - **Sources:** a well-connected reporter (a quarter of rumours, 85% true), the national press (40%, about half true) and the tabloids or social media (about a third, 20% true). A true link means the club has a place he'd start in, can afford him and he'd go. The club remembers it for 120 days and favours him when it shops, so reliable rumours tend to come true. False links usually put a star with one of the biggest clubs.
   - **What it does to him:**
 
     | Rumour | Effect |
@@ -857,8 +856,8 @@ How often each rule bites, against the real record, is in the [Club Cycles and F
 **Free agents.** About 25 out of work at the start: real managers whose last job ended within four years, best known first, then former players taking up coaching.
 
 **Ability and standing.**
-- **Elo:** club ratings for every month since 2005, rebuilt from every league result in the ten divisions since 1999/2000 (football-data.co.uk). One pool per country across both tiers, k = 20, home advantage 65, more for bigger wins. Clubs keep their rating through promotion and relegation. Each league is shifted onto ClubElo's scale using ClubElo's current ratings (all 198 current clubs matched).
-- **Ability:** how much his clubs gained in Elo while he was in charge, beyond what a club usually drifts back towards, per year. Short careers are pulled towards average (five years count as much as the average), with a little weight on the level of the clubs he led. Spells abroad outside the ten divisions don't count. **New:**
+- **Elo:** club ratings for every month since 2005, rebuilt from every league result in fourteen divisions since 1999/2000 (the big five's two tiers, and the Dutch, Portuguese, Turkish and Belgian top flights) (football-data.co.uk). One pool per country across both tiers, k = 20, home advantage 65, more for bigger wins. Clubs keep their rating through promotion and relegation. Each league is shifted onto ClubElo's scale using ClubElo's current ratings (all 198 current clubs matched).
+- **Ability:** how much his clubs gained in Elo while he was in charge, beyond what a club usually drifts back towards, per year. Short careers are pulled towards average (five years count as much as the average), with a little weight on the level of the clubs he led. Spells outside those fourteen divisions don't count. **New:**
   - A rise in a second division counts half: beating weak sides and a promotion budget are less of the coach.
   - No spell counts for more than the gain per year the best tenth of spells reach, so one big-money project (Como's) doesn't make a career.
   - Years Wikipedia lists like a head coach's but that were someone else's job (an assistant's, the youth or B team) don't count: from 2010/11, a spell that mostly overlaps another manager's at the same club is his only if the managerial-changes tables name him there at the time and not the other man. 88 such spells, such as Hofland's years as PSV's assistant.
@@ -907,7 +906,7 @@ At the end of the season the board looks again: a team well short of expectation
 
 The busiest leagues (Turkey, Serie B) still change less often than real: their boards hit the cap on a run's chance per game.
 
-**Appointments.** **New:** the gap before the next manager follows the real one (2,377 in-season and 1,269 summer changes since 2010-11): in season a third are named the same day, half within a day, 79% within a week, and 1 in 10 has a caretaker for over two weeks; in summer half within four days and 1 in 10 over a month. A job you'd be in the running for is only announced if the club hasn't already lined someone up. The club looks at free agents within its reach, then poaches from a club at least 10 reputation points smaller (rarely mid-season), and appoints the best mix of ability and standing it can get. **New:** a club doesn't take back a manager it sacked in the last two years. Managers age, improve until about 50, and retire from 67. Your own board doesn't sack you.
+**Appointments.** **New:** the gap before the next manager follows the real one (2,377 in-season and 1,269 summer changes since 2010-11): in season a third are named the same day, half within a day, 79% within a week, and 1 in 10 has a caretaker for over two weeks; in summer half within four days and 1 in 10 over a month. A job you'd be in the running for is only announced if the club hasn't already lined someone up. The club looks at free agents within its reach, then poaches from a club at least 10 reputation points smaller (rarely mid-season), and appoints the best mix of ability and standing it can get. **New:** a club doesn't take back a manager it sacked in the last two years. Managers age, improve until about 50, and retire from 67. Your own board can sack you too, unless sackings are turned off in the save.
 
 **Contracts.** Every manager, you included, has a contract to the end of a season and a yearly wage.
 - **Wage:** €2.5M at a club with €100M revenue, scaled by revenue to the power 0.85 and by standing (0.6 + 0.8 × standing/100). That comes to about €4M at a mid-table Premier League club, €12–23M at the giants and under €1M in most second divisions. It is part of the club's running costs, shown on its own line, and counts in the squad-cost rule.
@@ -956,7 +955,7 @@ The busiest leagues (Turkey, Serie B) still change less often than real: their b
     - a run under 3 points short almost never costs a job;
     - only about 1 in 9 sackings comes in a season going better than expected;
     - established managers last about twice as long in a bad run;
-    - 85% of clubs name the new manager within a week.
+    - 79% of clubs name the new manager within a week.
   - **How the game measures your run:** each league game has a par: the points a squad of your rank usually takes, a little more at home, less against a stronger side, and following how the team has actually played (after k games, k/(k+12) of the way), as betting odds do. Your run is the games since your results were last at their best against par, and how many points short you have fallen since.
   - **Your chance of the sack, per league game:**
     - none until the run is 3 points short and has lasted the difficulty's minimum (Easy 8 games, Normal 5, Hard 3), and none before your 5th league game of the season;
@@ -1064,7 +1063,7 @@ Russia is suspended.
   - **No second colour on Wikidata:** it comes from the club's navigation box on Wikipedia, whose colours editors set to the club's. A real colour comes before white or black (Lens gold and red, West Ham claret and sky blue). Between white and black, the box's text colour comes before its border.
   - **Neither:** white or near-black, whichever stands out.
   - **Fixed by hand:** five clubs the sources get wrong (Bayern red and white; Dinamo Zagreb blue and white; Rennes, Guingamp and Gençlerbirliği red and black), and Dortmund's main colour, yellow, where FotMob has a dark gold.
-  - **Coverage:** of 321 clubs, 145 from Wikidata, 129 from navigation boxes, 47 white or black. The 51 European guest clubs are found by a Wikipedia search, taking the first hit Wikidata calls a football club; 40 of them have a colour from a source.
+  - **Coverage:** of 321 clubs, 145 from Wikidata, 129 from navigation boxes, 47 white or black. The European guest clubs (51 then, 28 now) are found by a Wikipedia search, taking the first hit Wikidata calls a football club; 40 of them have a colour from a source.
   - Built by `pipeline/club_colours.py`.
 - **Your club's colours run through the game.**
   - A band in its two colours tops the screen, over a faint wash of the main colour.
@@ -1105,7 +1104,7 @@ Russia is suspended.
   - **Inbox** holds only messages, opened beside the list (full screen on a phone). **Negotiations** list every talk and bid on the left and the conversation with your next step on the right.
   - **Fixtures** show one month at a time with ‹ › to move between months.
   - **Board page:** under the banner, what the board expects, one line each for what it really judges (league finish with a strip of the table marking the target zone and your place, recent results against what the squad should take, cup exits to lower-division sides, derbies, the fans, the dressing room), each marked fine, a worry or against you; then the season's chart and the time you have earned or lost with the board.
-- **Formations.** 16: 4-3-3, 4-2-3-1, 4-4-2, 4-1-4-1, 4-4-1-1, 4-5-1, 4-3-2-1, 4-1-2-1-2, 4-2-2-2, 4-2-4, 3-5-2, 3-4-3, 3-4-2-1, 3-4-1-2, 5-3-2, 5-4-1. In 120 matches each against 4-3-3, every shape scores 0.8 to 1.6 a game and concedes 0.8 to 1.0, so none is a cheat code.
+- **Formations.** 16: 4-3-3, 4-2-3-1, 4-4-2, 4-1-4-1, 4-4-1-1, 4-5-1, 4-3-2-1, 4-1-2-1-2, 4-2-2-2, 4-2-4, 3-5-2, 3-4-3, 3-4-2-1, 3-4-1-2, 5-3-2, 5-4-1. Each keeps its character (attacking shapes make and give away more chances), but against the mix of shapes real clubs use every one takes 1.21 to 1.49 points a game, so none is a cheat code (`formation-balance.json`, `scripts/calibrate-formations.ts`).
 - **Scout search** reads position, age and value from the words ("left back under 23 under €20M") and fills the filters with them; an empty or zero box means no limit, and the filters apply to name searches too.
 - **Learning the game (new).**
   - **Guided tour:** a new save opens with a tour of the whole game, 29 stops (28 on a phone, where the budget isn't shown). Four cover the top bar: your club, budget and job, Continue, the sections. Then it opens every page of every section in turn (Home, Board, Inbox, News; the team sheet, tactics and other Squad tabs, Training, Academy, Injuries, Contracts; Fixtures, Calendar, Table, Cups, Stats; Transfers, the position search, Scout; Finances, Managers, Jobs, International; Save), and ends on How to play, then back to Home.

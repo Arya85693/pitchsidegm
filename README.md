@@ -1,8 +1,8 @@
 # PitchsideGM
 
-A free soccer management game that runs in your browser. Play as a club's real manager or create your own, and take charge of a real club from Europe's top five leagues, their second divisions, or the Eredivisie, Liga Portugal, Süper Lig and Pro League, play for the Champions League, Europa League, Conference League and Super Cup while your players go off to the Nations League, the Euros, the Copa América, the Africa Cup of Nations and the World Cup, alongside the real managers of every other club, with player ratings calculated from real match statistics and a world that keeps reacting to real football news.
+A free soccer management game that runs in your browser. Play as a club's real manager or create your own, and take charge of a real club from Europe's top five leagues, their second divisions, or the top flights of the Netherlands, Portugal, Turkey, Belgium, Scotland, Austria, Switzerland, Greece, Norway, Czechia and Denmark, play for the Champions League, Europa League, Conference League and Super Cup while your players go off to the Nations League, the Euros, the Copa América, the Africa Cup of Nations and the World Cup, alongside the real managers of every other club, with player ratings calculated from real match statistics and a world that keeps reacting to real football news.
 
-**Start with [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md).** It covers the full design, every phase, and the decisions behind them. Each finished phase has a detailed report in [`docs/`](docs/), and [How the World Works](docs/How%20the%20World%20Works.md) explains every rule in the game.
+**Start with [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md).** It covers the full design, every phase, and the decisions behind them. Every phase, from the first design (Phase 0) to spoken commentary (Phase 21), has a detailed report in [`docs/`](docs/) that explains what was built, how it works and how it was checked, so the project can be learned phase by phase, and [How the World Works](docs/How%20the%20World%20Works.md) explains every rule in the game.
 
 ## What's built
 
@@ -35,7 +35,7 @@ A free soccer management game that runs in your browser. Play as a club's real m
 
 ## Next
 
-A final pre-launch pass (a full season played through in the browser, phone speed, saves), then going live. The 3D demos still run their own fitted model; moving them onto the website's learned model is for later.
+A final pre-launch pass (a full season played through in the browser, phone speed, saves), then going live. The 3D demos still run their own fitted model; moving them onto the website's learned model is for later. After launch: Brazil, MLS and the Saudi league, and the spoken commentary (built and recorded, Phase 21) can be switched back on.
 
 ## Run it
 

@@ -2,6 +2,8 @@
 
 **Status:** done, and recalibrated on the final Phase 1 data (stretched top-end ratings). Both calibration checks pass: real squads (the acceptance test) and synthetic squads (the fast regression harness). The 11 match tests pass and `tsc` is clean.
 
+**Changed since:** what a player on the ball does now comes from models learned from 1.9 million real decisions; team shape was checked against real tracking data; goals, shots by position, computer managers' tactics and formations were recalibrated ([Phase 20](Phase%2020%20-%20The%203D%20Match%20and%20Learned%20Models%20Report.md)). There are now 16 formations, not 7.
+
 **What was built:** a football match simulator in TypeScript. It plays a match one action at a time (a pass, a dribble, a cross, a shot, a restart) and knows where all 22 players and the ball are after every action. That means the same engine can:
 
 - simulate a whole season in seconds (about **8–9 ms per match**), and

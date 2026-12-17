@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 **Result:** Done, with one part waiting on Phase 12. Every club now earns TV, prize, European, matchday and commercial money, pays wages and running costs, and gets a transfer and wage budget from its board each summer. Over two simulated seasons the books look believable. The "cut costs" path works and is tested, but no club is actually relegated until Phase 12 adds the lower divisions, so parachute payments are written and tested but not yet called. All 7 finance tests pass.
 
+**Changed since:** club cycles and financial rules ([Phase 15](Phase%2015%20-%20Ratings%2C%20Youth%2C%20Injuries%20and%20Transfer%20Realism%20Report.md)); clubs start on their real published accounts, crowds and owners ([Phase 18](Phase%2018%20-%20A%20Bigger%20World%20Report.md)); you can move money between budgets and ask the board for more ([Phase 16](Phase%2016%20-%20Managers%2C%20Boards%20and%20the%20Dressing%20Room%20Report.md)). The share of a sale you can spend again depends on the club: 50 to 100% by the owner's wealth, 10 points more for a cash-rich club, at most 35% in the red.
+
 Before this phase, a club's money was four numbers copied from the real-data snapshot (cash, transfer budget, wage budget, revenue) and they never changed. A GM game needs money to be the main limit on what you can do: finish higher and you earn more, overspend on wages and the board steps in. This phase makes money move through the season the way it does at a real club, and makes next year's budgets depend on this year's results.
 
 ---

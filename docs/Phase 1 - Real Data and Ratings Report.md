@@ -2,6 +2,8 @@
 
 **Status:** complete · **Snapshot date:** 2026-12-10 · **Season:** 2026/2027
 
+**Changed since:** ratings are rebuilt from measured data, fitted to a benchmark, with keepers judged on how they play and aerial ability on headers really won ([Phase 15](Phase%2015%20-%20Ratings%2C%20Youth%2C%20Injuries%20and%20Transfer%20Realism%20Report.md)); seven more top flights and every club's real accounts, crowds and owners were added ([Phase 18](Phase%2018%20-%20A%20Bigger%20World%20Report.md)). There are now 16 formations, not 7.
+
 ## 1. What this phase does, in one paragraph
 
 PitchsideGM starts every save from the real world: real clubs, real squads, real injuries, real contracts, the real fixture list and (for a "Live" start) the real league table. Phase 1 is the pipeline that builds that starting world. It downloads public pages from FotMob, saves them untouched, parses them into plain data, turns real statistics and market values into the game's 13 attributes using **our own rating model**, and writes everything to one file, `public/data/world.json`, which the game loads when you create a save. No rating is copied from EA Sports FC, SoFIFA or any other game: every number is computed from real performance data by code in this repository.

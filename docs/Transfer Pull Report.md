@@ -1,5 +1,7 @@
 # Transfer Pull Report
 
+**Changed since:** the rules in section 4 now apply to computer clubs only. Your own bids are always heard, from up to 6 points short (best three) or 10 (other starters) at 6% per point, and in January you pay 25% more (40% for a top-four side's regular) instead of a flat no. See [Phase 17](Phase%2017%20-%20Transfers%2C%20Scouting%20and%20Squad%20Rules%20Report.md).
+
 How clubs draw and keep players: club prestige, transfer pull, offers a club respects, the great clubs keeping their prime stars, and January sales of summer signings in form. Every rule is fitted on real transfers. None is set player by player.
 
 ## 1. The questions

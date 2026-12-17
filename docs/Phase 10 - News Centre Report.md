@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 **Result:** Done. The News page is now laid out like a sports news site, called *Pitchside Sport*. It has a lead story, a scrolling "Latest" ticker, section tabs, match reports with real headlines, injury stories and Monday round-ups. A month played as Arsenal produced a front page led by "Kai Havertz hat-trick sinks Chelsea", with transfer deals, top-of-the-table clashes and injuries around it. All tests pass, and the headless browser check finished with no page errors.
 
+**Changed since:** an inbox for your club, press conferences ([Phase 16](Phase%2016%20-%20Managers%2C%20Boards%20and%20the%20Dressing%20Room%20Report.md)) and the game's own transfer rumours ([Phase 17](Phase%2017%20-%20Transfers%2C%20Scouting%20and%20Squad%20Rules%20Report.md)) were added.
+
 Before this phase, news was a plain list of notices written from a few places in the engine. A GM game feels alive when the world reports on itself: your hat-trick hero gets a headline, a rival's shock defeat makes the back pages, and Monday brings a round-up. This phase does two things:
 
 - **The engine** gets a news desk (`src/engine/news.ts`). It reads each match for the story in it and writes headlines to match.

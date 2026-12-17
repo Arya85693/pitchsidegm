@@ -3,6 +3,8 @@
 **Date:** 10 December 2026
 **Result:** Built and tested, with one step left for the owner. Players can sign in with an emailed link, upload a save, and continue it on another device. A save can also keep its cloud copy up to date automatically. The "Done when" check passes in a real browser: a save started on a "laptop" was continued on a "phone" (a separate browser profile with its own storage and a phone-sized screen), played on, and picked up again on the laptop at the right date. That test used a stand-in cloud. The real cloud is Supabase, and it needs a free Supabase project, which only the owner can create (section 9). A weekly GitHub Actions job now rebuilds `world.json` so new saves start from current squads; two automatic gates stop a broken rebuild from being published. All tests pass (115 TypeScript, 70 Python).
 
+**Changed since:** the weekly refresh rebuilds the Today data every Monday in jobs that each finish inside GitHub's time limit ([Phase 18](Phase%2018%20-%20A%20Bigger%20World%20Report.md)). It is six jobs run one after another (tests, top, other-top, more-top, europe, build), about 11,000 requests and 6 hours in all, and the data gate expects 21 leagues.
+
 Until now a save lived only in the browser that made it. Clearing site data or switching computers meant exporting and importing a file by hand. Phase 13 adds two things:
 
 - **Cloud saves**: optional, free, and the game works exactly as before without them.

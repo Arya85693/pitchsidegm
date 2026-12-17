@@ -1,5 +1,7 @@
 # Youth and Academies Report
 
+**Changed since:** superseded by the [Real Academies Report](Real%20Academies%20Report.md): academies now hold 16 to 20 prospects aged 15 to 19 (20 in LaLiga), potential is 36 + 0.48 × rating with a spread of 8, a 2% chance of a gem, capped at 96. See also [Phase 15](Phase%2015%20-%20Ratings%2C%20Youth%2C%20Injuries%20and%20Transfer%20Realism%20Report.md).
+
 **Your request:** start the careers update with youth supply and real youth academies.
 
 **Short answer:**
