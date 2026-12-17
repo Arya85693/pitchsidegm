@@ -44,15 +44,21 @@ const GROUP: Record<string, string> = {
   native_english: EN, native_anglophone: EN, west_african: EN, east_african: EN, central_african: "fr-fr",
 };
 
-interface Entry { key: string; id: string; text: string; lang: string; kind: "player" | "club"; count: number }
+interface Entry { key: string; id: string; text: string; lang: string; kind: "player" | "club"; count: number; votes: Record<string, number> }
 const players = new Map<string, Entry>(), clubs = new Map<string, Entry>();
+/**
+ * A name is said in the language most of its bearers speak: each real player votes 3 for his
+ * nationality's, each name pool 1 (Díaz is Spanish even if the first Díaz found is French).
+ */
 function add(map: Map<string, Entry>, text: string, lang: string, kind: Entry["kind"], strong: boolean) {
   if (!text || /\d/.test(text)) return;
   const key = nameKey(text);
-  const e = map.get(key);
-  if (!e) map.set(key, { key, id: fileId(key), text, lang, kind, count: strong ? 1000 : 1 });
-  else if (strong && e.count < 1000) { e.lang = lang; e.count = 1000; }
-  else e.count++;
+  let e = map.get(key);
+  if (!e) map.set(key, (e = { key, id: fileId(key), text, lang, kind, count: 0, votes: {} }));
+  if (strong && e.count < 1000) e.count += 1000;
+  e.count++;
+  e.votes[lang] = (e.votes[lang] ?? 0) + (strong ? 3 : 1);
+  e.lang = Object.entries(e.votes).sort((a, b) => b[1] - a[1])[0][0];
 }
 
 const world = JSON.parse(readFileSync("public/data/world.json", "utf-8"));
@@ -77,7 +83,8 @@ for (const e of [...players.values(), ...clubs.values()]) {
   ids.set(e.kind + e.id, e.key);
 }
 mkdirSync("pipeline/commentary/build", { recursive: true });
-const out = { players: [...players.values()].sort((a, b) => b.count - a.count), clubs: [...clubs.values()] };
+const strip = ({ votes: _, ...e }: Entry) => e;
+const out = { players: [...players.values()].sort((a, b) => b.count - a.count).map(strip), clubs: [...clubs.values()].map(strip) };
 writeFileSync("pipeline/commentary/build/names.json", JSON.stringify(out));
 const byLang = new Map<string, number>();
 for (const e of out.players) byLang.set(e.lang, (byLang.get(e.lang) ?? 0) + 1);

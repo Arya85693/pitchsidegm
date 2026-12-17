@@ -74,9 +74,11 @@ def native(text: str, lang: str) -> str:
 
 # Language habits first, then the sounds every language shares.
 LANG_TV = {
-    "pt": [("([aeiɛɔ])ʊ(?=[^aeiouɐɛɔˈː])", r"\1l"), ("[uʊ]ŋ", "ɒn"), ("ɐ̃(?=[mn])", "ɑː"), ("ɐ̃", "ɑːn"), ("ɐ", "a"), ("ʊʃ", "ɒs"), ("ʃ$", "s"), ("ʊ$", "əʊ"), ("ʊ", "uː"), ("ɨ", "ɪ")],
-    "pt-br": [("([aeiɛɔ])[ʊw](?=[^aeiouɐɛɔˈː])", r"\1l"), ("[uʊ]ŋ", "ɒn"), ("ɐ̃(?=[mn])", "ɑː"), ("ɐ̃", "ɑːn"), ("ɐ", "a"), ("æ", "a"), ("ʊs", "ɒs"), ("ʊ$", "əʊ"), ("ʊ", "uː"), ("ɪ$", "iː")],
-    "es": [("x", "h"), ("ð", "d"), ("β", "b"), ("ɣ", "ɡ")],
+    "pt": [("ɐ̃ŋ", "an"), ("ẽŋ", "ɛn"), ("ĩŋ", "iːn"), ("õŋ", "ɒn"), ("ũŋ", "uːn"), ("([aeiɛɔ])ʊ(?=[^aeiouɐɛɔˈː])", r"\1l"), ("[uʊ]ŋ", "ɒn"), ("ɐ̃(?=[mn])", "ɑː"), ("ɐ̃", "ɑːn"), ("ɐ", "a"), ("ʊʃ", "ɒs"), ("ʃ$", "s"), ("ʊ$", "əʊ"), ("ʊ", "uː"), ("ɨ", "ɪ")],
+    "pt-br": [("ɐ̃ŋ", "an"), ("ẽŋ", "ɛn"), ("ĩŋ", "iːn"), ("õŋ", "ɒn"), ("ũŋ", "uːn"), ("([aeiɛɔ])[ʊw](?=[^aeiouɐɛɔˈː])", r"\1l"), ("[uʊ]ŋ", "ɒn"), ("ɐ̃(?=[mn])", "ɑː"), ("ɐ̃", "ɑːn"), ("ɐ", "a"), ("æ", "a"), ("ʊs", "ɒs"), ("ʊ$", "əʊ"), ("ʊ", "uː"), ("ɪ$", "iː")],
+    # Spanish as British TV says it: García "gar-SEE-a", Fernández "fer-NAN-dez", the e short.
+    "es": [("x", "h"), ("ð", "d"), ("β", "b"), ("ɣ", "ɡ"), ("θ$", "z"), ("θ", "s"), ("e(?![ɪː])", "ɛ")],
+    "it": [("e(?![ɪː])", "ɛ"), ("o(?![ʊː])", "ɒ")],
     "ca": [("ð", "d"), ("β", "b"), ("ɣ", "ɡ")],
     "eu": [("ð", "d"), ("β", "b"), ("ɣ", "ɡ")],
     "fr-fr": [("ɑ̃", "ɒn"), ("ɔ̃", "ɒn"), ("ɛ̃", "an"), ("œ̃", "an")],
@@ -89,7 +91,8 @@ TV = [("øː", "ɜː"), ("ø", "ɜː"), ("œ", "ɜː"), ("yː", "uː"), ("y", "u
       ("ɟ", "j"), ("c", "tj"), ("x", "k"), ("χ", "k"), ("ʁ", "ɹ"), ("ʀ", "ɹ"), ("ɾ", "ɹ"), ("r", "ɹ"),
       ("ɲ", "nj"), ("ʎ", "lj"), ("ɣ", "ɡ"), ("β", "b"), ("ɨ", "ɪ"), ("ɯ", "uː"), ("ɐ", "ə"),
       ("ç", "ʃ"), ("ʂ", "ʃ"), ("ʐ", "ʒ"), ("ɕ", "ʃ"), ("ʑ", "ʒ"), ("ɫ", "l"), ("ʋ", "v"), ("ɦ", "h"),
-      ("̃", ""), ("ʔ", ""), ("ɑ(?!ː)", "ɑː"), ("e(?![ːɪə])", "eɪ"), ("o(?![ːʊ])", "ɒ"), ("ːː", "ː")]
+      ("̃", ""), ("ʔ", ""), ("ɑ(?!ː)", "ɑː"), ("e(?![ːɪə])", "eɪ"), ("o(?![ːʊ])", "ɒ"), ("ːː", "ː"),
+      ("([bdfɡklmnpstvz])\\1", r"\1"), ("ŋ(?=[tdsʃ])", "n")]
 
 
 def to_tv(ipa: str, lang: str) -> str:
@@ -134,12 +137,17 @@ def translit(word: str) -> str:
             onset = at - 1 if at > 0 and not VOWEL.match(out[at - 1]) else at
             out = out[:onset] + "ˈ" + out[onset:]
             out = out.replace("tˈʃ", "ˈtʃ").replace("dˈʒ", "ˈdʒ").replace("tˈs", "ˈts")
-        parts.append(out)
+        parts.append(re.sub(r"([bdfɡklmnpstvz])\1", r"\1", out))
     return " ".join(parts)
 
 
 # Syllables English would read as letters or words of their own.
-ALONE = {"a": "a", "e": "ɛ", "i": "iː", "o": "əʊ", "u": "uː", "ay": "eɪ", "ee": "iː", "oo": "uː", "eh": "ɛ", "ah": "ɑː", "uh": "ə"}
+ALONE = {"a": "a", "e": "ɛ", "i": "iː", "o": "əʊ", "u": "uː", "ay": "eɪ", "ee": "iː", "oo": "uː", "eh": "ɛ", "ah": "ɑː", "uh": "ə",
+         # Syllables English reads wrongly on their own (a Roman numeral, letters spelled out, French "chez").
+         "iv": "ɪv", "id": "ɪd", "ick": "ɪk", "ih": "ɪ", "chez": "tʃɛz", "cher": "tʃɜː", "chev": "tʃɛv", "nich": "nɪtʃ",
+         "byoo": "bjuː", "fyoo": "fjuː", "dyair": "djeə", "gvar": "ɡvɑː", "gya": "ɡjɑː", "hrosh": "hɹɒʃ", "kva": "kvɑː",
+         "kvair": "kveə", "reesh": "ɹiːʃ", "shcreen": "ʃkɹiːn", "shpor": "ʃpɔː", "shtet": "ʃtɛt", "ya": "jɑː", "ras": "ɹas",
+         "son": "sɒn", "deh": "dɛ", "leh": "lɛ", "seh": "sɛ", "teh": "tɛ", "gnab": "ɡnab"}
 
 
 def respell(text: str) -> str:
@@ -171,7 +179,26 @@ def pronounce(text: str, lang: str):
     else:
         ipa = native(text, lang)
         ipa = translit(text) if "(" in ipa else to_tv(ipa, lang)
-    return f"[{text}](/{ipa}/)"
+    return f"[{text}](/{stress_on_vowels(ipa)}/)"
+
+
+VOWELS = set("aeiouyɑɒɔəɜɪʊʌæɛɐøœɵɯɤɨʉɘɞɶᵻ")
+
+
+def stress_on_vowels(ipa: str) -> str:
+    """Moves each stress mark from the start of its syllable to just before the vowel ("ˈsɑːkʌ" to
+    "sˈɑːkʌ"), the way Kokoro learned it: a mark before a consonant makes it say a vowel first
+    ("Eshaka", "a Haaland")."""
+    out, held = [], ""
+    for ch in ipa:
+        if ch in "ˈˌ":
+            held = ch
+        elif held and ch in VOWELS:
+            out.append(held + ch)
+            held = ""
+        else:
+            out.append(ch)
+    return "".join(out) + held.replace("ˈ", "").replace("ˌ", "")
 
 
 # ------------------------------------------------------------------ recording

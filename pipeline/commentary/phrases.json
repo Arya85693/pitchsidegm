@@ -22,7 +22,7 @@
     "full_time.draw": [
       "Honours even.", "They'll have to settle for a point each.", "It ends all square.", "Neither side could find a winner."
     ],
-    "score.lead": ["{club} lead.", "{club} are in front."],
+    "score.lead": ["{club} [lead](/lˈiːd/).", "{club} are in front."],
     "score.level": ["We're all square.", "It's level."],
     "added_time": [
       "The fourth official's board goes up. {n}.", "There will be a minimum of {n}.", "Added time. {n}."
@@ -80,12 +80,12 @@
 
     "goal!": ["Goal!", "It's in!", "He scores!", "And it's there!", "Into the net!", "What a goal!", "Yes! It's in!"],
     "goal.scorer!": ["{name}!", "{name} with the finish!", "It's {name}!", "And it's {name}!", "Scored by {name}!"],
-    "goal.opener!": ["And {club} have the lead!", "{club} are in front!", "The deadlock is broken!", "{club} go one up!"],
+    "goal.opener!": ["And {club} have the [lead](/lˈiːd/)!", "{club} are in front!", "The deadlock is broken!", "{club} go one up!"],
     "goal.equaliser!": ["{club} are level!", "All square!", "They're back on terms!", "{club} have equalised!"],
-    "goal.ahead!": ["{club} are back in front!", "And {club} lead again!", "They've gone ahead again!"],
-    "goal.extend!": ["{club} extend their lead!", "That's surely the game!", "{club} are pulling away!", "Another one!"],
+    "goal.ahead!": ["{club} are back in front!", "And {club} [lead](/lˈiːd/) again!", "They've gone ahead again!"],
+    "goal.extend!": ["{club} extend their [lead](/lˈiːd/)!", "That's surely the game!", "{club} are pulling away!", "Another one!"],
     "goal.late!": ["Late drama!", "Surely that's the winner!", "In the dying minutes!", "What a time to score!"],
-    "goal.comeback!": ["What a comeback!", "{club} have turned it around!", "They were behind, and now they lead!"],
+    "goal.comeback!": ["What a comeback!", "{club} have turned it around!", "They were behind, and now they [lead](/lˈiːd/)!"],
     "goal.consolation": ["It's only a consolation.", "Too little, too late.", "A consolation for {club}."],
     "goal.header!": ["A bullet header!", "Thumping header!", "He's headed it home!"],
     "goal.long!": ["From all of thirty yards!", "What a strike!", "An absolute rocket!"],
