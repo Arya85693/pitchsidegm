@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 import { GameProvider, LAST_SAVE_KEY, useGame } from "../game/GameContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Home } from "./screens/Home";
@@ -93,6 +94,7 @@ export function App() {
         </Routes>
         </Suspense>
         </RoutedErrorBoundary>
+        <Analytics />
       </BrowserRouter>
     </GameProvider>
   );
