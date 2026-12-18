@@ -1,6 +1,6 @@
 {
- "version": "2026-12-17",
- "generatedAt": "2026-12-17T00:04:14+00:00",
+ "version": "2026-12-18",
+ "generatedAt": "2026-12-18T05:21:55+00:00",
  "worldVersion": "2026-12-15",
  "rules": {
   "minOutlets": 2,
@@ -49,6 +49,27 @@
    "windows": null,
    "headline": "Arsenal agree deal to appoint Cushing as manager",
    "summary": "Arsenal have agreed a deal to appoint Denver Summit boss Nick Cushing as their new manager."
+  },
+  {
+   "type": "points_deduction",
+   "clubId": "c8592",
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "name": "Get French Football News",
+     "url": "https://www.getfootballnewsfrance.com/2026/official-marseille-not-to-appeal-1-point-deduction/",
+     "tier": 2,
+     "title": "Official | Marseille not to appeal 1-point deduction",
+     "date": "2026-12-17"
+    }
+   ],
+   "playerId": null,
+   "toClubId": null,
+   "points": 1,
+   "amount": null,
+   "windows": null,
+   "headline": "Official | Marseille not to appeal 1-point deduction",
+   "summary": "Marseille have been docked one point by the DNCG – Direction Nationale du Contrôle de Gestion, French football’s financial watchdog – with immediate effect. DNCG audited Marseille on Thursday as…"
   }
  ]
 }
