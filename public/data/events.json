@@ -1,6 +1,6 @@
 {
- "version": "2026-12-18",
- "generatedAt": "2026-12-18T05:21:55+00:00",
+ "version": "2026-12-20",
+ "generatedAt": "2026-12-20T21:36:38+00:00",
  "worldVersion": "2026-12-15",
  "rules": {
   "minOutlets": 2,
@@ -70,6 +70,27 @@
    "windows": null,
    "headline": "Official | Marseille not to appeal 1-point deduction",
    "summary": "Marseille have been docked one point by the DNCG – Direction Nationale du Contrôle de Gestion, French football’s financial watchdog – with immediate effect. DNCG audited Marseille on Thursday as…"
+  },
+  {
+   "type": "manager_sacked",
+   "clubId": "c9902",
+   "date": "2026-12-20",
+   "sources": [
+    {
+     "name": "BBC Sport",
+     "url": "https://www.bbc.co.uk/sport/football/articles/cx8dvz2yeprdo?at_medium=RSS&at_campaign=rss",
+     "tier": 1,
+     "title": "Ipswich sack manager O'Neil after just six months",
+     "date": "2026-12-20"
+    }
+   ],
+   "playerId": null,
+   "toClubId": null,
+   "points": null,
+   "amount": null,
+   "windows": null,
+   "headline": "Ipswich sack manager O'Neil after just six months",
+   "summary": "Ipswich Town sack head coach Gary O'Neil after just six months in charge with the club sitting second bottom in the Premier League."
   }
  ]
 }
