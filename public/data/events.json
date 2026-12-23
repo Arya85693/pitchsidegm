@@ -1,6 +1,6 @@
 {
- "version": "2026-12-22",
- "generatedAt": "2026-12-22T23:05:49+00:00",
+ "version": "2026-12-23",
+ "generatedAt": "2026-12-23T05:59:45+00:00",
  "worldVersion": "2026-12-21",
  "rules": {
   "minOutlets": 2,
@@ -8,27 +8,6 @@
  },
  "events": [],
  "pending": [
-  {
-   "type": "takeover",
-   "clubId": "c10260",
-   "date": "2026-12-15",
-   "sources": [
-    {
-     "name": "Football365",
-     "url": "https://www.football365.com/news/man-utd-takeover-saudi-arabia-investors-want-takeover-completed-world-class-transfers",
-     "tier": 3,
-     "title": "Man Utd takeover: When Saudi investors ‘want takeover completed’ with world-class deals eyed",
-     "date": "2026-12-15"
-    }
-   ],
-   "playerId": null,
-   "toClubId": null,
-   "points": null,
-   "amount": null,
-   "windows": null,
-   "headline": "Man Utd takeover: When Saudi investors ‘want takeover completed’ with world-class deals eyed",
-   "summary": "Saudi Arabian investors are looking to complete a takeover of Man Utd before the start of next season, according to reports."
-  },
   {
    "type": "manager_appointed",
    "clubId": "c9825",
