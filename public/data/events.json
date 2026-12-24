@@ -1,12 +1,39 @@
 {
  "version": "2026-12-24",
- "generatedAt": "2026-12-24T06:02:29+00:00",
+ "generatedAt": "2026-12-24T13:52:07+00:00",
  "worldVersion": "2026-12-21",
  "rules": {
   "minOutlets": 2,
   "matchWindowDays": 4
  },
- "events": [],
+ "events": [
+  {
+   "type": "manager_appointed",
+   "clubId": "c9850",
+   "date": "2026-12-24",
+   "sources": [
+    {
+     "name": "BBC Sport",
+     "url": "https://www.bbc.co.uk/sport/football/articles/crlyygdxql3do?at_medium=RSS&at_campaign=rss",
+     "tier": 1,
+     "title": "Norwich appoint Tomasson head coach in Clement's absence",
+     "date": "2026-12-24"
+    },
+    {
+     "name": "Sky Sports",
+     "url": "https://www.skysports.com/football/live-blog/12040/13163353/championship-news-transfer-latest-and-gossip-plus-efl-updates-from-league-one-and-league-two",
+     "tier": 1,
+     "title": "EFL latest: Tomasson appointed Norwich City boss until end of season",
+     "date": "2026-12-24"
+    }
+   ],
+   "headline": "Norwich appoint Tomasson head coach in Clement's absence",
+   "summary": "Norwich City appoint Jon Dahl Tomasson as head coach while Philippe Clement undergoes treatment for cancer.",
+   "id": "46aaf86ae5b6",
+   "kind": "hard",
+   "reliability": 1
+  }
+ ],
  "pending": [
   {
    "type": "points_deduction",
@@ -70,6 +97,27 @@
    "windows": null,
    "headline": "Southampton fined £80K over 'inflammatory' behaviour in Boro match",
    "summary": "Southampton's behaviour in last month's win over Middlesbrough is described as \"inflammatory\", with Saints fined £80,000 by the FA."
+  },
+  {
+   "type": "manager_sacked",
+   "clubId": "c10260",
+   "date": "2026-12-24",
+   "sources": [
+    {
+     "name": "Football365",
+     "url": "https://www.football365.com/news/man-utd-pochettino-sack-truth-ratcliffe-glazers-react",
+     "tier": 3,
+     "title": "Man Utd: Pochettino sack truth as Ratcliffe and Glazers react to dismal start as head coach",
+     "date": "2026-12-24"
+    }
+   ],
+   "playerId": null,
+   "toClubId": null,
+   "points": null,
+   "amount": null,
+   "windows": null,
+   "headline": "Man Utd: Pochettino sack truth as Ratcliffe and Glazers react to dismal start as head coach",
+   "summary": "Man Utd co-owners Sir Jim Ratcliffe and the Glazer family have been far from impressed by Mauricio Pochettino’s start, according to reports."
   }
  ]
 }
