@@ -1,6 +1,6 @@
 {
- "version": "2026-12-23",
- "generatedAt": "2026-12-23T05:59:45+00:00",
+ "version": "2026-12-24",
+ "generatedAt": "2026-12-24T06:02:29+00:00",
  "worldVersion": "2026-12-21",
  "rules": {
   "minOutlets": 2,
@@ -8,27 +8,6 @@
  },
  "events": [],
  "pending": [
-  {
-   "type": "manager_appointed",
-   "clubId": "c9825",
-   "date": "2026-12-16",
-   "sources": [
-    {
-     "name": "BBC Sport",
-     "url": "https://www.bbc.co.uk/sport/articles/crpdwgxw92d2o?at_medium=RSS&at_campaign=rss",
-     "tier": 1,
-     "title": "Arsenal agree deal to appoint Cushing as manager",
-     "date": "2026-12-16"
-    }
-   ],
-   "playerId": null,
-   "toClubId": null,
-   "points": null,
-   "amount": null,
-   "windows": null,
-   "headline": "Arsenal agree deal to appoint Cushing as manager",
-   "summary": "Arsenal have agreed a deal to appoint Denver Summit boss Nick Cushing as their new manager."
-  },
   {
    "type": "points_deduction",
    "clubId": "c8592",
