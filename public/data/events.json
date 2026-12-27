@@ -1,6 +1,6 @@
 {
- "version": "2026-12-25",
- "generatedAt": "2026-12-25T05:59:11+00:00",
+ "version": "2026-12-27",
+ "generatedAt": "2026-12-27T13:15:19+00:00",
  "worldVersion": "2026-12-21",
  "rules": {
   "minOutlets": 2,
@@ -97,6 +97,27 @@
    "windows": null,
    "headline": "Man Utd: Pochettino sack truth as Ratcliffe and Glazers react to dismal start as head coach",
    "summary": "Man Utd co-owners Sir Jim Ratcliffe and the Glazer family have been far from impressed by Mauricio Pochettino’s start, according to reports."
+  },
+  {
+   "type": "manager_appointed",
+   "clubId": "c9888",
+   "date": "2026-12-27",
+   "sources": [
+    {
+     "name": "Football Italia",
+     "url": "https://football-italia.net/official-lecce-confirm-calabro-new-head-coach/",
+     "tier": 2,
+     "title": "Official: Lecce confirm Calabro as new head coach",
+     "date": "2026-12-27"
+    }
+   ],
+   "playerId": null,
+   "toClubId": null,
+   "points": null,
+   "amount": null,
+   "windows": null,
+   "headline": "Official: Lecce confirm Calabro as new head coach",
+   "summary": "Lecce have officially appointed Antonio Calabro as their new head coach on a contract running..."
   }
  ]
 }
