@@ -1,6 +1,6 @@
 {
- "version": "2026-12-27",
- "generatedAt": "2026-12-27T13:15:19+00:00",
+ "version": "2026-12-28",
+ "generatedAt": "2026-12-28T06:29:59+00:00",
  "worldVersion": "2026-12-21",
  "rules": {
   "minOutlets": 2,
@@ -35,27 +35,6 @@
   }
  ],
  "pending": [
-  {
-   "type": "manager_sacked",
-   "clubId": "c9902",
-   "date": "2026-12-20",
-   "sources": [
-    {
-     "name": "BBC Sport",
-     "url": "https://www.bbc.co.uk/sport/football/articles/cx8dvz2yeprdo?at_medium=RSS&at_campaign=rss",
-     "tier": 1,
-     "title": "Ipswich sack manager O'Neil after just six months",
-     "date": "2026-12-20"
-    }
-   ],
-   "playerId": null,
-   "toClubId": null,
-   "points": null,
-   "amount": null,
-   "windows": null,
-   "headline": "Ipswich sack manager O'Neil after just six months",
-   "summary": "Ipswich Town sack head coach Gary O'Neil after just six months in charge with the club sitting second bottom in the Premier League."
-  },
   {
    "type": "fine",
    "clubId": "c8466",
