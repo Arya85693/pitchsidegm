@@ -275,8 +275,10 @@ export function createSeasonCompetitions(world: CompWorld, entrants: Entrants, o
     const countryPool = freeWednesdays(world, from, to, new Set(leagues.map((l) => l.id)))
       .filter((d) => !europeDates.has(d));
     const dates = spread(countryPool, roundsNeeded - 1);
+    // A calendar-year league (Norway) is left out here too: its last game is in December, and the
+    // season can't end until every cup has a winner.
     const countryLast = world.fixtures
-      .filter((f) => leagues.some((l) => l.id === f.competitionId))
+      .filter((f) => !yearIds.has(f.competitionId) && leagues.some((l) => l.id === f.competitionId))
       .reduce((m, f) => (f.date > m ? f.date : m), lastLeagueDate);
     const final = firstSaturdayAfter([countryLast, ...dates].sort().pop()!);
     if (dates.length < roundsNeeded - 1) continue;

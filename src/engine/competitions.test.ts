@@ -4,6 +4,7 @@ import {
   resolveTie, type CompWorld,
 } from "./competitions";
 import type { Entrants } from "./europe";
+import { addDays } from "./calendar";
 import { createRng, hashSeed, int } from "./rng";
 import { newGame } from "./season";
 import { syntheticSnapshot } from "./testing/synthetic";
@@ -85,6 +86,22 @@ describe("competitions", () => {
     expect(cup.rounds.map((r) => r.name)).toEqual(["First round", "Round of 16", "Quarter-finals", "Semi-finals", "Final"]);
     expect(cup.rounds[1].ties).toHaveLength(8);
     expect(w.news.some((n) => n.headline.includes("win the"))).toBe(true);
+  });
+
+  it("finishes every cup with the season, even in a country whose league runs to December (Norway)", () => {
+    const w = world();
+    const league = w.leagues[1];
+    const old = league.id;
+    league.id = "nor1";
+    for (const id of league.clubIds) w.clubs[id].leagueId = "nor1";
+    for (const f of w.fixtures) if (f.competitionId === old) f.competitionId = "nor1";
+    const seasonEnd = w.fixtures.filter((f) => f.competitionId !== "nor1").map((f) => f.date).sort().pop()!;
+    // Its next season's fixtures, March to December, are already in the list.
+    w.fixtures.filter((f) => f.competitionId === "nor1").pop()!.date = `${seasonEnd.slice(0, 4)}-12-04`;
+    const cups = createSeasonCompetitions(w, europeEntrants(w)).filter((c) => c.kind === "cup");
+    expect(cups).toHaveLength(2);
+    // The season waits for every cup's winner, so each final comes soon after the other leagues end.
+    for (const c of cups) expect(c.plan[c.plan.length - 1].dates[0] <= addDays(seasonEnd, 14)).toBe(true);
   });
 
   it("settles a level two-legged tie on penalties, the same way every time", () => {
