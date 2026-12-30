@@ -1,6 +1,6 @@
 {
  "version": "2026-12-30",
- "generatedAt": "2026-12-30T06:23:55+00:00",
+ "generatedAt": "2026-12-30T19:30:59+00:00",
  "worldVersion": "2026-12-28",
  "rules": {
   "minOutlets": 2,
@@ -30,6 +30,32 @@
    "headline": "Norwich appoint Tomasson head coach in Clement's absence",
    "summary": "Norwich City appoint Jon Dahl Tomasson as head coach while Philippe Clement undergoes treatment for cancer.",
    "id": "46aaf86ae5b6",
+   "kind": "hard",
+   "reliability": 1
+  },
+  {
+   "type": "manager_appointed",
+   "clubId": "c8427",
+   "date": "2026-12-30",
+   "sources": [
+    {
+     "name": "BBC Sport",
+     "url": "https://www.bbc.co.uk/sport/football/articles/cmx203le9gzqo?at_medium=RSS&at_campaign=rss",
+     "tier": 1,
+     "title": "Bristol City appoint Oxford's Ramsey as head coach",
+     "date": "2026-12-30"
+    },
+    {
+     "name": "Sky Sports",
+     "url": "https://www.skysports.com/football/news/12040/13628262/aaron-ramsey-appointed-bristol-city-head-coach-former-cardiff-city-captain-joins-robins-from-oxford-united",
+     "tier": 1,
+     "title": "Bristol City appoint Ramsey as head coach",
+     "date": "2026-12-30"
+    }
+   ],
+   "headline": "Bristol City appoint Oxford's Ramsey as head coach",
+   "summary": "Bristol City appoint Oxford United boss Aaron Ramsey as their new manager.",
+   "id": "7dc8691d1879",
    "kind": "hard",
    "reliability": 1
   }
