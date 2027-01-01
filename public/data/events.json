@@ -1,6 +1,6 @@
 {
- "version": "2026-12-30",
- "generatedAt": "2026-12-30T19:30:59+00:00",
+ "version": "2027-01-01",
+ "generatedAt": "2027-01-01T06:53:51+00:00",
  "worldVersion": "2026-12-28",
  "rules": {
   "minOutlets": 2,
@@ -61,27 +61,6 @@
   }
  ],
  "pending": [
-  {
-   "type": "manager_sacked",
-   "clubId": "c10260",
-   "date": "2026-12-24",
-   "sources": [
-    {
-     "name": "Football365",
-     "url": "https://www.football365.com/news/man-utd-pochettino-sack-truth-ratcliffe-glazers-react",
-     "tier": 3,
-     "title": "Man Utd: Pochettino sack truth as Ratcliffe and Glazers react to dismal start as head coach",
-     "date": "2026-12-24"
-    }
-   ],
-   "playerId": null,
-   "toClubId": null,
-   "points": null,
-   "amount": null,
-   "windows": null,
-   "headline": "Man Utd: Pochettino sack truth as Ratcliffe and Glazers react to dismal start as head coach",
-   "summary": "Man Utd co-owners Sir Jim Ratcliffe and the Glazer family have been far from impressed by Mauricio Pochettino’s start, according to reports."
-  },
   {
    "type": "manager_appointed",
    "clubId": "c9888",
