@@ -1,6 +1,6 @@
 {
- "version": "2027-01-01",
- "generatedAt": "2027-01-01T06:53:51+00:00",
+ "version": "2027-01-02",
+ "generatedAt": "2027-01-02T13:42:42+00:00",
  "worldVersion": "2026-12-28",
  "rules": {
   "minOutlets": 2,
@@ -56,6 +56,32 @@
    "headline": "Bristol City appoint Oxford's Ramsey as head coach",
    "summary": "Bristol City appoint Oxford United boss Aaron Ramsey as their new manager.",
    "id": "7dc8691d1879",
+   "kind": "hard",
+   "reliability": 1
+  },
+  {
+   "type": "manager_appointed",
+   "clubId": "c9902",
+   "date": "2027-01-02",
+   "sources": [
+    {
+     "name": "BBC Sport",
+     "url": "https://www.bbc.co.uk/sport/football/articles/c9m22yp3gm28o?at_medium=RSS&at_campaign=rss",
+     "tier": 1,
+     "title": "Benitez appointed as Ipswich boss",
+     "date": "2027-01-02"
+    },
+    {
+     "name": "Sky Sports",
+     "url": "https://www.skysports.com/football/news/12040/13626924/rafa-benitez-appointed-ipswich-head-coach-on-contract-until-2029-following-gary-oneil-sacking",
+     "tier": 1,
+     "title": "Ipswich appoint Benitez as manager",
+     "date": "2027-01-02"
+    }
+   ],
+   "headline": "Benitez appointed as Ipswich boss",
+   "summary": "Rafael Benitez is appointed the new manager of Ipswich Town on a deal until the summer of 2029.",
+   "id": "b6e92c01596a",
    "kind": "hard",
    "reliability": 1
   }
